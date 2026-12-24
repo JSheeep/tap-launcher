@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace Tap;
+
+sealed class Item
+{
+    public required string Title;
+    public string Key = "";       // keeps the selection on the same row when the list refreshes
+    public string By = "";        // quiet text after the title
+    public string Right = "";     // quiet text at the right edge
+    public string Verb = "Open";  // what Enter does, shown in the footer
+    public string? Glyph;         // drawn icon
+    public string? IconPath;      // or the real icon of an app or file
+    public string? AppId, FilePath;
+    public string? Confirm;       // shown until Enter is pressed a second time
+    public bool Tick, Gap, IsMedia;
+    public int? Level;            // shows a slider
+    public Action<int>? SetLevel;
+    public Func<int?>? ReadLevel;
+    public Func<bool>? Run;       // returns true when the launcher should close
+}
+
+static class Glyphs
+{
+    public const string
+        Down = "M12 4v11M7 11l5 5 5-5M5 20h14", Back = "M15 5l-7 7 7 7", Check = "M5 12l5 5 9-10", Screen = "M3 5h18v11H3zM8 20h8M12 16v4", Pad = "M7 8h10a5 5 0 0 1 0 9l-2-2H9l-2 2a5 5 0 0 1 0-9zM8 11v3M6.500 12.500h3M16 12.500h.01",
+        Search = "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l5 5",
+        Web = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c3.500 4 3.500 14 0 18M12 3c-3.500 4-3.500 14 0 18",
+        Wifi = "M3 9a13 13 0 0 1 18 0M6 12.500a8.500 8.500 0 0 1 12 0M9 16a4 4 0 0 1 6 0M12 19h.01",
+        Bluetooth = "M7 8l10 8-5 4V4l5 4-10 8",
+        Moon = "M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z",
+        Sun = "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5",
+        Gear = "M4 7h9M17 7h3M15 5a2 2 0 1 0 0 4a2 2 0 0 0 0-4M4 17h3M11 17h9M9 15a2 2 0 1 0 0 4a2 2 0 0 0 0-4",
+        Power = "M12 3v9M6 7a8 8 0 1 0 12 0",
+        Calc = "M5 3h14v18H5zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01",
+        Speaker = "M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6",
+        Muted = "M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6",
+        Output = "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z",
+        File = "M6 3h9l4 4v14H6zM9 11h7M9 15h7",
+        Prev = "M18 6v12l-9-6zM6 6v12", Next = "M6 6v12l9-6zM18 6v12",
+        Play = "M8 6v12l10-6z", Pause = "M9 6v12M15 6v12",
+        Note = "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0";
+}
+
+static class Search
+{
+    /// 0 means no match; higher is better.
+    public static int Score(string text, string q)
+    {
+        if (q.Length == 0) return 0;
+        string t = text.ToLowerInvariant();
+        if (t == q) return 1000;
+        if (t.StartsWith(q)) return 900 - Math.Min(100, t.Length);
+        var words = t.Split(' ', '-', '_', '.', '(', ')').Where(w => w.Length > 0).ToArray();
+        if (words.Any(w => w.StartsWith(q))) return 700 - Math.Min(100, t.Length);
+        if (string.Concat(words.Select(w => w[0])).StartsWith(q) && q.Length > 1) return 600 - Math.Min(100, t.Length);
+        var parts = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length > 1 && parts.All(p => words.Any(w => w.StartsWith(p)))) return 550 - Math.Min(100, t.Length);
+        if (t.Contains(q)) return 400 - Math.Min(100, t.Length);
+        if (q.Length < 4 || t[0] != q[0]) return 0;
+        int i = 0;
+        foreach (char c in t) if (i < q.Length && c == q[i]) i++;
+        return i == q.Length ? 150 - Math.Min(100, t.Length) : 0;
+    }
+
+    public static readonly (string name, string uri, string words)[] Settings =
+    [
+        ("Bluetooth & devices", "bluetooth", "pair headphones controller"), ("Wi-Fi", "network-wifi", "internet wireless"), ("Network & internet", "network-status", "ethernet"),
+        ("Display", "display", "monitor resolution scale refresh hdr brightness"), ("Night light", "nightlight", "blue light warm"), ("Sound", "sound", "audio output input microphone speakers"),
+        ("Volume mixer", "apps-volume", "audio per app"), ("Notifications", "notifications", "do not disturb focus"), ("Focus", "quiethours", "do not disturb timer"),
+        ("Power & battery", "powersleep", "sleep screen timeout"), ("Storage", "storagesense", "disk space cleanup"), ("Installed apps", "appsfeatures", "uninstall remove program"),
+        ("Default apps", "defaultapps", "browser"), ("Startup apps", "startupapps", "boot login"), ("Windows Update", "windowsupdate", "check for updates"),
+        ("Personalization", "personalization", "theme"), ("Background", "personalization-background", "wallpaper"), ("Colors", "colors", "dark mode accent"),
+        ("Lock screen", "lockscreen", ""), ("Taskbar settings", "taskbar", ""), ("Themes", "themes", ""), ("Fonts", "fonts", ""),
+        ("Mouse", "mousetouchpad", "pointer speed cursor"), ("Keyboard typing", "typing", "autocorrect"), ("Printers & scanners", "printers", "print"), ("Camera", "camera", "webcam"),
+        ("Clipboard", "clipboard", "history copy paste"), ("Multitasking", "multitasking", "snap windows desktops"), ("Game Mode", "gaming-gamemode", "gaming"),
+        ("Graphics settings", "display-advancedgraphics", "gpu vrr"), ("Date & time", "dateandtime", "clock time zone"), ("Language & region", "regionlanguage", "keyboard layout"),
+        ("Accounts", "yourinfo", "profile user"), ("Sign-in options", "signinoptions", "pin password fingerprint hello"), ("Privacy & security", "privacy", "permissions"),
+        ("Microphone privacy", "privacy-microphone", "mic"), ("Windows Security", "windowsdefender", "antivirus defender firewall"), ("VPN", "network-vpn", ""), ("Mobile hotspot", "network-mobilehotspot", ""),
+        ("Accessibility", "easeofaccess", "text size magnifier"), ("About this PC", "about", "specs system name ram"), ("Recovery", "recovery", "reset restore"), ("Troubleshoot", "troubleshoot", "fix"),
+        ("Optional features", "optionalfeatures", ""), ("Nearby sharing", "crossdevice", "share"), ("Settings home", "", "settings control panel")
+    ];
+
+    public static string? Calculate(string s)
+    {
+        s = s.Trim().TrimEnd('=').Replace('×', '*').Replace('÷', '/').Replace("−", "-");
+        if (!s.Any(char.IsDigit) || !s.Any(c => "+-*/^%x(".Contains(c))) return null;
+        try
+        {
+            var p = new Parser(s.Replace(" ", "").Replace(",", "").ToLowerInvariant());
+            double v = p.All();
+            if (p.Operations == 0 || double.IsNaN(v) || double.IsInfinity(v)) return null;
+            return Math.Round(v, 10).ToString("#,0.##########", CultureInfo.InvariantCulture);
+        }
+        catch (FormatException) { return null; }
+    }
+
+    sealed class Parser(string s)
+    {
+        int i;
+        public int Operations;
+        char Cur => i < s.Length ? s[i] : '\0';
+        bool Eat(char c) { if (Cur != c) return false; i++; return true; }
+        public double All() { double v = Sum(); if (i != s.Length) throw new FormatException(); return v; }
+        double Sum()
+        {
+            double v = Product();
+            while (true)
+            {
+                if (Eat('+')) { Operations++; v += Product(); }
+                else if (Eat('-')) { Operations++; v -= Product(); }
+                else return v;
+            }
+        }
+        double Product()
+        {
+            double v = Unary();
+            while (true)
+            {
+                if (Eat('*') || Eat('x')) { Operations++; v *= Unary(); }
+                else if (Eat('/')) { Operations++; v /= Unary(); }
+                else if (Cur == '(') { Operations++; v *= Unary(); }
+                else return v;
+            }
+        }
+        double Unary() => Eat('-') ? -Unary() : Eat('+') ? Unary() : Power();
+        double Power()
+        {
+            double v = Atom();
+            while (Cur == '%') { i++; Operations++; v /= 100; }
+            if (Eat('^')) { Operations++; v = Math.Pow(v, Unary()); }
+            return v;
+        }
+        double Atom()
+        {
+            if (Eat('(')) { double v = Sum(); if (!Eat(')') && i != s.Length) throw new FormatException(); return v; }
+            int a = i;
+            while (char.IsDigit(Cur) || Cur == '.') i++;
+            if (!double.TryParse(s.AsSpan(a, i - a), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double n)) throw new FormatException();
+            return n;
+        }
+    }
+}

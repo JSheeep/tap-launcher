@@ -1,0 +1,300 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace Tap;
+
+record AppEntry(string Id, string Name, string Path);
+record FileEntry(string Name, string Path, bool Folder);
+
+static class Shell
+{
+    [ComImport, Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellItem
+    {
+        [PreserveSig] int BindToHandler(IntPtr bc, ref Guid bhid, ref Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object o);
+        [PreserveSig] int GetParent(out IShellItem p);
+        [PreserveSig] int GetDisplayName(uint sigdn, out IntPtr name);
+    }
+    [ComImport, Guid("70629033-e363-4a28-a567-0db78006e6d7"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IEnumShellItems { [PreserveSig] int Next(uint n, out IShellItem item, out uint got); }
+    [ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IImageFactory { [PreserveSig] int GetImage(Size size, int flags, out IntPtr hbmp); }
+    [StructLayout(LayoutKind.Sequential)] struct Size { public int cx, cy; }
+    [StructLayout(LayoutKind.Sequential)] struct BmpHeader { public int size, w, h; public short planes, bits; public int comp, imgSize, xp, yp, used, imp; }
+    [StructLayout(LayoutKind.Sequential)] struct BmpObj { public int type, w, h, stride; public short planes, bits; public IntPtr data; }
+
+    [DllImport("shell32", CharSet = CharSet.Unicode)] static extern int SHCreateItemFromParsingName(string path, IntPtr bc, ref Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object o);
+    [DllImport("gdi32")] static extern bool DeleteObject(IntPtr h);
+    [DllImport("gdi32")] static extern int GetObjectW(IntPtr h, int n, out BmpObj o);
+    [DllImport("gdi32")] static extern int GetDIBits(IntPtr dc, IntPtr bmp, uint start, uint lines, byte[] bits, ref BmpHeader bi, uint usage);
+    [DllImport("user32")] static extern IntPtr GetDC(IntPtr h);
+    [DllImport("user32")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+
+    static string Name(IShellItem i, uint kind)
+    {
+        if (i.GetDisplayName(kind, out var p) != 0 || p == IntPtr.Zero) return "";
+        var s = Marshal.PtrToStringUni(p) ?? "";
+        Marshal.FreeCoTaskMem(p);
+        return s;
+    }
+
+    /// Every installed app, desktop and Store, from the same list Windows uses for "All apps".
+    public static List<AppEntry> Apps()
+    {
+        var res = new List<AppEntry>();
+        try
+        {
+            var iid = typeof(IShellItem).GUID;
+            if (SHCreateItemFromParsingName("shell:AppsFolder", IntPtr.Zero, ref iid, out var o) == 0)
+            {
+                Guid bhid = new("94f60519-2850-4924-aa5a-d15e84868039"), eid = typeof(IEnumShellItems).GUID;
+                if (((IShellItem)o).BindToHandler(IntPtr.Zero, ref bhid, ref eid, out var en) == 0)
+                    while (((IEnumShellItems)en).Next(1, out var item, out uint got) == 0 && got == 1)
+                    {
+                        string name = Name(item, 0), id = Name(item, 0x80018001);
+                        if (name != "" && id != "" && !id.StartsWith("http", StringComparison.OrdinalIgnoreCase)) res.Add(new(id, name, "shell:AppsFolder\\" + id));
+                        Marshal.ReleaseComObject(item);
+                    }
+            }
+        }
+        catch (Exception ex) { Log.Write("apps", ex); }
+        if (res.Count == 0) res = StartMenuShortcuts();
+        return res.Where(a => !a.Name.Contains("uninstall", StringComparison.OrdinalIgnoreCase))
+                  .GroupBy(a => a.Id, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
+                  .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    static List<AppEntry> StartMenuShortcuts()
+    {
+        var res = new List<AppEntry>();
+        foreach (var f in new[] { Environment.SpecialFolder.CommonPrograms, Environment.SpecialFolder.Programs })
+            try
+            {
+                foreach (var p in Directory.EnumerateFiles(Environment.GetFolderPath(f), "*.lnk", SearchOption.AllDirectories))
+                    res.Add(new(p, Path.GetFileNameWithoutExtension(p), p));
+            }
+            catch (Exception ex) { Log.Write("shortcuts", ex); }
+        return res;
+    }
+
+    public static List<FileEntry> Recent(int max)
+    {
+        var res = new List<FileEntry>();
+        try
+        {
+            var dir = new DirectoryInfo(Environment.GetFolderPath(Environment.SpecialFolder.Recent));
+            foreach (var f in dir.EnumerateFiles("*.lnk").OrderByDescending(f => f.LastWriteTimeUtc).Take(30))
+            {
+                string name = Path.GetFileNameWithoutExtension(f.Name);
+                if (name.Contains("://") || name.StartsWith("ms-", StringComparison.OrdinalIgnoreCase)) continue;
+                string target = Target(f.FullName);
+                bool folder = Directory.Exists(target);
+                if (!folder && !File.Exists(target)) continue;
+                res.Add(new(Path.GetFileName(target.TrimEnd('\\')) is { Length: > 0 } n ? n : target, target, folder));
+                if (res.Count == max) break;
+            }
+        }
+        catch (Exception ex) { Log.Write("recent", ex); }
+        return res;
+    }
+
+    [ComImport, Guid("00021401-0000-0000-C000-000000000046")] class LinkObject { }
+    [ComImport, Guid("000214F9-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellLink { [PreserveSig] int GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder path, int max, IntPtr find, uint flags); }
+
+    static string Target(string lnk)
+    {
+        object? link = null;
+        try
+        {
+            link = new LinkObject();
+            ((System.Runtime.InteropServices.ComTypes.IPersistFile)link).Load(lnk, 0);
+            var sb = new System.Text.StringBuilder(1024);
+            return ((IShellLink)link).GetPath(sb, sb.Capacity, IntPtr.Zero, 0) == 0 ? sb.ToString() : "";
+        }
+        catch { return ""; }
+        finally { if (link != null) Marshal.ReleaseComObject(link); }
+    }
+
+    static int indexFailures;
+
+    /// File names from the index Windows already keeps.
+    public static List<FileEntry> Files(string q, int max)
+    {
+        var res = new List<FileEntry>();
+        var words = new string(q.Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0 || indexFailures >= 5) return res; // indexing is turned off on this PC
+        string match = string.Join(" AND ", words.Select(w => $"\"{w}*\""));
+        dynamic? con = null, rs = null;
+        try
+        {
+            var type = Type.GetTypeFromProgID("ADODB.Connection");
+            if (type == null) return res;
+            con = Activator.CreateInstance(type)!;
+            con.Open("Provider=Search.CollatorDSO;Extended Properties='Application=Windows';");
+            rs = con.Execute($"SELECT TOP {max} System.ItemPathDisplay, System.ItemType FROM SystemIndex WHERE SCOPE='file:' AND CONTAINS(System.FileName, '{match}') ORDER BY System.DateModified DESC");
+            while (!(bool)rs.EOF)
+            {
+                if (rs.Fields[0].Value is string p) res.Add(new(Path.GetFileName(p), p, rs.Fields[1].Value as string == "Directory"));
+                rs.MoveNext();
+            }
+            indexFailures = 0;
+        }
+        catch (Exception ex) { if (++indexFailures is 1 or 5) Log.Write("file search", ex); }
+        finally { try { rs?.Close(); con?.Close(); } catch { } }
+        return res;
+    }
+
+    public static bool Open(string target, bool admin = false, string args = "")
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = target, Arguments = args, UseShellExecute = true, Verb = admin ? "runas" : "", WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) })?.Dispose();
+            return true;
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return true; } // the person said no to the admin prompt
+        catch (Exception ex)
+        {
+            Log.Write("open " + target, ex);
+            if (!admin && target.StartsWith("shell:"))
+                try { Process.Start("explorer.exe", target)?.Dispose(); return true; } catch { }
+            return false;
+        }
+    }
+
+    public static void Reveal(string path) => Open("explorer.exe", false, $"/select,\"{path}\"");
+
+    [ComImport, Guid("7e9fb0d3-919f-4307-ab2e-9b1860310c93"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellItem2
+    {
+        void _1(); void _2(); void _3(); void _4(); void _5(); // IShellItem
+        void _6(); void _7(); void _8(); void _9(); void _10(); void _11(); void _12(); void _13(); void _14();
+        [PreserveSig] int GetString(ref PropKey k, [MarshalAs(UnmanagedType.LPWStr)] out string s);
+    }
+    [StructLayout(LayoutKind.Sequential)] struct PropKey { public Guid fmt; public int pid; }
+
+    static byte[]? blankPage;
+
+    /// The icon for an app or file. When Windows hands back its blank page for an app, looks for the real one elsewhere.
+    public static BitmapSource? Icon(string path, int px, string? appName = null)
+    {
+        var first = Pixels(path, px);
+        if (appName == null) return ToImage(first);
+        if (first != null && !IsBlankPage(first.Value.bits, px)) return ToImage(first);
+        foreach (var other in Elsewhere(path, appName))
+            if (Pixels(other, px) is { } p && !IsBlankPage(p.bits, px)) return ToImage(p);
+        Log.Write($"no icon for {appName} ({path})");
+        return null; // a letter tile is better than a blank page
+    }
+
+    static IEnumerable<string> Elsewhere(string path, string appName)
+    {
+        string target = "";
+        var iid = typeof(IShellItem2).GUID;
+        if (SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out var o) == 0)
+        {
+            var key = new PropKey { fmt = new Guid("B9B4B3FC-2B51-4A42-B5D8-324146AFCF25"), pid = 2 }; // where its shortcut points
+            try { if (((IShellItem2)o).GetString(ref key, out var t) == 0) target = t ?? ""; } catch (Exception ex) { Log.Write("icon target", ex); }
+            Marshal.ReleaseComObject(o);
+        }
+        if (File.Exists(target)) yield return target;
+        foreach (var s in StartMenuShortcuts().Where(s => s.Name.Equals(appName, StringComparison.OrdinalIgnoreCase)))
+        {
+            string t = Target(s.Path);
+            if (File.Exists(t)) yield return t;
+        }
+        foreach (var root in new[] { Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 })
+        {
+            string exe = Path.Combine(Environment.GetFolderPath(root), appName, appName + ".exe");
+            if (File.Exists(exe)) yield return exe;
+        }
+        foreach (var p in Process.GetProcessesByName(appName))
+        {
+            string exe = Native.ProcessPath((uint)p.Id);
+            p.Dispose();
+            if (exe != "") yield return exe;
+        }
+    }
+
+    /// Compares with what Windows shows for a file type nobody has registered.
+    static bool IsBlankPage(byte[] bits, int px)
+    {
+        if (blankPage == null)
+            try
+            {
+                Directory.CreateDirectory(Config.Folder);
+                string f = Path.Combine(Config.Folder, "blank.tap-no-such-type");
+                if (!File.Exists(f)) File.WriteAllText(f, "");
+                blankPage = Pixels(f, px)?.bits ?? [];
+            }
+            catch { blankPage = []; }
+        return blankPage.Length == bits.Length && blankPage.AsSpan().SequenceEqual(bits);
+    }
+
+    static BitmapSource? ToImage((byte[] bits, int w, int h, bool alpha)? p)
+    {
+        if (p is not { } v) return null;
+        var src = BitmapSource.Create(v.w, v.h, 96, 96, v.alpha ? PixelFormats.Pbgra32 : PixelFormats.Bgr32, null, v.bits, v.w * 4);
+        src.Freeze();
+        return src;
+    }
+
+    static (byte[] bits, int w, int h, bool alpha)? Pixels(string path, int px)
+    {
+        var iid = typeof(IImageFactory).GUID;
+        if (SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out var o) != 0) return null;
+        IntPtr bmp = IntPtr.Zero;
+        try
+        {
+            if (((IImageFactory)o).GetImage(new Size { cx = px, cy = px }, 4, out bmp) != 0) return null;
+            GetObjectW(bmp, Marshal.SizeOf<BmpObj>(), out var info);
+            int w = info.w, h = Math.Abs(info.h);
+            if (w == 0 || h == 0) return null;
+            var bits = new byte[w * h * 4];
+            var hd = new BmpHeader { size = Marshal.SizeOf<BmpHeader>(), w = w, h = -h, planes = 1, bits = 32 };
+            var dc = GetDC(IntPtr.Zero);
+            GetDIBits(dc, bmp, 0, (uint)h, bits, ref hd, 0);
+            ReleaseDC(IntPtr.Zero, dc);
+            bool alpha = false;
+            for (int i = 3; i < bits.Length && !alpha; i += 4) alpha = bits[i] != 0;
+            if (!alpha && Array.TrueForAll(bits, b => b == 0)) return null;
+            return (bits, w, h, alpha);
+        }
+        finally { if (bmp != IntPtr.Zero) DeleteObject(bmp); Marshal.ReleaseComObject(o); }
+    }
+}
+
+/// Loads icons on one background thread and remembers them.
+sealed class Icons
+{
+    readonly ConcurrentDictionary<string, BitmapSource?> cache = new(StringComparer.OrdinalIgnoreCase);
+    readonly BlockingCollection<(string, string?, Action<BitmapSource>)> queue = new();
+
+    public Icons()
+    {
+        var t = new Thread(() =>
+        {
+            foreach (var (path, app, done) in queue.GetConsumingEnumerable())
+                try
+                {
+                    var img = cache.GetOrAdd(path, p => Shell.Icon(p, 48, app));
+                    if (img != null) done(img);
+                }
+                catch (Exception ex) { Log.Write("icon " + path, ex); }
+        })
+        { IsBackground = true, Name = "icons" };
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+    }
+
+    public BitmapSource? Cached(string path) => cache.TryGetValue(path, out var i) ? i : null;
+    public void Load(string path, string? app, Action<BitmapSource> done) => queue.Add((path, app, done));
+}

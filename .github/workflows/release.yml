@@ -1,0 +1,41 @@
+# Push a tag like v0.3.1 and this builds the installer and publishes it as a release,
+# which is where the app looks for updates. Pushes to main are only built, to catch mistakes.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { ([xml](Get-Content src/TapLauncher.csproj)).Project.PropertyGroup.Version }
+          "VERSION=$version" >> $env:GITHUB_ENV
+          dotnet publish src/TapLauncher.csproj -c Release -r win-x64 --self-contained -p:Version=$version -p:DebugType=embedded -o publish
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Make the installer
+        shell: pwsh
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $nsis)) { choco install nsis -y --no-progress }
+          & $nsis "-DVERSION=$env:VERSION" "-DFILES=$pwd\publish" "-DOUT=$pwd\TapLauncherSetup.exe" installer\tap.nsi
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TapLauncherSetup
+          path: TapLauncherSetup.exe
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME TapLauncherSetup.exe --title "Tap Launcher $env:VERSION" --generate-notes
