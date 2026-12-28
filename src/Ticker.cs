@@ -60,6 +60,7 @@ sealed class Ticker : Panel
             running = w;
             var time = TimeSpan.FromSeconds((w + Gap) / Speed);
             var loop = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever, Duration = rest + time };
+            Timeline.SetDesiredFrameRate(loop, 60); // smooth enough for slow text, and half the work on a fast monitor
             loop.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(rest)));
             loop.KeyFrames.Add(new LinearDoubleKeyFrame(-(w + Gap), KeyTime.FromTimeSpan(rest + time)));
             slide.BeginAnimation(TranslateTransform.XProperty, loop);

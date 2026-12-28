@@ -53,12 +53,35 @@ sealed class Backdrop
         };
     }
 
+    int settling;
+
+    /// For when the launcher changes size in one go. The shadow goes clear, moves once that's on screen, and comes back.
+    public void Resettle(Action move, bool animate)
+    {
+        int turn = ++settling;
+        Motion.Set(frame, grow, 0);
+        Motion.Soon(() =>
+        {
+            if (turn != settling || !shown) return;
+            move();
+            if (animate) frame.BeginAnimation(UIElement.OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)));
+            else Motion.Set(frame, grow, 1);
+        }, 35);
+    }
+
+    /// With a height, the launcher fills only that much of the middle of its window.
     /// Places both behind the launcher. Safe to call again whenever it moves or changes size.
-    public void Follow(IntPtr window, Native.Rc monitor, double amount)
+    public void Follow(IntPtr window, Native.Rc monitor, double amount, double? tallness = null)
     {
         if (!GetWindowRect(window, out var r)) return;
         shown = true;
         GetDpi(window, out double scale);
+        if (tallness is { } part)
+        {
+            int real = (int)Math.Round(part * scale);
+            r.T += (r.B - r.T - real) / 2;
+            r.B = r.T + real;
+        }
         int pad = (int)Math.Round(Reach * scale);
         // Too short for fixed corners to fit, like the slim bar: use a shadow drawn for exactly this height.
         int height = (int)Math.Round((r.B - r.T) / scale);
@@ -100,7 +123,7 @@ sealed class Backdrop
         Motion.Soon(() => { if (!shown) Native.SetWindowPos(shadow.Handle, IntPtr.Zero, 0, 0, 0, 0, Hide | 4); });
     }
 
-    public void Appear(bool animate) { if (animate) Motion.Play(frame, grow); else Motion.Set(frame, grow, 1); }
+    public void Appear(bool animate) { settling++; if (animate) Motion.Play(frame, grow); else Motion.Set(frame, grow, 1); }
 
     /// The shadow is drawn once and cut into pieces: corners stay fixed while the sides stretch,
     /// so the launcher can grow and shrink as you type without redrawing a blur.

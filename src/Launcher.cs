@@ -23,7 +23,8 @@ namespace Tap;
 sealed class Launcher : Window
 {
     const double W = 680;
-    const int MaxRows = 10;
+    const double SlimStage = 620;
+    int MaxRows => cfg.Slim ? 8 : 10;
     const string Home = "", Sound = "Sound", Screen = "Display", Rates = "Refresh rate", Devices = "Devices", Options = "Settings",
         Switcher = "Open windows", Clipboards = "Clipboard history", Rename = "Rename", PickIcon = "Choose an icon", Hidden = "Hidden apps", Appearance = "Appearance", HomeList = "Home list", Finding = "Search and results", Behavior = "Behavior";
 
@@ -51,7 +52,12 @@ sealed class Launcher : Window
     readonly StackPanel list = new() { Margin = new Thickness(8) };
     readonly Border art;
     readonly Path artNote, playIcon;
-    readonly StackPanel transport, mini;
+    readonly StackPanel transport, mini, pinIcons = new() { Orientation = Orientation.Horizontal };
+    readonly StackPanel inner;
+    readonly Grid stage = new();
+    readonly Border dock, wash = new(), progress = new() { Height = 2, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom };
+    Color? tint;
+    double fit; // how tall the launcher is, or is on its way to being
     readonly Ticker miniTitle;
     readonly Border listArea, footArea;
     readonly List<Row> rows = [];
@@ -128,16 +134,17 @@ sealed class Launcher : Window
             typing.Stop();
             if (Query != "") typing.Start();
         };
-        // slim mode: what's playing sits in the search bar itself
+        // slim mode: a row under the search bar, with pinned apps on the left and what's playing on the right
         miniTitle = new Ticker(() => Text("", 13, "Mut"));
-        miniTitle.MaxWidth = 200;
+        miniTitle.MaxWidth = 150;
         miniTitle.Margin = new Thickness(10, 0, 6, 0);
         miniTitle.Cursor = Cursors.Hand;
         miniTitle.Background = Brushes.Transparent;
         miniTitle.MouseLeftButtonUp += (_, _) => OpenPlaying();
-        mini = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, -8, 0) };
+        mini = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(mini, Dock.Right);
-        var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, mini, new Grid { Children = { hint, box } } } };
+        dock = Lined(new DockPanel { Height = 56, Margin = new Thickness(12, 0, 9, 0), LastChildFill = false, Children = { mini, pinIcons } });
+        var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, new Grid { Children = { hint, box } } } };
 
         // music row parts, kept alive so they update in place
         artNote = Draw(Glyphs.Note, 16, "Mut");
@@ -167,16 +174,21 @@ sealed class Launcher : Window
 
         listArea = Lined(list);
         footArea = Lined(foot);
-        shell = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Opacity = 0, RenderTransform = grow, RenderTransformOrigin = new Point(0.5, 0.5), Child = new StackPanel { Children = { top, listArea, footArea }, LayoutTransform = zoom } };
+        shell = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Opacity = 0, RenderTransform = grow, RenderTransformOrigin = new Point(0.5, 0.5) };
+        inner = new StackPanel { Children = { top, dock, listArea, footArea }, LayoutTransform = zoom, VerticalAlignment = VerticalAlignment.Top };
+        var glow = new Grid { Children = { wash, progress }, IsHitTestVisible = false };
+        glow.SizeChanged += (_, e) => glow.Clip = new RectangleGeometry(new Rect(e.NewSize), 9, 9);
+        shell.Child = new Grid { Children = { glow, inner } };
         shell.SetResourceReference(Border.BackgroundProperty, "Bg");
         shell.SetResourceReference(Border.BorderBrushProperty, "Edge");
-        Content = shell;
+        stage.Children.Add(shell);
+        Content = stage;
         ApplyLayout();
 
         PreviewKeyDown += OnKey;
         Deactivated += (_, _) => { if (!menuOpen) Dismiss(false); };
         Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
-        tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); };
+        tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); };
         typing.Tick += (_, _) => { typing.Stop(); FindFiles(); };
         dim.Tick += (_, _) =>
         {
@@ -216,7 +228,46 @@ sealed class Launcher : Window
     string NameOf(AudioDevice o) => cfg.OutputNames.GetValueOrDefault(o.Id) is { Length: > 0 } n ? n : o.Name;
     string IconOf(AudioDevice o) => cfg.OutputIcons.GetValueOrDefault(o.Id) ?? o.Icon;
 
-    /// Slim mode at rest: only the search bar, until you type or press Down.
+    /// Sizes the launcher to what it's showing. In slim mode it stays in the middle of the screen and grows both ways,
+    /// inside a window that's already big enough, because resizing the window itself would stutter.
+    void Fit()
+    {
+        double was = fit;
+        if (!cfg.Slim)
+        {
+            shell.BeginAnimation(HeightProperty, null);
+            shell.Height = double.NaN;
+            shell.VerticalAlignment = VerticalAlignment.Stretch;
+            listArea.MinHeight = 0;
+            if (double.IsNaN(stage.Height)) return;
+            stage.Height = double.NaN;
+            if (open) { UpdateLayout(); Place(); FloatAbove(); }
+            return;
+        }
+        // One size for any number of results, so it moves once when you start typing and then holds still.
+        listArea.MinHeight = MaxRows * cfg.RowHeight() + 17;
+        shell.VerticalAlignment = VerticalAlignment.Center;
+        // A change inside only reaches the elements around it at the next layout, which is too late here.
+        foreach (var e in new UIElement[] { list, listArea, pinIcons, mini, dock.Child, dock, inner }) e.InvalidateMeasure();
+        inner.Measure(new Size(Width - 2, double.PositiveInfinity));
+        fit = 2 * Math.Ceiling((inner.DesiredSize.Height + 2) / 2);
+        double room = Math.Max(SlimStage * cfg.Zoom(), fit);
+        bool moved = stage.Height != room;
+        stage.Height = room;
+        if (!open || !IsVisible || !cfg.Animate || was == 0 || moved)
+        {
+            shell.BeginAnimation(HeightProperty, null);
+            shell.Height = fit;
+        }
+        else if (fit != was)
+            shell.BeginAnimation(HeightProperty, new System.Windows.Media.Animation.DoubleAnimation(shell.ActualHeight, fit, TimeSpan.FromMilliseconds(170)) { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } });
+        if (!open || !IsVisible) return;
+        if (moved) { UpdateLayout(); Place(); }
+        if (fit == was && !moved) return;
+        backdrop.Resettle(FloatAbove, cfg.Animate);
+    }
+
+    /// Slim mode at rest: the search bar and the row under it, until you type or press Down.
     bool BarOnly => cfg.Slim && !expanded && view == Home && box.Text == "";
 
     // ---------- opening and closing ----------
@@ -257,7 +308,7 @@ sealed class Launcher : Window
         Task.Delay(15000).ContinueWith(_ => Updates.CleanUp());
     }
 
-    void FloatAbove() { if (open && IsVisible) backdrop.Follow(hwnd, screen, cfg.DimAmount()); }
+    void FloatAbove() { if (open && IsVisible) backdrop.Follow(hwnd, screen, cfg.DimAmount(), cfg.Slim ? fit : null); }
 
     void Place()
     {
@@ -272,6 +323,7 @@ sealed class Launcher : Window
         int x = mi.work.L + (areaW - (int)(W * cfg.Zoom() * scale)) / 2;
         // The top edge stays put while the list grows and shrinks, so leave room for the tallest list.
         int y = mi.work.T + Math.Max(8, Math.Min(cfg.Centered ? (int)(areaH - 480 * cfg.Zoom() * scale) / 2 : (int)(areaH * 0.17), areaH - (int)(620 * cfg.Zoom() * scale)));
+        if (cfg.Slim) y = mi.work.T + (areaH - (int)(stage.Height * scale)) / 2;
         Native.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, 0x15);
         Native.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, 0x15); // again, once that monitor's scaling applies
     }
@@ -390,7 +442,7 @@ sealed class Launcher : Window
         {
             int n = e.Key - Key.D1;
             var pins = Pinned();
-            if (n < pins.Count) Run(AppItem(pins[n]));
+            if (n < pins.Count) OpenPin(pins[n]);
         }
         else handled = false;
         e.Handled = handled;
@@ -498,7 +550,7 @@ sealed class Launcher : Window
         {
             if (w.SequenceEqual(windows)) return;
             windows = w;
-            Refresh(view == Switcher || Query != "");
+            Refresh(view == Switcher || Query != "" || BarOnly);
         });
         if (view is Home or Sound) InBackground(() => (Audio.Outputs(), view == Sound ? Audio.AppVolumes() : volumes), r =>
         {
@@ -718,7 +770,7 @@ sealed class Launcher : Window
         else if (view == Behavior)
         {
             res.Add(Choice("Opens on", Glyphs.Screen, ["The monitor with the mouse", "The main monitor"], cfg.MainMonitor ? 1 : 0, i => cfg.MainMonitor = i == 1));
-            res.Add(Choice("Position", Glyphs.File, ["Near the top", "Middle"], cfg.Centered ? 1 : 0, i => cfg.Centered = i == 1));
+            if (!cfg.Slim) res.Add(Choice("Position", Glyphs.File, ["Near the top", "Middle"], cfg.Centered ? 1 : 0, i => cfg.Centered = i == 1));
             res.Add(Choice("Win key in full-screen games", Glyphs.Pad, ["Leave it to Windows", "Open Tap Launcher"], cfg.InGames ? 1 : 0, i => cfg.InGames = i == 1));
             res.Add(Flip("Clipboard history", Glyphs.Clip, cfg.KeepClips, v =>
             {
@@ -852,8 +904,12 @@ sealed class Launcher : Window
         rows.Clear();
         listArea.Visibility = footArea.Visibility = BarOnly ? Visibility.Collapsed : Visibility.Visible;
         mini.Children.Clear();
+        pinIcons.Children.Clear();
+        dock.Visibility = Visibility.Collapsed;
+        art.Width = art.Height = BarOnly ? 28 : 24;
         if (BarOnly)
         {
+            foreach (var a in Pinned()) pinIcons.Children.Add(PinIcon(a));
             if (media != null && cfg.ShowMusic)
             {
                 miniTitle.Text = media.Title;
@@ -862,9 +918,13 @@ sealed class Launcher : Window
                 mini.Children.Add(miniTitle);
                 mini.Children.Add(transport);
             }
+            dock.Visibility = pinIcons.Children.Count + mini.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             Select(0);
+            ShowGlow();
+            Fit();
             return;
         }
+        ShowGlow();
         foreach (var item in Items()) AddRow(item);
         if (rows.Count == 0)
         {
@@ -876,6 +936,7 @@ sealed class Launcher : Window
         if (at < 0 && view is PickIcon or Rates) at = rows.FindIndex(r => r.Item.Tick);
         // Start on the first app, past the music and timers.
         Select(at >= 0 ? at : view == Home && Query == "" ? Math.Max(0, rows.FindIndex(r => !r.Item.IsMedia && r.Item.Confirm == null)) : 0);
+        Fit();
     }
 
     void AddRow(Item item)
@@ -962,18 +1023,18 @@ sealed class Launcher : Window
         return e;
     }
 
-    FrameworkElement FileIcon(Item item)
+    FrameworkElement FileIcon(Item item, double size = 24)
     {
-        var img = new Image { Width = 24, Height = 24 };
+        var img = new Image { Width = size, Height = size };
         RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
         var letter = Text(item.Title[..1].ToUpperInvariant(), 12, "Mut");
         letter.HorizontalAlignment = HorizontalAlignment.Center;
-        var blank = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(6), Child = letter };
+        var blank = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(6), Child = letter };
         blank.SetResourceReference(Border.BackgroundProperty, "Line");
         void Fill(BitmapSource s) { img.Source = s; blank.Visibility = Visibility.Collapsed; }
         if (icons.Cached(item.IconPath!) is { } ready) Fill(ready);
         else icons.Load(item.IconPath!, item.AppId != null || item.Level != null ? item.Title : null, s => Dispatcher.BeginInvoke(() => Fill(s)));
-        return new Grid { Width = 24, VerticalAlignment = VerticalAlignment.Center, Children = { blank, img } };
+        return new Grid { Width = size, VerticalAlignment = VerticalAlignment.Center, Children = { blank, img } };
     }
 
     /// Keeps sliders in step with changes made elsewhere, like the volume keys.
@@ -997,6 +1058,7 @@ sealed class Launcher : Window
         {
             playIcon.Data = Geometry.Parse(m.Playing ? Glyphs.Pause : Glyphs.Play);
             if (shownArt == null || !ReferenceEquals(shownArt, m.Art)) ShowArt(m.Art);
+            ShowGlow();
         }
         if (cameOrWent) { Refresh(view == Home && Query == ""); return; }
         if (m != null) miniTitle.Text = m.Title;
@@ -1007,9 +1069,75 @@ sealed class Launcher : Window
         if (awaitingConfirm == null) ShowHints();
     }
 
+    /// Goes to the app if it's open, like the taskbar does, or starts it.
+    void OpenPin(AppEntry a)
+    {
+        if (windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault() is { } w && Native.IsWindow(w.Handle)) { OpenWindows.Focus(w.Handle); Dismiss(false); }
+        else Run(AppItem(a));
+    }
+
+    Button PinIcon(AppEntry a)
+    {
+        bool running = windows.Any(w => OpenWindows.Belongs(w, a));
+        var dot = new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Visibility = running ? Visibility.Visible : Visibility.Hidden };
+        dot.SetResourceReference(Border.BackgroundProperty, "Mut");
+        var item = AppItem(a);
+        var b = Flat(new Grid { Width = 28, Height = 44, Children = { FileIcon(item, 28), dot } }, a.Name + (running ? ", open" : ""), () => OpenPin(a), 40, 46);
+        b.ToolTip = a.Name;
+        b.MouseRightButtonUp += (_, e) => { ItemMenu(b, item); e.Handled = true; };
+        return b;
+    }
+
+    /// Slim mode at rest takes on a little of the album art's color, with a line along the bottom for how far in you are.
+    void ShowGlow()
+    {
+        bool on = BarOnly && media != null && cfg.ShowMusic;
+        wash.Visibility = on && tint != null ? Visibility.Visible : Visibility.Collapsed;
+        if (tint is { } c)
+        {
+            bool dark = ((SolidColorBrush)Application.Current.Resources["Bg"]).Color.R < 128;
+            wash.Background = new LinearGradientBrush(Color.FromArgb(0, c.R, c.G, c.B), Color.FromArgb((byte)(dark ? 56 : 40), c.R, c.G, c.B), new Point(0.35, 0), new Point(1, 0));
+            progress.Background = new SolidColorBrush(c);
+        }
+        else progress.SetResourceReference(Border.BackgroundProperty, "Mut");
+        progress.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        ShowProgress();
+    }
+
+    void ShowProgress()
+    {
+        if (progress.Visibility != Visibility.Visible || media is not { } m) return;
+        var at = m.Position + (m.Playing ? DateTime.UtcNow - m.At : TimeSpan.Zero);
+        progress.Width = m.Length.TotalSeconds < 1 ? 0 : (Width - 2) * Math.Clamp(at / m.Length, 0, 1);
+    }
+
+    /// The strongest color in a picture, evened out so it works as an accent. Null when it's close to black and white.
+    static Color? Vivid(BitmapSource img)
+    {
+        var px = new FormatConvertedBitmap(img, PixelFormats.Bgra32, null, 0);
+        int w = px.PixelWidth, h = px.PixelHeight;
+        var d = new byte[w * h * 4];
+        px.CopyPixels(d, w * 4, 0);
+        var bins = new (double weight, double r, double g, double b)[12];
+        for (int i = 0; i < d.Length; i += 4)
+        {
+            double b = d[i], g = d[i + 1], r = d[i + 2], hi = Math.Max(r, Math.Max(g, b)), lo = Math.Min(r, Math.Min(g, b)), span = hi - lo;
+            if (span < 30) continue;
+            double hue = hi == r ? (g - b) / span : hi == g ? 2 + (b - r) / span : 4 + (r - g) / span, k = span / 255;
+            ref var x = ref bins[(int)Math.Floor((hue + 6) * 2) % 12];
+            x = (x.weight + k, x.r + r * k, x.g + g * k, x.b + b * k);
+        }
+        var best = bins.MaxBy(x => x.weight);
+        if (best.weight < w * h * 0.02) return null;
+        double top = Math.Max(best.r, Math.Max(best.g, best.b));
+        byte Even(double v) => (byte)Math.Clamp(225 * (0.18 + 0.82 * v / top), 0, 255);
+        return Color.FromRgb(Even(best.r), Even(best.g), Even(best.b));
+    }
+
     void ShowArt(byte[]? bytes)
     {
         shownArt = bytes;
+        tint = null;
         ImageBrush? b = null;
         if (bytes != null)
             try
@@ -1022,6 +1150,7 @@ sealed class Launcher : Window
                 img.EndInit();
                 img.Freeze();
                 b = new ImageBrush(img) { Stretch = Stretch.UniformToFill };
+                tint = Vivid(img);
             }
             catch (Exception ex) { Log.Write("art", ex); }
         if (b != null) art.Background = b; else art.SetResourceReference(Border.BackgroundProperty, "Line");
@@ -1088,8 +1217,8 @@ sealed class Launcher : Window
             else
             {
                 void Move(int to) { pins.RemoveAt(i); pins.Insert(to, id); cfg.Save(); Render(false); }
-                if (Query == "" && i > 0) e.Add(("Move up", false, () => Move(i - 1)));
-                if (Query == "" && i < pins.Count - 1) e.Add(("Move down", false, () => Move(i + 1)));
+                if (Query == "" && i > 0) e.Add((BarOnly ? "Move left" : "Move up", false, () => Move(i - 1)));
+                if (Query == "" && i < pins.Count - 1) e.Add((BarOnly ? "Move right" : "Move down", false, () => Move(i + 1)));
                 e.Add(("Unpin", false, () => { pins.Remove(id); cfg.Save(); Render(false); Say("Unpinned " + item.Title); }));
             }
         }

@@ -21,7 +21,7 @@ Updates are in the app: open settings with the sliders icon at the bottom left, 
 | Space | Play or pause, on the music row |
 | Left / Right | Skip tracks on the music row, or move a slider |
 | Esc | Clear, go back, then close |
-| Ctrl+1 to 8 | Open a pinned app |
+| Ctrl+1 to 8 | Open a pinned app, or switch to it if it's open |
 | Ctrl+K | More for the selected row: pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list |
 | Ctrl+Esc | The regular Start menu, always |
 
@@ -35,7 +35,7 @@ If Tap Launcher isn't running, the Windows key opens the Start menu as usual.
 
 ## Slim mode
 
-Turn on **Slim mode** in settings to see only the search bar until you type. Press Down for your apps. What's playing sits in the bar.
+Turn on **Slim mode** in settings for a small bar in the middle of the screen: search, your pinned apps as icons (a dot means it's open), and what's playing, tinted with the album art. Start typing and it opens out from the middle. Press Down for the full list.
 
 ## Good to know
 
