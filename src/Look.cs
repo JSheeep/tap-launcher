@@ -5,9 +5,9 @@ namespace Tap;
 
 static class Look
 {
-    static readonly string[] Names = ["Bg", "Line", "Text", "Mut", "Sel", "Track", "Edge"];
-    static readonly string[] Light = ["#FCFCFC", "#EBEBEC", "#1B1B1C", "#66676B", "#F0F0F1", "#CFCFD2", "#C2C2C7"];
-    static readonly string[] Dark = ["#1B1B1C", "#2C2C2E", "#EDEDEE", "#9B9CA0", "#2A2A2C", "#48484B", "#48484D"];
+    static readonly string[] Names = ["Bg", "Line", "Text", "Mut", "Sel", "Track", "Edge", "Pick"];
+    static readonly string[] Light = ["#FCFCFC", "#EBEBEC", "#1B1B1C", "#66676B", "#F0F0F1", "#CFCFD2", "#C2C2C7", "#E6E6E8"];
+    static readonly string[] Dark = ["#1B1B1C", "#2C2C2E", "#EDEDEE", "#9B9CA0", "#2A2A2C", "#48484B", "#48484D", "#333336"];
 
     /// Geist ships in the fonts folder next to the app. Without it, Windows' own font is used.
     public static readonly FontFamily Font = new(new global::System.Uri(global::System.AppContext.BaseDirectory), "./fonts/#Geist, Segoe UI Variable Text, Segoe UI, Tahoma");
@@ -67,12 +67,38 @@ static class Look
       </ControlTemplate>
     </Setter.Value></Setter>
   </Style>
+  <Style x:Key="Bar" TargetType="ScrollBar">
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="Template"><Setter.Value>
+      <ControlTemplate TargetType="ScrollBar">
+        <Grid Background="Transparent">
+          <Track x:Name="PART_Track" IsDirectionReversed="True">
+            <Track.Thumb><Thumb MinHeight="24"><Thumb.Template><ControlTemplate TargetType="Thumb"><Grid Background="Transparent"><Border Width="3" CornerRadius="1.5" Background="{DynamicResource Mut}" Opacity="0.7" Margin="0,4"/></Grid></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+          </Track>
+        </Grid>
+      </ControlTemplate>
+    </Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Scroll" TargetType="ScrollViewer">
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="Template"><Setter.Value>
+      <ControlTemplate TargetType="ScrollViewer">
+        <Grid>
+          <ScrollContentPresenter/>
+          <ScrollBar x:Name="PART_VerticalScrollBar" Style="{StaticResource Bar}" HorizontalAlignment="Right" Width="8" MinWidth="8" Value="{TemplateBinding VerticalOffset}" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+        </Grid>
+      </ControlTemplate>
+    </Setter.Value></Setter>
+  </Style>
   <Style TargetType="ContextMenu">
     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
         <Setter Property="FontSize" Value="13"/>
     <Setter Property="Template"><Setter.Value>
       <ControlTemplate TargetType="ContextMenu">
-        <Border Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="4"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border>
+        <Grid Margin="16,8,16,22">
+          <Border CornerRadius="10" Background="{DynamicResource Bg}"><Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="5" Direction="270" Opacity="0.34"/></Border.Effect></Border>
+          <Border CornerRadius="10" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="4"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border>
+        </Grid>
       </ControlTemplate>
     </Setter.Value></Setter>
   </Style>

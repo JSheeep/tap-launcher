@@ -25,6 +25,8 @@ static class Log
     }
 }
 
+sealed class Habit { public string Pick { get; set; } = ""; public int Times { get; set; } }
+
 sealed class Config
 {
     public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Tap");
@@ -64,6 +66,8 @@ sealed class Config
     public double DimAmount() => new[] { 0, 0.07, 0.13, 0.28 }[DimChoice()];
     public double Zoom() => new[] { 0.88, 1, 1.15 }[Math.Clamp(Size, 0, 2)];
     public double RowHeight() => new[] { 33.0, 38, 44 }[Math.Clamp(Rows, 0, 2)];
+    public bool? Welcomed { get; set; }              // has seen the line about what the Windows key does now
+    public Dictionary<string, Habit> Habits { get; set; } = new(); // what was typed, and what was picked for it
     public DateTime UpdateCheck { get; set; }
     public string WebSearch { get; set; } = "https://www.google.com/search?q={0}";
     public List<string>? Pins { get; set; }
@@ -73,15 +77,34 @@ sealed class Config
     {
         try
         {
-            if (File.Exists(FilePath)) return JsonSerializer.Deserialize<Config>(File.ReadAllText(FilePath)) ?? new();
+            if (File.Exists(FilePath))
+            {
+                var c = JsonSerializer.Deserialize<Config>(File.ReadAllText(FilePath)) ?? new();
+                c.Welcomed ??= true; // someone who was here before that line existed
+                return c;
+            }
         }
         catch (Exception ex)
         {
             Log.Write("config unreadable, keeping a copy", ex);
             try { File.Copy(FilePath, FilePath + ".bad", true); } catch { }
         }
-        return new();
+        // A fresh start follows Windows' own animation setting. After that it's up to the switches in Appearance.
+        bool move = System.Windows.SystemParameters.ClientAreaAnimation;
+        return new() { Animate = move, ScrollTitles = move };
     }
+
+    /// Remembers that this was picked for what was typed. A different pick takes over only once it's been chosen as often.
+    public void Learn(string typed, string pick)
+    {
+        if (!Habits.TryGetValue(typed, out var h)) Habits[typed] = new() { Pick = pick, Times = 1 };
+        else if (h.Pick == pick) h.Times = Math.Min(8, h.Times + 1);
+        else if (--h.Times <= 0) (h.Pick, h.Times) = (pick, 1);
+        if (Habits.Count > 400) foreach (var old in new List<string>(Habits.Keys)) if (Habits.Count > 300 && Habits[old].Times < 2 && old != typed) Habits.Remove(old);
+    }
+
+    /// What this has led to at least twice.
+    public string? Usual(string typed) => Habits.TryGetValue(typed, out var h) && h.Times >= 2 ? h.Pick : null;
 
     public void Save()
     {

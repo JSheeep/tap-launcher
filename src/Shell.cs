@@ -326,7 +326,7 @@ sealed class Icons
             foreach (var (path, app, done) in queue.GetConsumingEnumerable())
                 try
                 {
-                    var img = cache.GetOrAdd(path, p => p.StartsWith(Steam.Run) ? Steam.Icon(p, app ?? "") : Shell.Icon(p, 256, app));
+                    var img = cache.GetOrAdd(path, p => Small(p.StartsWith(Steam.Run) ? Steam.Icon(p, app ?? "") : Shell.Icon(p, 256, app)));
                     if (img != null) done(img);
                 }
                 catch (Exception ex) { Log.Write("icon " + path, ex); }
@@ -334,6 +334,16 @@ sealed class Icons
         { IsBackground = true, Name = "icons" };
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
+    }
+
+    /// Kept at 96 px, which is still sharp at the largest size on a 300% screen, for a seventh of the memory.
+    static BitmapSource? Small(BitmapSource? big)
+    {
+        if (big == null || big.PixelWidth <= 96) return big;
+        double by = 96.0 / big.PixelWidth;
+        var res = new CachedBitmap(new TransformedBitmap(big, new ScaleTransform(by, by)), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        res.Freeze();
+        return res;
     }
 
     public BitmapSource? Cached(string path) => cache.TryGetValue(path, out var i) ? i : null;

@@ -105,17 +105,36 @@ sealed class Timers
     }
 }
 
-/// A small card above the taskbar corner, with a sound. It never takes focus, so it can't interrupt typing or a game.
+/// A small card above the taskbar corner. It never takes focus, so it can't interrupt typing or a game.
 sealed class Notice : Window
 {
     static readonly List<Notice> showing = [];
+    readonly DispatcherTimer beat = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
+    /// A finished timer. It stays until it's dismissed, and rings once more after a minute.
     public static void Show(string title, string text)
     {
-        var n = new Notice(title, text);
-        showing.Add(n);
-        n.Show();
-        Arrange();
+        var n = new Notice(title, text, null, [("Done", null)]);
+        n.Put();
+        Ring();
+        var again = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        again.Tick += (_, _) => { again.Stop(); if (showing.Contains(n)) Ring(); };
+        again.Start();
+    }
+
+    /// A question that answers itself: `late` runs unless a button is pressed in time.
+    public static Notice Ask(string title, Func<int, string> text, int seconds, Action late, params (string label, Action? run)[] buttons)
+    {
+        var end = DateTime.Now.AddSeconds(seconds);
+        int Left() => Math.Max(0, (int)Math.Ceiling((end - DateTime.Now).TotalSeconds));
+        var n = new Notice(title, text(seconds), () => text(Left()), buttons);
+        n.beat.Tick += (_, _) => { if (Left() == 0 && showing.Contains(n)) { n.Close(); late(); } };
+        n.Put();
+        return n;
+    }
+
+    static void Ring()
+    {
         try
         {
             string wav = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media", "Alarm05.wav");
@@ -124,9 +143,11 @@ sealed class Notice : Window
         catch (Exception ex) { Log.Write("timer sound", ex); }
     }
 
-    Notice(string title, string text)
+    void Put() { showing.Add(this); Show(); Arrange(); }
+
+    Notice(string title, string text, Func<string>? live, (string label, Action? run)[] buttons)
     {
-        Title = "Tap Launcher timer";
+        Title = "Tap Launcher notice";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         AllowsTransparency = true;
@@ -134,19 +155,25 @@ sealed class Notice : Window
         ShowInTaskbar = false;
         ShowActivated = false;
         Topmost = true;
-        Width = 320;
+        Width = buttons.Length > 1 ? 400 : 320;
         SizeToContent = SizeToContent.Height;
         FontFamily = Look.Font;
         var a = new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
         a.SetResourceReference(TextBlock.ForegroundProperty, "Text");
         var b = new TextBlock { Text = text, FontSize = 13, Margin = new Thickness(0, 3, 0, 0) };
         b.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
-        var stop = new Button { Content = new TextBlock { Text = "Done", FontSize = 13, FontWeight = FontWeights.Medium }, Style = (System.Windows.Style)Application.Current.FindResource("Flat"), Width = 64, Height = 36 };
-        AutomationProperties.SetName(stop, "Dismiss timer");
-        stop.SetResourceReference(BackgroundProperty, "Sel");
-        stop.Click += (_, _) => Close();
-        DockPanel.SetDock(stop, Dock.Right);
-        var card = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(16, 13, 13, 13), Child = new DockPanel { Children = { stop, new StackPanel { Children = { a, b }, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center } } } };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var (label, run) in buttons)
+        {
+            var press = new Button { Content = new TextBlock { Text = label, FontSize = 13, FontWeight = FontWeights.Medium }, Style = (System.Windows.Style)Application.Current.FindResource("Flat"), MinWidth = 64, Height = 36, Width = double.NaN, Margin = new Thickness(actions.Children.Count > 0 ? 8 : 0, 0, 0, 0) };
+            ((TextBlock)press.Content).Margin = new Thickness(12, 0, 12, 0);
+            AutomationProperties.SetName(press, label + ", " + title);
+            press.SetResourceReference(BackgroundProperty, "Sel");
+            press.Click += (_, _) => { Close(); run?.Invoke(); };
+            actions.Children.Add(press);
+        }
+        DockPanel.SetDock(actions, Dock.Right);
+        var card = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(16, 13, 13, 13), Child = new DockPanel { Children = { actions, new StackPanel { Children = { a, b }, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center } } } };
         card.SetResourceReference(Border.BackgroundProperty, "Bg");
         card.SetResourceReference(Border.BorderBrushProperty, "Edge");
         Content = card;
@@ -155,10 +182,8 @@ sealed class Notice : Window
             var h = new WindowInteropHelper(this).Handle;
             Native.SetWindowLongPtr(h, -20, Native.GetWindowLongPtr(h, -20) | 0x08000080);
         };
-        Closed += (_, _) => { showing.Remove(this); Arrange(); };
-        var gone = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
-        gone.Tick += (_, _) => { gone.Stop(); Close(); };
-        gone.Start();
+        Closed += (_, _) => { beat.Stop(); showing.Remove(this); Arrange(); };
+        if (live != null) { beat.Tick += (_, _) => b.Text = live(); beat.Start(); }
     }
 
     static void Arrange()

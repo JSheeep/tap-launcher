@@ -15,6 +15,7 @@ sealed class Item
     public string? Glyph;         // drawn icon
     public string? IconPath;      // or the real icon of an app or file
     public string? AppId, FilePath, OutputId, VolumePath;
+    public string? Learn;         // remembered as the pick for what was typed
     public string? Confirm;       // shown until Enter is pressed a second time
     public bool Tick, Gap, IsMedia;
     public int? Level;            // shows a slider
@@ -40,7 +41,7 @@ static class Glyphs
 
     public const string
         Clock = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3 3", Windows = "M3 5h13v10H3zM8 15v4h13V9h-5", Clip = "M7 5h10v15H7zM10 3h4v4h-4zM10 11h4M10 15h4", Swap = "M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4",
-        Letter = "M5 20L12 4l7 16M8 14h8", Down = "M12 4v11M7 11l5 5 5-5M5 20h14", Back = "M15 5l-7 7 7 7", Check = "M5 12l5 5 9-10", Screen = "M3 5h18v11H3zM8 20h8M12 16v4", Pad = "M7 8h10a5 5 0 0 1 0 9l-2-2H9l-2 2a5 5 0 0 1 0-9zM8 11v3M6.500 12.500h3M16 12.500h.01",
+        More = "M6 9l6 6 6-6", Letter = "M5 20L12 4l7 16M8 14h8", Down = "M12 4v11M7 11l5 5 5-5M5 20h14", Back = "M15 5l-7 7 7 7", Check = "M5 12l5 5 9-10", Screen = "M3 5h18v11H3zM8 20h8M12 16v4", Pad = "M7 8h10a5 5 0 0 1 0 9l-2-2H9l-2 2a5 5 0 0 1 0-9zM8 11v3M6.500 12.500h3M16 12.500h.01",
         Search = "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l5 5",
         Web = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c3.500 4 3.500 14 0 18M12 3c-3.500 4-3.500 14 0 18",
         Wifi = "M3 9a13 13 0 0 1 18 0M6 12.500a8.500 8.500 0 0 1 12 0M9 16a4 4 0 0 1 6 0M12 19h.01",
@@ -78,6 +79,49 @@ static class Search
         int i = 0;
         foreach (char c in t) if (i < q.Length && c == q[i]) i++;
         return i == q.Length ? 150 - Math.Min(100, t.Length) : 0;
+    }
+
+    /// Like Score, but every word typed may also match one of the keywords.
+    public static int Words(string name, string words, string q)
+    {
+        int s = Score(name, q);
+        var typed = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (typed.Length == 0 || typed.Length == 1 && q.Length < 3) return s;
+        var known = (name + " " + words).ToLowerInvariant().Split([' ', '-', '&'], StringSplitOptions.RemoveEmptyEntries);
+        return typed.All(t => known.Any(k => k.StartsWith(t))) ? Math.Max(s, typed.Length > 1 ? 450 : 350) : s;
+    }
+
+    /// For when nothing matched: how close a typed word is to one in the name, allowing a slip or two.
+    public static int Near(string name, string q)
+    {
+        if (q.Length < 4) return 0;
+        int allowed = q.Length > 7 ? 2 : 1, best = 0;
+        foreach (var w in name.ToLowerInvariant().Split([' ', '-', '_', '.', '&'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (w.Length < 3 || w[0] != q[0] && !(w[0] == q[1] && w[1] == q[0])) continue;
+            // Against the start of the word too, since people stop typing early.
+            for (int n = Math.Max(3, q.Length - allowed); n <= Math.Min(w.Length, q.Length + allowed); n++)
+            {
+                int off = Slips(w[..n], q);
+                if (off <= allowed) best = Math.Max(best, 100 - off * 20 - (w.Length - n));
+            }
+        }
+        return best;
+    }
+
+    /// Letters missing, added, changed or swapped.
+    static int Slips(string a, string b)
+    {
+        var d = new int[a.Length + 1, b.Length + 1];
+        for (int i = 0; i <= a.Length; i++) d[i, 0] = i;
+        for (int j = 0; j <= b.Length; j++) d[0, j] = j;
+        for (int i = 1; i <= a.Length; i++)
+            for (int j = 1; j <= b.Length; j++)
+            {
+                d[i, j] = Math.Min(Math.Min(d[i - 1, j], d[i, j - 1]) + 1, d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+                if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) d[i, j] = Math.Min(d[i, j], d[i - 2, j - 2] + 1);
+            }
+        return d[a.Length, b.Length];
     }
 
     public static readonly (string name, string uri, string words)[] Settings =

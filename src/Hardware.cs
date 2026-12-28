@@ -41,7 +41,7 @@ static class Display
 
     public static IntPtr Monitor(IntPtr window) => MonitorFromWindow(window, 2);
 
-    static string Device(IntPtr mon)
+    public static string Device(IntPtr mon)
     {
         var mi = new MonitorInfoEx { size = Marshal.SizeOf<MonitorInfoEx>() };
         return GetMonitorInfoW(mon, ref mi) ? mi.device : "";
@@ -67,15 +67,15 @@ static class Display
         return res.Reverse().ToList();
     }
 
-    public static bool SetRate(IntPtr mon, int hz)
+    /// Unless it's to be saved, the change lasts only until it's undone or the PC restarts.
+    public static bool SetRate(string dev, int hz, bool save)
     {
-        string dev = Device(mon);
         var m = Mode();
         if (!EnumDisplaySettingsW(dev, -1, ref m)) return false;
         m.frequency = (uint)hz;
         m.fields = 0x400000 | 0x80000 | 0x100000 | 0x40000; // rate, width, height, color depth
         if (ChangeDisplaySettingsExW(dev, ref m, IntPtr.Zero, 2, IntPtr.Zero) != 0) return false; // ask first
-        return ChangeDisplaySettingsExW(dev, ref m, IntPtr.Zero, 1, IntPtr.Zero) == 0;
+        return ChangeDisplaySettingsExW(dev, ref m, IntPtr.Zero, save ? 1u : 0, IntPtr.Zero) == 0;
     }
 
     static byte[] Packet(int type, int size, byte[] path, int adapterAt)

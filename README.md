@@ -33,15 +33,18 @@ If Tap Launcher isn't running, the Windows key opens the Start menu as usual.
 - **Timers:** `timer 10m`, `timer 1h 30m laundry`, `20 min timer`
 - **Conversions:** `180 lb in kg`, `72 f`, `5'10 in cm`
 - **Math:** `64 * 18%`, `(12+8)*3`
+- **Actions:** `volume 30`, `mute`, `hdr on`, `120 hz`, `dark mode off`
 
 ## Slim mode
 
-Turn on **Slim mode** in settings for a small bar in the middle of the screen: search, your pinned apps as icons (a dot means it's open), and what's playing. The bar takes its color from the cover: choose **Blurred cover**, **Glow** or **Off** under Settings, Appearance, Cover colors. Start typing and it opens out from the middle. Press Down for the full list.
+Turn on **Slim mode** in settings for a small bar in the middle of the screen: search, your pinned apps as icons (a dot means it's open), and what's playing. The bar takes its color from the cover: choose **Blurred cover**, **Glow** or **Off** under Settings, Appearance, Cover colors. Start typing and it opens out from the middle. Press Down for the full list, or point at the bar for a settings button.
 
 ## Good to know
 
 - In full-screen games, and while a window running as administrator is in front, the Windows key is left to Windows.
 - Brightness and HDR appear only when the monitor supports them. Battery levels appear only for devices that report them.
+- It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it under Settings, Search and results.
+- A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
 - Clipboard history holds the last 60 pieces of text you copied. It stays in memory, is never saved to disk, clears when the app quits, and skips what password managers mark as private. You can turn it off under Settings, Behavior.
 - It goes online for two things: checking this page for a new version once a day, and web searches you choose, which open in your browser.
 - Settings and a log are in `%APPDATA%\Tap`.
@@ -51,3 +54,5 @@ Turn on **Slim mode** in settings for a small bar in the middle of the screen: s
 With the .NET 10 SDK: `dotnet build src`. To release, raise the version in `src/TapLauncher.csproj` and push to `main`. GitHub builds the installer and publishes the release, and the app finds it from there.
 
 The [Geist](https://vercel.com/font) font is included under the SIL Open Font License.
+
+Tap Launcher is under the [MIT License](LICENSE).
