@@ -15,6 +15,11 @@ sealed class Ticker : Panel
     readonly TranslateTransform slide = new();
     double running;
 
+    /// The monitor's refresh rate. Slow text doesn't need every frame of a fast monitor, but it has to be an even share
+    /// of them (180 Hz: every third, 144 Hz: every second), or it judders.
+    public static int Hz = 60;
+    static int Pace => Hz < 30 ? 60 : Hz / Math.Max(1, (int)Math.Round(Hz / 60.0));
+
     /// Set from the app's own settings. Windows' "Animation effects" is often off on gaming PCs, and shouldn't quietly undo it.
     public static bool Scrolls = true;
 
@@ -63,7 +68,7 @@ sealed class Ticker : Panel
             running = w;
             var time = TimeSpan.FromSeconds((w + Gap) / Speed);
             var loop = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever, Duration = rest + time };
-            Timeline.SetDesiredFrameRate(loop, 60); // smooth enough for slow text, and half the work on a fast monitor
+            Timeline.SetDesiredFrameRate(loop, Pace);
             loop.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(rest)));
             loop.KeyFrames.Add(new LinearDoubleKeyFrame(-(w + Gap), KeyTime.FromTimeSpan(rest + time)));
             slide.BeginAnimation(TranslateTransform.XProperty, loop);

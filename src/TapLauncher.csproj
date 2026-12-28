@@ -10,7 +10,7 @@
     <AssemblyName>TapLauncher</AssemblyName>
     <Product>Tap Launcher</Product>
     <AssemblyTitle>Tap Launcher</AssemblyTitle>
-    <Version>0.6.0</Version>
+    <Version>0.6.1</Version>
     <ApplicationIcon>../assets/tap.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>

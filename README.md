@@ -22,6 +22,7 @@ Updates are in the app: open settings with the sliders icon at the bottom left, 
 | Left / Right | Skip tracks on the music row, or move a slider |
 | Esc | Clear, go back, then close |
 | Ctrl+1 to 8 | Open a pinned app, or switch to it if it's open |
+| Ctrl+Up / Down | Move a pinned app. You can also drag pins, in the list or the slim bar |
 | Ctrl+K | More for the selected row: pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list |
 | Ctrl+Esc | The regular Start menu, always |
 

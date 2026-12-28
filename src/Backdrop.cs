@@ -20,7 +20,8 @@ sealed class Backdrop
 
     readonly HwndSource shadow;
     readonly IntPtr dim;
-    readonly DispatcherTimer fade = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
+    readonly System.Diagnostics.Stopwatch fading = new();
+    public bool Animate = true;
     readonly bool canDim;
     readonly UIElement tall = Sliced(null);
     readonly Dictionary<int, UIElement> shorts = new();
@@ -45,15 +46,19 @@ sealed class Backdrop
         shadow = new HwndSource(new HwndSourceParameters("Tap shadow", 1, 1) { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = PassThrough | 8, UsesPerPixelOpacity = true, ParentWindow = dim, PositionX = -32000, PositionY = -32000 })
         { RootVisual = frame };
         frame.Child = tall;
-        fade.Tick += (_, _) =>
-        {
-            level = Math.Min(target, level + target / 6);
-            SetLayeredWindowAttributes(dim, 0, (byte)(level * 255), 2);
-            if (level >= target) fade.Stop();
-        };
     }
 
     int settling;
+
+    /// Runs once per frame the monitor shows, so it's as smooth as the monitor is.
+    void Fade(object? s, EventArgs e)
+    {
+        level = target * Math.Min(1, fading.ElapsedMilliseconds / 110.0);
+        SetLayeredWindowAttributes(dim, 0, (byte)(level * 255), 2);
+        if (level >= target) StopFade();
+    }
+
+    void StopFade() { CompositionTarget.Rendering -= Fade; fading.Reset(); }
 
     /// For when the launcher changes size in one go. The shadow goes clear, moves once that's on screen, and comes back.
     public void Resettle(Action move, bool animate)
@@ -98,21 +103,21 @@ sealed class Backdrop
         if (dimming)
         {
             if (amount == target) return;
-            fade.Stop(); // the strength was changed in settings: show it straight away
+            StopFade(); // the strength was changed in settings: show it straight away
             level = target = amount;
             SetLayeredWindowAttributes(dim, 0, (byte)(level * 255), 2);
             return;
         }
         dimming = true;
         target = amount;
-        level = SystemParameters.ClientAreaAnimation ? 0 : target;
+        level = Animate ? 0 : target;
         SetLayeredWindowAttributes(dim, 0, (byte)(level * 255), 2);
-        if (level < target) fade.Start();
+        if (level < target) { StopFade(); fading.Restart(); CompositionTarget.Rendering += Fade; }
     }
 
     public void Clear(bool dimOnly = false)
     {
-        fade.Stop();
+        StopFade();
         dimming = false;
         SetLayeredWindowAttributes(dim, 0, 0, 2);
         Native.SetWindowPos(dim, IntPtr.Zero, 0, 0, 0, 0, Hide | 4);

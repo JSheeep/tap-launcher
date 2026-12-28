@@ -283,6 +283,8 @@ sealed class Launcher : Window
             ApplyTheme();
             Place();
             monitor = Display.Monitor(hwnd);
+            Ticker.Hz = Display.Rate(monitor);
+            backdrop.Animate = cfg.Animate;
             link.Watch();
             LoadState();
             if (apps.Count == 0 || DateTime.Now - appsAt > TimeSpan.FromMinutes(2)) LoadApps();
@@ -332,6 +334,7 @@ sealed class Launcher : Window
     void Dismiss(bool giveFocusBack)
     {
         if (!open) return;
+        Reorder.Cancel();
         open = false;
         link.Watched = false;
         Motion.Set(shell, grow, 0);
@@ -419,7 +422,9 @@ sealed class Launcher : Window
         bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
         var cur = selected < rows.Count ? rows[selected] : null;
         bool handled = true;
-        if (e.Key == Key.Escape)
+        if (e.Key == Key.Escape && Reorder.Cancel()) { }
+        else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view == Home) MovePin(pin, e.Key == Key.Down ? 1 : -1);
+        else if (e.Key == Key.Escape)
         {
             if (view == Rename) GoBack(); else if (box.Text != "") box.Text = ""; else if (view != Home) GoBack(); else if (cfg.Slim && expanded) { expanded = false; Render(true); } else Dismiss(true);
         }
@@ -587,7 +592,7 @@ sealed class Launcher : Window
         });
     }
 
-    void Refresh(bool relevant) { if (relevant && awaitingConfirm == null) Render(!moved); }
+    void Refresh(bool relevant) { if (relevant && !Reorder.Busy && awaitingConfirm == null) Render(!moved); }
 
     void FindFiles()
     {
@@ -1015,6 +1020,8 @@ sealed class Launcher : Window
         };
         press.Click += (_, _) => { Pick(index); Run(item); };
         row.Box.MouseRightButtonUp += (_, e) => { Pick(index); ItemMenu(row.Box, item); e.Handled = true; };
+        if (view == Home && Query == "" && item.AppId != null)
+            Reorder.Attach(row.Box, list, () => rows.Where(r => r.Item.AppId != null).Select(r => (FrameworkElement)r.Box).ToList(), true, () => cfg.Animate, DropPin, () => Render(false));
         rows.Add(row);
         list.Children.Add(row.Box);
     }
@@ -1079,6 +1086,28 @@ sealed class Launcher : Window
         else Run(AppItem(a));
     }
 
+    /// Moves a pin among the ones on show. Pins for apps that aren't installed right now keep their place at the end.
+    void DropPin(int from, int to)
+    {
+        var shown = Pinned().Select(a => a.Id).ToList();
+        if (cfg.Pins == null || from >= shown.Count || to >= shown.Count) return;
+        var rest = cfg.Pins.Where(p => !shown.Contains(p)).ToList();
+        string id = shown[from];
+        shown.RemoveAt(from);
+        shown.Insert(to, id);
+        cfg.Pins = [.. shown, .. rest];
+        cfg.Save();
+    }
+
+    void MovePin(string id, int by)
+    {
+        int i = Pinned().FindIndex(a => a.Id == id), to = i + by;
+        if (i < 0 || to < 0 || to >= Pinned().Count) return;
+        moved = true;
+        DropPin(i, to);
+        Render(false);
+    }
+
     Button PinIcon(AppEntry a)
     {
         bool running = windows.Any(w => OpenWindows.Belongs(w, a));
@@ -1089,6 +1118,7 @@ sealed class Launcher : Window
         b.ToolTip = a.Name;
         b.Tag = dot;
         b.MouseRightButtonUp += (_, e) => { ItemMenu(b, item); e.Handled = true; };
+        Reorder.Attach(b, pinIcons, () => pinIcons.Children.OfType<FrameworkElement>().ToList(), false, () => cfg.Animate, DropPin, () => Render(false));
         return b;
     }
 
@@ -1212,9 +1242,9 @@ sealed class Launcher : Window
             }));
             else
             {
-                void Move(int to) { pins.RemoveAt(i); pins.Insert(to, id); cfg.Save(); Render(false); }
-                if (Query == "" && i > 0) e.Add((BarOnly ? "Move left" : "Move up", false, () => Move(i - 1)));
-                if (Query == "" && i < pins.Count - 1) e.Add((BarOnly ? "Move right" : "Move down", false, () => Move(i + 1)));
+                int place = Pinned().FindIndex(p => p.Id == id);
+                if (Query == "" && place > 0) e.Add((BarOnly ? "Move left" : "Move up", false, () => MovePin(id, -1)));
+                if (Query == "" && place >= 0 && place < Pinned().Count - 1) e.Add((BarOnly ? "Move right" : "Move down", false, () => MovePin(id, 1)));
                 e.Add(("Unpin", false, () => { pins.Remove(id); cfg.Save(); Render(false); Say("Unpinned " + item.Title); }));
             }
         }
