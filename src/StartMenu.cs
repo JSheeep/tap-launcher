@@ -54,7 +54,7 @@ sealed class StartMenu
     readonly WinEvent heard; // kept, or .NET would clean it up while Windows still calls it
     readonly Ear? ear;
     IVisibility? visibility;
-    long last;
+    bool busy; // closing Start right now
     int told; // lines written about why it did or didn't, so the log stays short
 
     public StartMenu(Launcher launcher)
@@ -100,9 +100,10 @@ sealed class StartMenu
             // With its search box ready, Start in Windows 11 can come to the front as the search app.
             bool start = sure || who.Equals("StartMenuExperienceHost.exe", StringComparison.OrdinalIgnoreCase) || IsStart(who) && Showing;
             long now = Environment.TickCount64;
-            if (!start || now - last < 700) return;
-            if (now - WinKey.StartWanted < 1500) { Tell("left alone, it was asked for"); return; }
-            last = now;
+            // The same opening is noticed twice, and the second time can come after it was dealt with. How long ago the last one was
+            // doesn't matter: a quick click to close Winnow opens Start again right away.
+            if (!start || busy || !Showing && !IsStart(Who(Native.GetForegroundWindow()))) return;
+            if (now - WinKey.StartWanted < 1500) return; // asked for
             if (now - launcher.ClosedAt < 700) { Shut(() => { }); return; } // pressed while Winnow was open, so this was to close it
             var under = Under();
             if (!WinKey.InGames && !OnTaskbar() && Covers(under)) { Tell($"left alone, {Who(under)} fills the screen"); return; }
@@ -117,6 +118,7 @@ sealed class StartMenu
     void Shut(Action then, int turn = 0)
     {
         bool front = IsStart(Who(Native.GetForegroundWindow()));
+        busy = (front || Showing) && turn < 45;
         if (!front && !Showing) { then(); return; }
         if (turn == 45) { Tell("it wouldn't close, so it was left open"); return; }
         if (front && (turn is 0 or 8)) Native.Send(Native.Key(0x1B, false), Native.Key(0x1B, true)); // Esc
