@@ -52,6 +52,7 @@ sealed class Config
     public bool FindWindows { get; set; } = true;
     public bool KeepClips { get; set; } = true;
     public bool Animate { get; set; } = true;
+    public int CoverColors { get; set; } // 0 the cover blurred, 1 a glow, 2 none
     public bool ScrollTitles { get; set; } = true;
     public List<Countdown> Timers { get; set; } = new();
     public Dictionary<string, string> OutputNames { get; set; } = new();

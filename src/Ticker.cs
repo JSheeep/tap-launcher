@@ -36,6 +36,9 @@ sealed class Ticker : Panel
         set { if (a.Text == value) return; a.Text = b.Text = value; running = 0; InvalidateMeasure(); InvalidateArrange(); }
     }
 
+    /// Which of the theme's colors to use.
+    public string Paint { set { a.SetResourceReference(TextBlock.ForegroundProperty, value); b.SetResourceReference(TextBlock.ForegroundProperty, value); } }
+
     protected override Size MeasureOverride(Size room)
     {
         var all = new Size(double.PositiveInfinity, room.Height);

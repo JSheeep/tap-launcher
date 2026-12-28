@@ -35,7 +35,7 @@ If Tap Launcher isn't running, the Windows key opens the Start menu as usual.
 
 ## Slim mode
 
-Turn on **Slim mode** in settings for a small bar in the middle of the screen: search, your pinned apps as icons (a dot means it's open), and what's playing, tinted with the album art. Start typing and it opens out from the middle. Press Down for the full list.
+Turn on **Slim mode** in settings for a small bar in the middle of the screen: search, your pinned apps as icons (a dot means it's open), and what's playing. The bar takes its color from the cover: choose **Blurred cover**, **Glow** or **Off** under Settings, Appearance, Cover colors. Start typing and it opens out from the middle. Press Down for the full list.
 
 ## Good to know
 

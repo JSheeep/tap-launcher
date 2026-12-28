@@ -55,8 +55,9 @@ sealed class Launcher : Window
     readonly StackPanel transport, mini, pinIcons = new() { Orientation = Orientation.Horizontal };
     readonly StackPanel inner;
     readonly Grid stage = new();
-    readonly Border dock, wash = new(), progress = new() { Height = 2, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom };
-    Color? tint;
+    readonly Border dock, wash = new() { Opacity = 0 }, progress = new() { Height = 2, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom };
+    CoverWash? cover;
+    (byte[]? art, int look, bool dark) painted; // what the wash shows now
     double fit; // how tall the launcher is, or is on its way to being
     readonly Ticker miniTitle;
     readonly Border listArea, footArea;
@@ -747,6 +748,7 @@ sealed class Launcher : Window
             res.Add(Choice("Size", Glyphs.Search, ["Small", "Normal", "Large"], cfg.Size, i => cfg.Size = i));
             res.Add(Choice("Row spacing", Glyphs.File, ["Tight", "Normal", "Roomy"], cfg.Rows, i => cfg.Rows = i));
             res.Add(Choice("Font", Glyphs.Letter, ["Geist", "Windows"], cfg.WindowsFont ? 1 : 0, i => cfg.WindowsFont = i == 1));
+            if (cfg.Slim) res.Add(Choice("Cover colors", Glyphs.Note, ["Blurred cover", "Glow", "Off"], Math.Clamp(cfg.CoverColors, 0, 2), i => cfg.CoverColors = i));
             res.Add(Flip("Opening animation", Glyphs.Windows, cfg.Animate, v => cfg.Animate = v));
             res.Add(Flip("Scroll long song titles", Glyphs.Swap, cfg.ScrollTitles, v => Ticker.Scrolls = cfg.ScrollTitles = v));
             res.Add(Choice("Background dim", Glyphs.Sun, ["Off", "Light", "Medium", "Strong"], cfg.DimChoice(), i => cfg.DimLevel = i));
@@ -1085,23 +1087,39 @@ sealed class Launcher : Window
         var item = AppItem(a);
         var b = Flat(new Grid { Width = 28, Height = 44, Children = { FileIcon(item, 28), dot } }, a.Name + (running ? ", open" : ""), () => OpenPin(a), 40, 46);
         b.ToolTip = a.Name;
+        b.Tag = dot;
         b.MouseRightButtonUp += (_, e) => { ItemMenu(b, item); e.Handled = true; };
         return b;
     }
 
-    /// Slim mode at rest takes on a little of the album art's color, with a line along the bottom for how far in you are.
+    /// Slim mode at rest takes its color from the cover, with a line along the bottom for how far in you are.
     void ShowGlow()
     {
-        bool on = BarOnly && media != null && cfg.ShowMusic;
-        wash.Visibility = on && tint != null ? Visibility.Visible : Visibility.Collapsed;
-        if (tint is { } c)
+        bool playing = BarOnly && media != null && cfg.ShowMusic, on = playing && cover != null && cfg.CoverColors < 2, blurred = on && cfg.CoverColors == 0;
+        if (on)
         {
-            bool dark = ((SolidColorBrush)Application.Current.Resources["Bg"]).Color.R < 128;
-            wash.Background = new LinearGradientBrush(Color.FromArgb(0, c.R, c.G, c.B), Color.FromArgb((byte)(dark ? 56 : 40), c.R, c.G, c.B), new Point(0.35, 0), new Point(1, 0));
-            progress.Background = new SolidColorBrush(c);
+            var bar = ((SolidColorBrush)Application.Current.Resources["Bg"]).Color;
+            var want = (shownArt, cfg.CoverColors, bar.R < 128);
+            if (painted != want)
+            {
+                wash.Background = new ImageBrush(cover!.Paint(blurred, bar, want.Item3)) { Stretch = Stretch.Fill };
+                painted = want;
+            }
+            wash.BeginAnimation(OpacityProperty, null);
+            wash.Opacity = 1;
         }
-        else progress.SetResourceReference(Border.BackgroundProperty, "Mut");
-        progress.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        else if (wash.Opacity == 1 && open && cfg.Animate) wash.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(140)));
+        else if (!open || !cfg.Animate) { wash.BeginAnimation(OpacityProperty, null); wash.Opacity = 0; }
+        // Gray text and lines get lost on color.
+        hint.SetResourceReference(TextBlock.ForegroundProperty, blurred ? "Text" : "Mut");
+        hint.Opacity = blurred ? 0.86 : 1;
+        miniTitle.Paint = on ? "Text" : "Mut";
+        if (blurred) dock.BorderBrush = new SolidColorBrush(painted.dark ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(28, 0, 0, 0));
+        else dock.SetResourceReference(Border.BorderBrushProperty, "Line");
+        foreach (var d in pinIcons.Children.OfType<Button>().Select(b => b.Tag).OfType<Border>()) d.SetResourceReference(Border.BackgroundProperty, blurred ? "Text" : "Mut");
+        if (on && cover!.Accent is { } accent) progress.Background = new SolidColorBrush(accent);
+        else progress.SetResourceReference(Border.BackgroundProperty, on ? "Text" : "Mut");
+        progress.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
         ShowProgress();
     }
 
@@ -1112,33 +1130,10 @@ sealed class Launcher : Window
         progress.Width = m.Length.TotalSeconds < 1 ? 0 : (Width - 2) * Math.Clamp(at / m.Length, 0, 1);
     }
 
-    /// The strongest color in a picture, evened out so it works as an accent. Null when it's close to black and white.
-    static Color? Vivid(BitmapSource img)
-    {
-        var px = new FormatConvertedBitmap(img, PixelFormats.Bgra32, null, 0);
-        int w = px.PixelWidth, h = px.PixelHeight;
-        var d = new byte[w * h * 4];
-        px.CopyPixels(d, w * 4, 0);
-        var bins = new (double weight, double r, double g, double b)[12];
-        for (int i = 0; i < d.Length; i += 4)
-        {
-            double b = d[i], g = d[i + 1], r = d[i + 2], hi = Math.Max(r, Math.Max(g, b)), lo = Math.Min(r, Math.Min(g, b)), span = hi - lo;
-            if (span < 30) continue;
-            double hue = hi == r ? (g - b) / span : hi == g ? 2 + (b - r) / span : 4 + (r - g) / span, k = span / 255;
-            ref var x = ref bins[(int)Math.Floor((hue + 6) * 2) % 12];
-            x = (x.weight + k, x.r + r * k, x.g + g * k, x.b + b * k);
-        }
-        var best = bins.MaxBy(x => x.weight);
-        if (best.weight < w * h * 0.02) return null;
-        double top = Math.Max(best.r, Math.Max(best.g, best.b));
-        byte Even(double v) => (byte)Math.Clamp(225 * (0.18 + 0.82 * v / top), 0, 255);
-        return Color.FromRgb(Even(best.r), Even(best.g), Even(best.b));
-    }
-
     void ShowArt(byte[]? bytes)
     {
         shownArt = bytes;
-        tint = null;
+        cover = null;
         ImageBrush? b = null;
         if (bytes != null)
             try
@@ -1151,7 +1146,7 @@ sealed class Launcher : Window
                 img.EndInit();
                 img.Freeze();
                 b = new ImageBrush(img) { Stretch = Stretch.UniformToFill };
-                tint = Vivid(img);
+                cover = new CoverWash(img);
             }
             catch (Exception ex) { Log.Write("art", ex); }
         if (b != null) art.Background = b; else art.SetResourceReference(Border.BackgroundProperty, "Line");
