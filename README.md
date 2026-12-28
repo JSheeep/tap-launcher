@@ -31,7 +31,7 @@ If Tap Launcher isn't running, the Windows key opens the Start menu as usual.
 
 - **Timers:** `timer 10m`, `timer 1h 30m laundry`, `20 min timer`
 - **Conversions:** `180 lb in kg`, `72 f`, `5'10 in cm`
-- **Math:** `18% of 64`, `(12+8)*3`
+- **Math:** `64 * 18%`, `(12+8)*3`
 
 ## Slim mode
 
