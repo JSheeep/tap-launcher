@@ -4,7 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-namespace Tap;
+namespace Winnow;
 
 /// One line of text that slides slowly to its end and back when it doesn't fit, and otherwise behaves like any other text.
 sealed class Ticker : Panel

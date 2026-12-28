@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace Tap;
+namespace Winnow;
 
 /// Turns a solo tap of the Windows key into an event. Win+E, Win+Shift+S and every other
 /// combination are passed straight through. If this process stops, Windows drops the hook

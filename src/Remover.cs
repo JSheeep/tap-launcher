@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
-namespace Tap;
+namespace Winnow;
 
 /// Finds the uninstaller an app registered with Windows, the same one that Settings runs.
 static class Remover

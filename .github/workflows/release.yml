@@ -1,4 +1,4 @@
-# Raising <Version> in src/TapLauncher.csproj on main publishes that version as a release, with the installer attached.
+# Raising <Version> in src/Winnow.csproj on main publishes that version as a release, with the installer attached.
 # The app finds it there. Any other push to main is only built, to catch mistakes.
 # Publishing a release by hand on GitHub with a new tag like v0.3.1 works too.
 name: Build
@@ -20,21 +20,22 @@ jobs:
       - name: Build
         shell: pwsh
         run: |
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { ([xml](Get-Content src/TapLauncher.csproj)).Project.PropertyGroup.Version }
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { ([xml](Get-Content src/Winnow.csproj)).Project.PropertyGroup.Version }
           "VERSION=$version" >> $env:GITHUB_ENV
-          dotnet publish src/TapLauncher.csproj -c Release -r win-x64 --self-contained -p:Version=$version -p:DebugType=embedded -o publish
+          dotnet publish src/Winnow.csproj -c Release -r win-x64 --self-contained -p:Version=$version -p:DebugType=embedded -o publish
           if ($LASTEXITCODE) { exit 1 }
       - name: Make the installer
         shell: pwsh
         run: |
           $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $nsis)) { choco install nsis -y --no-progress }
-          & $nsis "-DVERSION=$env:VERSION" "-DFILES=$pwd\publish" "-DOUT=$pwd\TapLauncherSetup.exe" installer\tap.nsi
+          & $nsis "-DVERSION=$env:VERSION" "-DFILES=$pwd\publish" "-DOUT=$pwd\WinnowSetup.exe" installer\winnow.nsi
           if ($LASTEXITCODE) { exit 1 }
+          Copy-Item WinnowSetup.exe TapLauncherSetup.exe # copies from before 0.12 look for this name
       - uses: actions/upload-artifact@v4
         with:
-          name: TapLauncherSetup
-          path: TapLauncherSetup.exe
+          name: WinnowSetup
+          path: WinnowSetup.exe
       - name: Publish the release
         shell: pwsh
         env:
@@ -43,6 +44,6 @@ jobs:
           $tag = "v$env:VERSION"
           gh release view $tag *> $null
           $exists = $LASTEXITCODE -eq 0
-          if (!$exists) { gh release create $tag TapLauncherSetup.exe --target $env:GITHUB_SHA --title "Tap Launcher $env:VERSION" --generate-notes }
-          elseif ($env:GITHUB_REF_TYPE -eq 'tag') { gh release upload $tag TapLauncherSetup.exe --clobber }
+          if (!$exists) { gh release create $tag WinnowSetup.exe TapLauncherSetup.exe --target $env:GITHUB_SHA --title "Winnow $env:VERSION" --generate-notes }
+          elseif ($env:GITHUB_REF_TYPE -eq 'tag') { gh release upload $tag WinnowSetup.exe TapLauncherSetup.exe --clobber }
           else { "$tag is already released, so this was only a test build."; exit 0 }

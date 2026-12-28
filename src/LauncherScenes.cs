@@ -6,7 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 
-namespace Tap;
+namespace Winnow;
 
 /// Scenes in the launcher: starting them, putting things back, and saving how things are now.
 sealed partial class Launcher

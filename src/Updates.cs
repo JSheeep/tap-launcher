@@ -1,22 +1,23 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace Tap;
+namespace Winnow;
 
 record Release(Version Version, string Url, string? Sha256, long Size);
 
 /// Looks for newer releases on GitHub, and installs one when asked.
 static class Updates
 {
+    // The project's name on GitHub, newest first. GitHub sends the old one on to the new one once it's renamed.
+    static readonly string[] names = ["winnow", "tap-launcher"];
     public const string Page = "https://github.com/JSheeep/tap-launcher";
-    const string Latest = "https://api.github.com/repos/JSheeep/tap-launcher/releases/latest";
-    const string Downloads = Page + "/releases/download/";
-    const string Installer = "TapLauncherSetup.exe";
+    const string Installer = "WinnowSetup.exe";
 
     public static Version Current
     {
@@ -26,7 +27,7 @@ static class Updates
     static HttpClient Client()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("TapLauncher/" + Current);
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("Winnow/" + Current);
         return c;
     }
 
@@ -35,7 +36,13 @@ static class Updates
     {
         using var c = Client();
         c.Timeout = TimeSpan.FromSeconds(20);
-        using var res = await c.GetAsync(Latest);
+        var res = await c.GetAsync($"https://api.github.com/repos/JSheeep/{names[0]}/releases/latest");
+        for (int i = 1; i < names.Length && res.StatusCode == System.Net.HttpStatusCode.NotFound; i++)
+        {
+            res.Dispose();
+            res = await c.GetAsync($"https://api.github.com/repos/JSheeep/{names[i]}/releases/latest");
+        }
+        using var _ = res;
         if (res.StatusCode == System.Net.HttpStatusCode.NotFound) return null; // nothing released yet
         res.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
@@ -46,19 +53,22 @@ static class Updates
         {
             if (a.GetProperty("name").GetString() != Installer) continue;
             string url = a.GetProperty("browser_download_url").GetString() ?? "";
-            if (!url.StartsWith(Downloads, StringComparison.OrdinalIgnoreCase)) return null;
+            if (!names.Any(n => url.StartsWith($"https://github.com/JSheeep/{n}/releases/download/", StringComparison.OrdinalIgnoreCase))) return null;
             string? digest = a.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : null;
             return new(v, url, digest?.StartsWith("sha256:") == true ? digest[7..] : null, a.GetProperty("size").GetInt64());
         }
         return null; // the release is still being built
     }
 
-    static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tap", "update");
+    static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Winnow", "update");
 
     /// Removes the installer that was downloaded for the last update.
     public static void CleanUp()
     {
-        try { File.Delete(Path.Combine(Folder, Installer)); } catch (Exception ex) { Log.Write("clean up", ex); }
+        try { if (Directory.Exists(Folder)) File.Delete(Path.Combine(Folder, Installer)); } catch (Exception ex) { Log.Write("clean up", ex); }
+        // The update that changed the name was downloaded by Tap Launcher.
+        string old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tap");
+        try { if (Directory.Exists(old)) Directory.Delete(old, true); } catch (Exception ex) { Log.Write("clean up", ex); }
     }
 
     /// Downloads and checks the installer, then starts it. The app should close right after.

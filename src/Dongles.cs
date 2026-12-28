@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Tap;
+namespace Winnow;
 
 /// One channel of a USB device. Reports start with their id, as Windows gives them.
 abstract class Port

@@ -1,6 +1,6 @@
 using System;
 
-namespace Tap;
+namespace Winnow;
 
 /// Decides which cover goes with which song. Players announce a new title first and its cover a moment later,
 /// so the cover read right after a change is often still the last song's. It's read again until things settle.

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows;
 
-namespace Tap;
+namespace Winnow;
 
 record Clip(string Text, DateTime At);
 

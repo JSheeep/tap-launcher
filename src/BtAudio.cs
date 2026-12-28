@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-namespace Tap;
+namespace Winnow;
 
 /// Connects and disconnects Bluetooth headphones and speakers, the way Windows' own quick settings do: by asking their
 /// sound driver. Controllers, mice and keyboards have no such switch. They connect by themselves when turned on.

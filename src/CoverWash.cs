@@ -3,7 +3,7 @@ using System.Linq;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Tap;
+namespace Winnow;
 
 /// Paints the slim bar from a cover: either the cover itself, blurred, or a soft glow in its two strongest colors.
 /// Drawn once per song into a small picture, so showing it costs nothing.

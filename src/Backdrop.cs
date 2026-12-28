@@ -8,7 +8,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-namespace Tap;
+namespace Winnow;
 
 /// What makes the launcher float: a light dim over the monitor, and a soft shadow just behind the window.
 /// Both let clicks through and never take focus.
@@ -37,13 +37,13 @@ sealed class Backdrop
     {
         frame = new Border { RenderTransform = grow, RenderTransformOrigin = new Point(0.5, 0.5), Opacity = 0 };
         // A plain black rectangle, made without WPF because WPF removes the style that makes it see-through.
-        var c = new WndClass { size = Marshal.SizeOf<WndClass>(), proc = GetProcAddress(Native.GetModuleHandleW("user32.dll"), "DefWindowProcW"), brush = GetStockObject(4), name = "TapDim" };
+        var c = new WndClass { size = Marshal.SizeOf<WndClass>(), proc = GetProcAddress(Native.GetModuleHandleW("user32.dll"), "DefWindowProcW"), brush = GetStockObject(4), name = "WinnowDim" };
         RegisterClassExW(ref c);
-        dim = CreateWindowExW(PassThrough | 0x80000 | 8, "TapDim", "Tap dim", 0x80000000, 0, 0, 1, 1, 0, 0, 0, 0);
+        dim = CreateWindowExW(PassThrough | 0x80000 | 8, "WinnowDim", "Winnow dim", 0x80000000, 0, 0, 1, 1, 0, 0, 0, 0);
         // Only shown if Windows confirms it is see-through. Otherwise it would black out the screen.
         canDim = SetLayeredWindowAttributes(dim, 0, 0, 2) && GetLayeredWindowAttributes(dim, out _, out byte a, out uint f) && a == 0 && f == 2;
         SetPropW(dim, "NonRudeHWND", 1); // tells the taskbar this isn't a full-screen app
-        shadow = new HwndSource(new HwndSourceParameters("Tap shadow", 1, 1) { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = PassThrough | 8, UsesPerPixelOpacity = true, ParentWindow = dim, PositionX = -32000, PositionY = -32000 })
+        shadow = new HwndSource(new HwndSourceParameters("Winnow shadow", 1, 1) { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = PassThrough | 8, UsesPerPixelOpacity = true, ParentWindow = dim, PositionX = -32000, PositionY = -32000 })
         { RootVisual = frame };
         frame.Child = tall;
     }

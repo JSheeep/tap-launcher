@@ -11,7 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 
-namespace Tap;
+namespace Winnow;
 
 /// A word that opens a link, with %s where the rest of what's typed goes.
 sealed class Shortcut { public string Word { get; set; } = ""; public string Name { get; set; } = ""; public string Link { get; set; } = ""; }

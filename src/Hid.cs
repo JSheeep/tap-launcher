@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace Tap;
+namespace Winnow;
 
 /// Finds wireless receivers and bases, and asks them for battery levels.
 static class Receivers
@@ -46,7 +46,7 @@ static class Receivers
     }
     static long looked = -3_600_000;
 
-    /// Battery Hub, if it's running, reads far more models than Tap does and gives its own alerts.
+    /// Battery Hub, if it's running, reads far more models than Winnow does and gives its own alerts.
     public static volatile bool HubIsOpen;
 
     /// What Battery Hub last read. Two programs asking the same device can take each other's answers, so those are left to it.

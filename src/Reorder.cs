@@ -7,7 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-namespace Tap;
+namespace Winnow;
 
 /// Drag one of a run of equal-sized things to a new place among them. The others step aside as it passes.
 /// A press that doesn't travel is still an ordinary click.

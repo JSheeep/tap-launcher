@@ -11,7 +11,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace Tap;
+namespace Winnow;
 
 sealed class Countdown
 {
@@ -147,7 +147,7 @@ sealed class Notice : Window
 
     Notice(string title, string text, Func<string>? live, (string label, Action? run)[] buttons)
     {
-        Title = "Tap Launcher notice";
+        Title = "Winnow notice";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         AllowsTransparency = true;

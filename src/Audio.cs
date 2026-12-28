@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-namespace Tap;
+namespace Winnow;
 
 record AudioDevice(string Id, string Name, bool Current, string Icon);
 record AppVolume(string Path, string Name, int Level, bool Active);

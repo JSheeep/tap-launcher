@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Tap;
+namespace Winnow;
 
 /// Folders that tools fill with thousands of files nobody opens by hand.
 static class Clutter

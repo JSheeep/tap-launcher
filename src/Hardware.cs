@@ -4,7 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Tap;
+namespace Winnow;
 
 /// Refresh rate, HDR and brightness of the monitor the launcher is on.
 static class Display

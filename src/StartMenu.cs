@@ -4,11 +4,11 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Threading;
 
-namespace Tap;
+namespace Winnow;
 
-/// Opens Tap when Start opens anyway: from its button on the taskbar, or because an administrator's window was in front,
+/// Opens Winnow when Start opens anyway: from its button on the taskbar, or because an administrator's window was in front,
 /// where Windows hides the Windows key from ordinary apps. Start itself is an ordinary app, so the moment it's
-/// in front Tap can take over from it, without needing administrator rights of its own.
+/// in front Winnow can take over from it, without needing administrator rights of its own.
 sealed class StartMenu
 {
     delegate void WinEvent(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time);
@@ -56,7 +56,7 @@ sealed class StartMenu
             long now = Environment.TickCount64;
             if (!start || now - last < 700 || now - WinKey.StartWanted < 1500) return;
             last = now;
-            if (now - launcher.ClosedAt < 500) // pressed while Tap was open, so this was to close it
+            if (now - launcher.ClosedAt < 500) // pressed while Winnow was open, so this was to close it
             {
                 Native.Send(Native.Key(0x1B, false), Native.Key(0x1B, true));
                 return;

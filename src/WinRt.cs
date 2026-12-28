@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace Tap;
+namespace Winnow;
 
 record MediaState(string Title, string Artist, bool Playing, TimeSpan Position, TimeSpan Length, DateTime At, byte[]? Art, string Source);
 

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 
-namespace Tap;
+namespace Winnow;
 
 static class Program
 {
@@ -13,8 +13,8 @@ static class Program
     {
         try { Native.SetProcessDpiAwarenessContext(-4); } catch { } // sharp on every monitor
         if (args.Contains("--quit")) { StopRunning(); return 0; }
-        using var one = new Mutex(true, "Tap.Launcher.Single", out bool first);
-        using var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Tap.Launcher.Show");
+        using var one = new Mutex(true, "Winnow.Single", out bool first);
+        using var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Winnow.Show");
         if (!first)
         {
             if (!args.Contains("--restarted") && !args.Contains("--updated")) { show.Set(); return 0; } // already running: just open it
@@ -33,9 +33,9 @@ static class Program
     /// Used by the installer: asks a running copy to close and waits for it.
     static void StopRunning()
     {
-        if (!EventWaitHandle.TryOpenExisting("Tap.Launcher.Quit", out var quit)) return;
+        if (!EventWaitHandle.TryOpenExisting("Winnow.Quit", out var quit)) return;
         quit.Set();
-        for (int i = 0; i < 50 && Mutex.TryOpenExisting("Tap.Launcher.Single", out var m); i++) { m.Dispose(); Thread.Sleep(100); }
+        for (int i = 0; i < 50 && Mutex.TryOpenExisting("Winnow.Single", out var m); i++) { m.Dispose(); Thread.Sleep(100); }
     }
 
     // Kept apart so nothing from WPF loads before the screen-scaling call above.
@@ -48,7 +48,7 @@ static class Program
         var w = new Launcher();
         var key = new WinKey(() => app.Dispatcher.BeginInvoke(w.Toggle));
         var start = new StartMenu(w);
-        using var quit = new EventWaitHandle(false, EventResetMode.AutoReset, "Tap.Launcher.Quit");
+        using var quit = new EventWaitHandle(false, EventResetMode.AutoReset, "Winnow.Quit");
         new Thread(() => { try { if (quit.WaitOne()) app.Dispatcher.BeginInvoke(() => app.Shutdown()); } catch (ObjectDisposedException) { } }) { IsBackground = true }.Start();
         try { Config.RepairStartup(); } catch (Exception ex) { Log.Write("startup entry", ex); }
         new Thread(() => { while (show.WaitOne()) app.Dispatcher.BeginInvoke(() => w.Open()); }) { IsBackground = true }.Start();

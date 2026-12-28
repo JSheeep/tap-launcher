@@ -19,7 +19,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Path = System.Windows.Shapes.Path;
 
-namespace Tap;
+namespace Winnow;
 
 /// One search box, one list. Music, settings and results are all rows in it.
 sealed partial class Launcher : Window
@@ -113,7 +113,7 @@ sealed partial class Launcher : Window
 
     public Launcher()
     {
-        Title = "Tap Launcher";
+        Title = "Winnow";
         Width = W;
         SizeToContent = SizeToContent.Height;
         WindowStyle = WindowStyle.None;
@@ -359,7 +359,7 @@ sealed partial class Launcher : Window
     {
         Open();
         if (!updated) return;
-        Say("Updated to " + Updates.Current);
+        Say(Config.WasTap ? "Tap Launcher is now Winnow" : "Updated to " + Updates.Current);
         Task.Delay(15000).ContinueWith(_ => Updates.CleanUp());
     }
 
@@ -555,7 +555,7 @@ sealed partial class Launcher : Window
         if (what == spoken) return;
         spoken = what;
         if (!AutomationPeer.ListenerExists(AutomationEvents.Notification)) return;
-        (UIElementAutomationPeer.FromElement(box) ?? UIElementAutomationPeer.CreatePeerForElement(box))?.RaiseNotificationEvent(AutomationNotificationKind.Other, AutomationNotificationProcessing.MostRecent, what, "tap-selected");
+        (UIElementAutomationPeer.FromElement(box) ?? UIElementAutomationPeer.CreatePeerForElement(box))?.RaiseNotificationEvent(AutomationNotificationKind.Other, AutomationNotificationProcessing.MostRecent, what, "winnow-selected");
     }
 
     bool Welcoming => cfg.Welcomed != true && view == Home && box.Text == "" && notice == "";
@@ -622,7 +622,7 @@ sealed partial class Launcher : Window
         bool on = BarOnly;
         barTools.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         if (!on) { noteGone.Stop(); return; }
-        string line = notice != "" ? notice : cfg.Welcomed != true ? "Tap Win to open this. Ctrl+Esc still opens Start." : "";
+        string line = notice != "" ? notice : cfg.Welcomed != true ? "Press Win to open this. Ctrl+Esc still opens Start." : "";
         if (notice != "" && barNote.Text != notice) { noteGone.Stop(); noteGone.Start(); }
         barNote.Text = line;
         barNote.Visibility = line != "" ? Visibility.Visible : Visibility.Collapsed;
@@ -1084,7 +1084,7 @@ sealed partial class Launcher : Window
                 : new() { Key = "update", Gap = true, Title = "Check for updates", Glyph = Glyphs.Down, Right = updateState != "" ? updateState : "Version " + Updates.Current, Verb = "Check", Run = () => { CheckForUpdate(true); return false; } });
             res.Add(new() { Key = "github", Title = "Open on GitHub", Glyph = Glyphs.Web, Run = () => Shell.Open(Updates.Page) });
             res.Add(new() { Key = "folder", Title = "Open the settings folder", Glyph = Glyphs.File, Run = () => { Directory.CreateDirectory(Config.Folder); return Shell.Open(Config.Folder); } });
-            res.Add(new() { Key = "quit", Title = "Quit Tap Launcher", Glyph = Glyphs.Power, Verb = "Quit", Run = () => { Application.Current.Shutdown(); return true; } });
+            res.Add(new() { Key = "quit", Title = "Quit Winnow", Glyph = Glyphs.Power, Verb = "Quit", Run = () => { Application.Current.Shutdown(); return true; } });
         }
         else if (view == Appearance)
         {
@@ -1119,13 +1119,13 @@ sealed partial class Launcher : Window
         {
             res.Add(Choice("Opens on", Glyphs.Screen, ["The monitor with the mouse", "The main monitor"], cfg.MainMonitor ? 1 : 0, i => cfg.MainMonitor = i == 1));
             if (!cfg.Slim) res.Add(Choice("Position", Glyphs.File, ["Near the top", "Middle"], cfg.Centered ? 1 : 0, i => cfg.Centered = i == 1));
-            res.Add(Choice("Win key in full-screen games", Glyphs.Pad, ["Leave it to Windows", "Open Tap Launcher"], cfg.InGames ? 1 : 0, i => cfg.InGames = i == 1));
+            res.Add(Choice("Win key in full-screen games", Glyphs.Pad, ["Leave it to Windows", "Open Winnow"], cfg.InGames ? 1 : 0, i => cfg.InGames = i == 1));
             res.Add(Flip("Clipboard history", Glyphs.Clip, cfg.KeepClips, v =>
             {
                 cfg.KeepClips = v;
                 if (v) Clips.AddClipboardFormatListener(hwnd); else { Clips.RemoveClipboardFormatListener(hwnd); Clips.All.Clear(); }
             }));
-            res.Add(Choice("Start button and admin windows", Glyphs.Windows, ["Open Start", "Open Tap Launcher"], cfg.TakeStart ? 1 : 0, i => cfg.TakeStart = i == 1));
+            res.Add(Choice("Start button and admin windows", Glyphs.Windows, ["Open Start", "Open Winnow"], cfg.TakeStart ? 1 : 0, i => cfg.TakeStart = i == 1));
             res.Add(Flip("Low battery alerts", Glyphs.Output, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v));
             res.Add(Flip("Look for updates every day", Glyphs.Down, cfg.AutoCheck, v => cfg.AutoCheck = v));
         }
@@ -1175,7 +1175,7 @@ sealed partial class Launcher : Window
         yield return C("Restart", "Press Enter again to restart", () => Shell.Open("shutdown.exe", false, "/r /t 0"));
         yield return C("Shut down", "Press Enter again to shut down", () => Shell.Open("shutdown.exe", false, "/s /t 0"));
         yield return C("Sign out", "Press Enter again to sign out", () => Shell.Open("shutdown.exe", false, "/l"));
-        yield return C("Quit Tap Launcher", null, () => Application.Current.Shutdown());
+        yield return C("Quit Winnow", null, () => Application.Current.Shutdown());
     }
 
     List<Item> Results(string text)
@@ -1208,7 +1208,7 @@ sealed partial class Launcher : Window
             if (mine.Count == 0) scored.Add((s, AppItem(a)));
         }
         int Words(string name, string words) => Search.Words(name, words, q);
-        int ours = q.Length > 3 ? 200 : 0; // once it's clear what's meant, Tap's own page beats the Windows one with the same name
+        int ours = q.Length > 3 ? 200 : 0; // once it's clear what's meant, Winnow's own page beats the Windows one with the same name
         string[] about = ["volume audio mixer headphones speakers output", "monitor screen refresh rate hz hdr brightness", "bluetooth headphones controller battery"];
         foreach (var (p, words) in Pages().Zip(about))
         {
@@ -1218,8 +1218,8 @@ sealed partial class Launcher : Window
         }
         foreach (var (it, words) in new (Item?, string)[] { (RateItem(), "hz display monitor screen fps"), (HdrItem(), "display color"), (DarkItem(), "theme light night") })
             if (it != null && q.Length > 2 && Words(it.Title, words) is > 0 and var d) scored.Add((d + 40 + ours, it));
-        if (Words("Tap Launcher settings", "preferences options update theme dim slim compact startup version size font appearance animation") is > 0 and var own)
-            scored.Add((own + 50, new() { Key = Options, Learn = Options, Title = "Tap Launcher settings", Glyph = Glyphs.Gear, Verb = "Show", Run = () => { Go(Options); return false; } }));
+        if (Words("Winnow settings", "preferences options update theme dim slim compact startup version size font appearance animation") is > 0 and var own)
+            scored.Add((own + 50, new() { Key = Options, Learn = Options, Title = "Winnow settings", Glyph = Glyphs.Gear, Verb = "Show", Run = () => { Go(Options); return false; } }));
         if (cfg.FindSettings) foreach (var (name, uri, words) in Search.Settings)
         {
             int s = name is Sound or Screen ? 0 : Words(name, words);
@@ -1280,7 +1280,7 @@ sealed partial class Launcher : Window
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
-        status.Text = notice != "" ? notice : update != null && view == Home ? $"Update {update.Version} is ready in settings" : view == Home && Query == "" && LowBattery is { } low ? LowText(low) : Welcoming ? "Tap Win to open this. Ctrl+Esc still opens Start." : "";
+        status.Text = notice != "" ? notice : update != null && view == Home ? $"Update {update.Version} is ready in settings" : view == Home && Query == "" && LowBattery is { } low ? LowText(low) : Welcoming ? "Press Win to open this. Ctrl+Esc still opens Start." : "";
         list.Children.Clear();
         rows.Clear();
         CapList();

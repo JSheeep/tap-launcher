@@ -5,7 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Tap;
+namespace Winnow;
 
 record OpenWindow(IntPtr Handle, string Title, string App, string Path);
 

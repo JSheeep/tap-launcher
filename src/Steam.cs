@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
-namespace Tap;
+namespace Winnow;
 
 /// Installed Steam games, read from the files Steam keeps next to them.
 static class Steam

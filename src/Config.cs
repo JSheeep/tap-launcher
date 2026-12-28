@@ -4,7 +4,7 @@ using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
 
-namespace Tap;
+namespace Winnow;
 
 static class Log
 {
@@ -29,7 +29,27 @@ sealed class Habit { public string Pick { get; set; } = ""; public int Times { g
 
 sealed class Config
 {
-    public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Tap");
+    public static bool WasTap; // the settings were just brought over
+    public static readonly string Folder = Home();
+
+    /// Settings from when this was called Tap Launcher come along the first time.
+    static string Home()
+    {
+        string all = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), here = Path.Combine(all, "Winnow"), old = Path.Combine(all, "Tap");
+        try
+        {
+            if (!File.Exists(Path.Combine(here, "config.json")) && File.Exists(Path.Combine(old, "config.json")))
+            {
+                Directory.CreateDirectory(here);
+                foreach (var f in Directory.GetFiles(old)) File.Copy(f, Path.Combine(here, Path.GetFileName(f)), true);
+                WasTap = true;
+                Directory.Delete(old, true);
+            }
+        }
+        catch { } // whatever was copied is used, and the old folder stays
+        return here;
+    }
+
     static string FilePath => Path.Combine(Folder, "config.json");
 
     public string Theme { get; set; } = "windows"; // windows, light or dark
@@ -135,12 +155,12 @@ sealed class Config
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     public static bool StartsWithWindows
     {
-        get { using var k = Registry.CurrentUser.OpenSubKey(RunKey); return k?.GetValue("Tap") != null; }
+        get { using var k = Registry.CurrentUser.OpenSubKey(RunKey); return k?.GetValue("Winnow") != null; }
         set
         {
             using var k = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (value) k.SetValue("Tap", $"\"{Environment.ProcessPath}\" --quiet");
-            else k.DeleteValue("Tap", false);
+            if (value) k.SetValue("Winnow", $"\"{Environment.ProcessPath}\" --quiet");
+            else k.DeleteValue("Winnow", false);
         }
     }
 
@@ -148,7 +168,7 @@ sealed class Config
     public static void RepairStartup()
     {
         using var k = Registry.CurrentUser.OpenSubKey(RunKey, true);
-        if (k?.GetValue("Tap") is string s && !s.Contains(Environment.ProcessPath ?? "?", StringComparison.OrdinalIgnoreCase)) StartsWithWindows = true;
+        if (k?.GetValue("Winnow") is string s && !s.Contains(Environment.ProcessPath ?? "?", StringComparison.OrdinalIgnoreCase)) StartsWithWindows = true;
     }
 
     const string Personalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";

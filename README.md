@@ -1,14 +1,26 @@
-# Tap Launcher
+<img src="assets/hero.png" alt="Lines from the whole screen meeting in Winnow's search box, where “plan my week” is about to be sent to Claude">
 
-A minimal launcher for Windows 11 that opens when you tap the Windows key. One search box, one list: your apps and Steam games, open windows, what's playing, and the sound, display and Bluetooth settings you actually change.
+# <img src="assets/winnow.svg" width="36" height="36" align="top" alt=""> Winnow
+
+**Press Win. Find it now.**
+
+A minimal launcher that replaces the Windows 11 Start menu. One box for your apps, games, files, open windows and the settings you actually change.
+
+**[Download for Windows 11](../../releases/latest/download/WinnowSetup.exe)** · free, [MIT License](LICENSE)
+
+| One box for everything | Go inside an app | Scenes |
+|---|---|---|
+| Apps, Steam games, files, open windows, settings, math, conversions and timers. | Press Tab on Claude, Spotify or Todoist and keep typing. | Type `game` to set HDR, refresh rate, sound and apps at once. |
 
 ## Install
 
-Download **TapLauncherSetup.exe** from the [latest release](https://github.com/JSheeep/tap-launcher/releases/latest) and run it. It installs just for you, without administrator rights.
+Download **WinnowSetup.exe** from the [latest release](../../releases/latest) and run it. It installs just for you, without administrator rights.
 
 Windows may warn that it doesn't recognize the app, because the installer isn't signed. If you trust it, choose **More info**, then **Run anyway**.
 
 Updates are in the app: open settings with the sliders icon at the bottom left, then **Check for updates**.
+
+Winnow used to be called Tap Launcher. Updating from it keeps your settings, pins, scenes and shortcuts.
 
 ## Keys
 
@@ -26,7 +38,7 @@ Updates are in the app: open settings with the sliders icon at the bottom left, 
 | Ctrl+K | More for the selected row: pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
 | Ctrl+Esc | The regular Start menu, always |
 
-If Tap Launcher isn't running, the Windows key opens the Start menu as usual.
+If Winnow isn't running, the Windows key opens the Start menu as usual.
 
 ## Type these
 
@@ -70,25 +82,27 @@ Turn on **Slim mode** in settings for a small bar in the middle of the screen: s
 ## Good to know
 
 - In full-screen games the Windows key is left to Windows.
-- Windows also keeps the key to itself while a window running as administrator is in front, so Start opens there. Set **Start button and admin windows** to **Open Tap Launcher** under Settings, Behavior, and Tap takes over whenever Start opens, from its taskbar button too. Start may show for a moment first. Tap never needs administrator rights for this, and Ctrl+Esc still opens Start.
+- Windows also keeps the key to itself while a window running as administrator is in front, so Start opens there. Set **Start button and admin windows** to **Open Winnow** under Settings, Behavior, and Winnow takes over whenever Start opens, from its taskbar button too. Start may show for a moment first. Winnow never needs administrator rights for this, and Ctrl+Esc still opens Start.
 - Brightness and HDR appear only when the monitor supports them. Battery levels appear only for devices that report them.
 - File results come from Windows' own search index. Files inside folders that developer tools fill, like `node_modules` and `.git`, are left out.
 - **All apps** lists everything from A to Z. Type to narrow it down, or click a letter at the side to jump.
-- **Devices** connects and disconnects Bluetooth headphones and speakers. Controllers, mice and keyboards connect by themselves when you turn them on, so Windows offers no button for them. Tap tells you when something is at 15% or less.
-- **Devices** also shows wireless gear that uses its own USB receiver or base: Astro A50, GameSir Cyclone 2 and G7 Pro, many MCHOSE, Logitech and Razer mice, and wireless keyboards from Logitech and Razer. If [Battery Hub](https://github.com/DORON177/Battery-Hub) is running, Tap shows what it reads instead, which covers many more, and leaves the alerts to it.
+- **Devices** connects and disconnects Bluetooth headphones and speakers. Controllers, mice and keyboards connect by themselves when you turn them on, so Windows offers no button for them. Winnow tells you when something is at 15% or less.
+- **Devices** also shows wireless gear that uses its own USB receiver or base: Astro A50, GameSir Cyclone 2 and G7 Pro, many MCHOSE, Logitech and Razer mice, and wireless keyboards from Logitech and Razer. If [Battery Hub](https://github.com/DORON177/Battery-Hub) is running, Winnow shows what it reads instead, which covers many more, and leaves the alerts to it.
 - Uninstalling runs the app's own uninstaller, after a second press.
 - It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it under Settings, Search and results.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
 - Clipboard history holds the last 60 pieces of text you copied. It stays in memory, is never saved to disk, clears when the app quits, and skips what password managers mark as private. You can turn it off under Settings, Behavior.
 - It goes online for two things: checking this page for a new version once a day, and adding a task to Todoist when you ask it to. Everything else opens in your browser or the app itself. Your Todoist key is kept encrypted for your Windows account.
-- Settings and a log are in `%APPDATA%\Tap`.
+- Settings and a log are in `%APPDATA%\Winnow`.
 
 ## Build
 
-With the .NET 10 SDK: `dotnet build src`. To release, raise the version in `src/TapLauncher.csproj` and push to `main`. GitHub builds the installer and publishes the release, and the app finds it from there.
+With the .NET 10 SDK: `dotnet build src`. To release, raise the version in `src/Winnow.csproj` and push to `main`. GitHub builds the installer and publishes the release, and the app finds it from there.
 
 How each receiver reports its battery was worked out by [Battery Hub](https://github.com/DORON177/Battery-Hub) (MIT License, Battery Hub contributors) and the projects it credits.
 
+The icon and pictures come from `python assets/draw.py`.
+
 The [Geist](https://vercel.com/font) font is included under the SIL Open Font License.
 
-Tap Launcher is under the [MIT License](LICENSE).
+Winnow is under the [MIT License](LICENSE).

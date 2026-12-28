@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace Tap;
+namespace Winnow;
 
 record AppEntry(string Id, string Name, string Path);
 record FileEntry(string Name, string Path, bool Folder);
@@ -266,7 +266,7 @@ static class Shell
             try
             {
                 Directory.CreateDirectory(Config.Folder);
-                string f = Path.Combine(Config.Folder, "blank.tap-no-such-type");
+                string f = Path.Combine(Config.Folder, "blank.winnow-no-such-type");
                 if (!File.Exists(f)) File.WriteAllText(f, "");
                 blankPage = Pixels(f, px)?.bits ?? [];
             }
