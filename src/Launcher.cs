@@ -227,6 +227,9 @@ sealed partial class Launcher : Window
         Content = stage;
         ApplyLayout();
 
+        // Pressing a menu's own button closes the menu first, and that same press shouldn't open it again.
+        PreviewMouseDown += (_, _) => closedByPress = menuOpen || Environment.TickCount64 - menuClosed < 200 ? menuAt : null;
+        PreviewKeyDown += (_, _) => closedByPress = null;
         PreviewKeyDown += OnKey;
         Deactivated += (_, _) => { if (!menuOpen) Dismiss(false); };
         Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
@@ -1421,7 +1424,7 @@ sealed partial class Launcher : Window
         }
         if (item.Options.Length > 1)
         {
-            right.Margin = new Thickness(0, 0, 6, 0);
+            right.Margin = new Thickness(8, 0, 6, 0);
             Button? pick = null;
             pick = Flat(new StackPanel { Orientation = Orientation.Horizontal, Children = { right, Draw(Glyphs.More, 13, "Mut") } }, $"Change {item.Title}, {item.Right}", () => { Pick(rows.IndexOf(row), true); OptionMenu(pick!, item); }, double.NaN, 28);
             pick.ToolTip = null;
@@ -1661,8 +1664,13 @@ sealed partial class Launcher : Window
         ShowMenu(at, [Of("Lock", key: "Win L"), Of("Sleep"), Of("Restart", true), Of("Shut down"), Of("Sign out")], where);
     }
 
+    FrameworkElement? menuAt, closedByPress;
+    long menuClosed = -1000;
+
     void ShowMenu(FrameworkElement at, IEnumerable<Entry> entries, PlacementMode where)
     {
+        if (closedByPress == at) { closedByPress = null; return; }
+        menuAt = at;
         var m = new ContextMenu { PlacementTarget = at, Placement = where, FontFamily = FontFamily, HorizontalOffset = -16, VerticalOffset = where == PlacementMode.Top ? 18 : -4 }; // its shadow needs a margin
         foreach (var e in entries)
         {
@@ -1690,6 +1698,7 @@ sealed partial class Launcher : Window
         m.Closed += (_, _) =>
         {
             menuOpen = false;
+            menuClosed = Environment.TickCount64;
             Dispatcher.BeginInvoke(() => { if (IsActive) box.Focus(); else if (!menuOpen) Dismiss(false); }, DispatcherPriority.Input);
         };
         menuOpen = true;

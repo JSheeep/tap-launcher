@@ -9,6 +9,7 @@ abstract class Port
 {
     public int Vendor, Product, Page, Usage;
     public string Name = "";
+    public readonly List<string> Heard = []; // the start of what came back that wasn't an answer, for the log
     public abstract bool Write(byte[] report);
     public abstract byte[]? Read(int ms);
     public abstract bool SetFeature(byte[] report);
@@ -20,10 +21,14 @@ abstract class Port
         long end = Environment.TickCount64 + ms;
         do
         {
-            if (!Write(request)) return null;
+            if (!Write(request)) { if (Heard.Count < 6) Heard.Add("refused"); return null; }
             long until = again > 0 ? Math.Min(end, Environment.TickCount64 + again) : end;
             for (long left; (left = until - Environment.TickCount64) > 0;)
-                if (Read((int)left) is { } f && answer(f) is { } found) return found;
+                if (Read((int)left) is { } f)
+                {
+                    if (answer(f) is { } found) return found;
+                    if (Heard.Count < 6) Heard.Add(Convert.ToHexString(f, 0, Math.Min(12, f.Length)));
+                }
         }
         while (Environment.TickCount64 < end);
         return null;
@@ -76,7 +81,9 @@ static class Dongles
         // Windows can show more than one channel with this number, and only one of them answers.
         var likely = ports.Where(p => p.Page == 0xFF32).OrderByDescending(p => p.Usage == 0x74).ToList();
         foreach (var port in likely)
-            if (port.Ask(Fill(64, 2, 0x0C, 3, 0, 6, 0x0C), f => f.Length < 9 || f[0] != 2 || f[1] != 0x0C || f[2] <= 3 || f[4] != 6 || f[6] > 100 ? null : new Charge("Astro A50", "headset", f[6], f[8] != 0), 1500, 500) is { } found) return found;
+            if (port.Ask(Fill(64, 2, 0x0C, 3, 0, 6, 0x0C), f => f.Length < 9 || f[0] != 2 || f[1] != 0x0C || f[2] <= 3 || f[4] != 6 || f[6] > 100 ? null : new Charge("Astro A50", "headset", f[6], f[8] != 0), 3000, 500) is { } found) return found;
+        // Something else it should always know, to tell a headset that's out of reach from a base that has stopped listening.
+        foreach (var port in likely) port.Ask<object>(Fill(64, 2, 0x0C, 3, 0, 0x0A, 0x0C), f => f.Length > 6 && f[1] == 0x0C && f[2] > 3 && f[4] == 0x0A ? port.Heard : null, 800, 400);
         return new("Astro A50", "headset", null, Off: true, Silent: true);
     }
 

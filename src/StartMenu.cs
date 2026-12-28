@@ -103,24 +103,34 @@ sealed class StartMenu
             if (!start || now - last < 700) return;
             if (now - WinKey.StartWanted < 1500) { Tell("left alone, it was asked for"); return; }
             last = now;
-            if (now - launcher.ClosedAt < 500) // pressed while Winnow was open, so this was to close it
-            {
-                Native.Send(Native.Key(0x1B, false), Native.Key(0x1B, true));
-                return;
-            }
+            if (now - launcher.ClosedAt < 700) { Shut(() => { }); return; } // pressed while Winnow was open, so this was to close it
             var under = Under();
             if (!WinKey.InGames && !OnTaskbar() && Covers(under)) { Tell($"left alone, {Who(under)} fills the screen"); return; }
             Tell($"opened as {(who == "" ? "an unknown window" : who)}{(sure ? ", Windows said so" : "")}. Taking over");
-            Take(under, 6);
+            Shut(() => Take(under, 6, true));
         }
         catch (Exception ex) { Log.Write("start", ex); }
     }
 
-    /// Coming to the front makes Start close by itself. Windows only allows that to whoever had the last key press, so press one that means nothing.
-    void Take(IntPtr under, int tries)
+    /// Closes Start and waits until it's gone. It doesn't let go of the keyboard while it's open, so opening over it would leave both on screen.
+    /// Keys go to whatever is in front, so only when that's Start itself.
+    void Shut(Action then, int turn = 0)
+    {
+        bool front = IsStart(Who(Native.GetForegroundWindow()));
+        if (!front && !Showing) { then(); return; }
+        if (turn == 45) { Tell("it wouldn't close, so it was left open"); return; }
+        if (front && (turn is 0 or 8)) Native.Send(Native.Key(0x1B, false), Native.Key(0x1B, true)); // Esc
+        else if (front && turn == 20) Native.Send(Native.Key(0x5B, false, true), Native.Key(0x5B, true, true)); // or the Windows key, which closes it too
+        Motion.Soon(() => Shut(then, turn + 1), 15);
+    }
+
+    /// Windows only lets whoever had the last key press come to the front, so press one that means nothing.
+    void Take(IntPtr under, int tries, bool first = false)
     {
         Native.Send(Native.Key(WinKey.Unassigned, false), Native.Key(WinKey.Unassigned, true));
         launcher.Open(under);
+        // As Start goes, Windows hands the keyboard back to the window before it, which can be a moment after this.
+        if (first) Motion.Soon(() => { if (!launcher.IsOpen && Environment.TickCount64 - launcher.ClosedAt < 200) Take(under, tries); }, 180);
         if (launcher.InFront) return;
         if (tries > 0) Motion.Soon(() => { if (launcher.IsOpen && !launcher.InFront) Take(under, tries - 1); }, 50);
         else Tell($"kept the focus, {Who(Native.GetForegroundWindow())} is in front");

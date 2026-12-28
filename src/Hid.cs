@@ -32,7 +32,7 @@ static class Receivers
                 {
                     var found = Dongles.Read(ports);
                     foreach (var c in found) res.Add(new(c.Name, !c.Off, c.Level, "", false, c.Kind, c.Charging, true, c.Silent));
-                    string note = $"{box.Key.vendor:x4}:{box.Key.product:x4} {(found.Count == 0 || found[0].Silent ? $"no answer, {ports.Count} of {box.Count()} channels open: " + string.Join(" ", ports.Select(p => p.About)) : string.Join(", ", found.Select(c => c.Name + (c.Off ? " off" : " answers"))))}";
+                    string note = $"{box.Key.vendor:x4}:{box.Key.product:x4} {(found.Count == 0 || found[0].Silent ? $"no answer, {ports.Count} of {box.Count()} channels open: " + string.Join(" ", ports.Select(p => p.About + (p.Heard.Count > 0 ? " heard " + string.Join(",", p.Heard) : " heard nothing"))) : string.Join(", ", found.Select(c => c.Name + (c.Off ? " off" : " answers"))))}";
                     lock (said) if (said.Add(note)) Log.Write("receiver " + note);
                 }
                 catch (Exception ex) { Log.Write("receiver", ex); }

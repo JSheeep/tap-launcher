@@ -56,7 +56,7 @@ Type a few letters of an app and press Tab, or press Right on a pinned app in th
 | Claude | Start a chat or a Code session with what you typed |
 | Spotify | Search it, or play, pause and skip |
 | Todoist | Add a task. Dates, `#projects` and `p1` work. It asks for your API key once |
-| Fantastical | Add an event in plain words |
+| Fantastical | Add an event in plain words. Winnow opens Fantastical and types it for you to check |
 | Steam | Start a game, search the store, open your library or downloads |
 | File Explorer | Go to a folder or search files |
 | Browsers | Search, go to an address, or do either in a private window |

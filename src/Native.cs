@@ -70,6 +70,9 @@ static class Native
         u = new InputUnion { ki = new KeybdInput { vk = vk, flags = (up ? 2u : 0) | (ext ? 1u : 0), extra = Marker } }
     };
 
+    /// Any character, whatever the keyboard layout.
+    public static Input Letter(char c, bool up) => new() { type = 1, u = new InputUnion { ki = new KeybdInput { scan = c, flags = 4 | (up ? 2u : 0), extra = Marker } } };
+
     public static bool Send(params Input[] k) => SendInput((uint)k.Length, k, Marshal.SizeOf<Input>()) == k.Length;
 
     public static void Focus(IntPtr h)

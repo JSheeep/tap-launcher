@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -60,11 +61,45 @@ sealed partial class Launcher
         "Claude" => new(a.Name, "Ask Claude", "Ask Claude anything", a, Glyphs.Chat, AskClaude),
         "Spotify" => new(a.Name, "Search Spotify", "Song, artist or album", a, Glyphs.Note, InSpotify),
         "Todoist" => new(a.Name, "Add a task", cfg.TodoistKey == "" ? "Paste your Todoist API key" : "Call the dentist tomorrow at 9", a, Glyphs.Check, InTodoist),
-        "Fantastical" when Takes("x-fantastical") || Takes("x-fantastical3") => new(a.Name, "Add an event", "Lunch with Ana Friday at 1pm", a, Glyphs.Clock, t => t == "" ? [] : [Deed($"Add “{Short(t)}”", Glyphs.Plus, () => Shell.Open((Takes("x-fantastical") ? "x-fantastical" : "x-fantastical3") + "://parse?sentence=" + Esc(t)), "Check it in Fantastical", "Add")]),
+        "Fantastical" => new(a.Name, "Add an event", "Lunch with Ana Friday at 1pm", a, Glyphs.Clock, t => t == "" ? [] : [Deed($"Add “{Short(t)}”", Glyphs.Plus, () => TypeInto(a, t), "Check it in Fantastical", "Add")]),
         "Steam" => new(a.Name, "Look in Steam", "A game you have, or one to find", a, Glyphs.Pad, InSteam),
         "File Explorer" => new(a.Name, "Go to a folder", "Folder or file name", a, Glyphs.Folder, InFiles),
         _ => browser.IsMatch(a.Name) ? new(a.Name, "Search with it", "Search or type an address", a, Glyphs.Web, t => InBrowser(a, t)) : null
     };
+
+    /// Fantastical for Windows has no way in for other apps: its links only work on Apple's. So this opens it, asks for a new event
+    /// with its own shortcut, and types. It stops the moment another window is in front, so nothing lands in the wrong place.
+    static bool TypeInto(AppEntry app, string text)
+    {
+        if (!Shell.Open(app.Path)) return false;
+        Task.Run(() =>
+        {
+            bool There() => OpenWindows.All().FirstOrDefault(w => w.Handle == Native.GetForegroundWindow()) is { } w && OpenWindows.Belongs(w, app);
+            void Stop(string why)
+            {
+                Log.Write($"{app.Name}: {why}. In front: {OpenWindows.All().FirstOrDefault(w => w.Handle == Native.GetForegroundWindow())?.Path}");
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => Notice.Ask(app.Name, _ => "Couldn't type the event for you", 10, () => { }, ("OK", null)));
+            }
+            var until = DateTime.UtcNow.AddSeconds(12); // it can take a while to start
+            int steady = 0;
+            while (steady < 4) // in front, and settled there
+            {
+                Thread.Sleep(120);
+                steady = There() ? steady + 1 : 0;
+                if (DateTime.UtcNow > until) { Stop("didn't come to the front"); return; }
+            }
+            Native.Send(Native.Key(0x11, false), Native.Key(0x4E, false), Native.Key(0x4E, true), Native.Key(0x11, true)); // Ctrl+N
+            Thread.Sleep(450);
+            int n = 0;
+            foreach (char c in text)
+            {
+                if (n++ % 8 == 0 && !There()) { Stop("went away while typing"); return; }
+                Native.Send(Native.Letter(c, false), Native.Letter(c, true));
+                Thread.Sleep(12);
+            }
+        });
+        return true;
+    }
 
     static IEnumerable<Item> AskClaude(string t)
     {
