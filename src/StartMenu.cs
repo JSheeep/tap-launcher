@@ -20,6 +20,8 @@ sealed class StartMenu
     [DllImport("user32")] static extern bool GetWindowRect(IntPtr h, out Native.Rc r);
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
     [DllImport("user32")] static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
+    [DllImport("user32")] static extern IntPtr WindowFromPoint(Native.Pt p);
+    [DllImport("user32")] static extern IntPtr GetAncestor(IntPtr h, uint which);
     [DllImport("dwmapi")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
 
     [ComImport, Guid("7E5FE3D9-985F-4908-91F9-EE19F9FD1514")] class Visibility { }
@@ -28,33 +30,78 @@ sealed class StartMenu
     {
         [PreserveSig] int GetAppVisibilityOnMonitor(IntPtr mon, out int mode);
         [PreserveSig] int IsLauncherVisible(out int visible);
+        [PreserveSig] int Advise([MarshalAs(UnmanagedType.Interface)] IVisibilityEvents to, out int cookie);
+        [PreserveSig] int Unadvise(int cookie);
+    }
+
+    [ComImport, Guid("6584CE6B-7D82-49C2-89C9-C6BC02BA8C38"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IVisibilityEvents
+    {
+        [PreserveSig] int AppVisibilityOnMonitorChanged(IntPtr mon, int before, int now);
+        [PreserveSig] int LauncherVisibilityChange(int visible);
+    }
+
+    /// Windows calls this from a thread of its own when Start comes or goes.
+    [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
+    sealed class Ear(Action<bool> start) : IVisibilityEvents
+    {
+        public int AppVisibilityOnMonitorChanged(IntPtr mon, int before, int now) => 0;
+        public int LauncherVisibilityChange(int visible) { start(visible != 0); return 0; }
     }
 
     public static bool On;
     readonly Launcher launcher;
     readonly WinEvent heard; // kept, or .NET would clean it up while Windows still calls it
+    readonly Ear? ear;
     IVisibility? visibility;
     long last;
+    int told; // lines written about why it did or didn't, so the log stays short
 
     public StartMenu(Launcher launcher)
     {
         this.launcher = launcher;
-        heard = (_, _, h, _, _, _, _) => { if (On) Came(h); };
-        SetWinEventHook(3, 3, IntPtr.Zero, heard, 0, 0, 2); // whenever another program's window comes to the front
-        try { visibility = (IVisibility)new Visibility(); } catch (Exception ex) { Log.Write("start visibility", ex); }
+        heard = (_, _, h, _, _, _, _) => { if (On) Came(h, false); };
+        if (SetWinEventHook(3, 3, IntPtr.Zero, heard, 0, 0, 2) == IntPtr.Zero) Log.Write("start: can't watch the front window"); // whenever another program's window comes to the front
+        // Two ways to notice, because which window Start comes up with differs between versions of Windows.
+        try
+        {
+            visibility = (IVisibility)new Visibility();
+            ear = new Ear(on => { if (on && On) launcher.Dispatcher.BeginInvoke(() => Came(Native.GetForegroundWindow(), true)); });
+            if (visibility.Advise(ear, out _) is var no and not 0) Log.Write($"start: Windows won't say when it opens, {no:x8}");
+        }
+        catch (Exception ex) { Log.Write("start visibility", ex); }
     }
 
-    void Came(IntPtr h)
+    void Tell(string what) { if (told++ < 40) Log.Write("start: " + what); }
+
+    static string Who(IntPtr h)
+    {
+        Native.GetWindowThreadProcessId(h, out uint pid);
+        return Path.GetFileName(Native.ProcessPath(pid));
+    }
+    static bool IsStart(string who) => who.Equals("StartMenuExperienceHost.exe", StringComparison.OrdinalIgnoreCase) || who.Equals("SearchHost.exe", StringComparison.OrdinalIgnoreCase);
+
+    bool Showing => visibility != null && visibility.IsLauncherVisible(out int seen) == 0 && seen != 0;
+
+    /// Whether the mouse is on the taskbar. Then Start was clicked, and there's no game to stay out of the way of.
+    static bool OnTaskbar()
+    {
+        if (!Native.GetCursorPos(out var p)) return false;
+        var name = new StringBuilder(80);
+        GetClassNameW(GetAncestor(WindowFromPoint(p), 2), name, name.Capacity);
+        return name.ToString() is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd";
+    }
+
+    void Came(IntPtr h, bool sure)
     {
         try
         {
-            Native.GetWindowThreadProcessId(h, out uint pid);
-            string who = Path.GetFileName(Native.ProcessPath(pid));
+            string who = Who(h);
             // With its search box ready, Start in Windows 11 can come to the front as the search app.
-            bool start = who.Equals("StartMenuExperienceHost.exe", StringComparison.OrdinalIgnoreCase) ||
-                         who.Equals("SearchHost.exe", StringComparison.OrdinalIgnoreCase) && visibility != null && visibility.IsLauncherVisible(out int seen) == 0 && seen != 0;
+            bool start = sure || who.Equals("StartMenuExperienceHost.exe", StringComparison.OrdinalIgnoreCase) || IsStart(who) && Showing;
             long now = Environment.TickCount64;
-            if (!start || now - last < 700 || now - WinKey.StartWanted < 1500) return;
+            if (!start || now - last < 700) return;
+            if (now - WinKey.StartWanted < 1500) { Tell("left alone, it was asked for"); return; }
             last = now;
             if (now - launcher.ClosedAt < 500) // pressed while Winnow was open, so this was to close it
             {
@@ -62,7 +109,8 @@ sealed class StartMenu
                 return;
             }
             var under = Under();
-            if (!WinKey.InGames && Covers(under)) return;
+            if (!WinKey.InGames && !OnTaskbar() && Covers(under)) { Tell($"left alone, {Who(under)} fills the screen"); return; }
+            Tell($"opened as {(who == "" ? "an unknown window" : who)}{(sure ? ", Windows said so" : "")}. Taking over");
             Take(under, 6);
         }
         catch (Exception ex) { Log.Write("start", ex); }
@@ -75,7 +123,7 @@ sealed class StartMenu
         launcher.Open(under);
         if (launcher.InFront) return;
         if (tries > 0) Motion.Soon(() => { if (launcher.IsOpen && !launcher.InFront) Take(under, tries - 1); }, 50);
-        else Log.Write("start kept the focus");
+        else Tell($"kept the focus, {Who(Native.GetForegroundWindow())} is in front");
     }
 
     /// The window that was in front before Start, to go back to afterwards.
@@ -89,7 +137,7 @@ sealed class StartMenu
             if (((long)Native.GetWindowLongPtr(h, -20) & 0x08000080) != 0) return true; // tool windows, and ones that can't take the keyboard
             Native.GetWindowThreadProcessId(h, out uint pid);
             GetClassNameW(h, name, name.Capacity);
-            if (pid == Environment.ProcessId || name.ToString() is "Windows.UI.Core.CoreWindow" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "XamlExplorerHostIslandWindow") return true;
+            if (pid == Environment.ProcessId || name.ToString() is "Windows.UI.Core.CoreWindow" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "XamlExplorerHostIslandWindow" || IsStart(Who(h))) return true;
             if (name.ToString() is not ("Progman" or "WorkerW")) res = h;
             return false;
         }, IntPtr.Zero);

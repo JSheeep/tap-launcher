@@ -101,7 +101,7 @@ Section
   WriteRegStr HKCU "${UNINST}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINST}" "DisplayIcon" "$INSTDIR\winnow.ico"
   WriteRegStr HKCU "${UNINST}" "Publisher" "JSheeep"
-  WriteRegStr HKCU "${UNINST}" "URLInfoAbout" "https://github.com/JSheeep/tap-launcher"
+  WriteRegStr HKCU "${UNINST}" "URLInfoAbout" "https://github.com/JSheeep/winnow"
   WriteRegStr HKCU "${UNINST}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINST}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${UNINST}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'

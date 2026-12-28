@@ -31,7 +31,8 @@ abstract class Port
 }
 
 /// What a wireless device said. Level is null when it's off, or won't say while it charges.
-record Charge(string Name, string Kind, int? Level, bool Charging = false, bool Off = false);
+/// Silent: the base is there but didn't answer, which is worth showing for one that always should.
+record Charge(string Name, string Kind, int? Level, bool Charging = false, bool Off = false, bool Silent = false);
 
 /// Battery levels of devices on their own USB receiver or base, which Windows knows nothing about.
 /// Each maker has its own way of asking. These were worked out by Battery Hub (github.com/DORON177/Battery-Hub, MIT).
@@ -70,8 +71,14 @@ static class Dongles
     static string Named(IReadOnlyList<Port> ports, string otherwise) => ports.Select(p => p.Name.Trim()).FirstOrDefault(n => n != "") ?? otherwise;
 
     // ---------- headsets ----------
-    static Charge? A50(IReadOnlyList<Port> ports) => ports.FirstOrDefault(p => p.Page == 0xFF32)?.Ask(Fill(64, 2, 0x0C, 3, 0, 6, 0x0C),
-        f => f.Length < 9 || f[0] != 2 || f[1] != 0x0C || f[2] <= 3 || f[4] != 6 || f[6] > 100 ? null : new Charge("Astro A50", "headset", f[6], f[8] != 0), 1500);
+    static Charge? A50(IReadOnlyList<Port> ports)
+    {
+        // Windows can show more than one channel with this number, and only one of them answers.
+        var likely = ports.Where(p => p.Page == 0xFF32).OrderByDescending(p => p.Usage == 0x74).ToList();
+        foreach (var port in likely)
+            if (port.Ask(Fill(64, 2, 0x0C, 3, 0, 6, 0x0C), f => f.Length < 9 || f[0] != 2 || f[1] != 0x0C || f[2] <= 3 || f[4] != 6 || f[6] > 100 ? null : new Charge("Astro A50", "headset", f[6], f[8] != 0), 1500, 500) is { } found) return found;
+        return new("Astro A50", "headset", null, Off: true, Silent: true);
+    }
 
     static Charge? OldA50(IReadOnlyList<Port> ports)
     {

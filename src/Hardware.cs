@@ -161,7 +161,8 @@ static class Display
 
 /// Box tells physical devices apart. CanConnect: whether it can be connected from this side.
 /// Own: it has its own USB receiver or base, so Windows' Bluetooth has nothing to do with it.
-record BtDevice(string Name, bool Connected, int? Battery, string Box, bool CanConnect, string Kind = "", bool Charging = false, bool Own = false);
+/// Silent: its base is plugged in but didn't say anything about it.
+record BtDevice(string Name, bool Connected, int? Battery, string Box, bool CanConnect, string Kind = "", bool Charging = false, bool Own = false, bool Silent = false);
 
 /// Paired Bluetooth devices, with battery level for the ones that report it to Windows.
 static class Bluetooth

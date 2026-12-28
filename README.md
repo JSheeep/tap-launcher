@@ -73,7 +73,7 @@ A scene sets up everything for something with one word: HDR, refresh rate, sound
 2. Name it, and untick what it should leave alone.
 3. From then on, type its name and press Enter. Type it again to put things back the way they were. Apps it opened stay open.
 
-Ctrl+K on a scene edits, updates or deletes it.
+Ctrl+K on a scene edits, updates or deletes it. While editing, click a value, or press Left or Right, to change it.
 
 ## Slim mode
 

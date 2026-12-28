@@ -14,7 +14,15 @@ sealed partial class Launcher
     const string Scenes = "Scenes", SaveScene = "Save a scene", AddApp = "Add an app";
 
     /// Something a scene could include.
-    sealed class Part { public required string Key, Title, Value; public string? Glyph, Icon, AppId; public bool On; public required Action<Scene> Put; }
+    sealed class Part
+    {
+        public required string Key, Title;
+        public string? Glyph, Icon, AppId;
+        public bool On;
+        public string[] Options = []; // what it can be set to, and which one it is now
+        public int At;
+        public required Action<Scene, int> Put;
+    }
 
     List<Part> parts = [];
     string sceneName = "", sceneWas = ""; // being typed, and the one being edited
@@ -91,23 +99,32 @@ sealed partial class Launcher
     void DraftScene(Scene? s, bool fresh)
     {
         var (mon, known, was) = (monitor, apps, before);
-        InBackground(() => (now: Scene.Now(mon), all: OpenWindows.All()), r =>
+        InBackground(() => (now: Scene.Now(mon), all: OpenWindows.All(), rates: Display.Rates(mon), sounds: Audio.Outputs()), r =>
         {
             if (!open) return;
             var now = r.now;
             var use = s == null || fresh ? now : s;
             parts = [];
-            void Set<T>(string name, string glyph, T? saved, T? current, bool usual, Func<T, string> say, Action<Scene, T> put) where T : struct
+            void Set<T>(string name, string glyph, T? saved, T? current, bool usual, IEnumerable<T> choices, Func<T, string> say, Action<Scene, T> put) where T : struct
             {
-                if ((s != null && !fresh ? saved ?? current : current ?? saved) is { } v) parts.Add(new() { Key = name, Title = name, Glyph = glyph, Value = say(v), On = s == null ? usual : saved != null, Put = x => put(x, v) });
+                if ((s != null && !fresh ? saved ?? current : current ?? saved) is not { } v) return;
+                var all = choices.Append(v).Distinct().Order().ToList();
+                parts.Add(new() { Key = name, Title = name, Glyph = glyph, Options = all.Select(say).ToArray(), At = all.IndexOf(v), On = s == null ? usual : saved != null, Put = (x, at) => put(x, all[at]) });
             }
-            Set("HDR", Glyphs.Screen, s?.Hdr, now.Hdr, true, v => v ? "On" : "Off", (x, v) => x.Hdr = v);
-            Set("Refresh rate", Glyphs.Screen, s?.Rate, now.Rate, true, v => v + " Hz", (x, v) => x.Rate = v);
+            bool[] either = [false, true];
+            Set("HDR", Glyphs.Screen, s?.Hdr, now.Hdr, true, either, v => v ? "On" : "Off", (x, v) => x.Hdr = v);
+            Set("Refresh rate", Glyphs.Screen, s?.Rate, now.Rate, true, r.rates, v => v + " Hz", (x, v) => x.Rate = v);
             var sound = use.Output != null ? use : now;
-            string shown = outputs.FirstOrDefault(o => o.Id == sound.Output) is { } named ? NameOf(named) : sound.OutputName;
-            if (sound.Output != null) parts.Add(new() { Key = "Sound output", Title = "Sound output", Glyph = Glyphs.Output, Value = shown, On = s == null || s.Output != null, Put = x => (x.Output, x.OutputName) = (sound.Output, sound.OutputName) });
-            Set("Volume", Glyphs.Speaker, s?.Volume, now.Volume, false, v => v + "%", (x, v) => x.Volume = v);
-            Set("Dark mode", Glyphs.Moon, s?.Dark, now.Dark, false, v => v ? "On" : "Off", (x, v) => x.Dark = v);
+            if (sound.Output != null)
+            {
+                var all = r.sounds.Select(o => (id: o.Id, name: o.Name, shown: NameOf(o))).ToList();
+                // Not connected right now, or plugged into another port, where it can have a new id.
+                int at = all.FindIndex(o => o.id == sound.Output) is >= 0 and var same ? same : all.FindIndex(o => o.name == sound.OutputName);
+                if (at < 0) { all.Insert(0, (sound.Output, sound.OutputName, sound.OutputName)); at = 0; }
+                parts.Add(new() { Key = "Sound output", Title = "Sound output", Glyph = Glyphs.Output, Options = all.Select(o => o.shown).ToArray(), At = at, On = s == null || s.Output != null, Put = (x, i) => (x.Output, x.OutputName) = (all[i].id, all[i].name) });
+            }
+            Set("Volume", Glyphs.Speaker, s?.Volume, now.Volume, false, Enumerable.Range(0, 11).Select(n => n * 10), v => v + "%", (x, v) => x.Volume = v);
+            Set("Dark mode", Glyphs.Moon, s?.Dark, now.Dark, false, either, v => v ? "On" : "Off", (x, v) => x.Dark = v);
             foreach (var a in s?.Apps ?? []) AddPart(known.FirstOrDefault(k => k.Id == a.Id) ?? new(a.Id, a.Name, ""), true);
             foreach (var a in known.Where(k => r.all.Any(w => OpenWindows.Belongs(w, k))))
                 AddPart(a, s == null && !a.Id.StartsWith(Steam.Run) && a.Name != "File Explorer");
@@ -121,7 +138,7 @@ sealed partial class Launcher
     void AddPart(AppEntry a, bool on)
     {
         if (parts.FirstOrDefault(p => p.AppId == a.Id) is { } had) { had.On |= on; return; }
-        parts.Add(new() { Key = a.Id, AppId = a.Id, Title = a.Name, Value = "", Icon = a.Path == "" ? null : a.Path, Glyph = Glyphs.Windows, On = on, Put = x => x.Apps.Add(new() { Id = a.Id, Name = a.Name }) });
+        parts.Add(new() { Key = a.Id, AppId = a.Id, Title = a.Name, Icon = a.Path == "" ? null : a.Path, Glyph = Glyphs.Windows, On = on, Put = (x, _) => x.Apps.Add(new() { Id = a.Id, Name = a.Name }) });
     }
 
     IEnumerable<Item> SceneDraft()
@@ -135,7 +152,7 @@ sealed partial class Launcher
             string head = p.AppId != null ? "Opens" : sceneWas == "" ? "Set now" : "Sets";
             yield return new()
             {
-                Key = "part:" + p.Key, Title = p.Title, Right = p.Value, Glyph = p.Glyph, IconPath = p.Icon, Check = p.On, Heading = head != group ? head : null, Verb = p.On ? "Leave out" : "Include",
+                Key = "part:" + p.Key, Title = p.Title, Right = p.Options.Length > 0 ? p.Options[p.At] : "", Options = p.Options, At = p.At, Take = i => { (p.At, p.On) = (i, true); Render(false); }, Glyph = p.Glyph, IconPath = p.Icon, Check = p.On, Heading = head != group ? head : null, Verb = p.On ? "Leave out" : "Include",
                 Run = () => { p.On = !p.On; Render(false); return false; }
             };
             group = head;
@@ -146,7 +163,7 @@ sealed partial class Launcher
     void KeepScene(string name)
     {
         var s = new Scene { Name = name, Monitor = Display.Device(monitor) };
-        foreach (var p in parts.Where(p => p.On)) p.Put(s);
+        foreach (var p in parts.Where(p => p.On)) p.Put(s, p.At);
         int at = cfg.Scenes.FindIndex(x => x.Name == sceneWas);
         cfg.Scenes.RemoveAll(x => x.Name == sceneWas || x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         cfg.Scenes.Insert(Math.Clamp(at < 0 ? cfg.Scenes.Count : at, 0, cfg.Scenes.Count), s);

@@ -31,6 +31,9 @@ sealed class Item
     public Action<int>? SetLevel;
     public Func<int?>? ReadLevel;
     public Action<int>? Step;     // Left and Right move through its choices
+    public string[] Options = []; // or its choices, listed when the value at the right is clicked
+    public int At;
+    public Action<int>? Take;
     public Func<string>? ReadRight; // text at the right that keeps changing, like a countdown
     public (string text, Action run)[]? More; // extra actions behind Ctrl K
     public string? Tip;

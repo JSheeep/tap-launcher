@@ -31,8 +31,8 @@ static class Receivers
                 try
                 {
                     var found = Dongles.Read(ports);
-                    foreach (var c in found) res.Add(new(c.Name, !c.Off, c.Level, "", false, c.Kind, c.Charging, true));
-                    string note = $"{box.Key.vendor:x4}:{box.Key.product:x4} {(found.Count == 0 ? "no answer on " + string.Join(" ", ports.Select(p => $"{p.Page:x4}/{p.Usage:x}")) : string.Join(", ", found.Select(c => c.Name + (c.Off ? " off" : " answers"))))}";
+                    foreach (var c in found) res.Add(new(c.Name, !c.Off, c.Level, "", false, c.Kind, c.Charging, true, c.Silent));
+                    string note = $"{box.Key.vendor:x4}:{box.Key.product:x4} {(found.Count == 0 || found[0].Silent ? $"no answer, {ports.Count} of {box.Count()} channels open: " + string.Join(" ", ports.Select(p => p.About)) : string.Join(", ", found.Select(c => c.Name + (c.Off ? " off" : " answers"))))}";
                     lock (said) if (said.Add(note)) Log.Write("receiver " + note);
                 }
                 catch (Exception ex) { Log.Write("receiver", ex); }
@@ -129,6 +129,8 @@ sealed unsafe class HidPort : Port, IDisposable
 
     readonly IntPtr file, done;
     readonly int inLen, outLen, featureLen;
+    bool readable;
+    public string About => $"{Page:x4}/{Usage:x} in {inLen} out {outLen}{(readable ? "" : " closed")}";
 
     /// Every connected USB channel, with the ids of the device it belongs to. Nothing is opened for this.
     public static List<(string path, int vendor, int product)> Paths()
@@ -145,13 +147,14 @@ sealed unsafe class HidPort : Port, IDisposable
     public static HidPort? Open(string path, int vendor, int product)
     {
         var h = CreateFileW(path, 0xC0000000, 3, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero);
-        if (h == -1) h = CreateFileW(path, 0, 3, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero); // Windows keeps mice and keyboards to itself, except for features
+        bool full = h != -1;
+        if (!full) h = CreateFileW(path, 0, 3, IntPtr.Zero, 3, 0x40000000, IntPtr.Zero); // Windows keeps mice and keyboards to itself, except for features
         if (h == -1) return null;
         if (!HidD_GetPreparsedData(h, out var data)) { CloseHandle(h); return null; }
         bool ok = HidP_GetCaps(data, out var caps) == 0x110000;
         HidD_FreePreparsedData(data);
         if (!ok) { CloseHandle(h); return null; }
-        return new HidPort(h, caps) { Vendor = vendor, Product = product };
+        return new HidPort(h, caps) { Vendor = vendor, Product = product, readable = full };
     }
 
     HidPort(IntPtr h, Caps c)

@@ -498,6 +498,11 @@ sealed partial class Launcher : Window
         else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) GoBack();
         else if (e.Key == Key.Down && BarOnly) { expanded = true; Render(true); }
         else if (e.Key is Key.Down or Key.Up && rows.Count > 0) Pick((selected + (e.Key == Key.Down ? 1 : rows.Count - 1)) % rows.Count);
+        else if (e.Key is Key.Left or Key.Right && cur?.Item.Options.Length > 1) // even with a name typed: these rows are all about the value
+        {
+            var (i, n) = (cur.Item, cur.Item.Options.Length);
+            i.Take!((i.At + (e.Key == Key.Right ? 1 : n - 1)) % n);
+        }
         else if (e.Key is Key.Left or Key.Right && box.Text == "" && cur != null && (cur.Item.IsMedia || cur.Slider != null || cur.Item.Step != null))
         {
             bool right = e.Key == Key.Right;
@@ -579,6 +584,7 @@ sealed partial class Launcher : Window
         if (view == Home && box.Text == "" && into == null) Add("Windows", "Tab");
         if (view == Switcher && cfg.KeepClips) Add("Clipboard", "Tab");
         if (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null) Add("More", "Ctrl K");
+        if (cur.Options.Length > 1) Add("Change", "Left or Right");
         if (into != null) Add(into.Tab, Query != "" ? "Tab" : "Right");
         if (cur.IsMedia) { Add("Skip", "Left or Right"); Add(media?.Playing == true ? "Pause" : "Play", "Space"); }
         if (cur.Level != null) { Add("Adjust", "Left or Right"); if (cur.Run != null) Add(cur.Verb, "Enter"); }
@@ -853,7 +859,7 @@ sealed partial class Launcher : Window
         bool waiting = asked.TryGetValue(d.Name, out var a);
         return new()
         {
-            Key = d.Name, Title = d.Name, Glyph = DeviceGlyph(d), By = waiting ? a.want ? "Connecting" : "Disconnecting" : d.Charging ? "Charging" : d.Connected ? "Connected" : d.Own ? "Off or asleep" : "Not connected", Battery = d.Connected ? d.Battery : null,
+            Key = d.Name, Title = d.Name, Glyph = DeviceGlyph(d), By = waiting ? a.want ? "Connecting" : "Disconnecting" : d.Charging ? "Charging" : d.Connected ? "Connected" : d.Silent ? "Not answering" : d.Own ? "Off or asleep" : "Not connected", Battery = d.Connected ? d.Battery : null,
             Verb = d.Own ? "Check again" : !d.CanConnect ? "Open settings" : d.Connected ? "Disconnect" : "Connect",
             Run = () => { if (d.Own) { LoadDevices(TimeSpan.Zero); return false; } if (d.CanConnect) Connect(d, !d.Connected); else return Shell.Open("ms-settings:bluetooth"); return false; }
         };
@@ -1395,7 +1401,7 @@ sealed partial class Launcher : Window
             DockPanel.SetDock(tickMark, Dock.Right);
             line.Children.Add(tickMark);
         }
-        line.Children.Add(right);
+        if (item.Options.Length < 2) line.Children.Add(right);
         line.Children.Add(by);
 
         var press = new Button { Style = Res("Row"), Height = cfg.RowHeight(), HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = line };
@@ -1412,6 +1418,16 @@ sealed partial class Launcher : Window
             Free(transport);
             DockPanel.SetDock(transport, Dock.Right);
             whole.Children.Add(transport);
+        }
+        if (item.Options.Length > 1)
+        {
+            right.Margin = new Thickness(0, 0, 6, 0);
+            Button? pick = null;
+            pick = Flat(new StackPanel { Orientation = Orientation.Horizontal, Children = { right, Draw(Glyphs.More, 13, "Mut") } }, $"Change {item.Title}, {item.Right}", () => { Pick(rows.IndexOf(row), true); OptionMenu(pick!, item); }, double.NaN, 28);
+            pick.ToolTip = null;
+            pick.Margin = new Thickness(0, 0, 4, 0);
+            DockPanel.SetDock(pick, Dock.Right);
+            whole.Children.Add(pick);
         }
         if (item.Level is { } level)
         {
@@ -1670,7 +1686,7 @@ sealed partial class Launcher : Window
             i.LostKeyboardFocus += (_, _) => { if (first != null) { first = null; label.Text = e.Text; } };
             m.Items.Add(i);
         }
-        m.Opened += (_, _) => ((MenuItem)m.Items[0]!).Focus();
+        m.Opened += (_, _) => (m.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsChecked) ?? (MenuItem)m.Items[0]!).Focus();
         m.Closed += (_, _) =>
         {
             menuOpen = false;
@@ -1680,8 +1696,12 @@ sealed partial class Launcher : Window
         m.IsOpen = true;
     }
 
+    void OptionMenu(FrameworkElement at, Item item) =>
+        ShowMenu(at, item.Options.Select((o, i) => new Entry(o, () => item.Take!(i), i == item.At)), PlacementMode.Bottom);
+
     void ItemMenu(FrameworkElement at, Item item)
     {
+        if (item.Options.Length > 1) { OptionMenu(at, item); return; }
         if (item.SceneOf is { } scene) { SceneMenu(at, item, scene); return; }
         if (item.More is { } extra)
         {

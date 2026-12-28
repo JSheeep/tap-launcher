@@ -16,7 +16,7 @@ static class Updates
 {
     // The project's name on GitHub, newest first. GitHub sends the old one on to the new one once it's renamed.
     static readonly string[] names = ["winnow", "tap-launcher"];
-    public const string Page = "https://github.com/JSheeep/tap-launcher";
+    public const string Page = "https://github.com/JSheeep/winnow";
     const string Installer = "WinnowSetup.exe";
 
     public static Version Current
