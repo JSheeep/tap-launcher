@@ -39,6 +39,17 @@ static class Display
     [DllImport("dxva2")] static extern bool GetMonitorBrightness(IntPtr h, out uint min, out uint cur, out uint max);
     [DllImport("dxva2")] static extern bool SetMonitorBrightness(IntPtr h, uint v);
 
+    delegate bool MonitorProc(IntPtr mon, IntPtr dc, IntPtr rect, IntPtr l);
+    [DllImport("user32")] static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonitorProc f, IntPtr l);
+
+    /// The monitor with this device name, or zero when it isn't connected.
+    public static IntPtr Find(string device)
+    {
+        IntPtr res = IntPtr.Zero;
+        if (device != "") EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (m, _, _, _) => { if (Device(m) != device) return true; res = m; return false; }, IntPtr.Zero);
+        return res;
+    }
+
     public static IntPtr Monitor(IntPtr window) => MonitorFromWindow(window, 2);
 
     public static string Device(IntPtr mon)

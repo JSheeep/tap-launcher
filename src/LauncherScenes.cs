@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+
+namespace Tap;
+
+/// Scenes in the launcher: starting them, putting things back, and saving how things are now.
+sealed partial class Launcher
+{
+    const string Scenes = "Scenes", SaveScene = "Save a scene", AddApp = "Add an app";
+
+    /// Something a scene could include.
+    sealed class Part { public required string Key, Title, Value; public string? Glyph, Icon, AppId; public bool On; public required Action<Scene> Put; }
+
+    List<Part> parts = [];
+    string sceneName = "", sceneWas = ""; // being typed, and the one being edited
+    (string name, int done, bool back)? running;
+
+    /// Still on: started since the PC was, and nobody has changed its settings.
+    bool IsOn(Scene s) => cfg.SceneOn == s.Name && cfg.SceneBack != null && s.HasSettings && cfg.SceneAt > DateTime.UtcNow.AddMilliseconds(-Environment.TickCount64) &&
+        (s.Hdr == null || s.Hdr == hdr) && (s.Rate == null || s.Rate == rate) && (s.Dark == null || s.Dark == Config.WindowsIsDark) &&
+        (s.Output == null || outputs.Any(o => o.Current && (o.Id == s.Output || o.Name == s.OutputName)));
+
+    Item SceneItem(Scene s)
+    {
+        bool on = IsOn(s), busy = running?.name == s.Name;
+        return new()
+        {
+            Key = "scene:" + s.Name, Learn = "scene:" + s.Name, Title = s.Name, Glyph = s.Glyph(), SceneOf = s, Right = "Scene", By = busy ? running!.Value.back ? "Putting it back" : "Setting up" : on ? "On now" : "",
+            ChipsDone = busy ? running!.Value.back ? 0 : running.Value.done : on ? int.MaxValue : 0, Verb = on ? "Put it back" : "Start", Run = () => { if (on) PutBack(); else StartScene(s); return false; }
+        };
+    }
+
+    Item NewSceneItem() => new() { Key = SaveScene, Learn = SaveScene, Title = "Save how things are now", Right = "New scene", Glyph = Glyphs.Plus, Verb = "Choose what to save", Run = () => { DraftScene(null, false); return false; } };
+
+    void StartScene(Scene s) => Apply(s, s.Name, false);
+
+    void PutBack()
+    {
+        if (cfg.SceneBack is { } b) Apply(b, cfg.SceneOn, true);
+    }
+
+    void Apply(Scene s, string name, bool back)
+    {
+        if (running != null) return;
+        if (trial is { } t) { t.card.Close(); trial = null; }
+        running = (name, 0, back);
+        Render(false);
+        var (mon, known, older) = (monitor, apps, cfg.SceneBack);
+        InBackground(() =>
+        {
+            Scene? before = null;
+            var bad = new List<string>();
+            try
+            {
+                if (!back) before = s.Before(Scene.Now(mon), older);
+                bad = s.Apply(mon, known, on => Dispatcher.Invoke(() => { Config.WindowsIsDark = on; ApplyTheme(); }), n => Dispatcher.BeginInvoke(() => { if (running != null) running = (name, n, back); if (open) Render(false); }));
+            }
+            catch (Exception ex) { Log.Write("scene", ex); bad.Add("That didn't work"); }
+            return (before, bad);
+        }, r =>
+        {
+            running = null;
+            if (back) (cfg.SceneOn, cfg.SceneBack) = ("", null);
+            else if (r.before != null) (cfg.SceneOn, cfg.SceneBack, cfg.SceneAt) = (name, r.before, DateTime.UtcNow);
+            cfg.Save();
+            string problem = string.Join("  ", r.bad.Select(b => r.bad.Count > 1 && !b.EndsWith("?") ? b + "." : b));
+            if (problem != "")
+            {
+                Log.Write($"scene {name}: {problem}");
+                if (!open) { Notice.Ask(name, _ => problem, 10, () => { }, ("OK", null)); return; }
+                LoadState();
+                Render(false);
+                Say(problem);
+                return;
+            }
+            if (!open) return;
+            Announce(back ? "Put back" : name + " is on");
+            LoadState();
+            Render(false);
+            Motion.Soon(() => { if (open && running == null) Dismiss(true); }, 650); // long enough to see it's done
+        });
+    }
+
+    // ---------- saving one ----------
+    /// Fresh: with how things are now, instead of what the scene has saved.
+    void DraftScene(Scene? s, bool fresh)
+    {
+        var (mon, known, was) = (monitor, apps, before);
+        InBackground(() => (now: Scene.Now(mon), all: OpenWindows.All()), r =>
+        {
+            if (!open) return;
+            var now = r.now;
+            var use = s == null || fresh ? now : s;
+            parts = [];
+            void Set<T>(string name, string glyph, T? saved, T? current, bool usual, Func<T, string> say, Action<Scene, T> put) where T : struct
+            {
+                if ((s != null && !fresh ? saved ?? current : current ?? saved) is { } v) parts.Add(new() { Key = name, Title = name, Glyph = glyph, Value = say(v), On = s == null ? usual : saved != null, Put = x => put(x, v) });
+            }
+            Set("HDR", Glyphs.Screen, s?.Hdr, now.Hdr, true, v => v ? "On" : "Off", (x, v) => x.Hdr = v);
+            Set("Refresh rate", Glyphs.Screen, s?.Rate, now.Rate, true, v => v + " Hz", (x, v) => x.Rate = v);
+            var sound = use.Output != null ? use : now;
+            string shown = outputs.FirstOrDefault(o => o.Id == sound.Output) is { } named ? NameOf(named) : sound.OutputName;
+            if (sound.Output != null) parts.Add(new() { Key = "Sound output", Title = "Sound output", Glyph = Glyphs.Output, Value = shown, On = s == null || s.Output != null, Put = x => (x.Output, x.OutputName) = (sound.Output, sound.OutputName) });
+            Set("Volume", Glyphs.Speaker, s?.Volume, now.Volume, false, v => v + "%", (x, v) => x.Volume = v);
+            Set("Dark mode", Glyphs.Moon, s?.Dark, now.Dark, false, v => v ? "On" : "Off", (x, v) => x.Dark = v);
+            foreach (var a in s?.Apps ?? []) AddPart(known.FirstOrDefault(k => k.Id == a.Id) ?? new(a.Id, a.Name, ""), true);
+            foreach (var a in known.Where(k => r.all.Any(w => OpenWindows.Belongs(w, k))))
+                AddPart(a, s == null && !a.Id.StartsWith(Steam.Run) && a.Name != "File Explorer");
+            sceneWas = s?.Name ?? "";
+            Go(SaveScene);
+            box.Text = sceneWas;
+            box.SelectAll();
+        });
+    }
+
+    void AddPart(AppEntry a, bool on)
+    {
+        if (parts.FirstOrDefault(p => p.AppId == a.Id) is { } had) { had.On |= on; return; }
+        parts.Add(new() { Key = a.Id, AppId = a.Id, Title = a.Name, Value = "", Icon = a.Path == "" ? null : a.Path, Glyph = Glyphs.Windows, On = on, Put = x => x.Apps.Add(new() { Id = a.Id, Name = a.Name }) });
+    }
+
+    IEnumerable<Item> SceneDraft()
+    {
+        string name = box.Text.Trim();
+        bool any = parts.Any(p => p.On), taken = !name.Equals(sceneWas, StringComparison.OrdinalIgnoreCase) && cfg.Scenes.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        yield return new() { Key = "save", Title = !any ? "Tick at least one thing to save" : name == "" ? "Type a name to save it, like Game or Work" : $"{(taken ? "Replace" : "Save as")} “{name}”", Glyph = Glyphs.Check, Verb = "Save", Run = !any || name == "" ? null : () => { KeepScene(name); return false; } };
+        string group = "";
+        foreach (var p in parts)
+        {
+            string head = p.AppId != null ? "Opens" : sceneWas == "" ? "Set now" : "Sets";
+            yield return new()
+            {
+                Key = "part:" + p.Key, Title = p.Title, Right = p.Value, Glyph = p.Glyph, IconPath = p.Icon, Check = p.On, Heading = head != group ? head : null, Verb = p.On ? "Leave out" : "Include",
+                Run = () => { p.On = !p.On; Render(false); return false; }
+            };
+            group = head;
+        }
+        yield return new() { Key = AddApp, Title = "Add another app", Glyph = Glyphs.Plus, Heading = group == "Opens" ? null : "Opens", Verb = "Choose", Run = () => { sceneName = box.Text; Go(AddApp); return false; } };
+    }
+
+    void KeepScene(string name)
+    {
+        var s = new Scene { Name = name, Monitor = Display.Device(monitor) };
+        foreach (var p in parts.Where(p => p.On)) p.Put(s);
+        int at = cfg.Scenes.FindIndex(x => x.Name == sceneWas);
+        cfg.Scenes.RemoveAll(x => x.Name == sceneWas || x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        cfg.Scenes.Insert(Math.Clamp(at < 0 ? cfg.Scenes.Count : at, 0, cfg.Scenes.Count), s);
+        if (cfg.SceneOn == sceneWas && sceneWas != "") cfg.SceneOn = name;
+        cfg.Save();
+        Go(Scenes);
+        Say($"Saved. Type “{name.ToLowerInvariant()}” to start it");
+    }
+
+    IEnumerable<Item> AppChoices()
+    {
+        string q = Filter;
+        var show = q == "" ? apps.OrderByDescending(a => cfg.Uses.GetValueOrDefault(a.Id)).ThenBy(a => a.Name) : apps.Where(a => Search.Score(a.Name, q) > 0).OrderByDescending(a => Search.Score(a.Name, q));
+        return show.Where(a => parts.All(p => p.AppId != a.Id || !p.On)).Take(40).Select(a => new Item { Key = a.Id, Title = a.Name, IconPath = a.Path, Verb = "Add", Run = () => { AddPart(a, true); BackToDraft(); return false; } });
+    }
+
+    void BackToDraft()
+    {
+        Go(SaveScene);
+        box.Text = sceneName;
+        box.CaretIndex = sceneName.Length;
+    }
+
+    void SceneMenu(FrameworkElement at, Item item, Scene s)
+    {
+        bool on = IsOn(s);
+        var e = new List<Entry> { (item.Verb, false, () => Run(item)) };
+        if (on) e.Add(("Start again", false, () => StartScene(s)));
+        else if (cfg.SceneBack != null) e.Add(($"Put back what “{cfg.SceneOn}” changed", false, PutBack));
+        e.Add(new("Edit", () => DraftScene(s, false), Gap: true));
+        e.Add(("Update to how things are now", false, () => DraftScene(s, true)));
+        e.Add(new("Delete", () => { cfg.Scenes.Remove(s); cfg.Save(); Render(false); Say("Deleted " + s.Name); }, Confirm: "Press again to delete"));
+        ShowMenu(at, e, PlacementMode.Bottom);
+    }
+
+    /// What a scene will do, filling in as it's done.
+    WrapPanel Chips(Item item)
+    {
+        var res = new WrapPanel { Margin = new Thickness(40, 1, 10, 6) };
+        int i = 0;
+        foreach (var (text, glyph) in item.SceneOf!.Parts())
+        {
+            bool done = i++ < item.ChipsDone;
+            var label = Text(text, 13, done ? "Bg" : "Text");
+            label.FontWeight = FontWeights.Medium;
+            label.Margin = new Thickness(7, 0, 0, 0);
+            var chip = new Border { Height = 28, CornerRadius = new CornerRadius(7), Padding = new Thickness(8, 0, 10, 0), Margin = new Thickness(0, 0, 6, 6), Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { Draw(done ? Glyphs.Check : glyph, 15, done ? "Bg" : "Mut", 2.2), label } } };
+            chip.SetResourceReference(Border.BackgroundProperty, done ? "Text" : "Bg");
+            res.Children.Add(chip);
+        }
+        return res;
+    }
+
+    static Border CheckBoxFor(bool on)
+    {
+        var b = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(1.5), Margin = new Thickness(3, 0, 13, 0), VerticalAlignment = VerticalAlignment.Center };
+        b.SetResourceReference(Border.BorderBrushProperty, on ? "Text" : "Mut");
+        if (on) { b.SetResourceReference(Border.BackgroundProperty, "Text"); b.Child = Draw(Glyphs.Check, 12, "Bg", 3.2); }
+        return b;
+    }
+}

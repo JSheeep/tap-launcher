@@ -73,6 +73,10 @@ sealed class Config
     public Dictionary<string, Habit> Habits { get; set; } = new(); // what was typed, and what was picked for it
     public DateTime UpdateCheck { get; set; }
     public string WebSearch { get; set; } = "https://www.google.com/search?q={0}";
+    public List<Scene> Scenes { get; set; } = new();
+    public string SceneOn { get; set; } = "";        // the one started last
+    public Scene? SceneBack { get; set; }            // how things were before it
+    public DateTime SceneAt { get; set; }
     public List<string>? Pins { get; set; }
     public Dictionary<string, int> Uses { get; set; } = new();
 
