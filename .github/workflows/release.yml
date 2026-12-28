@@ -1,10 +1,12 @@
-# Publish a release on GitHub with a new tag like v0.3.1 (or push the tag) and this builds the installer and adds it to the release,
-# which is where the app looks for updates. Pushes to main are only built, to catch mistakes.
+# Raising <Version> in src/TapLauncher.csproj on main publishes that version as a release, with the installer attached.
+# The app finds it there. Any other push to main is only built, to catch mistakes.
+# Publishing a release by hand on GitHub with a new tag like v0.3.1 works too.
 name: Build
 on:
   push:
     branches: [main]
     tags: ["v*"]
+concurrency: release
 permissions:
   contents: write
 jobs:
@@ -34,12 +36,13 @@ jobs:
           name: TapLauncherSetup
           path: TapLauncherSetup.exe
       - name: Publish the release
-        if: github.ref_type == 'tag'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # A release published from GitHub's own page already exists by now and only needs the installer.
-          gh release view $env:GITHUB_REF_NAME *> $null
-          if ($LASTEXITCODE -eq 0) { gh release upload $env:GITHUB_REF_NAME TapLauncherSetup.exe --clobber }
-          else { gh release create $env:GITHUB_REF_NAME TapLauncherSetup.exe --title "Tap Launcher $env:VERSION" --generate-notes }
+          $tag = "v$env:VERSION"
+          gh release view $tag *> $null
+          $exists = $LASTEXITCODE -eq 0
+          if (!$exists) { gh release create $tag TapLauncherSetup.exe --target $env:GITHUB_SHA --title "Tap Launcher $env:VERSION" --generate-notes }
+          elseif ($env:GITHUB_REF_TYPE -eq 'tag') { gh release upload $tag TapLauncherSetup.exe --clobber }
+          else { "$tag is already released, so this was only a test build."; exit 0 }

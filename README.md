@@ -34,6 +34,6 @@ If Tap Launcher isn't running, the Windows key opens the Start menu as usual.
 
 ## Build
 
-With the .NET 10 SDK: `dotnet build src`. To release, set the version in `src/TapLauncher.csproj`, then publish a release on GitHub with a new tag such as `v0.3.1`. GitHub builds the installer and adds it to the release a few minutes later, and the app finds it from there.
+With the .NET 10 SDK: `dotnet build src`. To release, raise the version in `src/TapLauncher.csproj` and push to `main`. GitHub builds the installer and publishes the release, and the app finds it from there.
 
 The [Geist](https://vercel.com/font) font is included under the SIL Open Font License.
