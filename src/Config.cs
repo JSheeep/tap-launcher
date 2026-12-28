@@ -73,6 +73,13 @@ sealed class Config
     public Dictionary<string, Habit> Habits { get; set; } = new(); // what was typed, and what was picked for it
     public DateTime UpdateCheck { get; set; }
     public string WebSearch { get; set; } = "https://www.google.com/search?q={0}";
+    public string TodoistKey { get; set; } = "";     // encrypted for this Windows account
+    public List<Shortcut> Shortcuts { get; set; } =
+    [
+        new() { Word = "yt", Name = "YouTube", Link = "https://www.youtube.com/results?search_query=%s" }, new() { Word = "maps", Name = "Google Maps", Link = "https://www.google.com/maps/search/%s" },
+        new() { Word = "amz", Name = "Amazon", Link = "https://www.amazon.com/s?k=%s" }, new() { Word = "reddit", Name = "Reddit", Link = "https://www.reddit.com/search/?q=%s" },
+        new() { Word = "gh", Name = "GitHub", Link = "https://github.com/search?q=%s" }, new() { Word = "wiki", Name = "Wikipedia", Link = "https://en.wikipedia.org/w/index.php?search=%s" }
+    ];
     public List<Scene> Scenes { get; set; } = new();
     public string SceneOn { get; set; } = "";        // the one started last
     public Scene? SceneBack { get; set; }            // how things were before it

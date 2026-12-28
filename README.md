@@ -16,7 +16,7 @@ Updates are in the app: open settings with the sliders icon at the bottom left, 
 |---|---|
 | Win | Open and close |
 | Type | Search apps, Steam games, open windows, files, settings and commands |
-| Tab | Open windows, then clipboard history |
+| Tab | Go inside the selected app, when the footer offers it. Otherwise open windows, then clipboard history |
 | Enter | Open. On the music row, bring up the app that's playing |
 | Space | Play or pause, on the music row |
 | Left / Right | Skip tracks on the music row, or move a slider |
@@ -34,6 +34,24 @@ If Tap Launcher isn't running, the Windows key opens the Start menu as usual.
 - **Conversions:** `180 lb in kg`, `72 f`, `5'10 in cm`
 - **Math:** `64 * 18%`, `(12+8)*3`
 - **Actions:** `volume 30`, `mute`, `hdr on`, `120 hz`, `dark mode off`
+
+## Inside an app
+
+Type a few letters of an app and press Tab, or press Right on a pinned app in the list. Its name moves into the search box, and what you type next is for that app. Backspace takes you out again.
+
+| App | What you can do |
+|---|---|
+| Claude | Start a chat or a Code session with what you typed |
+| Spotify | Search it, or play, pause and skip |
+| Todoist | Add a task. Dates, `#projects` and `p1` work. It asks for your API key once |
+| Fantastical | Add an event in plain words |
+| Steam | Start a game, search the store, open your library or downloads |
+| File Explorer | Go to a folder or search files |
+| Browsers | Search, go to an address, or do either in a private window |
+
+It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call the dentist tomorrow`, `event lunch Friday 1pm`.
+
+**Shortcuts** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. Add your own under Settings, Shortcuts, with `%s` in the link where your words go.
 
 ## Scenes
 
@@ -62,7 +80,7 @@ Turn on **Slim mode** in settings for a small bar in the middle of the screen: s
 - It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it under Settings, Search and results.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
 - Clipboard history holds the last 60 pieces of text you copied. It stays in memory, is never saved to disk, clears when the app quits, and skips what password managers mark as private. You can turn it off under Settings, Behavior.
-- It goes online for two things: checking this page for a new version once a day, and web searches you choose, which open in your browser.
+- It goes online for two things: checking this page for a new version once a day, and adding a task to Todoist when you ask it to. Everything else opens in your browser or the app itself. Your Todoist key is kept encrypted for your Windows account.
 - Settings and a log are in `%APPDATA%\Tap`.
 
 ## Build

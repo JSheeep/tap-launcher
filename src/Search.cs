@@ -17,6 +17,7 @@ sealed class Item
     public string? AppId, FilePath, OutputId, VolumePath;
     public Func<AppEntry?>? AppOf; // the app a window belongs to
     public Scene? SceneOf;
+    public Shortcut? LinkOf;
     public bool Chips;            // spelled out under the row, with this many done
     public int ChipsDone;
     public bool? Check;           // a checkbox in front
@@ -48,6 +49,7 @@ static class Glyphs
     ];
 
     public const string
+        Chat = "M4 5h16v11H11l-4 4v-4H4z", Code = "M8 8l-4 4 4 4M16 8l4 4-4 4",
         Case = "M4 8h16v11H4zM9 8V5h6v3M4 13h16", Spark = "M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z",
         Mouse = "M12 3a6 6 0 0 0-6 6v6a6 6 0 0 0 12 0V9a6 6 0 0 0-6-6M12 7v3", Keys = "M3 7h18v10H3zM7 10.500h.01M11 10.500h.01M15 10.500h.01M8 14h8",
         Clock = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3 3", Windows = "M3 5h13v10H3zM8 15v4h13V9h-5", Clip = "M7 5h10v15H7zM10 3h4v4h-4zM10 11h4M10 15h4", Swap = "M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4",

@@ -57,6 +57,7 @@ sealed partial class Launcher : Window
     readonly StackPanel list = new() { Margin = new Thickness(8) };
     readonly Border art;
     readonly Path artNote, playIcon;
+    readonly StackPanel inside = new() { Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed };
     readonly StackPanel transport, mini, pinIcons = new() { Orientation = Orientation.Horizontal };
     readonly StackPanel inner;
     readonly Grid stage = new();
@@ -136,6 +137,7 @@ sealed partial class Launcher : Window
         back.SetResourceReference(BackgroundProperty, "Sel");
         back.Margin = new Thickness(0, 0, 10, 0);
         DockPanel.SetDock(back, Dock.Left);
+        DockPanel.SetDock(inside, Dock.Left);
         hint = Text("", 18, "Mut");
         hint.IsHitTestVisible = false;
         hint.Margin = new Thickness(2, 0, 0, 0);
@@ -149,7 +151,7 @@ sealed partial class Launcher : Window
         box.SetResourceReference(TextBoxBase.CaretBrushProperty, "Text");
         box.TextChanged += (_, _) =>
         {
-            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp)) view = Home; // elsewhere, typing searches everything
+            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord)) view = Home; // elsewhere, typing searches everything
             notice = "";
             Render(true);
             typing.Stop();
@@ -178,7 +180,7 @@ sealed partial class Launcher : Window
         barTools.Margin = new Thickness(8, 0, -8, 0);
         DockPanel.SetDock(barTools, Dock.Right);
         noteGone.Tick += (_, _) => { noteGone.Stop(); if (BarOnly) { notice = ""; ShowBar(); } };
-        var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, barTools, new Grid { Children = { hint, box } } } };
+        var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, inside, barTools, new Grid { Children = { hint, box } } } };
 
         // music row parts, kept alive so they update in place
         artNote = Draw(Glyphs.Note, 16, "Mut");
@@ -255,7 +257,7 @@ sealed partial class Launcher : Window
         link.RefreshMedia();
     }
 
-    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp ? "" : box.Text.Trim();
+    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord ? "" : box.Text.Trim();
     string Filter => box.Text.Trim().ToLowerInvariant();
 
     /// Size, font and behavior that can change while it's running.
@@ -402,6 +404,7 @@ sealed partial class Launcher : Window
         tick.Stop();
         typing.Stop();
         view = Home;
+        guest = null;
         expanded = false;
         notice = "";
         box.Text = "";
@@ -470,7 +473,8 @@ sealed partial class Launcher : Window
     {
         string from = view;
         if (view == AddApp) { BackToDraft(); return; }
-        string to = view switch { SaveScene => Scenes, Rates => Screen, Rename or PickIcon or Hidden => Sound, Appearance or HomeList or Finding or Behavior => Options, _ => Home };
+        if (view == Inside) { LeaveGuest(); return; }
+        string to = view switch { AddLink => Links, AddWord => AddLink, Links => Options, SaveScene => Scenes, Rates => Screen, Rename or PickIcon or Hidden => Sound, Appearance or HomeList or Finding or Behavior => Options, _ => Home };
         Go(to);
         if (from is Rename or PickIcon) from = editing?.Id ?? "";
         int i = rows.FindIndex(r => r.Item.Key == from);
@@ -506,6 +510,8 @@ sealed partial class Launcher : Window
             else if (right) link.Next();
             else link.Previous();
         }
+        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && view == Home && Query != "" && GuestOf(cur?.Item) is { } g) EnterGuest(g);
+        else if (e.Key == Key.Right && view == Home && box.Text == "" && !BarOnly && GuestOf(cur?.Item) is { } pinned) EnterGuest(pinned);
         else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && view is Home or Switcher or Clipboards)
             Go(view == Home ? Switcher : view == Switcher && cfg.KeepClips ? Clipboards : Home);
         else if (e.Key == Key.Space && box.Text == "" && cur != null && cur.Item.IsMedia) { if (!e.IsRepeat) link.PlayPause(); }
@@ -572,9 +578,11 @@ sealed partial class Launcher : Window
         var cur = selected < rows.Count ? rows[selected].Item : null;
         if (view != Home) Add("Back", "Esc");
         if (cur == null) return;
-        if (view == Home && box.Text == "") Add("Windows", "Tab");
+        var into = view == Home ? GuestOf(cur) : null;
+        if (view == Home && box.Text == "" && into == null) Add("Windows", "Tab");
         if (view == Switcher && cfg.KeepClips) Add("Clipboard", "Tab");
         if (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null) Add("More", "Ctrl K");
+        if (into != null) Add(into.Tab, Query != "" ? "Tab" : "Right");
         if (cur.IsMedia) { Add("Skip", "Left or Right"); Add(media?.Playing == true ? "Pause" : "Play", "Space"); }
         if (cur.Level != null) { Add("Adjust", "Left or Right"); if (cur.Run != null) Add(cur.Verb, "Enter"); }
         else if (cur.Step != null) Add("Change", "Left or Right");
@@ -988,6 +996,13 @@ sealed partial class Launcher : Window
                     More = [("Copy", () => { if (Copy(c.Text)) Say("Copied"); }), ("Remove", () => { Clips.All.Remove(c); Render(false); }), ("Clear all", () => { Clips.All.Clear(); Render(true); })]
                 });
         }
+        else if (view == Inside) res.AddRange(GuestItems());
+        else if (view == Links)
+        {
+            res.AddRange(cfg.Shortcuts.Select(ShortcutItem));
+            res.Add(new() { Key = AddLink, Title = AddLink, Glyph = Glyphs.Plus, Gap = res.Count > 0, Verb = "Add", Run = () => { Go(AddLink); return false; } });
+        }
+        else if (view is AddLink or AddWord) res.AddRange(LinkDraft());
         else if (view == Scenes)
         {
             res.AddRange(cfg.Scenes.Select(SceneItem));
@@ -1042,6 +1057,7 @@ sealed partial class Launcher : Window
             res.Add(Flip("Start with Windows", Glyphs.Power, Config.StartsWithWindows, v => Config.StartsWithWindows = v));
             res.Add(Flip("Slim mode", Glyphs.Search, cfg.Slim, v => cfg.Slim = v));
             res.Add(Page(Scenes, Glyphs.Spark, cfg.Scenes.Count == 0 ? "Set everything up with one word" : string.Join(", ", cfg.Scenes.Take(3).Select(s => s.Name)), true));
+            res.Add(Page(Links, Glyphs.Web, string.Join(", ", cfg.Shortcuts.Take(4).Select(s => s.Word))));
             res.Add(Page(Appearance, Glyphs.Moon, "Theme, size, font, dim"));
             res.Add(Page(HomeList, Glyphs.File, "What shows before you type"));
             res.Add(Page(Finding, Glyphs.Web, "Search engine, files"));
@@ -1195,6 +1211,8 @@ sealed partial class Launcher : Window
         if (cfg.FindWindows)
             foreach (var (w, s) in windows.Where(w => !shown.Contains(w.Handle)).Select(w => (w, s: Math.Max(Search.Score(w.Title, q), Search.Score(w.App, q)))).Where(x => x.s > 0).OrderByDescending(x => x.s).Take(4))
                 scored.Add((s + 20, WindowItem(w)));
+        scored.AddRange(Shortcuts(text));
+        if (Words(Links, "links quicklinks keywords") is > 0 and var lk) scored.Add((lk + ours, Page(Links, Glyphs.Web, "")));
         foreach (var s in cfg.Scenes)
             if (Search.Score(s.Name, q) is > 0 and var fit) scored.Add((fit + 260, SceneItem(s)));
         if (Words(Scenes, "setup mode routine") is > 0 and var sc) scored.Add((sc + ours, Page(Scenes, Glyphs.Spark, cfg.Scenes.Count > 0 ? cfg.Scenes.Count.ToString() : "")));
@@ -1238,9 +1256,10 @@ sealed partial class Launcher : Window
         string keep = fromTop || selected >= rows.Count ? "" : rows[selected].Item.Key;
         if (fromTop) moved = false;
         awaitingConfirm = null;
-        hint.Text = view switch { Home => "Search", Rename => "New name", SaveScene => "Name this scene", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", _ => view };
+        hint.Text = view switch { Home => "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => "Paste a link", AddWord => "Word to type for it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", _ => view };
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
-        back.Visibility = view != Home ? Visibility.Visible : Visibility.Collapsed;
+        ShowGuest();
+        back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
         status.Text = notice != "" ? notice : update != null && view == Home ? $"Update {update.Version} is ready in settings" : view == Home && Query == "" && LowBattery is { } low ? LowText(low) : Welcoming ? "Tap Win to open this. Ctrl+Esc still opens Start." : "";
         list.Children.Clear();
         rows.Clear();
