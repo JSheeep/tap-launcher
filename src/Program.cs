@@ -47,13 +47,15 @@ static class Program
         app.Resources = (System.Windows.ResourceDictionary)System.Windows.Markup.XamlReader.Parse(Look.Xaml);
         var w = new Launcher();
         var key = new WinKey(() => app.Dispatcher.BeginInvoke(w.Toggle));
+        var start = new StartMenu(w);
         using var quit = new EventWaitHandle(false, EventResetMode.AutoReset, "Tap.Launcher.Quit");
         new Thread(() => { try { if (quit.WaitOne()) app.Dispatcher.BeginInvoke(() => app.Shutdown()); } catch (ObjectDisposedException) { } }) { IsBackground = true }.Start();
         try { Config.RepairStartup(); } catch (Exception ex) { Log.Write("startup entry", ex); }
-        new Thread(() => { while (show.WaitOne()) app.Dispatcher.BeginInvoke(w.Open); }) { IsBackground = true }.Start();
+        new Thread(() => { while (show.WaitOne()) app.Dispatcher.BeginInvoke(() => w.Open()); }) { IsBackground = true }.Start();
         if (!quiet) app.Dispatcher.BeginInvoke(() => w.Start(updated), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         int code = app.Run();
         GC.KeepAlive(key);
+        GC.KeepAlive(start);
         return code;
     }
 }

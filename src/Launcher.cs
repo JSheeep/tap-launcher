@@ -91,7 +91,9 @@ sealed class Launcher : Window
     readonly ScaleTransform zoom = new();
     List<AudioDevice> outputs = [];
     List<AppVolume> volumes = [];
-    List<BtDevice>? devices;
+    List<BtDevice>? devices, paired, own; // paired over Bluetooth, and on their own receiver; devices is both
+    readonly HashSet<string> warned = [];
+    readonly DispatcherTimer lookOut = new() { Interval = TimeSpan.FromMinutes(5) };
     List<int> rates = [];
     int rate;
     bool? hdr;
@@ -234,6 +236,8 @@ sealed class Launcher : Window
             dim.Stop();
             if (wantedBrightness is { } v) { var m = monitor; InBackground(() => Display.Brightness(m, v), _ => { }); }
         };
+        lookOut.Tick += (_, _) => { if (cfg.BatteryAlerts && !open) LoadDevices(TimeSpan.FromMinutes(4)); };
+        lookOut.Start();
         link.Media += m => Dispatcher.BeginInvoke(() => ShowMedia(m));
 
         hwnd = new WindowInteropHelper(this) { Owner = backdrop.Owner }.EnsureHandle();
@@ -261,6 +265,7 @@ sealed class Launcher : Window
         Width = W * cfg.Zoom();
         FontFamily = cfg.WindowsFont ? Look.System : Look.Font;
         WinKey.InGames = cfg.InGames;
+        StartMenu.On = cfg.TakeStart;
         if (open) { Place(); FloatAbove(); }
     }
 
@@ -313,11 +318,17 @@ sealed class Launcher : Window
     // ---------- opening and closing ----------
     public void Toggle() { if (open) Dismiss(true); else Open(); }
 
-    public void Open()
+    public bool IsOpen => open;
+    public bool InFront => open && Native.GetForegroundWindow() == hwnd;
+    public long ClosedAt { get; private set; } = -10_000;
+
+    /// Under: the window to go back to, when it isn't simply the one in front.
+    public void Open() => Open(IntPtr.Zero);
+    public void Open(IntPtr under)
     {
         if (!open)
         {
-            before = Native.GetForegroundWindow();
+            before = under != IntPtr.Zero ? under : Native.GetForegroundWindow();
             open = true;
             ApplyTheme();
             Place();
@@ -383,6 +394,7 @@ sealed class Launcher : Window
         if (!open) return;
         Reorder.Cancel();
         open = false;
+        ClosedAt = Environment.TickCount64;
         if (cfg.Welcomed != true) { cfg.Welcomed = true; cfg.Save(); }
         link.Watched = false;
         Motion.Set(shell, grow, 0);
@@ -614,7 +626,7 @@ sealed class Launcher : Window
         barLow.Visibility = LowBattery is { } low && line == "" ? Visibility.Visible : Visibility.Collapsed;
         if (LowBattery is { } d)
         {
-            var drawn = Draw(DeviceGlyph(d.Name), 17, "Low");
+            var drawn = Draw(DeviceGlyph(d), 17, "Low");
             barLow.Children.RemoveAt(0);
             barLow.Children.Insert(0, drawn);
             ((TextBlock)barLow.Children[1]).Text = LowText(d);
@@ -625,13 +637,14 @@ sealed class Launcher : Window
     }
 
     /// The connected device that needs charging the most, if any does.
-    BtDevice? LowBattery => devices?.Where(d => d.Connected && d.Battery <= 15).MinBy(d => d.Battery);
+    BtDevice? LowBattery => devices?.Where(d => d.Connected && !d.Charging && d.Battery <= 15).MinBy(d => d.Battery);
     static string LowText(BtDevice d) => $"{(d.Name.Length > 24 ? d.Name[..24].TrimEnd() + "…" : d.Name)}, {d.Battery}% left";
 
-    static string DeviceGlyph(string name)
+    static string DeviceGlyph(BtDevice d)
     {
+        string name = d.Name + " " + d.Kind;
         bool Says(string words) => Regex.IsMatch(name, words, RegexOptions.IgnoreCase);
-        return Says("controller|gamepad|dualsense|dualshock|xbox|joy-con|8bitdo") ? Glyphs.Pad : Says("head|bud|airpods|arctis|WH-|WF-|QuietComfort|\\bQC") ? Glyphs.Output : Says("speaker|soundcore|boom|JBL|flip|charge") ? Glyphs.Speaker : Glyphs.Bluetooth;
+        return Says("mouse") ? Glyphs.Mouse : Says("keyboard") ? Glyphs.Keys : Says("controller|gamepad|dualsense|dualshock|xbox|joy-con|8bitdo") ? Glyphs.Pad : Says("head|bud|airpods|arctis|WH-|WF-|QuietComfort|\\bQC") ? Glyphs.Output : Says("speaker|soundcore|boom|JBL|flip|charge") ? Glyphs.Speaker : Glyphs.Bluetooth;
     }
 
     void Hover(bool over)
@@ -709,12 +722,34 @@ sealed class Launcher : Window
             recent = r;
             Refresh(view == Home && Query == "");
         });
-        if (view is Home or Devices) InBackground(Bluetooth.Devices, d =>
+        if (view is Home or Devices) LoadDevices(TimeSpan.FromSeconds(view == Devices ? 15 : 60));
+    }
+
+    /// Receivers can take a few seconds to answer, so what's paired shows without waiting for them.
+    void LoadDevices(TimeSpan age)
+    {
+        InBackground(Bluetooth.Devices, d => { paired = d; ShowDevices(); });
+        InBackground(() => Receivers.Look(age), d => { if (d != null) { own = d; ShowDevices(); } });
+    }
+
+    void ShowDevices()
+    {
+        var all = (paired ?? []).Concat((own ?? []).Where(o => paired?.Any(p => p.Name == o.Name && p.Connected) != true)).OrderByDescending(d => d.Connected).ToList();
+        WarnLow(all);
+        if (devices != null && all.SequenceEqual(devices)) return;
+        devices = all;
+        Refresh(open && view is Home or Devices);
+    }
+
+    /// Once for each time it runs low, and not at all if Battery Hub is there to do it.
+    void WarnLow(List<BtDevice> all)
+    {
+        foreach (var d in all)
         {
-            if (devices != null && d.SequenceEqual(devices)) return;
-            devices = d;
-            Refresh(view is Home or Devices);
-        });
+            if (d.Charging || d.Battery > 25) warned.Remove(d.Name);
+            else if (d.Connected && d.Battery <= 15 && warned.Add(d.Name) && cfg.BatteryAlerts && !open && !Receivers.HubIsOpen)
+                Notice.Ask(d.Name, _ => $"{d.Battery}% battery left", 12, () => { }, ("OK", null));
+        }
     }
 
     void Refresh(bool relevant) { if (relevant && !Reorder.Busy && awaitingConfirm == null) Render(!moved); }
@@ -791,9 +826,9 @@ sealed class Launcher : Window
         bool waiting = asked.TryGetValue(d.Name, out var a);
         return new()
         {
-            Key = d.Name, Title = d.Name, Glyph = DeviceGlyph(d.Name), By = waiting ? a.want ? "Connecting" : "Disconnecting" : d.Connected ? "Connected" : "Not connected", Battery = d.Connected ? d.Battery : null,
-            Verb = !d.CanConnect ? "Open settings" : d.Connected ? "Disconnect" : "Connect",
-            Run = () => { if (d.CanConnect) Connect(d, !d.Connected); else return Shell.Open("ms-settings:bluetooth"); return false; }
+            Key = d.Name, Title = d.Name, Glyph = DeviceGlyph(d), By = waiting ? a.want ? "Connecting" : "Disconnecting" : d.Charging ? "Charging" : d.Connected ? "Connected" : d.Own ? "Off or asleep" : "Not connected", Battery = d.Connected ? d.Battery : null,
+            Verb = d.Own ? "Check again" : !d.CanConnect ? "Open settings" : d.Connected ? "Disconnect" : "Connect",
+            Run = () => { if (d.Own) { LoadDevices(TimeSpan.Zero); return false; } if (d.CanConnect) Connect(d, !d.Connected); else return Shell.Open("ms-settings:bluetooth"); return false; }
         };
     }
 
@@ -810,7 +845,8 @@ sealed class Launcher : Window
             {
                 InBackground(Bluetooth.Devices, now =>
                 {
-                    devices = now;
+                    paired = now;
+                    ShowDevices();
                     if (!asked.TryGetValue(d.Name, out var a)) return;
                     bool done = now.FirstOrDefault(x => x.Name == d.Name)?.Connected == a.want, late = DateTime.Now > a.until;
                     if (done || late) asked.Remove(d.Name); else Motion.Soon(Look, 900);
@@ -829,7 +865,7 @@ sealed class Launcher : Window
         [
             Page(Sound, Glyphs.Speaker, outputs.FirstOrDefault(o => o.Current) is { } now ? NameOf(now) : "", true),
             Page(Screen, Glyphs.Screen, rate > 1 ? rate + " Hz" : ""),
-            Page(Devices, Glyphs.Bluetooth, devices == null ? "" : devices.Count == 0 ? "None paired" : on == 0 ? "None connected" : on + " connected")
+            Page(Devices, Glyphs.Bluetooth, devices == null ? "" : devices.Count == 0 ? "None" : on == 0 ? "None connected" : on + " connected")
         ];
     }
 
@@ -997,7 +1033,7 @@ sealed class Launcher : Window
             res.Add(Page(Appearance, Glyphs.Moon, "Theme, size, font, dim", true));
             res.Add(Page(HomeList, Glyphs.File, "What shows before you type"));
             res.Add(Page(Finding, Glyphs.Web, "Search engine, files"));
-            res.Add(Page(Behavior, Glyphs.Pad, "Position, monitor, games"));
+            res.Add(Page(Behavior, Glyphs.Pad, "Start button, position, games"));
             res.Add(update is { } u
                 ? new() { Key = "update", Gap = true, Title = "Update to " + u.Version, Glyph = Glyphs.Down, Right = updateState, Verb = "Install and restart", Run = updating ? null : () => { InstallUpdate(u); return false; } }
                 : new() { Key = "update", Gap = true, Title = "Check for updates", Glyph = Glyphs.Down, Right = updateState != "" ? updateState : "Version " + Updates.Current, Verb = "Check", Run = () => { CheckForUpdate(true); return false; } });
@@ -1044,12 +1080,14 @@ sealed class Launcher : Window
                 cfg.KeepClips = v;
                 if (v) Clips.AddClipboardFormatListener(hwnd); else { Clips.RemoveClipboardFormatListener(hwnd); Clips.All.Clear(); }
             }));
+            res.Add(Choice("Start button and admin windows", Glyphs.Windows, ["Open Start", "Open Tap Launcher"], cfg.TakeStart ? 1 : 0, i => cfg.TakeStart = i == 1));
+            res.Add(Flip("Low battery alerts", Glyphs.Output, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v));
             res.Add(Flip("Look for updates every day", Glyphs.Down, cfg.AutoCheck, v => cfg.AutoCheck = v));
         }
         else
         {
             res.AddRange((devices ?? []).Select(DeviceItem));
-            res.Add(Setting(devices is not { Count: > 0 } ? "No paired devices. Pair one in settings" : "Pair a new device", "bluetooth", Glyphs.Gear));
+            res.Add(Setting(devices is not { Count: > 0 } ? "No devices yet. Pair one in settings" : "Pair a new device", "bluetooth", Glyphs.Gear));
         }
         return res;
     }

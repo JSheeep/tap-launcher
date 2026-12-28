@@ -42,6 +42,8 @@ sealed class Config
     public bool Centered { get; set; }
     public bool MainMonitor { get; set; }
     public bool InGames { get; set; }
+    public bool TakeStart { get; set; }              // open instead of Start, however Start was opened
+    public bool BatteryAlerts { get; set; } = true;
     public bool AutoCheck { get; set; } = true;
     public bool ShowMusic { get; set; } = true;
     public bool ShowRecent { get; set; }

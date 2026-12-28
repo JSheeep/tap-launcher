@@ -41,11 +41,13 @@ Turn on **Slim mode** in settings for a small bar in the middle of the screen: s
 
 ## Good to know
 
-- In full-screen games, and while a window running as administrator is in front, the Windows key is left to Windows.
+- In full-screen games the Windows key is left to Windows.
+- Windows also keeps the key to itself while a window running as administrator is in front, so Start opens there. Set **Start button and admin windows** to **Open Tap Launcher** under Settings, Behavior, and Tap takes over whenever Start opens, from its taskbar button too. Start may show for a moment first. Tap never needs administrator rights for this, and Ctrl+Esc still opens Start.
 - Brightness and HDR appear only when the monitor supports them. Battery levels appear only for devices that report them.
 - File results come from Windows' own search index. Files inside folders that developer tools fill, like `node_modules` and `.git`, are left out.
 - **All apps** lists everything from A to Z. Type to narrow it down, or click a letter at the side to jump.
 - **Devices** connects and disconnects Bluetooth headphones and speakers. Controllers, mice and keyboards connect by themselves when you turn them on, so Windows offers no button for them. Tap tells you when something is at 15% or less.
+- **Devices** also shows wireless gear that uses its own USB receiver or base: Astro A50, GameSir Cyclone 2 and G7 Pro, many MCHOSE, Logitech and Razer mice, and wireless keyboards from Logitech and Razer. If [Battery Hub](https://github.com/DORON177/Battery-Hub) is running, Tap shows what it reads instead, which covers many more, and leaves the alerts to it.
 - Uninstalling runs the app's own uninstaller, after a second press.
 - It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it under Settings, Search and results.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
@@ -56,6 +58,8 @@ Turn on **Slim mode** in settings for a small bar in the middle of the screen: s
 ## Build
 
 With the .NET 10 SDK: `dotnet build src`. To release, raise the version in `src/TapLauncher.csproj` and push to `main`. GitHub builds the installer and publishes the release, and the app finds it from there.
+
+How each receiver reports its battery was worked out by [Battery Hub](https://github.com/DORON177/Battery-Hub) (MIT License, Battery Hub contributors) and the projects it credits.
 
 The [Geist](https://vercel.com/font) font is included under the SIL Open Font License.
 

@@ -10,7 +10,7 @@ namespace Tap;
 sealed class WinKey
 {
     const int LWin = 0x5B, RWin = 0x5C;
-    const ushort Unassigned = 0xE8; // a key code with no meaning; makes Windows see "Win + something"
+    public const ushort Unassigned = 0xE8; // a key code with no meaning; makes Windows see "Win + something"
     readonly Action tapped;
     readonly Native.HookProc proc;
     IntPtr hook;
@@ -18,6 +18,8 @@ sealed class WinKey
     uint lastDown;
     public volatile bool Installed;
     public static volatile bool InGames; // open over full-screen games too
+    static long startWanted = -10_000;
+    public static long StartWanted => Interlocked.Read(ref startWanted); // when Start was last asked for on purpose
 
     public WinKey(Action onTap)
     {
@@ -68,7 +70,8 @@ sealed class WinKey
                     {
                         bool solo = down && !combo;
                         down = false;
-                        if (solo && (InGames || !GameIsFullScreen()))
+                        if (solo && !InGames && GameIsFullScreen()) Interlocked.Exchange(ref startWanted, Environment.TickCount64);
+                        else if (solo)
                         {
                             // Swap the release for "dummy key, then release" so Start stays closed.
                             if (Native.Send(Native.Key(Unassigned, false), Native.Key(Unassigned, true), Native.Key((ushort)k.vk, true, true)))
@@ -79,7 +82,11 @@ sealed class WinKey
                         }
                     }
                 }
-                else if (!isUp && down) combo = true;
+                else if (!isUp)
+                {
+                    if (down) combo = true;
+                    if (k.vk == 0x1B && Native.GetAsyncKeyState(0x11) < 0) Interlocked.Exchange(ref startWanted, Environment.TickCount64); // Ctrl+Esc
+                }
             }
         }
         return Native.CallNextHookEx(hook, code, w, l);
