@@ -25,8 +25,7 @@ sealed unsafe class SystemLink
 
     readonly BlockingCollection<Action> work = new();
     IntPtr manager;
-    string artKey = "";
-    byte[]? art;
+    readonly Cover cover = new();
     volatile bool refreshing;
 
     public event Action<MediaState?>? Media;
@@ -48,8 +47,16 @@ sealed unsafe class SystemLink
     {
         if (refreshing) return;
         refreshing = true;
-        work.Add(() => { try { Media?.Invoke(ReadMedia()); } finally { refreshing = false; } });
+        work.Add(() =>
+        {
+            try { Media?.Invoke(ReadMedia()); } finally { refreshing = false; }
+            if (cover.Settling(DateTime.UtcNow)) System.Threading.Tasks.Task.Delay(350).ContinueWith(_ => { if (Watched) RefreshMedia(); });
+        });
     }
+
+    /// Whether anyone is looking. While they are, a new song's cover is chased until it's right.
+    public volatile bool Watched;
+    public void Watch() { Watched = true; work.Add(() => cover.Recheck(DateTime.UtcNow)); RefreshMedia(); }
 
     public void PlayPause() => Transport(20, 0xB3);
     public void Next() => Transport(16, 0xB0);
@@ -163,13 +170,7 @@ sealed unsafe class SystemLink
                 long pos = 0, len = 0, at = 0;
                 var line = Get(s, 8);
                 if (line != IntPtr.Zero) { len = GetLong(line, 7) - GetLong(line, 6); pos = GetLong(line, 10); at = GetLong(line, 11); Marshal.Release(line); }
-                string key = title + "\n" + artist;
-                if (key != artKey || art == null)
-                {
-                    var fresh = ReadArt(props);
-                    if (key != artKey || fresh != null) art = fresh;
-                    artKey = key;
-                }
+                var art = cover.For(title + "\n" + artist, DateTime.UtcNow, () => ReadArt(props));
                 var when = at > 0 && at < DateTime.MaxValue.ToFileTimeUtc() ? DateTime.FromFileTimeUtc(at) : DateTime.UtcNow;
                 return new(title, artist, playing, TimeSpan.FromTicks(pos), TimeSpan.FromTicks(Math.Max(0, len)), when, art, GetString(s, 6));
             }

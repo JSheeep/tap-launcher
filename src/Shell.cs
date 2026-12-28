@@ -188,9 +188,9 @@ static class Shell
     {
         var first = Pixels(path, px);
         if (appName == null) return ToImage(first);
-        if (first != null && !IsBlankPage(first.Value.bits, px)) return ToImage(first);
+        if (first != null && !IsBlankPage(first.Value.bits, px) && !IsFramedPage(first.Value.bits, px)) return ToImage(first);
         foreach (var other in Elsewhere(path, appName))
-            if (Pixels(other, px) is { } p && !IsBlankPage(p.bits, px)) return ToImage(p);
+            if (Pixels(other, px) is { } p && !IsBlankPage(p.bits, px) && !IsFramedPage(p.bits, px)) return ToImage(p);
         Log.Write($"no icon for {appName} ({path})");
         return null; // a letter tile is better than a blank page
     }
@@ -222,6 +222,24 @@ static class Shell
             p.Dispose();
             if (exe != "") yield return exe;
         }
+    }
+
+    /// At large sizes Windows sometimes draws its blank page small, in the middle of a thin frame.
+    /// That's a frame along the edge, almost nothing inside it, and no color anywhere.
+    static bool IsFramedPage(byte[] bits, int px)
+    {
+        if (px < 96 || bits.Length < px * px * 4) return false;
+        int edge = px / 24, inside = 0, frame = 0;
+        for (int y = 0; y < px; y++)
+            for (int x = 0; x < px; x++)
+            {
+                int i = (y * px + x) * 4;
+                if (bits[i + 3] < 24) continue;
+                if (Math.Max(bits[i], Math.Max(bits[i + 1], bits[i + 2])) - Math.Min(bits[i], Math.Min(bits[i + 1], bits[i + 2])) > 28) return false;
+                if (x < edge || y < edge || x >= px - edge || y >= px - edge) frame++; else inside++;
+            }
+        double room = Math.Pow(px - edge * 2, 2);
+        return frame > px * 3 && inside > room * 0.02 && inside < room * 0.25;
     }
 
     /// Compares with what Windows shows for a file type nobody has registered.

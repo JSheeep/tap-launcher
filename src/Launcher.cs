@@ -282,7 +282,7 @@ sealed class Launcher : Window
             ApplyTheme();
             Place();
             monitor = Display.Monitor(hwnd);
-            link.RefreshMedia();
+            link.Watch();
             LoadState();
             if (apps.Count == 0 || DateTime.Now - appsAt > TimeSpan.FromMinutes(2)) LoadApps();
             Show();
@@ -332,6 +332,7 @@ sealed class Launcher : Window
     {
         if (!open) return;
         open = false;
+        link.Watched = false;
         Motion.Set(shell, grow, 0);
         backdrop.Clear();
         tick.Stop();
