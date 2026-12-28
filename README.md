@@ -43,6 +43,7 @@ Turn on **Slim mode** in settings for a small bar in the middle of the screen: s
 
 - In full-screen games, and while a window running as administrator is in front, the Windows key is left to Windows.
 - Brightness and HDR appear only when the monitor supports them. Battery levels appear only for devices that report them.
+- File results come from Windows' own search index. Files inside folders that developer tools fill, like `node_modules` and `.git`, are left out.
 - It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it under Settings, Search and results.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
 - Clipboard history holds the last 60 pieces of text you copied. It stays in memory, is never saved to disk, clears when the app quits, and skips what password managers mark as private. You can turn it off under Settings, Behavior.

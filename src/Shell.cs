@@ -140,10 +140,11 @@ static class Shell
             if (type == null) return res;
             con = Activator.CreateInstance(type)!;
             con.Open("Provider=Search.CollatorDSO;Extended Properties='Application=Windows';");
-            rs = con.Execute($"SELECT TOP {max} System.ItemPathDisplay, System.ItemType FROM SystemIndex WHERE SCOPE='file:' AND CONTAINS(System.FileName, '{match}') ORDER BY System.DateModified DESC");
-            while (!(bool)rs.EOF)
+            rs = con.Execute($"SELECT TOP 1000 System.ItemPathDisplay, System.ItemType FROM SystemIndex WHERE SCOPE='file:' AND CONTAINS(System.FileName, '{match}') ORDER BY System.DateModified DESC");
+            // Newest first, so this usually stops after a few. Asking for more leaves room to skip what tools put there.
+            while (res.Count < max && !(bool)rs.EOF)
             {
-                if (rs.Fields[0].Value is string p) res.Add(new(Path.GetFileName(p), p, rs.Fields[1].Value as string == "Directory"));
+                if (rs.Fields[0].Value is string p && !Clutter.Holds(p)) res.Add(new(Path.GetFileName(p), p, rs.Fields[1].Value as string == "Directory"));
                 rs.MoveNext();
             }
             indexFailures = 0;
