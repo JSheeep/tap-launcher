@@ -91,6 +91,7 @@ sealed class Launcher : Window
         SizeToContent = SizeToContent.Height;
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true; // needed for the opening fade; the rounded corners are drawn here too
+        Ticker.Scrolls = cfg.ScrollTitles;
         timers = new Timers(cfg);
         timers.Changed += () => Refresh(view == Home && Query == "");
         ResizeMode = ResizeMode.NoResize;
@@ -236,7 +237,7 @@ sealed class Launcher : Window
             Show();
             tick.Start();
             FloatAbove();
-            bool animate = cfg.Animate && SystemParameters.ClientAreaAnimation;
+            bool animate = cfg.Animate;
             backdrop.Appear(animate);
             if (animate) Motion.Play(shell, grow); else Motion.Set(shell, grow, 1);
             CheckForUpdate(false);
@@ -563,11 +564,11 @@ sealed class Launcher : Window
 
     Item Page(string name, string glyph, string right, bool gap = false) => new() { Key = name, Title = name, Glyph = glyph, Right = right, Verb = "Show", Gap = gap, Run = () => { Go(name); return false; } };
 
-    static Item WindowItem(OpenWindow w) => new()
+    Item WindowItem(OpenWindow w, AppEntry? app = null) => new()
     {
         Key = "w:" + w.Handle, Title = w.Title, Right = w.App, Glyph = Glyphs.Windows, IconPath = w.Path == "" ? null : w.Path, Verb = "Switch to it",
         Run = () => { OpenWindows.Focus(w.Handle); return true; },
-        More = [("Close window", () => OpenWindows.Close(w.Handle))]
+        More = app == null ? [("Close window", () => OpenWindows.Close(w.Handle))] : [("Open another", () => { if (Shell.Open(app.Path)) Dismiss(false); }), ("Close window", () => OpenWindows.Close(w.Handle))]
     };
 
     Item TimerItem(Countdown t) => new()
@@ -618,7 +619,7 @@ sealed class Launcher : Window
         else if (view == Switcher)
         {
             string q = Filter;
-            res.AddRange(windows.Where(w => q == "" || Search.Score(w.Title, q) > 0 || Search.Score(w.App, q) > 0).Take(12).Select(WindowItem));
+            res.AddRange(windows.Where(w => q == "" || Search.Score(w.Title, q) > 0 || Search.Score(w.App, q) > 0).Take(12).Select(w => WindowItem(w)));
         }
         else if (view == Clipboards)
         {
@@ -694,6 +695,7 @@ sealed class Launcher : Window
             res.Add(Choice("Row spacing", Glyphs.File, ["Tight", "Normal", "Roomy"], cfg.Rows, i => cfg.Rows = i));
             res.Add(Choice("Font", Glyphs.Letter, ["Geist", "Windows"], cfg.WindowsFont ? 1 : 0, i => cfg.WindowsFont = i == 1));
             res.Add(Flip("Opening animation", Glyphs.Windows, cfg.Animate, v => cfg.Animate = v));
+            res.Add(Flip("Scroll long song titles", Glyphs.Swap, cfg.ScrollTitles, v => Ticker.Scrolls = cfg.ScrollTitles = v));
             res.Add(Choice("Background dim", Glyphs.Sun, ["Off", "Light", "Medium", "Strong"], cfg.DimChoice(), i => cfg.DimLevel = i));
         }
         else if (view == HomeList)
@@ -792,10 +794,16 @@ sealed class Launcher : Window
             res.Add(FileItem(new(path, path, Directory.Exists(path))));
 
         var scored = new List<(int score, Item item)>();
+        var shown = new HashSet<IntPtr>();
         foreach (var a in apps)
         {
             int s = Search.Score(a.Name, q);
-            if (s > 0) scored.Add((s + 40 + Math.Min(150, cfg.Uses.GetValueOrDefault(a.Id) * 15), AppItem(a)));
+            if (s <= 0) continue;
+            s += 40 + Math.Min(150, cfg.Uses.GetValueOrDefault(a.Id) * 15);
+            // Already open: show its windows in place of the app, with the one you're looking at last.
+            var mine = cfg.FindWindows ? windows.Where(w => !shown.Contains(w.Handle) && OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).Take(4).ToList() : [];
+            foreach (var w in mine) { shown.Add(w.Handle); scored.Add((s, WindowItem(w, a))); }
+            if (mine.Count == 0) scored.Add((s, AppItem(a)));
         }
         int Words(string name, string words) => Math.Max(Search.Score(name, q), q.Length > 2 && words.Split(' ').Any(w => w.StartsWith(q)) ? 350 : 0);
         string[] about = ["volume audio mixer headphones speakers output", "monitor screen refresh rate hz hdr brightness", "bluetooth headphones controller battery"];
@@ -805,15 +813,15 @@ sealed class Launcher : Window
             p.Gap = false;
             if (s > 0) scored.Add((s + 60, p));
         }
-        if (Words("Tap Launcher settings", "preferences options update theme dim slim compact startup version size font appearance animation") is > 0 and var mine)
-            scored.Add((mine + 50, new() { Key = Options, Title = "Tap Launcher settings", Glyph = Glyphs.Gear, Verb = "Show", Run = () => { Go(Options); return false; } }));
+        if (Words("Tap Launcher settings", "preferences options update theme dim slim compact startup version size font appearance animation") is > 0 and var own)
+            scored.Add((own + 50, new() { Key = Options, Title = "Tap Launcher settings", Glyph = Glyphs.Gear, Verb = "Show", Run = () => { Go(Options); return false; } }));
         if (cfg.FindSettings) foreach (var (name, uri, words) in Search.Settings)
         {
             int s = name is Sound or Screen ? 0 : Words(name, words);
             if (s > 0) scored.Add((s, Setting(name, uri, Glyphs.Gear)));
         }
         if (cfg.FindWindows)
-            foreach (var (w, s) in windows.Select(w => (w, s: Math.Max(Search.Score(w.Title, q), Search.Score(w.App, q)))).Where(x => x.s > 0).OrderByDescending(x => x.s).Take(4))
+            foreach (var (w, s) in windows.Where(w => !shown.Contains(w.Handle)).Select(w => (w, s: Math.Max(Search.Score(w.Title, q), Search.Score(w.App, q)))).Where(x => x.s > 0).OrderByDescending(x => x.s).Take(4))
                 scored.Add((s + 20, WindowItem(w)));
         if (Words(Switcher, "switch windows alt tab") is > 0 and var sw) scored.Add((sw, Page(Switcher, Glyphs.Windows, "Tab")));
         if (cfg.KeepClips && Words(Clipboards, "clipboard copied paste") is > 0 and var cl) scored.Add((cl + 60, Page(Clipboards, Glyphs.Clip, "Tab, Tab")));

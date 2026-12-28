@@ -90,6 +90,19 @@ static class OpenWindows
         }
     }
 
+    static readonly HashSet<string> browsers = new(StringComparer.OrdinalIgnoreCase) { "chrome", "msedge", "brave", "vivaldi" };
+
+    /// Whether this is a window of that app.
+    public static bool Belongs(OpenWindow w, AppEntry a)
+    {
+        const StringComparison any = StringComparison.OrdinalIgnoreCase;
+        string exe = System.IO.Path.GetFileNameWithoutExtension(w.Path);
+        // Web apps run inside the browser, so go by the window's title to tell them apart from it.
+        if (browsers.Contains(exe) && !w.Title.Contains(w.App.Split(' ')[^1], any)) return w.Title.Equals(a.Name, any) || w.Title.StartsWith(a.Name + " ", any);
+        if (w.App != "" && (w.App.Equals(a.Name, any) || w.App.StartsWith(a.Name + " ", any))) return true;
+        return exe != "" && (a.Name.Equals(exe, any) || a.Id.EndsWith("\\" + exe + ".exe", any) || a.Id.EndsWith("." + exe, any));
+    }
+
     public static void Focus(IntPtr h)
     {
         if (IsIconic(h)) ShowWindowAsync(h, 9);

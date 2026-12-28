@@ -15,6 +15,9 @@ sealed class Ticker : Panel
     readonly TranslateTransform slide = new();
     double running;
 
+    /// Set from the app's own settings. Windows' "Animation effects" is often off on gaming PCs, and shouldn't quietly undo it.
+    public static bool Scrolls = true;
+
     public Ticker(Func<TextBlock> make)
     {
         a = make();
@@ -45,12 +48,12 @@ sealed class Ticker : Panel
     {
         double w = a.DesiredSize.Width, h = a.DesiredSize.Height, y = (size.Height - h) / 2;
         bool scrolls = w > size.Width + 0.5 && size.Width > 0;
-        bool moves = scrolls && IsVisible && SystemParameters.ClientAreaAnimation;
+        bool moves = scrolls && IsVisible && Scrolls;
         a.TextTrimming = scrolls && !moves ? TextTrimming.CharacterEllipsis : TextTrimming.None;
         a.Arrange(new(0, y, scrolls && !moves ? size.Width : w, h));
         b.Arrange(new(w + Gap, y, w, h));
         b.Opacity = moves ? 1 : 0;
-        OpacityMask = moves ? new LinearGradientBrush([new(Colors.Black, 0), new(Colors.Black, 1 - Math.Min(0.5, Fade / size.Width)), new(Colors.Transparent, 1)], 0) : null;
+        OpacityMask = moves ? new LinearGradientBrush([new(Colors.Black, 0), new(Colors.Black, 1 - Math.Min(0.5, Fade / size.Width)), new(Colors.Transparent, 1)]) { MappingMode = BrushMappingMode.Absolute, StartPoint = new(0, 0), EndPoint = new(size.Width, 0) } : null;
         if (!moves) { running = 0; slide.BeginAnimation(TranslateTransform.XProperty, null); }
         else if (running != w)
         {
