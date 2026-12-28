@@ -25,9 +25,8 @@ namespace Tap;
 sealed partial class Launcher : Window
 {
     const double W = 680;
-    const int Across = 3; // columns in the list of all apps
     const double SlimStage = 620;
-    int MaxRows => cfg.Slim ? 8 : 10;
+    const int MaxRows = 8;
     const string Home = "", Sound = "Sound", Screen = "Display", Rates = "Refresh rate", Devices = "Devices", Options = "Settings",
         AllApps = "All apps", Switcher = "Open windows", Clipboards = "Clipboard history", Rename = "Rename", PickIcon = "Choose an icon", Hidden = "Hidden apps", Appearance = "Appearance", HomeList = "Home list", Finding = "Search and results", Behavior = "Behavior";
 
@@ -284,14 +283,14 @@ sealed partial class Launcher : Window
             shell.BeginAnimation(HeightProperty, null);
             shell.Height = double.NaN;
             shell.VerticalAlignment = VerticalAlignment.Stretch;
-            listArea.MinHeight = 0;
+            listArea.MinHeight = Query != "" ? SearchHeight : view == AllApps && Filter != "" ? scroll.MaxHeight + 1 : 0;
             if (double.IsNaN(stage.Height)) return;
             stage.Height = double.NaN;
             if (open) { UpdateLayout(); Place(); FloatAbove(); }
             return;
         }
         // One size for any number of results, so it moves once when you start typing and then holds still.
-        listArea.MinHeight = Math.Min(MaxRows * cfg.RowHeight() + 17, roof + 1);
+        listArea.MinHeight = SearchHeight;
         shell.VerticalAlignment = VerticalAlignment.Center;
         // A change inside only reaches the elements around it at the next layout, which is too late here.
         foreach (var deep in new UIElement[] { list, pinIcons, mini, barTools })
@@ -340,7 +339,7 @@ sealed partial class Launcher : Window
             backdrop.Animate = cfg.Animate;
             link.Watch();
             LoadState();
-            if (apps.Count == 0 || DateTime.Now - appsAt > TimeSpan.FromMinutes(2)) LoadApps();
+            if (apps.Count == 0 || DateTime.Now - appsAt > TimeSpan.FromSeconds(20)) LoadApps();
             Show();
             tick.Start();
             FloatAbove();
@@ -367,7 +366,10 @@ sealed partial class Launcher : Window
     void FloatAbove() { if (open && IsVisible) backdrop.Follow(hwnd, screen, cfg.DimAmount(), cfg.Slim ? fit : null); }
 
     /// The list scrolls once it can't fit the screen. The two long histories scroll sooner, with half a row showing that there's more.
-    void CapList() => scroll.MaxHeight = view is Switcher or Clipboards or AllApps ? Math.Min(roof, 12.5 * cfg.RowHeight() + 8) : roof;
+    /// The list's height while searching, whatever is found. Results come and go with every letter, and the window shouldn't.
+    double SearchHeight => Math.Min(MaxRows * cfg.RowHeight() + 17, roof + 1);
+
+    void CapList() => scroll.MaxHeight = Query != "" ? SearchHeight - 1 : view is Switcher or Clipboards or AllApps ? Math.Min(roof, 12.5 * cfg.RowHeight() + 8) : roof;
 
     void Place()
     {
@@ -495,11 +497,6 @@ sealed partial class Launcher : Window
         }
         else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) GoBack();
         else if (e.Key == Key.Down && BarOnly) { expanded = true; Render(true); }
-        else if (view == AllApps && rows.Count > 0 && e.Key is Key.Down or Key.Up or Key.Left or Key.Right)
-        {
-            int to = selected + (e.Key switch { Key.Down => Across, Key.Up => -Across, Key.Left => -1, _ => 1 });
-            if (to >= 0 && to < rows.Count) Pick(to); else if (e.Key == Key.Down) Pick(rows.Count - 1);
-        }
         else if (e.Key is Key.Down or Key.Up && rows.Count > 0) Pick((selected + (e.Key == Key.Down ? 1 : rows.Count - 1)) % rows.Count);
         else if (e.Key is Key.Left or Key.Right && box.Text == "" && cur != null && (cur.Item.IsMedia || cur.Slider != null || cur.Item.Step != null))
         {
@@ -761,6 +758,26 @@ sealed partial class Launcher : Window
         }
     }
 
+    /// Takes an app out of the list as soon as its uninstaller is done with it. Nothing changes if that's cancelled.
+    void Leaving(string id, string name, string exe, bool registered)
+    {
+        var until = DateTime.Now.AddMinutes(15);
+        void Look() => InBackground(() =>
+        {
+            if (exe != "") return !System.IO.File.Exists(exe);
+            if (registered) return Remover.Find(name, exe) == null;
+            return (id.StartsWith(Steam.Run) ? Steam.Games() : Shell.Apps()).All(a => a.Id != id);
+        }, gone =>
+        {
+            if (!gone) { if (DateTime.Now < until) Motion.Soon(Look, 2000); return; }
+            apps = apps.Where(a => a.Id != id).ToList();
+            if (cfg.Pins?.Remove(id) == true) cfg.Save();
+            Refresh(open && view is Home or AllApps);
+            Motion.Soon(LoadApps, 3000); // and anything else that went with it
+        });
+        Motion.Soon(Look, 2000);
+    }
+
     void Refresh(bool relevant) { if (relevant && !Reorder.Busy && awaitingConfirm == null) Render(!moved); }
 
     void FindFiles()
@@ -773,7 +790,7 @@ sealed partial class Launcher : Window
             if (id != searchId || q != Query.ToLowerInvariant()) return;
             files = f;
             filesFor = q;
-            if (f.Count > 0) Refresh(true);
+            if (rows.Count(r => r.Item.FilePath != null) > 0 || f.Count > 0) Refresh(true);
         });
     }
 
@@ -1242,9 +1259,12 @@ sealed partial class Launcher : Window
             scored = scored.OrderByDescending(x => x.score).Take(4).ToList();
         }
 
-        var found = filesFor == q ? files : [];
-        res.AddRange(scored.OrderByDescending(x => x.score).Select(x => x.item).Take(MaxRows - 1 - res.Count - Math.Min(3, found.Count)));
-        res.AddRange(found.Take(MaxRows - 1 - res.Count).Select(FileItem));
+        // Files take a moment longer. Until then, keep the ones already found that still fit.
+        var found = filesFor == q ? files : filesFor != "" && q.StartsWith(filesFor) ? files.Where(f => f.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList() : [];
+        var best = scored.OrderByDescending(x => x.score).Select(x => x.item).ToList();
+        int room = MaxRows - 1 - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
+        res.AddRange(best.Take(room - res.Count - Math.Min(3, found.Count)));
+        res.AddRange(found.Take(room - res.Count).Select(FileItem));
         if (res.Count > 0 && res[0].SceneOf != null) res[0].Chips = true;
         res.Add(new() { Key = "web", Title = $"Search the web for “{text}”", Glyph = Glyphs.Web, Verb = "Search", Run = () => Shell.Open(cfg.WebSearch.Replace("{0}", Uri.EscapeDataString(text))) });
         return res;
@@ -1290,7 +1310,7 @@ sealed partial class Launcher : Window
         }
         ShowGlow();
         into = list;
-        if (view == AllApps) list.Children.Add(into = new UniformGrid { Columns = Across, Margin = new Thickness(0, 0, 32, 0) });
+        if (view == AllApps) list.Children.Add(into = new StackPanel { Margin = new Thickness(0, 0, Filter == "" ? 32 : 0, 0) }); // room for the letters
         foreach (var item in Items()) AddRow(item);
         ShowRail();
         if (rows.Count == 0)
@@ -1335,8 +1355,8 @@ sealed partial class Launcher : Window
         Ticker? song = null;
         if (item.IsMedia) song = new Ticker(() => { var t = Text("", 14, "Text"); t.FontWeight = FontWeights.Medium; return t; }) { Text = item.Title, VerticalAlignment = VerticalAlignment.Center };
         FrameworkElement name = song != null ? song : title;
-        name.MaxWidth = item.IsMedia ? 300 : item.Lead != null ? 140 : 460;
-        name.Margin = new Thickness(item.Lead != null ? 10 : 12, 0, 0, 0);
+        name.MaxWidth = item.IsMedia ? 300 : 460;
+        name.Margin = new Thickness(12, 0, 0, 0);
         var by = Text(item.By, 14, "Mut");
         by.TextTrimming = TextTrimming.CharacterEllipsis;
         by.Margin = new Thickness(10, 0, 10, 0);
@@ -1347,16 +1367,6 @@ sealed partial class Launcher : Window
         DockPanel.SetDock(name, Dock.Left);
         DockPanel.SetDock(right, Dock.Right);
         var line = new DockPanel();
-        if (item.Lead != null)
-        {
-            var lead = Text(item.Lead, 12, "Mut");
-            lead.FontWeight = FontWeights.Medium;
-            lead.Width = 16;
-            lead.Margin = new Thickness(-4, 0, 4, 0);
-            lead.TextAlignment = TextAlignment.Center;
-            DockPanel.SetDock(lead, Dock.Left);
-            line.Children.Add(lead);
-        }
         if (item.Check is { } ticked)
         {
             var tickBox = CheckBoxFor(ticked);
@@ -1736,9 +1746,9 @@ sealed partial class Launcher : Window
         string exe = game ? Steam.Folder(id) : Shell.Program(path, name);
         if (exe != "") e.Add(new("Open file location", () => { if (game) Shell.Open(exe); else Shell.Reveal(exe); Dismiss(false); }, Gap: true));
         var remove = game ? null : Remover.Find(name, exe);
-        if (game) e.Add(new("Uninstall", () => { Shell.Open("steam://uninstall/" + id[Steam.Run.Length..]); Dismiss(false); })); // Steam asks for itself
-        else if (remove != null) e.Add(new("Uninstall", () => { if (Remover.Run(remove)) Dismiss(false); else Say("Couldn't start the uninstaller"); }, Confirm: "Press again to uninstall", Gap: exe == ""));
-        else e.Add(new("Uninstall in settings", () => { Shell.Open("ms-settings:appsfeatures"); Dismiss(false); }, Gap: exe == ""));
+        if (game) e.Add(new("Uninstall", () => { Shell.Open("steam://uninstall/" + id[Steam.Run.Length..]); Leaving(id, name, "", false); Dismiss(false); })); // Steam asks for itself
+        else if (remove != null) e.Add(new("Uninstall", () => { if (Remover.Run(remove)) { Leaving(id, name, exe, true); Dismiss(false); } else Say("Couldn't start the uninstaller"); }, Confirm: "Press again to uninstall", Gap: exe == ""));
+        else e.Add(new("Uninstall in settings", () => { Shell.Open("ms-settings:appsfeatures"); Leaving(id, name, exe, false); Dismiss(false); }, Gap: exe == ""));
     }
 
     // ---------- updates ----------

@@ -60,7 +60,7 @@ static class Shell
                     while (((IEnumShellItems)en).Next(1, out var item, out uint got) == 0 && got == 1)
                     {
                         string name = Name(item, 0), id = Name(item, 0x80018001);
-                        if (name != "" && id != "" && !id.StartsWith("http", StringComparison.OrdinalIgnoreCase)) res.Add(new(id, name, "shell:AppsFolder\\" + id));
+                        if (name != "" && id != "" && !id.StartsWith("http", StringComparison.OrdinalIgnoreCase) && !IsGone(item)) res.Add(new(id, name, "shell:AppsFolder\\" + id));
                         Marshal.ReleaseComObject(item);
                     }
             }
@@ -70,6 +70,18 @@ static class Shell
         return res.Where(a => !a.Name.Contains("uninstall", StringComparison.OrdinalIgnoreCase))
                   .GroupBy(a => a.Id, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
                   .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// Windows can go on listing an app for a while after it's uninstalled, so see whether its program is still there.
+    static bool IsGone(object item)
+    {
+        try
+        {
+            var key = new PropKey { fmt = new Guid("B9B4B3FC-2B51-4A42-B5D8-324146AFCF25"), pid = 2 }; // where its shortcut points
+            if (((IShellItem2)item).GetString(ref key, out var t) != 0 || t is not { Length: > 3 } || t[1] != ':' || t[2] != '\\' || !Path.HasExtension(t)) return false;
+            return !File.Exists(t) && !Directory.Exists(t) && new DriveInfo(t[..1]) is { DriveType: DriveType.Fixed, IsReady: true };
+        }
+        catch { return false; }
     }
 
     static List<AppEntry> StartMenuShortcuts()
