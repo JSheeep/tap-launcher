@@ -47,6 +47,7 @@ sealed class Config
     public bool ShowRecent { get; set; }
     public bool ShowSound { get; set; } = true;
     public bool ShowDisplay { get; set; } = true;
+    public bool ShowAllApps { get; set; } = true;
     public bool ShowDevices { get; set; } = true;
     public bool FindFiles { get; set; } = true;
     public bool FindSettings { get; set; } = true;

@@ -20,6 +20,8 @@ static class Steam
         return (k?.GetValue("SteamPath") as string ?? "").Replace('/', '\\');
     }
 
+    public static string Folder(string gameId) { lock (folders) return folders.GetValueOrDefault(gameId[Run.Length..]) ?? ""; }
+
     /// Whether a program is part of this game. Its window can be named anything; where it's installed doesn't lie.
     public static bool Owns(string gameId, string program)
     {

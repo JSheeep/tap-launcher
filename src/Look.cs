@@ -5,9 +5,9 @@ namespace Tap;
 
 static class Look
 {
-    static readonly string[] Names = ["Bg", "Line", "Text", "Mut", "Sel", "Track", "Edge", "Pick"];
-    static readonly string[] Light = ["#FCFCFC", "#EBEBEC", "#1B1B1C", "#66676B", "#F0F0F1", "#CFCFD2", "#C2C2C7", "#E6E6E8"];
-    static readonly string[] Dark = ["#1B1B1C", "#2C2C2E", "#EDEDEE", "#9B9CA0", "#2A2A2C", "#48484B", "#48484D", "#333336"];
+    static readonly string[] Names = ["Bg", "Line", "Text", "Mut", "Sel", "Track", "Edge", "Pick", "Low"];
+    static readonly string[] Light = ["#FCFCFC", "#EBEBEC", "#1B1B1C", "#66676B", "#F0F0F1", "#CFCFD2", "#C2C2C7", "#E6E6E8", "#A34F0C"];
+    static readonly string[] Dark = ["#1B1B1C", "#2C2C2E", "#EDEDEE", "#9B9CA0", "#2A2A2C", "#48484B", "#48484D", "#333336", "#F0A35C"];
 
     /// Geist ships in the fonts folder next to the app. Without it, Windows' own font is used.
     public static readonly FontFamily Font = new(new global::System.Uri(global::System.AppContext.BaseDirectory), "./fonts/#Geist, Segoe UI Variable Text, Segoe UI, Tahoma");

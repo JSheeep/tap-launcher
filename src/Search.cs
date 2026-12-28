@@ -15,6 +15,8 @@ sealed class Item
     public string? Glyph;         // drawn icon
     public string? IconPath;      // or the real icon of an app or file
     public string? AppId, FilePath, OutputId, VolumePath;
+    public string? Lead;          // the letter this starts, in the list of all apps
+    public int? Battery;
     public string? Learn;         // remembered as the pick for what was typed
     public string? Confirm;       // shown until Enter is pressed a second time
     public bool Tick, Gap, IsMedia;
@@ -41,7 +43,8 @@ static class Glyphs
 
     public const string
         Clock = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3 3", Windows = "M3 5h13v10H3zM8 15v4h13V9h-5", Clip = "M7 5h10v15H7zM10 3h4v4h-4zM10 11h4M10 15h4", Swap = "M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4",
-        More = "M6 9l6 6 6-6", Letter = "M5 20L12 4l7 16M8 14h8", Down = "M12 4v11M7 11l5 5 5-5M5 20h14", Back = "M15 5l-7 7 7 7", Check = "M5 12l5 5 9-10", Screen = "M3 5h18v11H3zM8 20h8M12 16v4", Pad = "M7 8h10a5 5 0 0 1 0 9l-2-2H9l-2 2a5 5 0 0 1 0-9zM8 11v3M6.500 12.500h3M16 12.500h.01",
+        More = "M6 9l6 6 6-6", Tiles = "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", Lock = "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3", Again = "M19 12a7 7 0 1 1-2-5M17 3v4h-4", Leave = "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
+        Trash = "M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13", Pin = "M9 4h6l-1 6 3 3H7l3-3zM12 13v7", Plus = "M12 5v14M5 12h14", Cross = "M6 6l12 12M18 6L6 18", Shield = "M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z", Folder = "M3 6h7l2 2h9v11H3z", Copy = "M8 8h12v12H8zM4 16V4h12", Letter = "M5 20L12 4l7 16M8 14h8", Down = "M12 4v11M7 11l5 5 5-5M5 20h14", Back = "M15 5l-7 7 7 7", Check = "M5 12l5 5 9-10", Screen = "M3 5h18v11H3zM8 20h8M12 16v4", Pad = "M7 8h10a5 5 0 0 1 0 9l-2-2H9l-2 2a5 5 0 0 1 0-9zM8 11v3M6.500 12.500h3M16 12.500h.01",
         Search = "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l5 5",
         Web = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c3.500 4 3.500 14 0 18M12 3c-3.500 4-3.500 14 0 18",
         Wifi = "M3 9a13 13 0 0 1 18 0M6 12.500a8.500 8.500 0 0 1 12 0M9 16a4 4 0 0 1 6 0M12 19h.01",

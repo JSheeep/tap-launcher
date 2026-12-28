@@ -196,6 +196,9 @@ static class Shell
         return null; // a letter tile is better than a blank page
     }
 
+    /// The program behind an app, or nothing for Store apps, which Windows keeps locked away.
+    public static string Program(string path, string appName) => path.Contains('!') ? "" : Elsewhere(path, appName).FirstOrDefault() ?? "";
+
     static IEnumerable<string> Elsewhere(string path, string appName)
     {
         string target = "";

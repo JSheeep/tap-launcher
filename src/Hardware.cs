@@ -148,7 +148,8 @@ static class Display
     }
 }
 
-record BtDevice(string Name, bool Connected, int? Battery);
+/// Box tells physical devices apart. CanConnect: whether it can be connected from this side.
+record BtDevice(string Name, bool Connected, int? Battery, string Box, bool CanConnect);
 
 /// Paired Bluetooth devices, with battery level for the ones that report it to Windows.
 static class Bluetooth
@@ -194,7 +195,9 @@ static class Bluetooth
             }
         }
         catch (Exception ex) { Log.Write("bluetooth", ex); }
-        return found.GroupBy(f => f.name).Select(g => new BtDevice(g.Key, g.Any(x => x.on), g.Select(x => battery.TryGetValue(x.box, out int b) ? b : (int?)null).FirstOrDefault(b => b != null)))
+        var sound = found.Count > 0 ? BtAudio.Boxes() : [];
+        return found.GroupBy(f => f.name).Select(g => new BtDevice(g.Key, g.Any(x => x.on), g.Select(x => battery.TryGetValue(x.box, out int b) ? b : (int?)null).FirstOrDefault(b => b != null),
+                        g.Select(x => x.box).FirstOrDefault(sound.Contains) ?? g.First().box, g.Any(x => sound.Contains(x.box))))
                     .OrderByDescending(d => d.Connected).ThenBy(d => d.Name).ToList();
     }
 }

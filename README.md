@@ -23,7 +23,7 @@ Updates are in the app: open settings with the sliders icon at the bottom left, 
 | Esc | Clear, go back, then close |
 | Ctrl+1 to 8 | Open a pinned app, or switch to it if it's open |
 | Ctrl+Up / Down | Move a pinned app. You can also drag pins, in the list or the slim bar |
-| Ctrl+K | More for the selected row: pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list |
+| Ctrl+K | More for the selected row: pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
 | Ctrl+Esc | The regular Start menu, always |
 
 If Tap Launcher isn't running, the Windows key opens the Start menu as usual.
@@ -44,6 +44,9 @@ Turn on **Slim mode** in settings for a small bar in the middle of the screen: s
 - In full-screen games, and while a window running as administrator is in front, the Windows key is left to Windows.
 - Brightness and HDR appear only when the monitor supports them. Battery levels appear only for devices that report them.
 - File results come from Windows' own search index. Files inside folders that developer tools fill, like `node_modules` and `.git`, are left out.
+- **All apps** lists everything from A to Z. Type to narrow it down, or click a letter at the side to jump.
+- **Devices** connects and disconnects Bluetooth headphones and speakers. Controllers, mice and keyboards connect by themselves when you turn them on, so Windows offers no button for them. Tap tells you when something is at 15% or less.
+- Uninstalling runs the app's own uninstaller, after a second press.
 - It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it under Settings, Search and results.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
 - Clipboard history holds the last 60 pieces of text you copied. It stays in memory, is never saved to disk, clears when the app quits, and skips what password managers mark as private. You can turn it off under Settings, Behavior.
