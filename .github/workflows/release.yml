@@ -1,4 +1,4 @@
-# Push a tag like v0.3.1 and this builds the installer and publishes it as a release,
+# Publish a release on GitHub with a new tag like v0.3.1 (or push the tag) and this builds the installer and adds it to the release,
 # which is where the app looks for updates. Pushes to main are only built, to catch mistakes.
 name: Build
 on:
@@ -38,4 +38,8 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME TapLauncherSetup.exe --title "Tap Launcher $env:VERSION" --generate-notes
+        run: |
+          # A release published from GitHub's own page already exists by now and only needs the installer.
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -eq 0) { gh release upload $env:GITHUB_REF_NAME TapLauncherSetup.exe --clobber }
+          else { gh release create $env:GITHUB_REF_NAME TapLauncherSetup.exe --title "Tap Launcher $env:VERSION" --generate-notes }
