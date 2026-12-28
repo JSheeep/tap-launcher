@@ -20,6 +20,14 @@ static class Steam
         return (k?.GetValue("SteamPath") as string ?? "").Replace('/', '\\');
     }
 
+    /// Whether a program is part of this game. Its window can be named anything; where it's installed doesn't lie.
+    public static bool Owns(string gameId, string program)
+    {
+        string? folder;
+        lock (folders) folders.TryGetValue(gameId[Run.Length..], out folder);
+        return folder != null && program.StartsWith(folder.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
+    }
+
     static string Value(string text, string key) => Regex.Match(text, $"\"{key}\"\\s+\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.IgnoreCase) is { Success: true } m ? Regex.Unescape(m.Groups[1].Value) : "";
 
     public static List<AppEntry> Games()

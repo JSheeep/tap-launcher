@@ -6,12 +6,12 @@ using System.Windows.Media.Animation;
 
 namespace Tap;
 
-/// One line of text that scrolls slowly when it doesn't fit, and otherwise behaves like any other text.
+/// One line of text that slides slowly to its end and back when it doesn't fit, and otherwise behaves like any other text.
 sealed class Ticker : Panel
 {
-    const double Gap = 56, Speed = 30, Fade = 22; // Speed is in units per second
+    const double Speed = 30, Fade = 22; // Speed is in units per second
     static readonly TimeSpan rest = TimeSpan.FromSeconds(2);
-    readonly TextBlock a, b; // the second copy follows the first, so the loop has no jump
+    readonly TextBlock text;
     readonly TranslateTransform slide = new();
     double running;
 
@@ -25,54 +25,73 @@ sealed class Ticker : Panel
 
     public Ticker(Func<TextBlock> make)
     {
-        a = make();
-        b = make();
-        a.TextTrimming = b.TextTrimming = TextTrimming.None;
-        a.RenderTransform = b.RenderTransform = slide;
+        text = make();
+        text.TextTrimming = TextTrimming.None;
+        text.RenderTransform = slide;
         ClipToBounds = true;
-        Children.Add(a);
-        Children.Add(b);
+        Children.Add(text);
         IsVisibleChanged += (_, _) => { running = 0; InvalidateArrange(); }; // start from the beginning each time it's shown
     }
 
     public string Text
     {
-        get => a.Text;
-        set { if (a.Text == value) return; a.Text = b.Text = value; running = 0; InvalidateMeasure(); InvalidateArrange(); }
+        get => text.Text;
+        set { if (text.Text == value) return; text.Text = value; running = 0; InvalidateMeasure(); InvalidateArrange(); }
     }
 
     /// Which of the theme's colors to use.
-    public string Paint { set { a.SetResourceReference(TextBlock.ForegroundProperty, value); b.SetResourceReference(TextBlock.ForegroundProperty, value); } }
+    public string Paint { set => text.SetResourceReference(TextBlock.ForegroundProperty, value); }
 
     protected override Size MeasureOverride(Size room)
     {
-        var all = new Size(double.PositiveInfinity, room.Height);
-        a.Measure(all);
-        b.Measure(all);
-        return new(Math.Min(a.DesiredSize.Width, room.Width), a.DesiredSize.Height);
+        text.Measure(new Size(double.PositiveInfinity, room.Height));
+        return new(Math.Min(text.DesiredSize.Width, room.Width), text.DesiredSize.Height);
     }
 
     protected override Size ArrangeOverride(Size size)
     {
-        double w = a.DesiredSize.Width, h = a.DesiredSize.Height, y = (size.Height - h) / 2;
-        bool scrolls = w > size.Width + 0.5 && size.Width > 0;
-        bool moves = scrolls && IsVisible && Scrolls;
-        a.TextTrimming = scrolls && !moves ? TextTrimming.CharacterEllipsis : TextTrimming.None;
-        a.Arrange(new(0, y, scrolls && !moves ? size.Width : w, h));
-        b.Arrange(new(w + Gap, y, w, h));
-        b.Opacity = moves ? 1 : 0;
-        OpacityMask = moves ? new LinearGradientBrush([new(Colors.Black, 0), new(Colors.Black, 1 - Math.Min(0.5, Fade / size.Width)), new(Colors.Transparent, 1)]) { MappingMode = BrushMappingMode.Absolute, StartPoint = new(0, 0), EndPoint = new(size.Width, 0) } : null;
-        if (!moves) { running = 0; slide.BeginAnimation(TranslateTransform.XProperty, null); }
-        else if (running != w)
+        double w = text.DesiredSize.Width, h = text.DesiredSize.Height, y = (size.Height - h) / 2, extra = w - size.Width;
+        bool scrolls = extra > 0.5 && size.Width > 0, moves = scrolls && IsVisible && Scrolls;
+        text.TextTrimming = scrolls && !moves ? TextTrimming.CharacterEllipsis : TextTrimming.None;
+        text.Arrange(new(0, y, scrolls && !moves ? size.Width : w, h));
+        if (!moves) { running = 0; slide.BeginAnimation(TranslateTransform.XProperty, null); OpacityMask = null; }
+        else if (running != extra)
         {
-            running = w;
-            var time = TimeSpan.FromSeconds((w + Gap) / Speed);
-            var loop = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever, Duration = rest + time };
-            Timeline.SetDesiredFrameRate(loop, Pace);
-            loop.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(rest)));
-            loop.KeyFrames.Add(new LinearDoubleKeyFrame(-(w + Gap), KeyTime.FromTimeSpan(rest + time)));
-            slide.BeginAnimation(TranslateTransform.XProperty, loop);
+            running = extra;
+            Start(size.Width, extra);
         }
         return size;
+    }
+
+    void Start(double width, double extra)
+    {
+        TimeSpan go = TimeSpan.FromSeconds(Math.Max(1, extra / Speed)), end = rest + go, back = end + rest, home = back + go;
+        TimeSpan soft = TimeSpan.FromSeconds(0.35);
+        var way = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever, Duration = home };
+        var ease = new KeySpline(0.12, 0, 0.88, 1); // eases off at both ends, so turning around isn't abrupt
+        way.KeyFrames.Add(new LinearDoubleKeyFrame(0, rest));
+        way.KeyFrames.Add(new SplineDoubleKeyFrame(-extra, end, ease));
+        way.KeyFrames.Add(new LinearDoubleKeyFrame(-extra, back));
+        way.KeyFrames.Add(new SplineDoubleKeyFrame(0, home, ease));
+
+        // Each edge fades only while there's more text past it.
+        ColorAnimationUsingKeyFrames Edge(Color atStart, Color away, Color atEnd, bool left)
+        {
+            var c = new ColorAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever, Duration = home };
+            void At(Color to, TimeSpan when) => c.KeyFrames.Add(new LinearColorKeyFrame(to, when));
+            At(atStart, rest);
+            if (left) { At(away, rest + soft); At(away, home - soft); At(atStart, home); }
+            else { At(away, end - soft); At(atEnd, end); At(atEnd, back); At(away, back + soft); At(away, home); }
+            return c;
+        }
+        double f = Math.Min(0.4, Fade / width);
+        GradientStop a = new(Colors.Black, 0), b = new(Colors.Transparent, 1);
+        OpacityMask = new LinearGradientBrush([a, new(Colors.Black, f), new(Colors.Black, 1 - f), b]) { MappingMode = BrushMappingMode.Absolute, StartPoint = new(0, 0), EndPoint = new(width, 0) };
+        var first = Edge(Colors.Black, Colors.Transparent, Colors.Transparent, true);
+        var last = Edge(Colors.Transparent, Colors.Transparent, Colors.Black, false);
+        foreach (var t in new Timeline[] { way, first, last }) Timeline.SetDesiredFrameRate(t, Pace);
+        slide.BeginAnimation(TranslateTransform.XProperty, way);
+        a.BeginAnimation(GradientStop.ColorProperty, first);
+        b.BeginAnimation(GradientStop.ColorProperty, last);
     }
 }

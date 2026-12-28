@@ -92,14 +92,20 @@ static class OpenWindows
 
     static readonly HashSet<string> browsers = new(StringComparer.OrdinalIgnoreCase) { "chrome", "msedge", "brave", "vivaldi" };
 
+    static string Plain(string s) => new(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+
     /// Whether this is a window of that app.
     public static bool Belongs(OpenWindow w, AppEntry a)
     {
         const StringComparison any = StringComparison.OrdinalIgnoreCase;
+        if (a.Id.StartsWith(Steam.Run) && Steam.Owns(a.Id, w.Path)) return true;
         string exe = System.IO.Path.GetFileNameWithoutExtension(w.Path);
         // Web apps run inside the browser, so go by the window's title to tell them apart from it.
         if (browsers.Contains(exe) && !w.Title.Contains(w.App.Split(' ')[^1], any)) return w.Title.Equals(a.Name, any) || w.Title.StartsWith(a.Name + " ", any);
         if (w.App != "" && (w.App.Equals(a.Name, any) || w.App.StartsWith(a.Name + " ", any))) return true;
+        // "Borderlands® 3", "Borderlands3" and "Borderlands 3" are the same thing.
+        string name = Plain(a.Name);
+        if (name.Length > 2 && (name == Plain(w.App) || name == Plain(exe))) return true;
         return exe != "" && (a.Name.Equals(exe, any) || a.Id.EndsWith("\\" + exe + ".exe", any) || a.Id.EndsWith("." + exe, any));
     }
 
