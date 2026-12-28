@@ -181,7 +181,7 @@ static class Shell
     }
     [StructLayout(LayoutKind.Sequential)] struct PropKey { public Guid fmt; public int pid; }
 
-    static byte[]? blankPage;
+    static readonly Dictionary<int, byte[]> blankPages = new();
 
     /// The icon for an app or file. When Windows hands back its blank page for an app, looks for the real one elsewhere.
     public static BitmapSource? Icon(string path, int px, string? appName = null)
@@ -227,7 +227,8 @@ static class Shell
     /// Compares with what Windows shows for a file type nobody has registered.
     static bool IsBlankPage(byte[] bits, int px)
     {
-        if (blankPage == null)
+        if (!blankPages.TryGetValue(px, out var blankPage))
+        {
             try
             {
                 Directory.CreateDirectory(Config.Folder);
@@ -236,18 +237,40 @@ static class Shell
                 blankPage = Pixels(f, px)?.bits ?? [];
             }
             catch { blankPage = []; }
+            blankPages[px] = blankPage;
+        }
         return blankPage.Length == bits.Length && blankPage.AsSpan().SequenceEqual(bits);
     }
 
     static BitmapSource? ToImage((byte[] bits, int w, int h, bool alpha)? p)
     {
         if (p is not { } v) return null;
-        var src = BitmapSource.Create(v.w, v.h, 96, 96, v.alpha ? PixelFormats.Pbgra32 : PixelFormats.Bgr32, null, v.bits, v.w * 4);
+        var src = BitmapSource.Create(v.w, v.h, 96, 96, v.alpha ? IsStraight(v.bits) ? PixelFormats.Bgra32 : PixelFormats.Pbgra32 : PixelFormats.Bgr32, null, v.bits, v.w * 4);
         src.Freeze();
         return src;
     }
 
+    /// Some icons come without their colors faded into the transparency. Drawn as if they had been, their edges look jagged.
+    static bool IsStraight(byte[] b)
+    {
+        for (int i = 0; i < b.Length; i += 4) if (Math.Max(b[i], Math.Max(b[i + 1], b[i + 2])) > b[i + 3] + 3) return true;
+        return false;
+    }
+
+    /// Asks for a large picture, so it stays sharp when shrunk on any screen. An app with only a small icon
+    /// comes back tiny in the middle of a large empty one; then the small size is used instead.
     static (byte[] bits, int w, int h, bool alpha)? Pixels(string path, int px)
+    {
+        var p = Raw(path, px);
+        if (p is not { alpha: true } v || px <= 64) return p;
+        int l = v.w, t = v.h, r = -1, b = -1;
+        for (int y = 0; y < v.h; y++)
+            for (int x = 0; x < v.w; x++)
+                if (v.bits[(y * v.w + x) * 4 + 3] > 8) { l = Math.Min(l, x); r = Math.Max(r, x); t = Math.Min(t, y); b = Math.Max(b, y); }
+        return Math.Max(r - l, b - t) < px * 0.45 ? Raw(path, 48) ?? p : p;
+    }
+
+    static (byte[] bits, int w, int h, bool alpha)? Raw(string path, int px)
     {
         var iid = typeof(IImageFactory).GUID;
         if (SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out var o) != 0) return null;
@@ -285,7 +308,7 @@ sealed class Icons
             foreach (var (path, app, done) in queue.GetConsumingEnumerable())
                 try
                 {
-                    var img = cache.GetOrAdd(path, p => Shell.Icon(p, 48, app));
+                    var img = cache.GetOrAdd(path, p => Shell.Icon(p, 256, app));
                     if (img != null) done(img);
                 }
                 catch (Exception ex) { Log.Write("icon " + path, ex); }

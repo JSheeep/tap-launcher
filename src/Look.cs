@@ -10,7 +10,8 @@ static class Look
     static readonly string[] Dark = ["#1B1B1C", "#2C2C2E", "#EDEDEE", "#9B9CA0", "#2A2A2C", "#48484B", "#48484D"];
 
     /// Geist ships in the fonts folder next to the app. Without it, Windows' own font is used.
-    public static readonly FontFamily Font = new(new System.Uri(System.AppContext.BaseDirectory), "./fonts/#Geist, Segoe UI Variable Text, Segoe UI");
+    public static readonly FontFamily Font = new(new global::System.Uri(global::System.AppContext.BaseDirectory), "./fonts/#Geist, Segoe UI Variable Text, Segoe UI, Tahoma");
+    public static readonly FontFamily System = new("Segoe UI Variable Text, Segoe UI, Tahoma");
 
     public static void Apply(ResourceDictionary r, bool dark)
     {
@@ -55,7 +56,7 @@ static class Look
     <Setter Property="IsMoveToPointEnabled" Value="True"/>
     <Setter Property="Template"><Setter.Value>
       <ControlTemplate TargetType="Slider">
-        <Grid Background="Transparent" Height="42">
+        <Grid Background="Transparent">
           <Border Height="4" CornerRadius="2" Background="{DynamicResource Track}" Margin="6,0"/>
           <Track x:Name="PART_Track">
             <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Grid Background="Transparent"><Border Height="4" CornerRadius="2" Background="{DynamicResource Text}" Margin="6,0,-4,0"/></Grid></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>

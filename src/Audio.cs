@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace Tap;
 
-record AudioDevice(string Id, string Name, bool Current);
+record AudioDevice(string Id, string Name, bool Current, string Icon);
 record AppVolume(string Path, string Name, int Level, bool Active);
 
 /// System volume, mute and output device.
@@ -161,6 +161,7 @@ static class Audio
                 list.Item(i, out var dev);
                 dev.GetId(out string id);
                 string name = "Audio device";
+                int form = 0;
                 if (dev.OpenPropertyStore(0, out var props) == 0)
                 {
                     var key = new PropKey { fmt = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), pid = 14 };
@@ -169,13 +170,25 @@ static class Audio
                         if (v.vt == 31) name = Marshal.PtrToStringUni(v.p) ?? name;
                         PropVariantClear(ref v);
                     }
+                    var shape = new PropKey { fmt = new Guid("1DA5D803-D492-4EDD-8C23-E0C0FFEE7F0E"), pid = 0 }; // what kind of device it says it is
+                    if (props.GetValue(ref shape, out var f) == 0 && f.vt == 19) form = (int)(f.p.ToInt64() & 0xFFFF);
                 }
-                res.Add(new(id, name, id == cur));
+                res.Add(new(id, name, id == cur, Guess(name, form)));
             }
             res = Tidy(res);
         }
         catch (Exception ex) { Log.Write("outputs", ex); }
         return res;
+    }
+
+    /// A starting icon. Many headsets call themselves speakers, so the name counts first.
+    static string Guess(string name, int form)
+    {
+        bool Says(string words) => System.Text.RegularExpressions.Regex.IsMatch(name, words, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (Says("earbud|buds|airpods|earphone")) return "Earbuds";
+        if (Says(@"headset|\bA[1345]0\b|astro|arctis|hyperx|blackshark|kraken|g ?pro x")) return "Headset";
+        if (Says("headphone|WH-|QuietComfort")) return "Headphones";
+        return form switch { 3 => "Headphones", 5 => "Headset", 9 => "Monitor", _ => "Speaker" };
     }
 
     /// "Speakers (2- Realtek(R) Audio)" becomes "Speakers"; "Headphones (Arctis 7)" becomes "Arctis 7".

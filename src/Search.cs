@@ -14,19 +14,29 @@ sealed class Item
     public string Verb = "Open";  // what Enter does, shown in the footer
     public string? Glyph;         // drawn icon
     public string? IconPath;      // or the real icon of an app or file
-    public string? AppId, FilePath;
+    public string? AppId, FilePath, OutputId, VolumePath;
     public string? Confirm;       // shown until Enter is pressed a second time
     public bool Tick, Gap, IsMedia;
     public int? Level;            // shows a slider
     public Action<int>? SetLevel;
     public Func<int?>? ReadLevel;
+    public Action<int>? Step;     // Left and Right move through its choices
     public Func<bool>? Run;       // returns true when the launcher should close
 }
 
 static class Glyphs
 {
+    /// The icons a sound output can have.
+    public static readonly (string name, string path)[] Outputs =
+    [
+        ("Headphones", Output), ("Headset", "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3zM18.500 20c0 1.500-1.500 2.500-5 2.500"),
+        ("Earbuds", "M8 4a3.500 3.500 0 1 0 0 7v9M8 4v7M16 4a3.500 3.500 0 1 1 0 7v9M16 4v7"),
+        ("Speaker", "M6 3h12v18H6zM12 11a3.500 3.500 0 1 0 0 7a3.500 3.500 0 0 0 0-7M12 6.500h.01"),
+        ("Monitor", Screen), ("TV", "M3 8h18v12H3zM8 3l4 5 4-5"), ("Controller", Pad), ("Bluetooth", Bluetooth)
+    ];
+
     public const string
-        Down = "M12 4v11M7 11l5 5 5-5M5 20h14", Back = "M15 5l-7 7 7 7", Check = "M5 12l5 5 9-10", Screen = "M3 5h18v11H3zM8 20h8M12 16v4", Pad = "M7 8h10a5 5 0 0 1 0 9l-2-2H9l-2 2a5 5 0 0 1 0-9zM8 11v3M6.500 12.500h3M16 12.500h.01",
+        Letter = "M5 20L12 4l7 16M8 14h8", Down = "M12 4v11M7 11l5 5 5-5M5 20h14", Back = "M15 5l-7 7 7 7", Check = "M5 12l5 5 9-10", Screen = "M3 5h18v11H3zM8 20h8M12 16v4", Pad = "M7 8h10a5 5 0 0 1 0 9l-2-2H9l-2 2a5 5 0 0 1 0-9zM8 11v3M6.500 12.500h3M16 12.500h.01",
         Search = "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l5 5",
         Web = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c3.500 4 3.500 14 0 18M12 3c-3.500 4-3.500 14 0 18",
         Wifi = "M3 9a13 13 0 0 1 18 0M6 12.500a8.500 8.500 0 0 1 12 0M9 16a4 4 0 0 1 6 0M12 19h.01",

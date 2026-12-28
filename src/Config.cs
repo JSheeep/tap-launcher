@@ -32,6 +32,31 @@ sealed class Config
 
     public string Theme { get; set; } = "windows"; // windows, light or dark
     public bool Dim { get; set; } = true;
+    public bool Slim { get; set; }
+    public int? DimLevel { get; set; }               // 0 off, 1 light, 2 medium, 3 strong
+    public int Size { get; set; } = 1;               // 0 small, 1 normal, 2 large
+    public int Rows { get; set; } = 1;               // 0 tight, 1 normal, 2 roomy
+    public bool WindowsFont { get; set; }
+    public bool Centered { get; set; }
+    public bool MainMonitor { get; set; }
+    public bool InGames { get; set; }
+    public bool AutoCheck { get; set; } = true;
+    public bool ShowMusic { get; set; } = true;
+    public bool ShowRecent { get; set; }
+    public bool ShowSound { get; set; } = true;
+    public bool ShowDisplay { get; set; } = true;
+    public bool ShowDevices { get; set; } = true;
+    public bool FindFiles { get; set; } = true;
+    public bool FindSettings { get; set; } = true;
+    public Dictionary<string, string> OutputNames { get; set; } = new();
+    public Dictionary<string, string> OutputIcons { get; set; } = new();
+    public Dictionary<string, string> HiddenVolumes { get; set; } = new(); // program path, name
+
+    int DimNow => DimLevel ?? (Dim ? 2 : 0);
+    public int DimChoice() => Math.Clamp(DimNow, 0, 3);
+    public double DimAmount() => new[] { 0, 0.07, 0.13, 0.28 }[DimChoice()];
+    public double Zoom() => new[] { 0.88, 1, 1.15 }[Math.Clamp(Size, 0, 2)];
+    public double RowHeight() => new[] { 33.0, 38, 44 }[Math.Clamp(Rows, 0, 2)];
     public DateTime UpdateCheck { get; set; }
     public string WebSearch { get; set; } = "https://www.google.com/search?q={0}";
     public List<string>? Pins { get; set; }

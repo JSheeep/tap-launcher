@@ -17,6 +17,7 @@ sealed class WinKey
     bool down, combo;
     uint lastDown;
     public volatile bool Installed;
+    public static volatile bool InGames; // open over full-screen games too
 
     public WinKey(Action onTap)
     {
@@ -67,7 +68,7 @@ sealed class WinKey
                     {
                         bool solo = down && !combo;
                         down = false;
-                        if (solo && !GameIsFullScreen())
+                        if (solo && (InGames || !GameIsFullScreen()))
                         {
                             // Swap the release for "dummy key, then release" so Start stays closed.
                             if (Native.Send(Native.Key(Unassigned, false), Native.Key(Unassigned, true), Native.Key((ushort)k.vk, true, true)))
