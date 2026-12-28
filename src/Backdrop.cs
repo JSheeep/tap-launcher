@@ -24,14 +24,17 @@ sealed class Backdrop
     readonly bool canDim;
     readonly UIElement tall = Sliced(null);
     readonly Dictionary<int, UIElement> shorts = new();
+    readonly ScaleTransform grow = new(1, 1);
+    readonly Border frame;
     double level, target;
-    bool dimming;
+    bool dimming, shown;
 
     /// The launcher is owned by the shadow, and the shadow by the dim. Windows always keeps an owned window above its owner.
     public IntPtr Owner => shadow.Handle;
 
     public Backdrop()
     {
+        frame = new Border { RenderTransform = grow, RenderTransformOrigin = new Point(0.5, 0.5), Opacity = 0 };
         // A plain black rectangle, made without WPF because WPF removes the style that makes it see-through.
         var c = new WndClass { size = Marshal.SizeOf<WndClass>(), proc = GetProcAddress(Native.GetModuleHandleW("user32.dll"), "DefWindowProcW"), brush = GetStockObject(4), name = "TapDim" };
         RegisterClassExW(ref c);
@@ -40,7 +43,8 @@ sealed class Backdrop
         canDim = SetLayeredWindowAttributes(dim, 0, 0, 2) && GetLayeredWindowAttributes(dim, out _, out byte a, out uint f) && a == 0 && f == 2;
         SetPropW(dim, "NonRudeHWND", 1); // tells the taskbar this isn't a full-screen app
         shadow = new HwndSource(new HwndSourceParameters("Tap shadow", 1, 1) { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = PassThrough | 8, UsesPerPixelOpacity = true, ParentWindow = dim, PositionX = -32000, PositionY = -32000 })
-        { RootVisual = tall };
+        { RootVisual = frame };
+        frame.Child = tall;
         fade.Tick += (_, _) =>
         {
             level = Math.Min(target, level + target / 6);
@@ -53,6 +57,7 @@ sealed class Backdrop
     public void Follow(IntPtr window, Native.Rc monitor, double amount)
     {
         if (!GetWindowRect(window, out var r)) return;
+        shown = true;
         GetDpi(window, out double scale);
         int pad = (int)Math.Round(Reach * scale);
         // Too short for fixed corners to fit, like the slim bar: use a shadow drawn for exactly this height.
@@ -63,10 +68,10 @@ sealed class Backdrop
             if (shorts.Count > 40) shorts.Clear();
             shorts[height] = look = Sliced(height);
         }
-        if (!ReferenceEquals(shadow.RootVisual, look)) shadow.RootVisual = (Visual)look;
+        if (!ReferenceEquals(frame.Child, look)) frame.Child = look;
+        if (amount > 0 && canDim) Native.SetWindowPos(dim, shadow.Handle, monitor.L, monitor.T, monitor.R - monitor.L, monitor.B - monitor.T, Quiet | Show);
         Native.SetWindowPos(shadow.Handle, window, r.L - pad, r.T - pad, r.R - r.L + pad * 2, r.B - r.T + pad * 2, Quiet | Show);
         if (amount <= 0 || !canDim) { if (dimming) Clear(true); return; }
-        Native.SetWindowPos(dim, shadow.Handle, monitor.L, monitor.T, monitor.R - monitor.L, monitor.B - monitor.T, Quiet | Show);
         if (dimming)
         {
             if (amount == target) return;
@@ -88,8 +93,14 @@ sealed class Backdrop
         dimming = false;
         SetLayeredWindowAttributes(dim, 0, 0, 2);
         Native.SetWindowPos(dim, IntPtr.Zero, 0, 0, 0, 0, Hide | 4);
-        if (!dimOnly) Native.SetWindowPos(shadow.Handle, IntPtr.Zero, 0, 0, 0, 0, Hide | 4);
+        if (dimOnly) return;
+        // Go clear first and hide a moment later, or the old picture would flash the next time it's shown.
+        shown = false;
+        Motion.Set(frame, grow, 0);
+        Motion.Soon(() => { if (!shown) Native.SetWindowPos(shadow.Handle, IntPtr.Zero, 0, 0, 0, 0, Hide | 4); });
     }
+
+    public void Appear(bool animate) { if (animate) Motion.Play(frame, grow); else Motion.Set(frame, grow, 1); }
 
     /// The shadow is drawn once and cut into pieces: corners stay fixed while the sides stretch,
     /// so the launcher can grow and shrink as you type without redrawing a blur.
@@ -136,7 +147,7 @@ sealed class Backdrop
             }
         }
         // Nothing is drawn where the window itself sits (a rounded rectangle, a hair smaller than the window).
-        const double inset = 1, round = 8;
+        const double inset = 1, round = 9;
         double lo = Reach + inset + round, hi = n - Reach - inset - round, low = m - Reach - inset - round;
         for (int y = Reach; y < m - Reach; y++)
             for (int x = Reach; x < n - Reach; x++)
@@ -175,4 +186,35 @@ sealed class Backdrop
     [DllImport("user32")] static extern bool GetWindowRect(IntPtr h, out Native.Rc r);
     [DllImport("user32")] static extern uint GetDpiForWindow(IntPtr h);
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern bool SetPropW(IntPtr h, string name, IntPtr v);
+}
+
+/// The opening motion, shared by the launcher and its shadow so they move as one.
+static class Motion
+{
+    public static void Play(UIElement e, ScaleTransform s)
+    {
+        var time = TimeSpan.FromMilliseconds(130);
+        var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+        e.Opacity = 1;
+        s.ScaleX = s.ScaleY = 1;
+        var size = new System.Windows.Media.Animation.DoubleAnimation(0.965, 1, time) { EasingFunction = ease };
+        e.BeginAnimation(UIElement.OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, time) { EasingFunction = ease });
+        s.BeginAnimation(ScaleTransform.ScaleXProperty, size);
+        s.BeginAnimation(ScaleTransform.ScaleYProperty, size);
+    }
+
+    public static void Set(UIElement e, ScaleTransform s, double opacity)
+    {
+        e.BeginAnimation(UIElement.OpacityProperty, null);
+        s.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        s.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        e.Opacity = opacity;
+    }
+
+    public static void Soon(Action what, int ms = 50)
+    {
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+        t.Tick += (_, _) => { t.Stop(); what(); };
+        t.Start();
+    }
 }

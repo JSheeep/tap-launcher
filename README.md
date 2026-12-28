@@ -1,6 +1,6 @@
 # Tap Launcher
 
-A minimal launcher for Windows 11 that opens when you tap the Windows key. One search box, one list: your apps, what's playing, and the sound, display and Bluetooth settings you actually change.
+A minimal launcher for Windows 11 that opens when you tap the Windows key. One search box, one list: your apps and Steam games, open windows, what's playing, and the sound, display and Bluetooth settings you actually change.
 
 ## Install
 
@@ -15,8 +15,10 @@ Updates are in the app: open settings with the sliders icon at the bottom left, 
 | Key | What it does |
 |---|---|
 | Win | Open and close |
-| Type | Search apps, files, settings and commands, or do math |
-| Enter | Open, or play and pause on the music row |
+| Type | Search apps, Steam games, open windows, files, settings and commands |
+| Tab | Open windows, then clipboard history |
+| Enter | Open. On the music row, bring up the app that's playing |
+| Space | Play or pause, on the music row |
 | Left / Right | Skip tracks on the music row, or move a slider |
 | Esc | Clear, go back, then close |
 | Ctrl+1 to 8 | Open a pinned app |
@@ -24,6 +26,12 @@ Updates are in the app: open settings with the sliders icon at the bottom left, 
 | Ctrl+Esc | The regular Start menu, always |
 
 If Tap Launcher isn't running, the Windows key opens the Start menu as usual.
+
+## Type these
+
+- **Timers:** `timer 10m`, `timer 1h 30m laundry`, `20 min timer`
+- **Conversions:** `180 lb in kg`, `72 f`, `5'10 in cm`
+- **Math:** `18% of 64`, `(12+8)*3`
 
 ## Slim mode
 
@@ -33,6 +41,7 @@ Turn on **Slim mode** in settings to see only the search bar until you type. Pre
 
 - In full-screen games, and while a window running as administrator is in front, the Windows key is left to Windows.
 - Brightness and HDR appear only when the monitor supports them. Battery levels appear only for devices that report them.
+- Clipboard history holds the last 60 pieces of text you copied. It stays in memory, is never saved to disk, clears when the app quits, and skips what password managers mark as private. You can turn it off under Settings, Behavior.
 - It goes online for two things: checking this page for a new version once a day, and web searches you choose, which open in your browser.
 - Settings and a log are in `%APPDATA%\Tap`.
 

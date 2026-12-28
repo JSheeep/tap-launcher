@@ -48,6 +48,11 @@ sealed class Config
     public bool ShowDevices { get; set; } = true;
     public bool FindFiles { get; set; } = true;
     public bool FindSettings { get; set; } = true;
+    public bool SteamGames { get; set; } = true;
+    public bool FindWindows { get; set; } = true;
+    public bool KeepClips { get; set; } = true;
+    public bool Animate { get; set; } = true;
+    public List<Countdown> Timers { get; set; } = new();
     public Dictionary<string, string> OutputNames { get; set; } = new();
     public Dictionary<string, string> OutputIcons { get; set; } = new();
     public Dictionary<string, string> HiddenVolumes { get; set; } = new(); // program path, name

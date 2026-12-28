@@ -21,6 +21,9 @@ sealed class Item
     public Action<int>? SetLevel;
     public Func<int?>? ReadLevel;
     public Action<int>? Step;     // Left and Right move through its choices
+    public Func<string>? ReadRight; // text at the right that keeps changing, like a countdown
+    public (string text, Action run)[]? More; // extra actions behind Ctrl K
+    public string? Tip;
     public Func<bool>? Run;       // returns true when the launcher should close
 }
 
@@ -36,6 +39,7 @@ static class Glyphs
     ];
 
     public const string
+        Clock = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7v5l3 3", Windows = "M3 5h13v10H3zM8 15v4h13V9h-5", Clip = "M7 5h10v15H7zM10 3h4v4h-4zM10 11h4M10 15h4", Swap = "M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4",
         Letter = "M5 20L12 4l7 16M8 14h8", Down = "M12 4v11M7 11l5 5 5-5M5 20h14", Back = "M15 5l-7 7 7 7", Check = "M5 12l5 5 9-10", Screen = "M3 5h18v11H3zM8 20h8M12 16v4", Pad = "M7 8h10a5 5 0 0 1 0 9l-2-2H9l-2 2a5 5 0 0 1 0-9zM8 11v3M6.500 12.500h3M16 12.500h.01",
         Search = "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16 16l5 5",
         Web = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c3.500 4 3.500 14 0 18M12 3c-3.500 4-3.500 14 0 18",

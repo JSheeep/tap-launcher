@@ -6,7 +6,7 @@ using System.Threading;
 
 namespace Tap;
 
-record MediaState(string Title, string Artist, bool Playing, TimeSpan Position, TimeSpan Length, DateTime At, byte[]? Art);
+record MediaState(string Title, string Artist, bool Playing, TimeSpan Position, TimeSpan Length, DateTime At, byte[]? Art, string Source);
 
 /// Talks to the Windows Runtime directly to see and control what's playing, so no extra packages are needed.
 /// Slot numbers are the method positions in Microsoft's published interface definitions.
@@ -171,7 +171,7 @@ sealed unsafe class SystemLink
                     artKey = key;
                 }
                 var when = at > 0 && at < DateTime.MaxValue.ToFileTimeUtc() ? DateTime.FromFileTimeUtc(at) : DateTime.UtcNow;
-                return new(title, artist, playing, TimeSpan.FromTicks(pos), TimeSpan.FromTicks(Math.Max(0, len)), when, art);
+                return new(title, artist, playing, TimeSpan.FromTicks(pos), TimeSpan.FromTicks(Math.Max(0, len)), when, art, GetString(s, 6));
             }
             finally { Marshal.Release(props); }
         }

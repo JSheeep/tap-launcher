@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace Tap;
+
+record OpenWindow(IntPtr Handle, string Title, string App, string Path);
+
+/// The windows you'd see in Alt+Tab, front to back.
+static class OpenWindows
+{
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+    [DllImport("user32")] static extern bool EnumChildWindows(IntPtr h, EnumProc f, IntPtr l);
+    [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32")] static extern bool ShowWindowAsync(IntPtr h, int cmd);
+    [DllImport("user32")] static extern bool PostMessageW(IntPtr h, uint msg, IntPtr w, IntPtr l);
+    [DllImport("dwmapi")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
+    [DllImport("shell32")] static extern int SHGetPropertyStoreForWindow(IntPtr h, ref Guid iid, out IProps props);
+    [DllImport("ole32")] static extern int PropVariantClear(ref PropVar v);
+    [DllImport("kernel32")] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern int GetApplicationUserModelId(IntPtr process, ref int size, StringBuilder id);
+    [StructLayout(LayoutKind.Sequential)] struct PropKey { public Guid fmt; public int pid; }
+    [StructLayout(LayoutKind.Sequential)] struct PropVar { public ushort vt, a, b, c; public IntPtr p, q; }
+    [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IProps { [PreserveSig] int GetCount(out uint n); [PreserveSig] int GetAt(uint i, out PropKey k); [PreserveSig] int GetValue(ref PropKey k, out PropVar v); }
+
+    static readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
+
+    static string Text(IntPtr h) { var s = new StringBuilder(512); GetWindowTextW(h, s, s.Capacity); return s.ToString().Trim(); }
+    static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassNameW(h, s, s.Capacity); return s.ToString(); }
+
+    public static List<OpenWindow> All()
+    {
+        var res = new List<OpenWindow>();
+        try
+        {
+            EnumWindows((h, _) =>
+            {
+                if (!IsWindowVisible(h)) return true;
+                long style = Native.GetWindowLongPtr(h, -20);
+                bool tool = (style & 0x80) != 0, app = (style & 0x40000) != 0;
+                if (tool || GetWindow(h, 4) != IntPtr.Zero && !app) return true;
+                try { if (DwmGetWindowAttribute(h, 14, out int hidden, 4) == 0 && hidden != 0) return true; } catch { }
+                string title = Text(h);
+                if (title == "" || Class(h) is "Progman" or "WorkerW") return true;
+                uint pid = Owner(h);
+                if (pid == 0 || pid == Environment.ProcessId) return true;
+                string path = Native.ProcessPath(pid);
+                res.Add(new(h, title, AppName(path), path));
+                return true;
+            }, IntPtr.Zero);
+        }
+        catch (Exception ex) { Log.Write("windows", ex); }
+        return res;
+    }
+
+    /// Store apps are drawn inside a shared host window; the real app is the process of the window inside it.
+    static uint Owner(IntPtr h)
+    {
+        Native.GetWindowThreadProcessId(h, out uint pid);
+        if (Class(h) != "ApplicationFrameWindow") return pid;
+        uint inner = 0;
+        EnumChildWindows(h, (c, _) =>
+        {
+            Native.GetWindowThreadProcessId(c, out uint p);
+            if (p == pid) return true;
+            inner = p;
+            return false;
+        }, IntPtr.Zero);
+        return inner != 0 ? inner : pid;
+    }
+
+    static string AppName(string path)
+    {
+        if (path == "") return "";
+        lock (names)
+        {
+            if (names.TryGetValue(path, out var n)) return n;
+            try { n = System.Diagnostics.FileVersionInfo.GetVersionInfo(path).FileDescription?.Trim(); } catch { }
+            return names[path] = string.IsNullOrEmpty(n) ? System.IO.Path.GetFileNameWithoutExtension(path) : n;
+        }
+    }
+
+    public static void Focus(IntPtr h)
+    {
+        if (IsIconic(h)) ShowWindowAsync(h, 9);
+        Native.Focus(h);
+    }
+
+    public static void Close(IntPtr h) => PostMessageW(h, 0x10, 0, 0);
+
+    /// Finds the window something is playing in. Apps identify themselves in several ways, so this tries each in turn.
+    public static IntPtr Playing(string source, string title, List<AppEntry> apps)
+    {
+        var all = All();
+        string exe = source.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? System.IO.Path.GetFileName(source) : "";
+        bool Titled(OpenWindow w) => title.Length > 3 && w.Title.Contains(title, StringComparison.OrdinalIgnoreCase);
+        IntPtr Best(IEnumerable<OpenWindow> found) => found.OrderByDescending(Titled).FirstOrDefault()?.Handle ?? IntPtr.Zero;
+
+        IntPtr h = exe == "" ? IntPtr.Zero : Best(all.Where(w => System.IO.Path.GetFileName(w.Path).Equals(exe, StringComparison.OrdinalIgnoreCase)));
+        if (h == IntPtr.Zero && source != "") h = Best(all.Where(w => Id(w.Handle).StartsWith(source, StringComparison.OrdinalIgnoreCase)));
+        if (h == IntPtr.Zero && apps.FirstOrDefault(a => a.Id.Equals(source, StringComparison.OrdinalIgnoreCase)) is { } entry)
+            h = Best(all.Where(w => w.App.Equals(entry.Name, StringComparison.OrdinalIgnoreCase) || w.App != "" && entry.Name.StartsWith(w.App, StringComparison.OrdinalIgnoreCase)));
+        if (h == IntPtr.Zero) h = all.FirstOrDefault(Titled)?.Handle ?? IntPtr.Zero;
+        if (h == IntPtr.Zero && exe == "")
+        {
+            var loud = Audio.AppVolumes().Where(a => a.Active).Select(a => a.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var one = all.Where(w => loud.Contains(w.Path)).ToList();
+            if (one.Select(w => w.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1) h = one[0].Handle; // only when there's no doubt
+        }
+        return h;
+    }
+
+    static string Id(IntPtr h)
+    {
+        try
+        {
+            var iid = typeof(IProps).GUID;
+            if (SHGetPropertyStoreForWindow(h, ref iid, out var props) == 0)
+            {
+                var key = new PropKey { fmt = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), pid = 5 };
+                string id = "";
+                if (props.GetValue(ref key, out var v) == 0) { if (v.vt == 31) id = Marshal.PtrToStringUni(v.p) ?? ""; PropVariantClear(ref v); }
+                Marshal.ReleaseComObject(props);
+                if (id != "") return id;
+            }
+            var p = OpenProcess(0x1000, false, Owner(h));
+            if (p == IntPtr.Zero) return "";
+            var s = new StringBuilder(256);
+            int n = s.Capacity;
+            bool ok = GetApplicationUserModelId(p, ref n, s) == 0;
+            CloseHandle(p);
+            return ok ? s.ToString() : "";
+        }
+        catch { return ""; }
+    }
+}

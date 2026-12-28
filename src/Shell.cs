@@ -308,7 +308,7 @@ sealed class Icons
             foreach (var (path, app, done) in queue.GetConsumingEnumerable())
                 try
                 {
-                    var img = cache.GetOrAdd(path, p => Shell.Icon(p, 256, app));
+                    var img = cache.GetOrAdd(path, p => p.StartsWith(Steam.Run) ? Steam.Icon(p, app ?? "") : Shell.Icon(p, 256, app));
                     if (img != null) done(img);
                 }
                 catch (Exception ex) { Log.Write("icon " + path, ex); }
