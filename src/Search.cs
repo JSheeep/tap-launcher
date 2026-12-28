@@ -15,6 +15,7 @@ sealed class Item
     public string? Glyph;         // drawn icon
     public string? IconPath;      // or the real icon of an app or file
     public string? AppId, FilePath, OutputId, VolumePath;
+    public Func<AppEntry?>? AppOf; // the app a window belongs to
     public string? Lead;          // the letter this starts, in the list of all apps
     public int? Battery;
     public string? Learn;         // remembered as the pick for what was typed

@@ -800,6 +800,7 @@ sealed class Launcher : Window
     Item WindowItem(OpenWindow w, AppEntry? app = null) => new()
     {
         Key = "w:" + w.Handle, Title = w.Title, Right = w.App, Glyph = Glyphs.Windows, IconPath = w.Path == "" ? null : w.Path, Verb = "Switch to it", Learn = app?.Id,
+        AppOf = () => app ?? apps.FirstOrDefault(a => OpenWindows.Belongs(w, a)),
         Run = () =>
         {
             if ((app ?? apps.FirstOrDefault(a => OpenWindows.Belongs(w, a))) is { } of) Count(of.Id); // switching is using it too
@@ -1613,7 +1614,10 @@ sealed class Launcher : Window
     {
         if (item.More is { } extra)
         {
-            ShowMenu(at, extra.Select(x => new Entry(x.text, x.run)).Prepend(new Entry(item.Verb, () => Run(item))), PlacementMode.Bottom);
+            var all = extra.Select(x => new Entry(x.text, x.run)).Prepend(new Entry(item.Verb, () => Run(item))).ToList();
+            // A window's menu has everything its app's own row would, since that row isn't shown while it's open.
+            if (item.AppOf?.Invoke() is { } owner) AppEntries(all, owner.Id, owner.Name, owner.Path);
+            ShowMenu(at, all, PlacementMode.Bottom);
             return;
         }
         if (outputs.FirstOrDefault(o => o.Id == item.OutputId) is { } dev)
@@ -1636,34 +1640,7 @@ sealed class Launcher : Window
         if (item.AppId is { } id)
         {
             if (item.Verb != "Open" && apps.FirstOrDefault(a => a.Id == id) is { } app) e.Add(("Open another", false, () => Another(app)));
-            if (!id.StartsWith(Steam.Run)) e.Add(("Run as administrator", false, () => Run(item, true)));
-            var pins = cfg.Pins ??= [];
-            int i = pins.IndexOf(id);
-            if (i < 0) e.Add(("Pin", false, () =>
-            {
-                pins.RemoveAll(p => apps.All(a => a.Id != p)); // forget pins for apps that were removed
-                if (pins.Count >= 8) { Say("All 8 pins are used. Unpin one first."); return; }
-                pins.Add(id);
-                cfg.Save();
-                Say("Pinned " + item.Title);
-            }));
-            else
-            {
-                int place = Pinned().FindIndex(p => p.Id == id);
-                if (Query == "" && place > 0) e.Add((BarOnly ? "Move left" : "Move up", false, () => MovePin(id, -1)));
-                if (Query == "" && place >= 0 && place < Pinned().Count - 1) e.Add((BarOnly ? "Move right" : "Move down", false, () => MovePin(id, 1)));
-                e.Add(("Unpin", false, () => { pins.Remove(id); cfg.Save(); Render(false); Say("Unpinned " + item.Title); }));
-            }
-        }
-        if (item.AppId is { } gone && item.IconPath is { } where)
-        {
-            bool game = gone.StartsWith(Steam.Run);
-            string exe = game ? Steam.Folder(gone) : Shell.Program(where, item.Title);
-            if (exe != "") e.Add(new("Open file location", () => { if (game) Shell.Open(exe); else Shell.Reveal(exe); Dismiss(false); }, Gap: true));
-            var remove = game ? null : Remover.Find(item.Title, exe);
-            if (game) e.Add(new("Uninstall", () => { Shell.Open("steam://uninstall/" + gone[Steam.Run.Length..]); Dismiss(false); })); // Steam asks for itself
-            else if (remove != null) e.Add(new("Uninstall", () => { if (Remover.Run(remove)) Dismiss(false); else Say("Couldn't start the uninstaller"); }, Confirm: "Press again to uninstall", Gap: exe == ""));
-            else e.Add(new("Uninstall in settings", () => { Shell.Open("ms-settings:appsfeatures"); Dismiss(false); }, Gap: exe == ""));
+            AppEntries(e, id, item.Title, item.IconPath);
         }
         if (item.FilePath is { } f)
         {
@@ -1671,6 +1648,36 @@ sealed class Launcher : Window
             e.Add(("Copy path", false, () => { if (Copy(f)) Say("Path copied"); }));
         }
         ShowMenu(at, e, PlacementMode.Bottom);
+    }
+
+    /// What can be done with an app, open or not.
+    void AppEntries(List<Entry> e, string id, string name, string? path)
+    {
+        bool game = id.StartsWith(Steam.Run);
+        if (!game && path != null) e.Add(("Run as administrator", false, () => { Count(id); if (Shell.Open(path, true)) Dismiss(false); else Say("Couldn't open " + name); }));
+        var pins = cfg.Pins ??= [];
+        if (!pins.Contains(id)) e.Add(("Pin", false, () =>
+        {
+            pins.RemoveAll(p => apps.All(a => a.Id != p)); // forget pins for apps that were removed
+            if (pins.Count >= 8) { Say("All 8 pins are used. Unpin one first."); return; }
+            pins.Add(id);
+            cfg.Save();
+            Say("Pinned " + name);
+        }));
+        else
+        {
+            int place = Pinned().FindIndex(p => p.Id == id);
+            if (view == Home && Query == "" && place > 0) e.Add((BarOnly ? "Move left" : "Move up", false, () => MovePin(id, -1)));
+            if (view == Home && Query == "" && place >= 0 && place < Pinned().Count - 1) e.Add((BarOnly ? "Move right" : "Move down", false, () => MovePin(id, 1)));
+            e.Add(("Unpin", false, () => { pins.Remove(id); cfg.Save(); Render(false); Say("Unpinned " + name); }));
+        }
+        if (path == null) return;
+        string exe = game ? Steam.Folder(id) : Shell.Program(path, name);
+        if (exe != "") e.Add(new("Open file location", () => { if (game) Shell.Open(exe); else Shell.Reveal(exe); Dismiss(false); }, Gap: true));
+        var remove = game ? null : Remover.Find(name, exe);
+        if (game) e.Add(new("Uninstall", () => { Shell.Open("steam://uninstall/" + id[Steam.Run.Length..]); Dismiss(false); })); // Steam asks for itself
+        else if (remove != null) e.Add(new("Uninstall", () => { if (Remover.Run(remove)) Dismiss(false); else Say("Couldn't start the uninstaller"); }, Confirm: "Press again to uninstall", Gap: exe == ""));
+        else e.Add(new("Uninstall in settings", () => { Shell.Open("ms-settings:appsfeatures"); Dismiss(false); }, Gap: exe == ""));
     }
 
     // ---------- updates ----------
