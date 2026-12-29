@@ -352,11 +352,11 @@ sealed class Icons
         t.Start();
     }
 
-    /// Kept at 96 px, which is still sharp at the largest size on a 300% screen, for a seventh of the memory.
+    /// Kept at 128 px, for a quarter of the memory. That leaves enough to stay sharp after IconTone enlarges an icon with a lot of empty space around it.
     static BitmapSource? Small(BitmapSource? big)
     {
-        if (big == null || big.PixelWidth <= 96) return big;
-        double by = 96.0 / big.PixelWidth;
+        if (big == null || big.PixelWidth <= 128) return big;
+        double by = 128.0 / big.PixelWidth;
         var res = new CachedBitmap(new TransformedBitmap(big, new ScaleTransform(by, by)), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         res.Freeze();
         return res;
