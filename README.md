@@ -87,7 +87,7 @@ Winnow opens as a small bar in the middle of the screen. Start typing for result
 
 **Bar layout**, in Settings, has two choices:
 
-- **Two rows:** search, then your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: from nine on, the last place is a folder with the rest. Drag apps onto it, or out of it.
+- **Two rows:** search, then your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: from nine on, the last place is a folder with the rest. Click it and they slide into the row, and scroll if there are more. Drag apps onto the folder, or anywhere along the row while it's open.
 - **One line:** only search, and whatever matters right now: what's playing, a running timer, a low battery, or else the time.
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **Bar opens** to **Below the search box**.

@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 
 namespace Winnow;
 
@@ -21,23 +23,32 @@ sealed partial class Launcher
     List<AppEntry> Rest() => Split().rest;
     int Index(AppEntry a) => Pinned().FindIndex(p => p.Id == a.Id);
 
-    readonly UniformGrid folderGrid = new() { Columns = 5 };
-    readonly ScrollViewer folderScroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     readonly Border dropMark = new() { Width = 3, CornerRadius = new CornerRadius(1.5), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
-    Grid folder = null!;
+    /// Where the pins are. It's as wide as the ones on show, and with the folder open the rest follows them in, from the right.
+    readonly Canvas runway = new() { Height = 46, Background = Brushes.Transparent };
+    List<AppEntry> strip = []; // the apps in it, in order
+    const double Step = 40;
+    int fronts, slid; // how many are on show when it's closed, and how many have gone out on the left
+    int slides; // counts them, to know whether another one has started since
     Button? tile;
+    UIElement? tileApps;
+    Grid? tileSign;
     bool folderOpen;
 
     void BuildFolder()
     {
-        folderScroll.Style = Res("Scroll");
-        folderScroll.Content = folderGrid;
-        folder = Floating(folderScroll, 7);
         dropMark.SetResourceReference(Border.BackgroundProperty, "Mark");
         stage.Children.Add(dropMark);
         Panel.SetZIndex(dropMark, 5); // above what's being dragged
+        nudge.Tick += (_, _) => { nudge.Stop(); if (drifting != null) Follow(over); };
         // A press anywhere else puts it away. The tile does that itself.
-        PreviewMouseDown += (_, e) => { if (folderOpen && !folder.IsMouseOver && tile?.IsMouseOver != true) CloseFolder(); };
+        PreviewMouseDown += (_, e) => { if (folderOpen && !runway.IsMouseOver && tile?.IsMouseOver != true) CloseFolder(); };
+        pinIcons.MouseWheel += (_, e) =>
+        {
+            if (!folderOpen) return;
+            Slide(Math.Clamp(slid + (e.Delta > 0 ? -1 : 1), Math.Min(fronts, strip.Count - fronts), strip.Count - fronts), 200);
+            e.Handled = true;
+        };
     }
 
     /// Four of the apps inside, small.
@@ -59,66 +70,135 @@ sealed partial class Launcher
     Button FolderTile()
     {
         var rest = Rest();
-        var dot = new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Visibility = rest.Any(Running) ? Visibility.Visible : Visibility.Hidden };
+        var dot = new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Visibility = rest.Any(Running) && !folderOpen ? Visibility.Visible : Visibility.Hidden };
         dot.SetResourceReference(Border.BackgroundProperty, "Text");
         dot.Opacity = 0.8;
-        var b = Flat(new Grid { Width = 32, Height = 44, Children = { FolderIcon(32), dot } }, $"{MorePins}, {rest.Count} apps", () => { if (folderOpen) CloseFolder(); else OpenFolder(); }, 40, 46);
-        return tile = b;
+        var face = (Border)FolderIcon(32);
+        tileApps = face.Child;
+        face.Child = null;
+        tileSign = new Grid();
+        face.Child = new Grid { Children = { tileApps, tileSign } };
+        foreach (var e in new[] { tileApps, tileSign }) (e.RenderTransformOrigin, e.RenderTransform) = (new Point(0.5, 0.5), new ScaleTransform());
+        tile = Flat(new Grid { Width = 32, Height = 44, Children = { face, dot } }, MorePins, () =>
+        {
+            if (!folderOpen) OpenFolder();
+            else if (slid < strip.Count - fronts) Slide(Math.Min(strip.Count - fronts, slid + Math.Max(1, fronts)), 320); // there's more than fits
+            else CloseFolder();
+        }, 40, 46);
+        ShowSign(false);
+        return tile;
+    }
+
+    /// The tile shows what's inside, then how many more there are, then an arrow to close it.
+    void ShowSign(bool smoothly)
+    {
+        if (tile == null || tileApps == null || tileSign == null) return;
+        int more = folderOpen ? strip.Count - fronts - slid : 0;
+        if (folderOpen)
+        {
+            tileSign.Children.Clear();
+            tileSign.Children.Add(more > 0 ? Text("+" + more, 12, "Text") : Draw("M9 5l7 7-7 7", 15, "Text"));
+            var sign = (FrameworkElement)tileSign.Children[0];
+            (sign.HorizontalAlignment, sign.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Center);
+            if (sign is TextBlock t) t.FontWeight = FontWeights.Medium;
+        }
+        AutomationProperties.SetName(tile, !folderOpen ? $"{MorePins}, {Rest().Count} apps" : more > 0 ? $"{more} more" : "Close " + MorePins);
+        foreach (var (e, on) in new[] { (tileApps, !folderOpen), (tileSign, folderOpen) })
+        {
+            var size = (ScaleTransform)e.RenderTransform;
+            if (smoothly) Ease(e, OpacityProperty, on ? 1 : 0, 140); else { e.BeginAnimation(OpacityProperty, null); e.Opacity = on ? 1 : 0; }
+            foreach (var way in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty })
+            {
+                size.BeginAnimation(way, null);
+                if (smoothly && cfg.Animate) size.BeginAnimation(way, new DoubleAnimation(on ? 0.6 : 1, on ? 1 : 0.6, TimeSpan.FromMilliseconds(220)) { EasingFunction = Glide });
+                else size.SetValue(way, on ? 1.0 : 0.6);
+            }
+        }
     }
 
     readonly HashSet<FrameworkElement> pinButtons = [];
-    List<FrameworkElement> PinButtons() => pinIcons.Children.OfType<FrameworkElement>().Where(pinButtons.Contains).ToList();
+    List<FrameworkElement> PinButtons() => runway.Children.OfType<FrameworkElement>().Where(pinButtons.Contains).ToList();
 
     bool Running(AppEntry a) => windows.Any(w => OpenWindows.Belongs(w, a));
+
+    /// Puts the pins in their places, without moving anything. With the folder open, the rest is there too.
+    void FillRunway(List<AppEntry> front, List<AppEntry> rest)
+    {
+        slides++;
+        if (rest.Count == 0) folderOpen = false;
+        fronts = front.Count;
+        strip = folderOpen ? [.. front, .. rest] : front;
+        slid = folderOpen ? Math.Clamp(slid, 0, rest.Count) : 0;
+        runway.Children.Clear();
+        pinButtons.Clear();
+        for (int i = 0; i < strip.Count; i++)
+        {
+            var b = PinIcon(strip[i]);
+            Canvas.SetLeft(b, i * Step);
+            b.RenderTransform = new TranslateTransform(-slid * Step, 0);
+            runway.Children.Add(b);
+        }
+        runway.Width = fronts * Step;
+        Edges(folderOpen);
+    }
+
+    /// While it's open or moving, what leaves on either side fades out. At rest an icon has to be able to leave, to be dragged onto the folder.
+    void Edges(bool on)
+    {
+        runway.ClipToBounds = on;
+        double w = Math.Max(1, runway.Width), f = Math.Min(0.5, 5 / w);
+        runway.OpacityMask = on ? new LinearGradientBrush([new(Colors.Transparent, 0), new(Colors.Black, f), new(Colors.Black, 1 - f), new(Colors.Transparent, 1)]) { MappingMode = BrushMappingMode.Absolute, StartPoint = new(0, 0), EndPoint = new(w, 0) } : null;
+    }
+
+    static readonly PowerEase Glide = new() { Power = 3.6, EasingMode = EasingMode.EaseOut };
+
+    /// Moves the row until this many are out on the left. Each icon starts a little after the one before it.
+    void Slide(int to, int ms, int after = 0)
+    {
+        bool back = to < slid;
+        slid = to;
+        slides++;
+        for (int i = 0; i < runway.Children.Count; i++)
+        {
+            var t = (TranslateTransform)runway.Children[i].RenderTransform;
+            double x = -to * Step;
+            if (!cfg.Animate) { t.BeginAnimation(TranslateTransform.XProperty, null); t.X = x; continue; }
+            var wait = TimeSpan.FromMilliseconds(after * Math.Min(12, back ? Math.Max(0, fronts - i) : i));
+            var move = new DoubleAnimationUsingKeyFrames();
+            move.KeyFrames.Add(new DiscreteDoubleKeyFrame(t.X, TimeSpan.Zero));
+            move.KeyFrames.Add(new DiscreteDoubleKeyFrame(t.X, wait));
+            move.KeyFrames.Add(new EasingDoubleKeyFrame(x, wait + TimeSpan.FromMilliseconds(ms), Glide));
+            t.BeginAnimation(TranslateTransform.XProperty, move);
+        }
+        ShowSign(false);
+    }
 
     void OpenFolder()
     {
         HidePeek();
-        folderOpen = true;
-        folder.BeginAnimation(OpacityProperty, null);
-        folder.Opacity = 0;
-        folder.Visibility = Visibility.Visible; // before filling it: something hidden has no size
-        FillFolder();
-        if (cfg.Animate) { Ease(folder, OpacityProperty, 1, 120); } else folder.Opacity = 1;
+        var (front, rest) = Split();
+        if (tile == null || rest.Count == 0) return;
+        (folderOpen, slid) = (true, 0);
+        FillRunway(front, rest);
+        Slide(Math.Min(rest.Count, Math.Max(1, front.Count)), 360, 7);
+        ShowSign(true);
     }
 
-    void CloseFolder()
+    void CloseFolder(bool now = false)
     {
         if (!folderOpen) return;
         folderOpen = false;
         DropGhost();
-        folder.Visibility = Visibility.Collapsed;
-        folderGrid.Children.Clear();
+        if (now || !cfg.Animate) { var (front, rest) = Split(); FillRunway(front, rest); ShowSign(false); return; }
+        Slide(0, 300, 7);
+        ShowSign(true);
+        int mine = slides;
+        Motion.Soon(() => { if (slides == mine && BarOnly) { var (front, rest) = Split(); FillRunway(front, rest); } }, 400);
     }
 
-    void FillFolder()
+    /// With the folder open, any of them can be picked up and put down anywhere in the row.
+    void Carriable(Button b, AppEntry a, Item item)
     {
-        var rest = Rest();
-        folderGrid.Children.Clear();
-        folderGrid.Columns = Math.Clamp(rest.Count, 2, 5);
-        foreach (var a in rest) folderGrid.Children.Add(FolderApp(a));
-        if (tile == null) return;
-        // Under its tile, inside what's left of the window below the bar.
-        stage.UpdateLayout();
-        folderScroll.MaxHeight = Math.Max(74, (stage.ActualHeight - shell.TranslatePoint(new Point(0, shell.ActualHeight), stage).Y - 44) / cfg.Zoom() - 16);
-        Under(folder, tile);
-    }
-
-    Button FolderApp(AppEntry a)
-    {
-        bool open = Running(a);
-        var item = AppItem(a);
-        var name = Text(a.Name, 12, "Text");
-        name.TextTrimming = TextTrimming.CharacterEllipsis;
-        name.HorizontalAlignment = HorizontalAlignment.Center;
-        name.MaxWidth = 70;
-        name.Margin = new Thickness(0, 7, 0, 0);
-        var dot = new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 3, 0, 0), Visibility = open ? Visibility.Visible : Visibility.Hidden };
-        dot.SetResourceReference(Border.BackgroundProperty, "Mut");
-        var icon = FileIcon(item, 32);
-        icon.HorizontalAlignment = HorizontalAlignment.Center;
-        var b = Flat(new StackPanel { Children = { icon, name, dot } }, a.Name + (open ? ", open" : ""), () => OpenPin(a), 76, 74);
-        b.MouseRightButtonUp += (_, e) => { BarMenu(b, item, Of(a)); e.Handled = true; };
         Point? press = null;
         b.PreviewMouseLeftButtonDown += (_, e) => press = e.GetPosition(stage);
         b.PreviewMouseLeftButtonUp += (_, _) => press = null;
@@ -132,7 +212,6 @@ sealed partial class Launcher
             PickUp(a, b, item, now);
             e.Handled = true;
         };
-        return b;
     }
 
     // ---------- dragging out of the folder, or around in it ----------
@@ -142,7 +221,7 @@ sealed partial class Launcher
 
     void PickUp(AppEntry a, FrameworkElement from, Item item, Point at)
     {
-        (carried, lifted, landing) = (a.Id, from, null);
+        (carried, lifted, landing, hovering) = (a.Id, from, null, 0);
         from.Opacity = 0.3;
         drifting = FileIcon(item, 34);
         drifting.HorizontalAlignment = HorizontalAlignment.Left;
@@ -159,33 +238,38 @@ sealed partial class Launcher
 
     void Carry(object s, MouseEventArgs e) => Follow(e.GetPosition(stage));
 
+    readonly DispatcherTimer nudge = new() { Interval = TimeSpan.FromMilliseconds(280) };
+    Point over; // where the mouse is
+
     void Follow(Point p)
     {
         if (drifting == null) return;
+        over = p;
         drifting.Margin = new Thickness(p.X - 17, p.Y - 17, -60, -60);
         landing = null;
-        Rect Where(FrameworkElement e) => new(e.TranslatePoint(new Point(0, 0), stage), e.TranslatePoint(new Point(e.ActualWidth, e.ActualHeight), stage));
-        var icons = PinButtons();
-        if (icons.Count > 0 && Where(dock) is var row && row.Contains(p))
-        {
-            double wide = Where(icons[0]).Width, left = Where(icons[0]).Left;
-            int i = Math.Clamp((int)Math.Round((p.X - left) / wide), 0, icons.Count);
-            landing = Index(Front()[Math.Min(i, icons.Count - 1)]); // the last one makes room by moving into the folder
-            Mark(left + i * wide, Where(icons[0]));
-            return;
-        }
-        var cells = folderGrid.Children.OfType<FrameworkElement>().ToList();
-        for (int n = 0; n < cells.Count; n++)
-            if (Where(cells[n]) is var cell && cell.Contains(p))
-            {
-                bool after = p.X > cell.Left + cell.Width / 2;
-                int from = cells.IndexOf(lifted!), to = n + (after ? 1 : 0);
-                landing = Index(Rest()[to > from ? to - 1 : to]);
-                Mark(after ? cell.Right : cell.Left, cell);
-                return;
-            }
         dropMark.Visibility = Visibility.Collapsed;
+        Rect Where(FrameworkElement e) => new(e.TranslatePoint(new Point(0, 0), stage), e.TranslatePoint(new Point(e.ActualWidth, e.ActualHeight), stage));
+        var row = Where(runway);
+        if (!Where(dock).Contains(p) || fronts == 0) return;
+        double wide = row.Width / fronts, x = (p.X - row.Left) / wide;
+        // Near either end the row moves along, one at a time.
+        int go = x < 0.4 ? -1 : x > fronts - 0.4 && x < fronts + 1 ? 1 : 0;
+        if (go != 0 && slid + go >= 0 && slid + go <= strip.Count - fronts)
+        {
+            if (!nudge.IsEnabled)
+            {
+                if (hovering == go) Slide(slid + go, 220);
+                hovering = go;
+                nudge.Start();
+            }
+        }
+        else hovering = 0;
+        int gap = Math.Clamp((int)Math.Round(x) + slid, slid, Math.Min(strip.Count, slid + fronts)), from = strip.FindIndex(a => a.Id == carried);
+        if (from < 0) return;
+        landing = Index(strip[gap > from ? gap - 1 : gap]);
+        Mark(row.Left + (gap - slid) * wide, row);
     }
+    int hovering; // at which end the mouse already was
 
     void Mark(double x, Rect beside)
     {
@@ -210,6 +294,7 @@ sealed partial class Launcher
         stage.MouseMove -= Carry;
         stage.MouseLeftButtonUp -= PutDown;
         stage.LostMouseCapture -= LetGo;
+        nudge.Stop();
         stage.Children.Remove(drifting);
         drifting = null;
         if (lifted != null) lifted.Opacity = 1;

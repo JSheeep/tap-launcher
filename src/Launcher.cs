@@ -473,7 +473,7 @@ sealed partial class Launcher : Window
     {
         if (!open) return;
         Reorder.Cancel();
-        CloseFolder();
+        CloseFolder(true);
         HidePeek();
         open = false;
         ClosedAt = Environment.TickCount64;
@@ -1386,19 +1386,22 @@ sealed partial class Launcher : Window
         if (BarOnly)
         {
             tile = null;
+            int icons = 0;
             pinButtons.Clear();
             appButtons.Clear();
             if (!cfg.OneLine)
             {
                 var (front, rest) = Split();
                 var others = Opened();
-                foreach (var a in front) pinIcons.Children.Add(PinIcon(a));
+                FillRunway(front, rest);
+                if (front.Count > 0 || rest.Count > 0) pinIcons.Children.Add(runway);
+                icons = front.Count + others.Count + (rest.Count > 0 ? 1 : 0);
                 if (rest.Count > 0) pinIcons.Children.Add(FolderTile());
                 if (others.Count > 0 && pinIcons.Children.Count > 0) pinIcons.Children.Add(Divider());
                 foreach (var g in others) pinIcons.Children.Add(OpenIcon(g));
             }
             // Titles get what the pins leave free.
-            miniTitle.MaxWidth = cfg.OneLine ? 220 : Math.Clamp(W - 40 * pinIcons.Children.Count - 100, 175, 400);
+            miniTitle.MaxWidth = cfg.OneLine ? 220 : Math.Clamp(W - 40 * icons - 100, 175, 400);
             if (media != null && cfg.ShowMusic)
             {
                 miniTitle.Text = media.Title;
@@ -1411,11 +1414,11 @@ sealed partial class Launcher : Window
             Select(0);
             ShowGlow();
             Fit();
-            if (folderOpen) { if (tile != null) FillFolder(); else CloseFolder(); }
             if (peekOn != "") { stage.UpdateLayout(); ShowPeek(peekOn); }
             return;
         }
-        CloseFolder();
+        folderOpen = false;
+        DropGhost();
         HidePeek();
         ShowGlow();
         into = list;
@@ -1683,9 +1686,11 @@ sealed partial class Launcher : Window
 
     Button PinIcon(AppEntry a)
     {
-        var b = AppButton(AppItem(a), a.Id, Of(a), () => OpenPin(a));
+        var item = AppItem(a);
+        var b = AppButton(item, a.Id, Of(a), () => OpenPin(a));
         pinButtons.Add(b);
-        Reorder.Attach(b, pinIcons, PinButtons, false, () => cfg.Animate, DropPin, () => Render(false), () => tile, IntoFolder);
+        if (folderOpen) Carriable(b, a, item);
+        else Reorder.Attach(b, pinIcons, PinButtons, false, () => cfg.Animate, DropPin, () => Render(false), () => tile, IntoFolder);
         return b;
     }
 

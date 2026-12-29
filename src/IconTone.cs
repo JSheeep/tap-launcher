@@ -14,19 +14,21 @@ sealed class IconTone
     readonly Dictionary<BitmapSource, BitmapSource> done = [];
     public string Key { get; }
 
-    IconTone(string key, params (double, double, double)[] steps) => (Key, this.steps) = (key, steps);
+    readonly double mid; // where between dark and light the biggest part of every icon goes
 
-    public static IconTone Gray(bool dark) => dark ? new("gray dark", (70, 70, 74), (150, 150, 155), (236, 236, 238)) : new("gray light", (58, 58, 62), (130, 130, 136), (214, 214, 218));
+    IconTone(string key, double mid, params (double, double, double)[] steps) => (Key, this.mid, this.steps) = (key, mid, steps);
+
+    public static IconTone Gray(bool dark) => dark ? new("gray dark", 0.25, (70, 70, 74), (150, 150, 155), (236, 236, 238)) : new("gray light", 0.25, (58, 58, 62), (130, 130, 136), (214, 214, 218));
 
     /// Bright icons, a little less so on the light theme, where white ones would vanish.
-    public static IconTone Light(bool dark) => dark ? new("light dark", (100, 100, 106), (172, 172, 178), (252, 252, 253)) : new("light light", (112, 112, 119), (160, 160, 167), (230, 230, 234));
+    public static IconTone Light(bool dark) => dark ? new("light dark", 0.42, (100, 100, 106), (172, 172, 178), (252, 252, 253)) : new("light light", 0.42, (112, 112, 119), (160, 160, 167), (230, 230, 234));
     /// Dark icons, with enough gray left in them to stand out on the dark theme.
-    public static IconTone Dark(bool dark) => dark ? new("dark dark", (42, 42, 47), (86, 86, 92), (190, 190, 195)) : new("dark light", (22, 22, 25), (68, 68, 74), (180, 180, 185));
+    public static IconTone Dark(bool dark) => dark ? new("dark dark", 0.42, (42, 42, 47), (86, 86, 92), (190, 190, 195)) : new("dark light", 0.42, (22, 22, 25), (68, 68, 74), (180, 180, 185));
 
     public static IconTone Of(Color c)
     {
         (double, double, double) To(double k, double white) => (c.R * k + (255 - c.R * k) * white, c.G * k + (255 - c.G * k) * white, c.B * k + (255 - c.B * k) * white);
-        return new($"{c.R} {c.G} {c.B}", To(0.36, 0.02), To(0.88, 0), To(1, 0.82));
+        return new($"{c.R} {c.G} {c.B}", 0.25, To(0.28, 0.02), To(0.86, 0), To(1, 0.82));
     }
 
     public BitmapSource Paint(BitmapSource icon)
@@ -56,23 +58,50 @@ sealed class IconTone
         bool flip = body > 0.78 && between < solid * 0.22;
         if (flip) body = 1 - body;
         // Then the biggest part of every icon gets the same shade, so none of them stands out, and the rest keeps its distance from it.
-        const double Mid = 0.42;
-        double down = Math.Min(2, Mid / Math.Max(0.01, body)), up = Math.Min(2, (1 - Mid) / Math.Max(0.01, 1 - body));
+        double down = Math.Min(2, mid / Math.Max(0.01, body)), up = Math.Min(2, (1 - mid) / Math.Max(0.01, 1 - body));
 
         for (int i = 0; i < n; i++)
         {
             double t = Place(part[i]);
             t = (flip ? 1 - t : t) - body;
-            t = Math.Clamp(Mid + t * (t < 0 ? down : up), 0, 1) * 2;
+            t = Math.Clamp(mid + t * (t < 0 ? down : up), 0, 1) * 2;
             var (a, b) = t < 1 ? (steps[0], steps[1]) : (steps[1], steps[2]);
             if (t >= 1) t = Math.Min(1, t - 1);
             px[i * 4] = (byte)(a.b + (b.b - a.b) * t);
             px[i * 4 + 1] = (byte)(a.g + (b.g - a.g) * t);
             px[i * 4 + 2] = (byte)(a.r + (b.r - a.r) * t);
         }
+        Round(px, w, h);
         var res = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, px, w * 4);
         res.Freeze();
         return done[icon] = res;
+    }
+
+    /// Square tiles get the round corners the others already have.
+    static void Round(byte[] px, int w, int h)
+    {
+        var (l, t, r, b) = Box(px, w, h);
+        if (r < 0) return;
+        double wide = r - l + 1, high = b - t + 1, side = Math.Min(wide, high), soft = side * 0.22;
+        if (side < 8 || Math.Max(wide, high) > side * 1.08) return;
+        int d = (int)(side * 0.05);
+        foreach (var (x, y) in new[] { (l + d, t + d), (r - d, t + d), (l + d, b - d), (r - d, b - d) }) if (px[(y * w + x) * 4 + 3] < 200) return;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                double dx = Math.Max(Math.Max(l + soft - (x + .5), x + .5 - (r + 1 - soft)), 0), dy = Math.Max(Math.Max(t + soft - (y + .5), y + .5 - (b + 1 - soft)), 0);
+                if (dx > 0 && dy > 0) px[(y * w + x) * 4 + 3] = (byte)(px[(y * w + x) * 4 + 3] * Math.Clamp(soft - Math.Sqrt(dx * dx + dy * dy) + .5, 0, 1));
+            }
+    }
+
+    /// Where there's something to see, leaving out shadows. Right is -1 when there's nothing.
+    static (int left, int top, int right, int bottom) Box(byte[] px, int w, int h)
+    {
+        int l = w, t = h, r = -1, b = -1;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                if (px[(y * w + x) * 4 + 3] > 140) { l = Math.Min(l, x); r = Math.Max(r, x); t = Math.Min(t, y); b = Math.Max(b, y); }
+        return (l, t, r, b);
     }
 
     /// The icon's pixels, with the empty space some have around them taken out, so they all come out the same size.
@@ -81,10 +110,7 @@ sealed class IconTone
         int w = icon.PixelWidth, h = icon.PixelHeight;
         var px = new byte[w * h * 4];
         new FormatConvertedBitmap(icon, PixelFormats.Bgra32, null, 0).CopyPixels(px, w * 4, 0);
-        int l = w, t = h, r = -1, b = -1;
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-                if (px[(y * w + x) * 4 + 3] > 140) { l = Math.Min(l, x); r = Math.Max(r, x); t = Math.Min(t, y); b = Math.Max(b, y); } // more than a shadow
+        var (l, t, r, b) = Box(px, w, h);
         if (r < 0) return px;
         double scale = Math.Min(1.7, 0.98 * Math.Min(w / (double)(r - l + 1), h / (double)(b - t + 1)));
         if (scale < 1.03) return px;
