@@ -10,7 +10,7 @@
     <AssemblyName>Winnow</AssemblyName>
     <Product>Winnow</Product>
     <AssemblyTitle>Winnow</AssemblyTitle>
-    <Version>0.27.1</Version>
+    <Version>0.27.2</Version>
     <ApplicationIcon>../assets/winnow.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>

@@ -87,7 +87,7 @@ static class Look
       <ControlTemplate TargetType="ScrollViewer">
         <Grid>
           <ScrollContentPresenter/>
-          <ScrollBar x:Name="PART_VerticalScrollBar" Style="{StaticResource Bar}" HorizontalAlignment="Right" Width="8" MinWidth="8" Value="{TemplateBinding VerticalOffset}" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+          <ScrollBar x:Name="PART_VerticalScrollBar" Opacity="0" Style="{StaticResource Bar}" HorizontalAlignment="Right" Width="8" MinWidth="8" Value="{TemplateBinding VerticalOffset}" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
         </Grid>
       </ControlTemplate>
     </Setter.Value></Setter>

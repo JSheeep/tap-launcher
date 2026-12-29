@@ -229,6 +229,9 @@ sealed partial class Launcher : Window
         footer.Children.Add(status);
 
         scroll = new ScrollViewer { Content = list, Style = Res("Scroll"), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        // Its bar only shows while you scroll. A list that's filled again also moves, but nobody did that.
+        scroll.ScrollChanged += (_, e) => { if (e.VerticalChange != 0 && e.ExtentHeightChange == 0 && e.ViewportHeightChange == 0 && open) ShowScroll(); };
+        scrolled.Tick += (_, _) => { if (ScrollBarOf() is { IsMouseOver: true }) return; scrolled.Stop(); if (ScrollBarOf() is { } b) Ease(b, OpacityProperty, 0, 260); };
         into = list;
         listArea = Lined(new Grid { Children = { scroll, rail } });
         footArea = Lined(footer);
@@ -338,6 +341,16 @@ sealed partial class Launcher : Window
     /// Opens out from the middle of the screen. Otherwise the search box stays where it is and the list opens below it.
     bool Middle => !cfg.OpensDown;
     bool Sifting => Query != "" || view == AllApps && Filter != "";
+
+    readonly DispatcherTimer scrolled = new() { Interval = TimeSpan.FromMilliseconds(900) };
+    ScrollBar? ScrollBarOf() => scroll.Template?.FindName("PART_VerticalScrollBar", scroll) as ScrollBar;
+    void ShowScroll()
+    {
+        if (ScrollBarOf() is not { } b) return;
+        if (!scrolled.IsEnabled) Ease(b, OpacityProperty, 1, 90);
+        scrolled.Stop();
+        scrolled.Start();
+    }
 
     /// Sizes the launcher to what it's showing, inside a window that's already big enough, because resizing the window itself would stutter.
     void Fit()
@@ -524,8 +537,8 @@ sealed partial class Launcher : Window
     /// The list's height while searching, whatever is found. Results come and go with every letter, and the window shouldn't.
     double SearchHeight => Math.Min(MaxRows * Config.RowHeight + 17, roof + 1);
 
-    void CapList() => scroll.MaxHeight = view is Switcher or Clipboards or AllApps || view == Home && TrayAsked(Query.ToLowerInvariant()) ? Math.Min(roof, 12.5 * Config.RowHeight + 8)
-        : view == Options && cfg.OpensDown ? SearchHeight - 1 : roof; // as tall as the results, so it's in the middle like them
+    /// No list gets taller than this, whatever is in it. The half row at the end says there's more.
+    void CapList() => scroll.MaxHeight = Math.Min(roof, 12.5 * Config.RowHeight + 8);
 
     void Place()
     {
@@ -1549,6 +1562,7 @@ sealed partial class Launcher : Window
         list.Children.Clear();
         rows.Clear();
         CapList();
+        if (fromTop && scrolled.IsEnabled) { scrolled.Stop(); if (ScrollBarOf() is { } b) Ease(b, OpacityProperty, 0, 0); }
         ShowBar();
         listArea.Visibility = footArea.Visibility = BarOnly ? Visibility.Collapsed : Visibility.Visible;
         mini.Children.Clear();
