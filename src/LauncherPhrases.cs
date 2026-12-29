@@ -51,6 +51,27 @@ sealed partial class Launcher
         return (res, false);
     }
 
+    static readonly bool dayFirst = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern.StartsWith("d", StringComparison.OrdinalIgnoreCase);
+
+    /// Money, dates and time somewhere else.
+    Item? Worked(string text)
+    {
+        text = Regex.Replace(Phrases.Plain(text), "^(?:how much is|convert) ", "", RegexOptions.IgnoreCase);
+        if (Money.Read(text, Money.Home, c => Money.Known?.PerDollar.ContainsKey(c) == true) is { } m)
+        {
+            var rates = Money.Get(() => Refresh(Query != ""));
+            string asked = Money.Show(m.n, m.from);
+            if (rates == null) return new() { Key = "unit", Title = $"{asked} in {m.to}", By = Money.Failed ? "Couldn't get today's rates" : "Getting today's rates", Glyph = Glyphs.Swap, Verb = "" };
+            if (!rates.PerDollar.TryGetValue(m.from, out double from) || !rates.PerDollar.TryGetValue(m.to, out double to)) return null;
+            string answer = Money.Show(m.n / from * to, m.to);
+            string day = DateTime.TryParse(rates.Date, System.Globalization.CultureInfo.InvariantCulture, out var d) ? "Rate of " + d.ToString("MMM d") : "Conversion";
+            return new() { Key = "unit", Title = answer, By = asked, Right = day, Glyph = Glyphs.Swap, Verb = "Copy", Run = () => Copy(answer) };
+        }
+        var date = Dates.Read(text, DateTime.Now, dayFirst);
+        if ((date ?? Dates.Elsewhere(text, DateTime.Now, TimeZoneInfo.Local)) is not { } r) return null;
+        return new() { Key = "unit", Title = r.answer, By = r.from, Right = date != null ? "Date" : "Time", Glyph = Glyphs.Clock, Verb = "Copy", Run = () => Copy(r.answer) };
+    }
+
     static string In(TimeSpan t) => "In " + Timers.Words(t.TotalMinutes > 5 ? TimeSpan.FromMinutes(Math.Round(t.TotalMinutes)) : TimeSpan.FromSeconds(Math.Max(1, Math.Round(t.TotalSeconds))));
 
     /// Something at a certain moment. Without one it only asks for it, since it was never meant to happen now.

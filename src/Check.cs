@@ -39,6 +39,12 @@ static class Check
         foreach (bool tests in new[] { false, true })
             try { var r = System.Threading.Tasks.Task.Run(() => Updates.Newest(tests)).GetAwaiter().GetResult(); report.Add($"info newest {(tests ? "with test versions" : "for everyone")}: {r?.Version}, {r?.Size} bytes, checksum {r?.Sha256 != null}, {r?.Notes.Count} notes"); }
             catch (Exception ex) { report.Add("info newest: " + ex.Message); }
+        try { var r = System.Threading.Tasks.Task.Run(Money.Fetch).GetAwaiter().GetResult(); report.Add($"info rates: {r.PerDollar.Count} of {r.Date}, 150 CNY is {Money.Show(150 / r.PerDollar["CNY"], "USD")}, missing {string.Join(" ", Money.Codes.Where(c => !r.PerDollar.ContainsKey(c)))}"); }
+        catch (Exception ex) { report.Add("info rates: " + ex.Message); }
+        var noon = new DateTime(2026, 12, 29, 12, 0, 0);
+        var east = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        string lost = string.Join(", ", Dates.Places.Where(p => Dates.Elsewhere("time in " + p, noon, east) == null));
+        Say("time zones", lost == "" && Dates.Elsewhere("3pm pst in est", noon, east)?.answer == "6:00 PM", lost == "" ? "all places known" : "unknown: " + lost);
         // Not a reason to stop: the build's Windows may not have search turned on.
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var files = Shell.Files("winnow", 20, () => false);

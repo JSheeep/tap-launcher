@@ -31,6 +31,9 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Timers:** `timer 10m` or just `10m tea`, `timer 1h 30m laundry`, `20 min timer`, `timer until 5pm`
 - **Reminders:** `remind me to stretch in 20 min`, `remind me to call mom at 5pm`, `alarm 7am`
 - **Conversions:** `180 lb in kg`, `72 f`, `5'10 in cm`
+- **Money:** `150 yuan to usd`, `€40`, `5k yen in euros`. These are reference rates from [Frankfurter](https://frankfurter.dev), so your bank or card will differ a little
+- **Dates:** `90 days from today`, `6 weeks from jan 5`, `10 business days from today`, `days until march 3`, `what day is july 4`. Business days skip weekends, not holidays
+- **Time elsewhere:** `3pm pst in est`, `3pm in tokyo`, `time in london`
 - **Math:** `64 * 18%`, `(12+8)*3`
 - **Actions:** `volume 30`, `turn volume down`, `mute`, `turn off hdr`, `120 hz`, `dark mode off`, `pause music`
 - **With an app:** `quit chrome`, `mute discord`, `spotify volume 40`, `pin figma`, `open steam`

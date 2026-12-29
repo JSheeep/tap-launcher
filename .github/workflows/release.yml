@@ -40,6 +40,11 @@ jobs:
           Get-Content check\report.txt | ForEach-Object { "::notice title=Check::$_" }
           Get-Content "$env:APPDATA\Winnow\log.txt" -ErrorAction SilentlyContinue
           if ($p.ExitCode) { exit 1 }
+      - name: Draw a box to capture
+        if: startsWith(github.ref_name, 'try/')
+        timeout-minutes: 5
+        shell: pwsh
+        run: tools\drag.ps1 publish\Winnow.exe "This version"
       - name: Measure
         if: startsWith(github.ref_name, 'try/')
         shell: pwsh

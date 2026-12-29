@@ -44,7 +44,7 @@ It can also take the taskbar's place, tray icons included: turn on **Replace the
 ## What it does on your PC
 
 - **No account, no tracking.** Settings, and what it learns from your picks, stay on your PC.
-- **It goes online for two things:** to look for updates on GitHub, and to add a task to Todoist if you connected that. Searching the web or asking Claude opens your browser or the app, with what you typed.
+- **It goes online for three things:** to look for updates on GitHub, to get exchange rates once you type a currency, and to add a task to Todoist if you connected that. Rates come as a whole list, at most once a day, so the amount you typed is never sent. Searching the web or asking Claude opens your browser or the app, with what you typed.
 - **Updates download by themselves,** except on a connection you pay for by the amount. Nothing is installed until you press the button. Each download is checked against what GitHub says it should be.
 - **It listens to the keyboard** to notice the Windows key, which Windows offers no other way for. What you type in other apps isn't kept or sent.
 - **It remembers the last 60 texts you copied** until you quit, in memory only, and leaves out what password managers mark as private. Turn off **Keep clipboard history** in Settings to stop that.

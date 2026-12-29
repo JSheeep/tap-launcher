@@ -1456,6 +1456,7 @@ sealed partial class Launcher : Window
         if (q.Length > 3 && "brightness".StartsWith(q) && BrightnessItem() is { } bright) res.Add(bright);
         if (Units.Convert(text) is { } unit)
             res.Add(new() { Key = "unit", Title = unit.answer, By = unit.from, Right = "Conversion", Glyph = Glyphs.Swap, Verb = "Copy", Run = () => Copy(unit.answer) });
+        else if (Worked(text) is { } worked) res.Add(worked);
         else if (Search.Calculate(text) is { } answer)
             res.Add(new() { Key = "calc", Title = answer, Right = "Answer", Glyph = Glyphs.Calc, Verb = "Copy", Run = () => Copy(answer.Replace(",", "")) });
         if (Timers.Read(text) == null && Timers.Short(text) is { } quick)
@@ -1554,7 +1555,7 @@ sealed partial class Launcher : Window
         var found = filesFor == q ? files : filesFor != "" && q.StartsWith(filesFor) ? files.Where(f => f.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList() : [];
         var best = scored.OrderByDescending(x => x.score).Select(x => x.item).ToList();
         var last = FallbackRows(asked, res.Count + best.Count + found.Count == 0);
-        if (said.Count > 0 || res.Count > 0 && res[0].Key == "timer") last = last.Take(1).ToList(); // it was understood
+        if (said.Count > 0 || res.Count > 0 && res[0].Key is "timer" or "unit" or "calc") last = last.Take(1).ToList(); // it was understood
         int room = MaxRows - Math.Max(1, last.Count) - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
         res.AddRange(best.Take(room - res.Count - Math.Min(3, found.Count)));
         res.AddRange(found.Take(room - res.Count).Select(FileItem));
