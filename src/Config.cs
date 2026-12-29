@@ -54,6 +54,7 @@ sealed class Config
 
     public string Theme { get; set; } = "windows"; // windows, light or dark
     public bool Slim { get; set; }
+    public bool OpensDown { get; set; }              // the slim bar's search box stays put, instead of opening from the middle
     public int Size { get; set; } = 1;               // 0 small, 1 normal, 2 large
     public bool InGames { get; set; }
     public bool StartIcon { get; set; }              // and put Winnow's icon on its button

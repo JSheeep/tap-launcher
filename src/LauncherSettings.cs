@@ -27,6 +27,7 @@ sealed partial class Launcher
         Add(Flip("Slim mode", Glyphs.Bar, cfg.Slim, v => cfg.Slim = v), "compact small bar full list layout", "Look");
         Add(Choice("Theme", Glyphs.Moon, ["Match Windows", "Light", "Dark"], Math.Max(0, Array.IndexOf(Themes, cfg.Theme)), i => { cfg.Theme = Themes[i]; ApplyTheme(); }), "appearance colors dark light");
         Add(Choice("Size", Glyphs.Letter, ["Small", "Normal", "Large"], Math.Clamp(cfg.Size, 0, 2), i => cfg.Size = i), "text font scale zoom bigger smaller");
+        if (cfg.Slim) Add(Choice("Slim bar opens", Glyphs.Swap, ["From the middle", "Below the search box"], cfg.OpensDown ? 1 : 0, i => cfg.OpensDown = i == 1), "position center middle down grow");
         if (cfg.Slim) Add(Choice("Cover colors", Glyphs.Note, ["Blurred cover", "Glow", "Off"], Math.Clamp(cfg.CoverColors, 0, 2), i => cfg.CoverColors = i), "music album art background");
 
         Add(Flip("Start with Windows", Glyphs.Power, Config.StartsWithWindows, v => Config.StartsWithWindows = v), "startup autostart boot login launch", "Windows");

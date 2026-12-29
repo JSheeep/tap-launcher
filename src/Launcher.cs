@@ -26,6 +26,7 @@ sealed partial class Launcher : Window
 {
     const double W = 680;
     const int MaxRows = 8;
+    const double SlimStage = 620; // the window behind the slim bar when it opens from the middle
     const string Home = "", Sound = "Sound", Screen = "Display", Rates = "Refresh rate", Devices = "Devices", Options = "Settings",
         AllApps = "All apps", Switcher = "Open windows", Clipboards = "Clipboard history", Rename = "Rename", PickIcon = "Choose an icon", Hidden = "Hidden apps";
 
@@ -49,6 +50,7 @@ sealed partial class Launcher : Window
     readonly Backdrop backdrop = new();
     readonly DispatcherTimer tick = new() { Interval = TimeSpan.FromSeconds(1) };
     readonly DispatcherTimer typing = new() { Interval = TimeSpan.FromMilliseconds(120) };
+    readonly DispatcherTimer settle = new() { Interval = TimeSpan.FromMilliseconds(350) };
     readonly DispatcherTimer dim = new() { Interval = TimeSpan.FromMilliseconds(150) };
 
     readonly TextBox box = new();
@@ -60,7 +62,7 @@ sealed partial class Launcher : Window
     readonly StackPanel inside = new() { Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed };
     readonly StackPanel transport, mini, pinIcons = new() { Orientation = Orientation.Horizontal };
     readonly StackPanel inner;
-    readonly Grid stage = new();
+    readonly Grid stage = new() { Height = SlimStage };
     readonly Border dock, wash = new() { Opacity = 0 }, progress = new() { Height = 2, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom };
     CoverWash? cover;
     (byte[]? art, int look, bool dark) painted; // what the wash shows now
@@ -74,12 +76,16 @@ sealed partial class Launcher : Window
     readonly Dictionary<string, (bool want, DateTime until)> asked = new(); // Bluetooth devices that were told to connect or disconnect
     readonly DispatcherTimer noteGone = new() { Interval = TimeSpan.FromSeconds(4) };
     readonly ScrollViewer scroll;
-    double workDip = 900, roof = 700, rest; // the monitor's usable height, how tall the list may get on it, and how far down the slim bar rests
+    double workDip = 900, roof = 700, rest; // the monitor's usable height, how tall the list may get on it, and how far down the launcher's top edge is
+    double held; // how tall the list is being kept while you type
+    long typedAt;
+    bool looking; // for files
     (string dev, int was, int now, Notice card)? trial; // a refresh rate that hasn't been kept yet
     string spoken = "";
     double fit; // how tall the launcher is, or is on its way to being
     readonly Ticker miniTitle;
     readonly Border listArea, footArea;
+    readonly TranslateTransform footSlide = new();
     readonly List<Row> rows = [];
 
     List<AppEntry> apps = [];
@@ -153,7 +159,11 @@ sealed partial class Launcher : Window
         {
             if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord)) view = Home; // elsewhere, typing searches everything
             notice = "";
+            settle.Stop();
+            looking = false;
             Render(true);
+            typedAt = Environment.TickCount64;
+            if (Sifting) settle.Start();
             typing.Stop();
             if (Query != "") typing.Start();
         };
@@ -215,6 +225,7 @@ sealed partial class Launcher : Window
         into = list;
         listArea = Lined(new Grid { Children = { scroll, rail } });
         footArea = Lined(foot);
+        footArea.RenderTransform = footSlide;
         shell = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Opacity = 0, RenderTransform = grow, RenderTransformOrigin = new Point(0.5, 0.5) };
         inner = new StackPanel { Children = { top, dock, listArea, footArea }, LayoutTransform = zoom, VerticalAlignment = VerticalAlignment.Top };
         var glow = new Grid { Children = { wash, progress }, IsHitTestVisible = false };
@@ -236,6 +247,7 @@ sealed partial class Launcher : Window
         Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
         tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); if (BarOnly) ShowBar(); };
         typing.Tick += (_, _) => { typing.Stop(); FindFiles(); };
+        settle.Tick += (_, _) => Settle();
         dim.Tick += (_, _) =>
         {
             dim.Stop();
@@ -278,44 +290,70 @@ sealed partial class Launcher : Window
     string NameOf(AudioDevice o) => cfg.OutputNames.GetValueOrDefault(o.Id) is { Length: > 0 } n ? n : o.Name;
     string IconOf(AudioDevice o) => cfg.OutputIcons.GetValueOrDefault(o.Id) ?? o.Icon;
 
-    /// Sizes the launcher to what it's showing. In slim mode the search box stays exactly where it is and the list opens below it,
-    /// inside a window that's already big enough, because resizing the window itself would stutter.
+    /// Slim mode that opens out from the middle of the screen. Otherwise the search box stays where it is and the list opens below it.
+    bool Middle => cfg.Slim && !cfg.OpensDown;
+    bool Sifting => Query != "" || view == AllApps && Filter != "";
+
+    /// Sizes the launcher to what it's showing, inside a window that's already big enough, because resizing the window itself would stutter.
     void Fit()
     {
         double was = fit;
-        if (!cfg.Slim)
+        void Measure()
         {
-            shell.BeginAnimation(HeightProperty, null);
-            shell.Height = double.NaN;
-            shell.VerticalAlignment = VerticalAlignment.Stretch;
-            listArea.MinHeight = Query != "" ? SearchHeight : view == AllApps && Filter != "" ? scroll.MaxHeight + 1 : 0;
-            if (double.IsNaN(stage.Height)) return;
-            stage.Height = double.NaN;
-            if (open) { UpdateLayout(); Place(); FloatAbove(); }
-            return;
+            // A change inside only reaches the elements around it at the next layout, which is too late here.
+            foreach (var deep in new UIElement[] { list, pinIcons, mini, barTools })
+                for (DependencyObject? e = deep; e != null && e != shell; e = VisualTreeHelper.GetParent(e)) (e as UIElement)?.InvalidateMeasure();
+            inner.Measure(new Size(Width - 2, double.PositiveInfinity));
         }
-        // One size for any number of results, so it moves once when you start typing and then holds still.
-        listArea.MinHeight = Query != "" ? SearchHeight : 0;
-        shell.VerticalAlignment = VerticalAlignment.Top;
-        // A change inside only reaches the elements around it at the next layout, which is too late here.
-        foreach (var deep in new UIElement[] { list, pinIcons, mini, barTools })
-            for (DependencyObject? e = deep; e != null && e != shell; e = VisualTreeHelper.GetParent(e)) (e as UIElement)?.InvalidateMeasure();
-        inner.Measure(new Size(Width - 2, double.PositiveInfinity));
-        double room = Math.Max(200, Math.Floor(workDip - rest));
-        fit = Math.Min(room, Math.Ceiling(inner.DesiredSize.Height + 2));
-        bool moved = stage.Height != room;
+        listArea.MinHeight = 0;
+        Measure();
+        // Results come and go with every letter, so there's one size for them all until you pause. Then it closes up to what was found.
+        double need = listArea.DesiredSize.Height;
+        if (!Sifting) held = 0;
+        else
+        {
+            held = held == 0 ? Math.Max(need, scroll.MaxHeight + 1) : Math.Max(need, Math.Min(held, scroll.MaxHeight + 1));
+            listArea.MinHeight = held;
+            Measure();
+        }
+        double tall = Math.Ceiling(inner.DesiredSize.Height + 2), room = Math.Max(200, Math.Floor(workDip - rest));
+        if (Middle) // even numbers, so that both ends land on whole pixels
+        {
+            tall = 2 * Math.Ceiling(tall / 2);
+            room = 2 * Math.Floor(Math.Min(workDip, Math.Max(SlimStage * cfg.Zoom(), tall)) / 2);
+        }
+        fit = Math.Min(room, tall);
+        var side = Middle ? VerticalAlignment.Center : VerticalAlignment.Top;
+        bool other = stage.Height != room || shell.VerticalAlignment != side;
+        shell.VerticalAlignment = side;
         stage.Height = room;
-        if (!open || !IsVisible || !cfg.Animate || was == 0 || moved)
+        if (!open || !IsVisible || !cfg.Animate || was == 0 || other)
         {
             shell.BeginAnimation(HeightProperty, null);
+            footSlide.BeginAnimation(TranslateTransform.YProperty, null);
             shell.Height = fit;
         }
         else if (fit != was)
-            shell.BeginAnimation(HeightProperty, new System.Windows.Media.Animation.DoubleAnimation(shell.ActualHeight, fit, TimeSpan.FromMilliseconds(170)) { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } });
+        {
+            double from = shell.ActualHeight;
+            System.Windows.Media.Animation.DoubleAnimation Slide(double a, double b) => new(a, b, TimeSpan.FromMilliseconds(170)) { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };
+            shell.BeginAnimation(HeightProperty, Slide(from, fit));
+            footSlide.BeginAnimation(TranslateTransform.YProperty, from > fit ? Slide((from - fit) / cfg.Zoom(), 0) : null); // closing up, the footer comes along with the edge
+        }
         if (!open || !IsVisible) return;
-        if (moved) { UpdateLayout(); Place(); }
-        if (fit == was && !moved) return;
+        if (other) { UpdateLayout(); Place(); }
+        if (fit == was && !other) return;
         backdrop.Resettle(FloatAbove, cfg.Animate);
+    }
+
+    /// You've stopped typing. If files are still being looked for, give them a moment first, or it would close up and open again.
+    void Settle()
+    {
+        if (looking && Environment.TickCount64 - typedAt < 1000) return;
+        settle.Stop();
+        if (!open || !Sifting) return;
+        held = 1;
+        Fit();
     }
 
     /// Slim mode at rest: the search bar and the row under it, until you type or press Down.
@@ -341,7 +379,7 @@ sealed partial class Launcher : Window
             open = true;
             ApplyTheme();
             Place();
-            if (cfg.Slim) { Fit(); Place(); } // this monitor may be shorter than the last
+            Fit(); Place(); // this monitor may be shorter than the last
             monitor = Display.Monitor(hwnd);
             Ticker.Hz = Display.Rate(monitor);
             backdrop.Animate = cfg.Animate;
@@ -371,13 +409,14 @@ sealed partial class Launcher : Window
         Task.Delay(15000).ContinueWith(_ => Updates.CleanUp());
     }
 
-    void FloatAbove() { if (open && IsVisible) backdrop.Follow(hwnd, screen, Config.Dim, cfg.Slim ? fit : null); }
+    void FloatAbove() { if (open && IsVisible) backdrop.Follow(hwnd, screen, Config.Dim, fit, Middle); }
 
     /// The list scrolls once it can't fit the screen. The two long histories scroll sooner, with half a row showing that there's more.
     /// The list's height while searching, whatever is found. Results come and go with every letter, and the window shouldn't.
     double SearchHeight => Math.Min(MaxRows * Config.RowHeight + 17, roof + 1);
 
-    void CapList() => scroll.MaxHeight = Query != "" ? SearchHeight - 1 : view is Switcher or Clipboards or AllApps ? Math.Min(roof, 12.5 * Config.RowHeight + 8) : roof;
+    void CapList() => scroll.MaxHeight = Query != "" ? SearchHeight - 1 : view is Switcher or Clipboards or AllApps ? Math.Min(roof, 12.5 * Config.RowHeight + 8)
+        : view == Options && cfg.Slim && cfg.OpensDown ? SearchHeight - 1 : roof; // as tall as the results, so it's in the middle like them
 
     void Place()
     {
@@ -394,14 +433,17 @@ sealed partial class Launcher : Window
         // The top edge stays put while the list grows and shrinks, so leave room for the tallest list.
         int y = mi.work.T + Math.Max(8, Math.Min((int)(areaH * 0.17), areaH - (int)(620 * cfg.Zoom() * scale)));
         // Everything but the list: the search bar, the footer, and a little air around the edge.
-        if (cfg.Slim)
+        rest = Math.Floor((y - mi.work.T) / scale);
+        if (Middle) rest = 16;
+        else if (cfg.Slim)
         {
-            // In the middle, or a little above it on a short screen, so that results always fit below.
-            rest = Math.Floor(Math.Max(8, Math.Min((workDip - 112 * cfg.Zoom()) / 2, workDip - 12 - (MaxRows * Config.RowHeight + 17 + 94) * cfg.Zoom())));
+            // High enough that the launcher is in the middle of the screen once there are results.
+            rest = Math.Floor(Math.Max(8, (workDip - (MaxRows * Config.RowHeight + 17 + 94) * cfg.Zoom()) / 2));
             y = mi.work.T + (int)(rest * scale);
         }
-        roof = Math.Max(120, (cfg.Slim ? workDip - rest - 12 : (mi.work.B - y) / scale - 12) / cfg.Zoom() - 94);
+        roof = Math.Max(120, (workDip - rest - (Middle ? 16 : 12)) / cfg.Zoom() - 94);
         CapList();
+        if (Middle) y = mi.work.T + (areaH - (int)(stage.Height * scale)) / 2;
         Native.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, 0x15);
         Native.SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, 0x15); // again, once that monitor's scaling applies
     }
@@ -823,9 +865,11 @@ sealed partial class Launcher : Window
         string q = Query.ToLowerInvariant();
         if (q.Length < 2) return;
         int id = ++searchId;
+        looking = true;
         InBackground(() => Shell.Files(q, 5), f =>
         {
             if (id != searchId || q != Query.ToLowerInvariant()) return;
+            looking = false;
             files = f;
             filesFor = q;
             if (rows.Count(r => r.Item.FilePath != null) > 0 || f.Count > 0) Refresh(true);

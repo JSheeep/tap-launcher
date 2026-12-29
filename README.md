@@ -83,7 +83,7 @@ In Settings, **Start button** can open Winnow instead of Start. Choose **Opens W
 
 ## Slim mode
 
-Turn on **Slim mode** in settings for a small bar in the middle of the screen: search, your pinned apps as icons (a dot means it's open), and what's playing. The bar takes its color from the cover: choose **Blurred cover**, **Glow** or **Off** under **Cover colors** in Settings. Start typing and results open below, while the search box stays where it is. Press Down for the full list, or point at the bar for a settings button.
+Turn on **Slim mode** in settings for a small bar in the middle of the screen: search, your pinned apps as icons (a dot means it's open), and what's playing. The bar takes its color from the cover: choose **Blurred cover**, **Glow** or **Off** under **Cover colors** in Settings. Start typing and it opens out from the middle. If you'd rather have the search box stay where it is, set **Slim bar opens** to **Below the search box**. Press Down for the full list, or point at the bar for a settings button.
 
 ## Good to know
 
