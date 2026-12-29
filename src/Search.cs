@@ -8,6 +8,8 @@ namespace Winnow;
 sealed class Item
 {
     public required string Title;
+    public Item[] Strip = [];     // several pages side by side in one row
+    public bool? Switch;          // on or off, drawn as a switch at the right
     public string Key = "";       // keeps the selection on the same row when the list refreshes
     public string By = "";        // quiet text after the title
     public string Right = "";     // quiet text at the right edge
@@ -30,9 +32,10 @@ sealed class Item
     public int? Level;            // shows a slider
     public Action<int>? SetLevel;
     public Func<int?>? ReadLevel;
-    public Action<int>? Step;     // Left and Right move through its choices
-    public string[] Options = []; // or its choices, listed when the value at the right is clicked
+    public string[] Options = []; // its choices, listed when the value at the right is clicked
     public int At;
+    public bool Many;             // any number of them at once, as Ticks says
+    public bool[] Ticks = [];
     public Action<int>? Take;
     public Func<string>? ReadRight; // text at the right that keeps changing, like a countdown
     public (string text, Action run)[]? More; // extra actions behind Ctrl K
@@ -52,6 +55,9 @@ static class Glyphs
     ];
 
     public const string
+        Link = "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1", Bar = "M3 8h18v8H3zM7 12h5", Rows = "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01", Battery = "M3 8h15v8H3zM21 11v2M6 11v2M9 11v2", Pulse = "M3 12h4l3-7 4 14 3-7h4", Half = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 3v18M12 8h5M12 12h7M12 16h5",
+        Bell = "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4", Person = "M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8M4 20c1-8 15-8 16 0", Mic = "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3", Info = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 11v5M12 8h.01",
+        Picture = "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01", Camera = "M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 0 7a3.500 3.500 0 0 0 0-7", Printer = "M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z", Key = "M8 11a4 4 0 1 0 0 8a4 4 0 0 0 0-8M11 12l9-8M17 7l2 2", Disk = "M4 5h16v14H4zM4 14h16M16 16.500h.01", Tool = "M14 6a4 4 0 0 1 5-1l-3 3 1 2 3-3a4 4 0 0 1-6 5l-7 8-3-3 8-7a4 4 0 0 1 2-4",
         Chat = "M4 5h16v11H11l-4 4v-4H4z", Code = "M8 8l-4 4 4 4M16 8l4 4-4 4",
         Case = "M4 8h16v11H4zM9 8V5h6v3M4 13h16", Spark = "M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z",
         Mouse = "M12 3a6 6 0 0 0-6 6v6a6 6 0 0 0 12 0V9a6 6 0 0 0-6-6M12 7v3", Keys = "M3 7h18v10H3zM7 10.500h.01M11 10.500h.01M15 10.500h.01M8 14h8",
@@ -139,6 +145,16 @@ static class Search
             }
         return d[a.Length, b.Length];
     }
+
+    /// What a page of Windows settings is about, at a glance.
+    public static string GlyphOf(string uri) => uri switch
+    {
+        "bluetooth" => Glyphs.Bluetooth, "network-wifi" or "network-mobilehotspot" => Glyphs.Wifi, "network-status" => Glyphs.Web, "display" or "display-advancedgraphics" => Glyphs.Screen, "nightlight" or "quiethours" => Glyphs.Moon,
+        "sound" or "apps-volume" => Glyphs.Speaker, "notifications" => Glyphs.Bell, "powersleep" => Glyphs.Battery, "storagesense" => Glyphs.Disk, "appsfeatures" or "defaultapps" or "optionalfeatures" => Glyphs.Tiles, "startupapps" => Glyphs.Power,
+        "windowsupdate" => Glyphs.Again, "personalization" or "personalization-background" => Glyphs.Picture, "colors" or "themes" => Glyphs.Half, "lockscreen" => Glyphs.Lock, "signinoptions" => Glyphs.Key, "taskbar" => Glyphs.Bar, "fonts" => Glyphs.Letter,
+        "mousetouchpad" => Glyphs.Mouse, "typing" or "regionlanguage" => Glyphs.Keys, "printers" => Glyphs.Printer, "camera" => Glyphs.Camera, "clipboard" => Glyphs.Clip, "multitasking" => Glyphs.Windows, "gaming-gamemode" => Glyphs.Pad, "dateandtime" => Glyphs.Clock,
+        "yourinfo" or "easeofaccess" => Glyphs.Person, "privacy" or "windowsdefender" or "network-vpn" => Glyphs.Shield, "privacy-microphone" => Glyphs.Mic, "about" => Glyphs.Info, "recovery" => Glyphs.Back, "troubleshoot" => Glyphs.Tool, "crossdevice" => Glyphs.Swap, _ => Glyphs.Gear
+    };
 
     public static readonly (string name, string uri, string words)[] Settings =
     [

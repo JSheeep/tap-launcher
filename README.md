@@ -18,7 +18,7 @@ Download **WinnowSetup.exe** from the [latest release](../../releases/latest) an
 
 Windows may warn that it doesn't recognize the app, because the installer isn't signed. If you trust it, choose **More info**, then **Run anyway**.
 
-Updates are in the app: open settings with the sliders icon at the bottom left, then **Check for updates**.
+Updates are in the app: open Settings with the sliders icon at the bottom left, then **Check for updates**.
 
 Winnow used to be called Tap Launcher. Updating from it keeps your settings, pins, scenes and shortcuts.
 
@@ -28,10 +28,10 @@ Winnow used to be called Tap Launcher. Updating from it keeps your settings, pin
 |---|---|
 | Win | Open and close |
 | Type | Search apps, Steam games, open windows, files, settings and commands |
-| Tab | Go inside the selected app, when the footer offers it. Otherwise open windows, then clipboard history |
+| Tab | Go inside the selected app, when the footer offers it |
 | Enter | Open. On the music row, bring up the app that's playing |
 | Space | Play or pause, on the music row |
-| Left / Right | Skip tracks on the music row, or move a slider |
+| Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the bottom row |
 | Esc | Clear, go back, then close |
 | Ctrl+1 to 8 | Open a pinned app, or switch to it if it's open |
 | Ctrl+Up / Down | Move a pinned app. You can also drag pins, in the list or the slim bar |
@@ -46,6 +46,8 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Conversions:** `180 lb in kg`, `72 f`, `5'10 in cm`
 - **Math:** `64 * 18%`, `(12+8)*3`
 - **Actions:** `volume 30`, `mute`, `hdr on`, `120 hz`, `dark mode off`
+- **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `shortcuts`, `sound`, `display`, `devices`
+- **Any setting:** `slim`, `theme` or `start button`, then change it right there
 
 ## Inside an app
 
@@ -63,7 +65,7 @@ Type a few letters of an app and press Tab, or press Right on a pinned app in th
 
 It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call the dentist tomorrow`, `event lunch Friday 1pm`.
 
-**Shortcuts** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. Add your own under Settings, Shortcuts, with `%s` in the link where your words go.
+**Shortcuts** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. Add your own under **Shortcuts**, in the row at the bottom of the list, with `%s` in the link where your words go.
 
 ## Scenes
 
@@ -77,25 +79,26 @@ Ctrl+K on a scene edits, updates or deletes it. While editing, click a value, or
 
 ## The Start button
 
-Under Settings, Behavior, set **Start button and admin windows** to **Open Winnow** and a click on Start opens Winnow instead. **Icon on the Start button** then puts Winnow's icon over the Windows logo. It comes in light and dark, to match your taskbar. Nothing in Windows is changed: the icon sits on top, and it's gone when Winnow is. Right-click still opens the Windows menu.
+In Settings, **Start button** can open Winnow instead of Start. Choose **Opens Winnow, with its icon** to also put Winnow's icon over the Windows logo. It comes in light and dark, to match your taskbar. Nothing in Windows is changed: the icon sits on top, and it's gone when Winnow is. Right-click still opens the Windows menu.
 
 ## Slim mode
 
-Turn on **Slim mode** in settings for a small bar in the middle of the screen: search, your pinned apps as icons (a dot means it's open), and what's playing. The bar takes its color from the cover: choose **Blurred cover**, **Glow** or **Off** under Settings, Appearance, Cover colors. Start typing and it opens out from the middle. Press Down for the full list, or point at the bar for a settings button.
+Turn on **Slim mode** in settings for a small bar in the middle of the screen: search, your pinned apps as icons (a dot means it's open), and what's playing. The bar takes its color from the cover: choose **Blurred cover**, **Glow** or **Off** under **Cover colors** in Settings. Start typing and results open below, while the search box stays where it is. Press Down for the full list, or point at the bar for a settings button.
 
 ## Good to know
 
-- In full-screen games the Windows key is left to Windows.
-- Windows also keeps the key to itself while a window running as administrator is in front, so Start opens there. Set **Start button and admin windows** to **Open Winnow** under Settings, Behavior, and Winnow takes over whenever Start opens, from its taskbar button too. Start may show for a moment first. Winnow never needs administrator rights for this, and Ctrl+Esc still opens Start.
+- In full-screen games the Windows key is left to Windows, unless you change that in Settings.
+- Winnow's animations follow Windows' own **Animation effects** switch.
+- Windows also keeps the key to itself while a window running as administrator is in front, so Start opens there. Set **Start button** to **Opens Winnow** in Settings, and Winnow takes over whenever Start opens, from its taskbar button too. Start may show for a moment first. Winnow never needs administrator rights for this, and Ctrl+Esc still opens Start.
 - Brightness and HDR appear only when the monitor supports them. Battery levels appear only for devices that report them.
 - File results come from Windows' own search index. Files inside folders that developer tools fill, like `node_modules` and `.git`, are left out.
 - **All apps** lists everything from A to Z. Type to narrow it down, or click a letter at the side to jump.
 - **Devices** connects and disconnects Bluetooth headphones and speakers. Controllers, mice and keyboards connect by themselves when you turn them on, so Windows offers no button for them. Winnow tells you when something is at 15% or less.
 - **Devices** also shows wireless gear that uses its own USB receiver or base: Astro A50, GameSir Cyclone 2 and G7 Pro, many MCHOSE, Logitech and Razer mice, and wireless keyboards from Logitech and Razer. If [Battery Hub](https://github.com/DORON177/Battery-Hub) is running, Winnow shows what it reads instead, which covers many more, and leaves the alerts to it.
 - Uninstalling runs the app's own uninstaller, after a second press.
-- It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it under Settings, Search and results.
+- It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it in Settings, under **More**.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
-- Clipboard history holds the last 60 pieces of text you copied. It stays in memory, is never saved to disk, clears when the app quits, and skips what password managers mark as private. You can turn it off under Settings, Behavior.
+- Clipboard history holds the last 60 pieces of text you copied. It stays in memory, is never saved to disk, clears when the app quits, and skips what password managers mark as private. You can turn it off in Settings.
 - It goes online for two things: checking this page for a new version once a day, and adding a task to Todoist when you ask it to. Everything else opens in your browser or the app itself. Your Todoist key is kept encrypted for your Windows account.
 - Settings and a log are in `%APPDATA%\Winnow`.
 

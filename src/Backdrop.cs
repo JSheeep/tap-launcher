@@ -74,7 +74,10 @@ sealed class Backdrop
         }, 35);
     }
 
-    /// With a height, the launcher fills only that much of the middle of its window.
+    /// The part of the screen the launcher really fills, without the empty space in its window.
+    public Native.Rc Panel { get; private set; }
+
+    /// With a height, the launcher fills only that much of its window, from the top.
     /// Places both behind the launcher. Safe to call again whenever it moves or changes size.
     public void Follow(IntPtr window, Native.Rc monitor, double amount, double? tallness = null)
     {
@@ -83,10 +86,9 @@ sealed class Backdrop
         GetDpi(window, out double scale);
         if (tallness is { } part)
         {
-            int real = (int)Math.Round(part * scale);
-            r.T += (r.B - r.T - real) / 2;
-            r.B = r.T + real;
+            r.B = r.T + (int)Math.Round(part * scale);
         }
+        Panel = r;
         int pad = (int)Math.Round(Reach * scale);
         // Too short for fixed corners to fit, like the slim bar: use a shadow drawn for exactly this height.
         int height = (int)Math.Round((r.B - r.T) / scale);

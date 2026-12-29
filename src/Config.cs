@@ -53,43 +53,31 @@ sealed class Config
     static string FilePath => Path.Combine(Folder, "config.json");
 
     public string Theme { get; set; } = "windows"; // windows, light or dark
-    public bool Dim { get; set; } = true;
     public bool Slim { get; set; }
-    public int? DimLevel { get; set; }               // 0 off, 1 light, 2 medium, 3 strong
     public int Size { get; set; } = 1;               // 0 small, 1 normal, 2 large
-    public int Rows { get; set; } = 1;               // 0 tight, 1 normal, 2 roomy
-    public bool WindowsFont { get; set; }
-    public bool Centered { get; set; }
-    public bool MainMonitor { get; set; }
     public bool InGames { get; set; }
     public bool StartIcon { get; set; }              // and put Winnow's icon on its button
     public bool TakeStart { get; set; }              // open instead of Start, however Start was opened
     public bool BatteryAlerts { get; set; } = true;
-    public bool AutoCheck { get; set; } = true;
     public bool ShowMusic { get; set; } = true;
     public bool ShowRecent { get; set; }
     public bool ShowSound { get; set; } = true;
     public bool ShowDisplay { get; set; } = true;
     public bool ShowAllApps { get; set; } = true;
     public bool ShowDevices { get; set; } = true;
-    public bool FindFiles { get; set; } = true;
-    public bool FindSettings { get; set; } = true;
-    public bool SteamGames { get; set; } = true;
-    public bool FindWindows { get; set; } = true;
+    public bool ShowScenes { get; set; } = true;
+    public bool ShowLinks { get; set; } = true;
     public bool KeepClips { get; set; } = true;
-    public bool Animate { get; set; } = true;
     public int CoverColors { get; set; } // 0 the cover blurred, 1 a glow, 2 none
-    public bool ScrollTitles { get; set; } = true;
     public List<Countdown> Timers { get; set; } = new();
     public Dictionary<string, string> OutputNames { get; set; } = new();
     public Dictionary<string, string> OutputIcons { get; set; } = new();
     public Dictionary<string, string> HiddenVolumes { get; set; } = new(); // program path, name
 
-    int DimNow => DimLevel ?? (Dim ? 2 : 0);
-    public int DimChoice() => Math.Clamp(DimNow, 0, 3);
-    public double DimAmount() => new[] { 0, 0.07, 0.13, 0.28 }[DimChoice()];
+    /// Moves only if Windows itself does. That switch is under Accessibility, Visual effects.
+    [System.Text.Json.Serialization.JsonIgnore] public bool Animate => System.Windows.SystemParameters.ClientAreaAnimation;
+    public const double Dim = 0.13, RowHeight = 38;
     public double Zoom() => new[] { 0.88, 1, 1.15 }[Math.Clamp(Size, 0, 2)];
-    public double RowHeight() => new[] { 33.0, 38, 44 }[Math.Clamp(Rows, 0, 2)];
     public bool? Welcomed { get; set; }              // has seen the line about what the Windows key does now
     public Dictionary<string, Habit> Habits { get; set; } = new(); // what was typed, and what was picked for it
     public DateTime UpdateCheck { get; set; }
@@ -124,9 +112,7 @@ sealed class Config
             Log.Write("config unreadable, keeping a copy", ex);
             try { File.Copy(FilePath, FilePath + ".bad", true); } catch { }
         }
-        // A fresh start follows Windows' own animation setting. After that it's up to the switches in Appearance.
-        bool move = System.Windows.SystemParameters.ClientAreaAnimation;
-        return new() { Animate = move, ScrollTitles = move };
+        return new();
     }
 
     /// Remembers that this was picked for what was typed. A different pick takes over only once it's been chosen as often.

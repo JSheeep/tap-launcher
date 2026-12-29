@@ -181,10 +181,16 @@ sealed class StartIcon
     static IntPtr Make() => CreateWindowExW(0x08080088, "WinnowStart", "Winnow start icon", 0x80000000, 0, 0, 1, 1, 0, 0, Native.GetModuleHandleW(null), 0); // on top, never in front
 
     /// Whether the taskbar can be seen there. Looks just beside the button, since the button itself is under the picture.
-    static bool Visible(IntPtr bar, Native.Rc r)
+    /// The launcher's window has an empty part below the list, which can reach over a taskbar that hides itself. Only what's drawn counts.
+    bool Visible(IntPtr bar, Native.Rc r)
     {
+        if (launcher.Covers(r)) return false;
         int x = (r.L + r.R) / 2, y = (r.T + r.B) / 2;
-        bool At(int px, int py) => GetAncestor(WindowFromPoint(new() { X = px, Y = py }), 2) == bar;
+        bool At(int px, int py)
+        {
+            var top = GetAncestor(WindowFromPoint(new() { X = px, Y = py }), 2);
+            return top == bar || launcher.IsOpen && launcher.Is(top);
+        }
         return At(r.R + 3, y) || At(r.L - 4, y) || At(x, r.B + 3) || At(x, r.T - 4);
     }
 
