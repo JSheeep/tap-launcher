@@ -75,6 +75,10 @@ A scene sets up everything for something with one word: HDR, refresh rate, sound
 
 Ctrl+K on a scene edits, updates or deletes it. While editing, click a value, or press Left or Right, to change it.
 
+## The Start button
+
+Under Settings, Behavior, set **Start button and admin windows** to **Open Winnow** and a click on Start opens Winnow instead. **Icon on the Start button** then puts Winnow's icon over the Windows logo. Nothing in Windows is changed: the icon is a small picture on top, and it's gone when Winnow is.
+
 ## Slim mode
 
 Turn on **Slim mode** in settings for a small bar in the middle of the screen: search, your pinned apps as icons (a dot means it's open), and what's playing. The bar takes its color from the cover: choose **Blurred cover**, **Glow** or **Off** under Settings, Appearance, Cover colors. Start typing and it opens out from the middle. Press Down for the full list, or point at the bar for a settings button.

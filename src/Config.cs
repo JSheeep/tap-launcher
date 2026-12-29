@@ -62,6 +62,7 @@ sealed class Config
     public bool Centered { get; set; }
     public bool MainMonitor { get; set; }
     public bool InGames { get; set; }
+    public bool StartIcon { get; set; }              // and put Winnow's icon on its button
     public bool TakeStart { get; set; }              // open instead of Start, however Start was opened
     public bool BatteryAlerts { get; set; } = true;
     public bool AutoCheck { get; set; } = true;

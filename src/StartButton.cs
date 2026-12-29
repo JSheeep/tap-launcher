@@ -1,10 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Automation;
 
 namespace Winnow;
 
@@ -22,14 +20,12 @@ sealed class StartButton
 
     readonly Action clicked;
     readonly MouseProc proc; // kept, or .NET would clean it up while Windows still calls it
-    readonly Dictionary<IntPtr, AutomationElement> found = [];
     readonly object gate = new();
     IntPtr hook;
     bool pressed;
     Native.Rc spot;
     long seen = -10_000; // when the button was last where `spot` says
     int looking;
-    bool failed;
 
     public StartButton(Action onClick)
     {
@@ -66,7 +62,7 @@ sealed class StartButton
 
     static IntPtr Taskbar(Native.Pt p)
     {
-        var top = GetAncestor(WindowFromPoint(p), 2);
+        var top = StartIcon.Beneath(GetAncestor(WindowFromPoint(p), 2));
         var name = new StringBuilder(80);
         GetClassNameW(top, name, name.Capacity);
         return name.ToString() is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" ? top : IntPtr.Zero;
@@ -75,27 +71,8 @@ sealed class StartButton
     /// Asks Windows where the button is. It moves as apps open and close, so this repeats while the pointer is there.
     void Find(IntPtr bar)
     {
-        try
-        {
-            if (!found.TryGetValue(bar, out var button))
-            {
-                button = AutomationElement.FromHandle(bar).FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "StartButton"));
-                if (button == null) { if (!failed) { failed = true; Log.Write("start: couldn't find its button"); } return; }
-                found[bar] = button;
-            }
-            var r = button.Current.BoundingRectangle;
-            if (r.IsEmpty || r.Width < 4) return;
-            lock (gate)
-            {
-                spot = new() { L = (int)r.Left, T = (int)r.Top, R = (int)r.Right, B = (int)r.Bottom };
-                seen = Environment.TickCount64;
-            }
-        }
-        catch (Exception ex)
-        {
-            found.Remove(bar); // the taskbar restarted
-            if (!failed) { failed = true; Log.Write("start button", ex); }
-        }
+        if (StartSpot.Of(bar) is not { } r) return;
+        lock (gate) (spot, seen) = (r, Environment.TickCount64);
     }
 
     bool On(Native.Pt p)

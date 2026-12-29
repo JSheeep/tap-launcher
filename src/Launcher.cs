@@ -270,6 +270,7 @@ sealed partial class Launcher : Window
         FontFamily = cfg.WindowsFont ? Look.System : Look.Font;
         WinKey.InGames = cfg.InGames;
         StartMenu.On = cfg.TakeStart;
+        StartIcon.On = cfg.TakeStart && cfg.StartIcon;
         if (open) { Place(); FloatAbove(); }
     }
 
@@ -1135,6 +1136,7 @@ sealed partial class Launcher : Window
                 if (v) Clips.AddClipboardFormatListener(hwnd); else { Clips.RemoveClipboardFormatListener(hwnd); Clips.All.Clear(); }
             }));
             res.Add(Choice("Start button and admin windows", Glyphs.Windows, ["Open Start", "Open Winnow"], cfg.TakeStart ? 1 : 0, i => cfg.TakeStart = i == 1));
+            if (cfg.TakeStart) res.Add(Choice("Icon on the Start button", Glyphs.Tiles, ["Windows", "Winnow"], cfg.StartIcon ? 1 : 0, i => cfg.StartIcon = i == 1));
             res.Add(Flip("Low battery alerts", Glyphs.Output, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v));
             res.Add(Flip("Look for updates every day", Glyphs.Down, cfg.AutoCheck, v => cfg.AutoCheck = v));
         }

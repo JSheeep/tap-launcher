@@ -49,6 +49,7 @@ static class Program
         var key = new WinKey(() => app.Dispatcher.BeginInvoke(w.Toggle));
         var start = new StartMenu(w);
         var button = new StartButton(() => app.Dispatcher.BeginInvoke(w.Toggle));
+        var icon = new StartIcon(w);
         using var quit = new EventWaitHandle(false, EventResetMode.AutoReset, "Winnow.Quit");
         new Thread(() => { try { if (quit.WaitOne()) app.Dispatcher.BeginInvoke(() => app.Shutdown()); } catch (ObjectDisposedException) { } }) { IsBackground = true }.Start();
         try { Config.RepairStartup(); } catch (Exception ex) { Log.Write("startup entry", ex); }
@@ -58,6 +59,7 @@ static class Program
         GC.KeepAlive(key);
         GC.KeepAlive(start);
         GC.KeepAlive(button);
+        GC.KeepAlive(icon);
         return code;
     }
 }
