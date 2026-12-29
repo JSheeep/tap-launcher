@@ -71,7 +71,8 @@ static class Others
         }
     }
 
-    public sealed record Tab(IntPtr Window, string Title, AutomationElement Element, OpenWindow Of);
+    /// Element is null for one the browser keeps out of sight, like in a closed folder. Url is only known for Firefox and its relatives.
+    public sealed record Tab(IntPtr Window, string Title, AutomationElement? Element, OpenWindow Of, string Url = "", string Page = "");
     static readonly HashSet<string> browsers = new(StringComparer.OrdinalIgnoreCase) { "chrome", "msedge", "brave", "vivaldi", "opera", "arc", "firefox", "zen", "librewolf", "waterfox", "floorp" };
     public static bool Browser(OpenWindow w) => browsers.Contains(Path.GetFileNameWithoutExtension(w.Path));
 
@@ -101,16 +102,57 @@ static class Others
                 }
             }
             catch (Exception ex) { Log.Write("tabs " + ex.GetType().Name); }
+        foreach (var of in windows.Where(w => Browser(w) && Sessions.Folder(w.Path) != null).DistinctBy(w => w.Path, StringComparer.OrdinalIgnoreCase))
+            try { Join(res, Sessions.Of(of.Path), of); } catch (Exception ex) { Log.Write("sessions", ex); }
         return res;
+    }
+
+    /// Adds the addresses to the tabs that are in sight, and the tabs that aren't.
+    static void Join(List<Tab> tabs, List<Sessions.Page> pages, OpenWindow of)
+    {
+        foreach (var p in pages)
+        {
+            int at = tabs.FindIndex(t => t.Url == "" && t.Of.Path == of.Path && (t.Title.StartsWith(p.Label, StringComparison.Ordinal) || t.Title.StartsWith(p.Title, StringComparison.Ordinal)));
+            if (at >= 0) tabs[at] = tabs[at] with { Url = p.Url, Page = p.Title };
+            else tabs.Add(new(of.Handle, p.Label, null, of, p.Url, p.Title));
+        }
     }
 
     public static void Go(Tab t)
     {
+        if (t.Element == null) { Reach(t); return; }
         try
         {
             if (t.Element.TryGetCurrentPattern(SelectionItemPattern.Pattern, out var s)) ((SelectionItemPattern)s).Select();
             else if (t.Element.TryGetCurrentPattern(InvokePattern.Pattern, out var i)) ((InvokePattern)i).Invoke();
         }
         catch (Exception ex) { Log.Write("tab " + ex.GetType().Name); }
+    }
+
+    /// A tab that's out of sight has nothing to press. The browser finds it by itself with % and its address in the address bar,
+    /// and opens the folder it's in. If that comes to nothing, the page opens like a bookmark would.
+    static void Reach(Tab t)
+    {
+        bool Front() => Native.GetForegroundWindow() == t.Window;
+        static Native.Input[] Press(ushort key) => [Native.Key(key, false), Native.Key(key, true)];
+        for (int i = 0; i < 20 && !Front(); i++) System.Threading.Thread.Sleep(50);
+        string was = OpenWindows.TitleOf(t.Window);
+        if (Front() && t.Url.Length < 1000)
+        {
+            Native.Send([Native.Key(0x11, false), .. Press(0x4C), Native.Key(0x11, true)]); // Ctrl+L
+            System.Threading.Thread.Sleep(250);
+            if (!Front()) return;
+            Native.Send(("% " + t.Url).SelectMany(c => new[] { Native.Letter(c, false), Native.Letter(c, true) }).ToArray());
+            System.Threading.Thread.Sleep(600); // while it looks
+            if (!Front()) return; // someone went on to something else
+            Native.Send(Press(0x0D));
+            for (int i = 0; i < 30; i++)
+            {
+                System.Threading.Thread.Sleep(50);
+                if (!Front() || OpenWindows.TitleOf(t.Window) is var now && (now != was || now.StartsWith(t.Page, StringComparison.Ordinal))) return;
+            }
+            Native.Send([.. Press(0x1B), .. Press(0x1B)]);
+        }
+        Shell.Open(t.Of.Path, false, "\"" + t.Url.Replace("\"", "%22") + "\"");
     }
 }

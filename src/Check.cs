@@ -102,11 +102,11 @@ static class Check
 
         string db = System.IO.Path.Combine(folder, "a place.sqlite");
         sqlite3_open_v2(db, out var h, 6, 0);
-        int made = sqlite3_exec(h, "create table moz_places(id integer, url text); create table moz_bookmarks(id integer, type integer, fk integer, title text); insert into moz_places values(1,'https://www.example.com/a'),(2,'place:sort=8'); insert into moz_bookmarks values(1,1,1,'Caf\u00e9 list'),(2,1,2,'Recent'),(3,2,null,'Folder');", 0, 0, 0);
-        sqlite3_close(h);
+        int made = sqlite3_exec(h, "create table moz_places(id integer, url text); create table moz_bookmarks(id integer, type integer, fk integer, parent integer, title text); insert into moz_places values(1,'https://www.example.com/a'),(2,'place:sort=8'); insert into moz_bookmarks values(1,1,1,3,'Caf\u00e9 list'),(2,1,2,3,'Recent'),(3,2,null,2,'Food'); pragma journal_mode=wal; pragma wal_autocheckpoint=0; insert into moz_places values(3,'https://late.example/'); insert into moz_bookmarks values(4,1,3,3,'Late one');", 0, 0, 0);
         var found = new List<Bookmark>();
-        Bookmarks.Firefox(db, found);
-        say("firefox bookmarks", made == 0 && found.Count == 1 && found[0] is { Name: "Caf\u00e9 list", Host: "example.com" }, $"made {made}, found {found.Count}");
+        Bookmarks.Firefox(db, found); // while it's open, like the browser has it
+        sqlite3_close(h);
+        say("firefox bookmarks", made == 0 && found.Count == 2 && found[0] is { Name: "Caf\u00e9 list", Host: "example.com", Folder: "Food" } && found[1].Name == "Late one", $"made {made}, found {string.Join(", ", found)}, copies left {Directory.GetDirectories(System.IO.Path.GetTempPath(), "winnow-*").Length}");
 
         string dir = System.IO.Path.Combine(folder, "old"), keep = System.IO.Path.Combine(folder, "keep");
         foreach (var d in new[] { dir + @"\deep\er", dir + @"\mixed", keep }) Directory.CreateDirectory(d);

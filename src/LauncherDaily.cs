@@ -100,7 +100,7 @@ sealed partial class Launcher
     }
 
     IEnumerable<(int score, Item item)> BookmarkRows(string q) => q.Length < 3 || !cfg.FindBookmarks ? [] : bookmarks
-        .Select(b => (s: Math.Max(Search.Score(b.Name, q), b.Host.StartsWith(q) ? 400 : 0), b)).Where(x => x.s >= 300).OrderByDescending(x => x.s).ThenBy(x => x.b.Name.Length).Take(3)
+        .Select(b => (s: Math.Max(Search.Score(b.Name, q), Math.Max(Bookmarks.Site(b.Url, q), Search.Words(b.Name, b.Folder + " " + b.Host.Replace('.', ' '), q))), b)).Where(x => x.s >= 300).OrderByDescending(x => x.s).ThenBy(x => x.b.Name.Length).Take(5)
         .Select(x => (x.s - 60, new Item { Key = "bm:" + x.b.Url, Learn = "bm:" + x.b.Url, Title = x.b.Name, By = x.b.Name == x.b.Host ? "" : x.b.Host, Right = "Bookmark", Glyph = Glyphs.Web, Run = () => Shell.Open(x.b.Url), More = [("Copy the link", () => { if (Copy(x.b.Url)) Say("Copied"); })] }));
 
     // ---------- cleaning up ----------

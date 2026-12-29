@@ -49,7 +49,7 @@ It can also take the taskbar's place, tray icons included: turn on **Replace the
 - **Updates download by themselves,** except on a connection you pay for by the amount. Nothing is installed until you press the button. Each download is checked against what GitHub says it should be.
 - **It listens to the keyboard** to notice the Windows key, which Windows offers no other way for. What you type in other apps isn't kept or sent.
 - **It remembers the last 60 texts you copied** until you quit, in memory only, and leaves out what password managers mark as private. Turn off **Keep clipboard history** in Settings to stop that.
-- **It reads your browsers' bookmarks,** so you can search them. They stay on your PC. Turn off **Find bookmarks** in Settings to stop that.
+- **It reads your browsers' bookmarks,** so you can search them. They stay on your PC. Turn off **Find bookmarks** in Settings to stop that. Open tabs are only read if you turn on **Find browser tabs**.
 - **Screenshots and recordings** are only made when you ask for one, and stay on your PC.
 - **It never needs administrator rights.** Uninstall it like any other app. Your settings stay in `%APPDATA%\Winnow`, in case you come back.
 
