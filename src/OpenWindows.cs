@@ -7,6 +7,8 @@ using System.Text;
 
 namespace Winnow;
 
+enum Ending { Gone, Open, Admin }
+
 record OpenWindow(IntPtr Handle, string Title, string App, string Path);
 
 /// The windows you'd see in Alt+Tab, front to back.
@@ -21,7 +23,9 @@ static class OpenWindows
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
     [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
     [DllImport("user32")] static extern bool ShowWindowAsync(IntPtr h, int cmd);
-    [DllImport("user32")] static extern bool PostMessageW(IntPtr h, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32")] static extern bool IsWindowEnabled(IntPtr h);
+    [DllImport("user32")] static extern IntPtr GetLastActivePopup(IntPtr h);
+    [DllImport("user32", SetLastError = true)] static extern bool PostMessageW(IntPtr h, uint msg, IntPtr w, IntPtr l);
     [DllImport("dwmapi")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
     [DllImport("shell32")] static extern int SHGetPropertyStoreForWindow(IntPtr h, ref Guid iid, out IProps props);
     [DllImport("ole32")] static extern int PropVariantClear(ref PropVar v);
@@ -116,6 +120,47 @@ static class OpenWindows
     }
 
     public static void Close(IntPtr h) => PostMessageW(h, 0x10, 0, 0);
+
+    /// Asks every window to close, the same as clicking its X, so an app can still ask about unsaved work. Asks: called with that question's window.
+    /// Many apps only hide when you do that, like Discord. Those are ended once they've been hidden for a while. One that's really closing isn't:
+    /// its windows are gone rather than hidden, and it may still be saving. Waits, so not for the interface's thread.
+    public static Ending Quit(List<OpenWindow> mine, Action<IntPtr> asks)
+    {
+        bool denied = false, asked = false;
+        var at = mine.Select(w => (w.Handle, pid: Owner(w.Handle), w.Path, frame: Class(w.Handle) == "ApplicationFrameWindow")).ToList();
+        bool steam = at.Any(w => System.IO.Path.GetFileName(w.Path).ToLowerInvariant() is "steam.exe" or "steamwebhelper.exe");
+        if (steam) Steam.Quit(); // ending it would only make it start again
+        else foreach (var w in at) if (!PostMessageW(w.Handle, 0x10, 0, 0) && Marshal.GetLastWin32Error() == 5) denied = true;
+        if (denied) return Ending.Admin;
+
+        bool Showing(IntPtr h) => Native.IsWindow(h) && IsWindowVisible(h);
+        long start = Environment.TickCount64, hidden = 0;
+        string windir = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\";
+        while (true)
+        {
+            System.Threading.Thread.Sleep(100);
+            long now = Environment.TickCount64;
+            if (at.Any(w => Showing(w.Handle)))
+            {
+                hidden = 0;
+                // A window that can't be used has a question in front of it.
+                if (!asked && at.FirstOrDefault(w => Showing(w.Handle) && !IsWindowEnabled(w.Handle)) is { Handle: not 0 } busy) { asked = true; asks(GetLastActivePopup(busy.Handle)); }
+                if (now - start > (steam ? 20000 : 6000)) return Ending.Open;
+                continue;
+            }
+            var left = at.Where(w => Native.IsWindow(w.Handle) && !w.frame).ToList();
+            if (steam || left.Count == 0) return Ending.Gone;
+            if (hidden == 0) hidden = now;
+            if (now - hidden < 5000) continue;
+            var busyOnes = new HashSet<uint>(All().Select(w => Owner(w.Handle))); // the same program can have other windows, like a browser and its web apps
+            foreach (var (_, pid, path, _) in left.DistinctBy(w => w.pid))
+            {
+                if (path == "" || path.StartsWith(windir, StringComparison.OrdinalIgnoreCase) || busyOnes.Contains(pid) || Native.ProcessPath(pid) != path) continue;
+                try { using var p = System.Diagnostics.Process.GetProcessById((int)pid); p.Kill(); } catch (Exception ex) { Log.Write("quit " + path, ex); }
+            }
+            return Ending.Gone;
+        }
+    }
 
     /// Finds the window something is playing in. Apps identify themselves in several ways, so this tries each in turn.
     public static IntPtr Playing(string source, string title, List<AppEntry> apps)

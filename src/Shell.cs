@@ -156,7 +156,7 @@ static class Shell
             // Newest first, so this usually stops after a few. Asking for more leaves room to skip what tools put there.
             while (res.Count < max && !(bool)rs.EOF)
             {
-                if (rs.Fields[0].Value is string p && !Clutter.Holds(p)) res.Add(new(Path.GetFileName(p), p, rs.Fields[1].Value as string == "Directory"));
+                if (rs.Fields[0].Value is string p && !Clutter.Holds(p) && !p.Contains(@"\Microsoft\Windows\Start Menu\", StringComparison.OrdinalIgnoreCase)) res.Add(new(Path.GetFileName(p), p, rs.Fields[1].Value as string == "Directory"));
                 rs.MoveNext();
             }
             indexFailures = 0;

@@ -9,8 +9,7 @@ namespace Winnow;
 /// Drawn once per song into a small picture, so showing it costs nothing.
 sealed class CoverWash
 {
-    public const int Tall = 118;
-    const int W = 340, H = Tall / 2; // half its real size, which is plenty for something this soft
+    const int W = 340, H = 120; // it's stretched to fit, which is fine for something this soft
     readonly (double r, double g, double b) first, second;
     readonly bool plain;       // black and white, or close to it
 
@@ -74,13 +73,14 @@ sealed class CoverWash
     /// The two colors side by side, strongest at the top and gone at the bottom, where it's exactly the launcher's own background.
     public BitmapSource Paint(Color ground, bool dark)
     {
-        double strength = dark ? 0.5 : 0.34;
+        // Less of a bright color on the dark theme, or white text gets lost on yellow.
+        double strength = dark ? Math.Min(0.5, 84 / Math.Max(Light(first.r, first.g, first.b), Light(second.r, second.g, second.b))) : 0.34;
         // A touch of noise hides the steps between nearly equal colors, which show up on dark gradients.
         var noise = new Random(7);
         var bits = new byte[W * H * 4];
         for (int y = 0; y < H; y++)
         {
-            double k = strength * (1 - (double)y / (H - 1));
+            double k = strength * Math.Pow(1 - (double)y / (H - 1), 1.2);
             for (int x = 0; x < W; x++)
             {
                 double u = (x + 0.5) / W, n = k > 0 ? noise.NextDouble() - noise.NextDouble() : 0;

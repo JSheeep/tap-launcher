@@ -20,6 +20,8 @@ static class Steam
         return (k?.GetValue("SteamPath") as string ?? "").Replace('/', '\\');
     }
 
+    public static void Quit() { if (Root() is { Length: > 0 } r) Shell.Open(Path.Combine(r, "steam.exe"), false, "-shutdown"); }
+
     public static string Folder(string gameId) { lock (folders) return folders.GetValueOrDefault(gameId[Run.Length..]) ?? ""; }
 
     /// Whether a program is part of this game. Its window can be named anything; where it's installed doesn't lie.

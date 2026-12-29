@@ -236,7 +236,11 @@ sealed partial class Launcher : Window
         shell = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Opacity = 0, RenderTransform = grow, RenderTransformOrigin = new Point(0.5, 0.5) };
         inner = new StackPanel { Children = { top, dock, listArea, footArea }, LayoutTransform = zoom, VerticalAlignment = VerticalAlignment.Top };
         var glow = new Grid { Children = { wash, progress }, IsHitTestVisible = false };
-        glow.SizeChanged += (_, e) => glow.Clip = new RectangleGeometry(new Rect(e.NewSize), 9, 9);
+        glow.SizeChanged += (_, e) =>
+        {
+            glow.Clip = new RectangleGeometry(new Rect(e.NewSize), 9, 9);
+            wash.Height = Math.Max(118 * cfg.Zoom(), e.NewSize.Height * 0.86); // reaches further down a longer list
+        };
         shell.Child = new Grid { Children = { glow, inner } };
         shell.SetResourceReference(Border.BackgroundProperty, "Bg");
         shell.SetResourceReference(Border.BorderBrushProperty, "Edge");
@@ -287,7 +291,6 @@ sealed partial class Launcher : Window
     {
         zoom.ScaleX = zoom.ScaleY = cfg.Zoom();
         Width = W * cfg.Zoom();
-        wash.Height = CoverWash.Tall * cfg.Zoom();
         FontFamily = Look.Font;
         WinKey.InGames = cfg.InGames;
         StartMenu.On = cfg.TakeStart;
@@ -320,7 +323,7 @@ sealed partial class Launcher : Window
         if (!Sifting) held = 0;
         else
         {
-            held = held == 0 ? Math.Max(need, scroll.MaxHeight + 1) : Math.Max(need, Math.Min(held, scroll.MaxHeight + 1));
+            held = Math.Max(need, Math.Min(held == 0 ? Query != "" ? SearchHeight : scroll.MaxHeight + 1 : held, scroll.MaxHeight + 1));
             listArea.MinHeight = held;
             Measure();
         }
@@ -360,6 +363,7 @@ sealed partial class Launcher : Window
         if (looking && Environment.TickCount64 - typedAt < 1000) return;
         settle.Stop();
         if (!open || !Sifting) return;
+        if (held - rows.Sum(r => r.Box.ActualHeight + r.Box.Margin.Top) < 28) return; // full already, give or take a rounded pixel
         held = 1;
         Fit();
     }
@@ -423,7 +427,7 @@ sealed partial class Launcher : Window
     /// The list's height while searching, whatever is found. Results come and go with every letter, and the window shouldn't.
     double SearchHeight => Math.Min(MaxRows * Config.RowHeight + 17, roof + 1);
 
-    void CapList() => scroll.MaxHeight = Query != "" ? SearchHeight - 1 : view is Switcher or Clipboards or AllApps ? Math.Min(roof, 12.5 * Config.RowHeight + 8)
+    void CapList() => scroll.MaxHeight = view is Switcher or Clipboards or AllApps ? Math.Min(roof, 12.5 * Config.RowHeight + 8)
         : view == Options && cfg.OpensDown ? SearchHeight - 1 : roof; // as tall as the results, so it's in the middle like them
 
     void Place()
@@ -881,7 +885,8 @@ sealed partial class Launcher : Window
         {
             if (id != searchId || q != Query.ToLowerInvariant()) return;
             looking = false;
-            files = f;
+            // Shortcuts to apps are in the list as the apps themselves.
+            files = f.Where(x => !x.Path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) || !apps.Any(a => a.Name.Equals(System.IO.Path.GetFileNameWithoutExtension(x.Path), StringComparison.OrdinalIgnoreCase))).ToList();
             filesFor = q;
             if (rows.Count(r => r.Item.FilePath != null) > 0 || f.Count > 0) Refresh(true);
         });
@@ -926,8 +931,19 @@ sealed partial class Launcher : Window
             OpenWindows.Focus(w.Handle);
             return true;
         },
-        More = app == null ? [("Close window", () => OpenWindows.Close(w.Handle))] : [("Open another", () => Another(app)), ("Close window", () => OpenWindows.Close(w.Handle))]
+        More = app == null && !apps.Any(a => OpenWindows.Belongs(w, a)) ? [("Close window", () => OpenWindows.Close(w.Handle)), ("Quit", () => QuitApp(w.App == "" ? w.Title : w.App, w.Path == "" ? [w] : windows.Where(o => o.Path == w.Path).ToList()))]
+            : app == null ? [("Close window", () => OpenWindows.Close(w.Handle))] : [("Open another", () => Another(app)), ("Close window", () => OpenWindows.Close(w.Handle))]
     };
+
+    void QuitApp(string name, List<OpenWindow> mine)
+    {
+        Say("Closing " + name);
+        InBackground(() => OpenWindows.Quit(mine, h => Dispatcher.BeginInvoke(() => { Dismiss(false); OpenWindows.Focus(h); })), end =>
+        {
+            Say(end switch { Ending.Gone => name + " is closed", Ending.Admin => name + " runs as administrator, so only it can close itself", _ => name + " is still open" });
+            LoadState();
+        });
+    }
 
     void Another(AppEntry a) { Count(a.Id); if (Shell.Open(a.Path)) Dismiss(false); else Say("Couldn't open " + a.Name); }
 
@@ -1712,7 +1728,7 @@ sealed partial class Launcher : Window
         "Lock" => Glyphs.Lock, "Sleep" => Glyphs.Moon, "Restart" => Glyphs.Again, "Shut down" => Glyphs.Power, "Sign out" => Glyphs.Leave,
         "Open" or "Switch to it" or "Show" or "Use this output" or "Start" => Glyphs.Check, "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Letter, "Open another" => Glyphs.Plus, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
         "Move up" or "Move down" or "Move left" or "Move right" => Glyphs.Swap, "Open file location" or "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
-        "Close window" or "Hide from this list" => Glyphs.Cross, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") ? Glyphs.Back : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" ? Glyphs.Trash : null
+        "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") ? Glyphs.Back : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" ? Glyphs.Trash : null
     };
 
     void PowerMenu(FrameworkElement at, PlacementMode where)
@@ -1817,6 +1833,7 @@ sealed partial class Launcher : Window
     void AppEntries(List<Entry> e, string id, string name, string? path)
     {
         bool game = id.StartsWith(Steam.Run);
+        if (apps.FirstOrDefault(a => a.Id == id) is { } self && windows.Where(w => OpenWindows.Belongs(w, self)).ToList() is { Count: > 0 } mine) e.Add(("Quit", false, () => QuitApp(name, mine)));
         if (!game && path != null) e.Add(("Run as administrator", false, () => { Count(id); if (Shell.Open(path, true)) Dismiss(false); else Say("Couldn't open " + name); }));
         var pins = cfg.Pins ??= [];
         if (!pins.Contains(id)) e.Add(("Pin", false, () =>

@@ -35,7 +35,7 @@ Winnow used to be called Tap Launcher. Updating from it keeps your settings, pin
 | Esc | Clear, go back, then close |
 | Ctrl+1 to 8 | Open a pinned app, or switch to it if it's open |
 | Ctrl+Up / Down | Move a pinned app. You can also drag pins, in the list or the bar |
-| Ctrl+K | More for the selected row: pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
+| Ctrl+K, or right-click | More for the selected row: quit an open app, pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
 | Ctrl+Esc | The regular Start menu, always |
 
 If Winnow isn't running, the Windows key opens the Start menu as usual.
@@ -104,6 +104,7 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 - **All apps** lists everything from A to Z. Type to narrow it down, or click a letter at the side to jump.
 - **Devices** connects and disconnects Bluetooth headphones and speakers. Controllers, mice and keyboards connect by themselves when you turn them on, so Windows offers no button for them. Winnow tells you when something is at 15% or less.
 - **Devices** also shows wireless gear that uses its own USB receiver or base: Astro A50, GameSir Cyclone 2 and G7 Pro, many MCHOSE, Logitech and Razer mice, and wireless keyboards from Logitech and Razer. If [Battery Hub](https://github.com/DORON177/Battery-Hub) is running, Winnow shows what it reads instead, which covers many more, and leaves the alerts to it.
+- **Quit** closes an app's windows the normal way, so it can still ask about unsaved work. Apps that only hide in the tray when you do that, like Discord, are ended a few seconds later.
 - Uninstalling runs the app's own uninstaller, after a second press.
 - It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it in Settings, under **More**.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
