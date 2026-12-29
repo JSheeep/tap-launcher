@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace Winnow;
 
-/// "180 lb in kg", "72 f", "5'10 in cm". Leaves out currencies, which would need the internet.
+/// "180 lb in kg", "72 f", "5'10 in cm". Money is on its own, since that needs the internet.
 static class Units
 {
     // name, kind, size compared with the kind's base unit, what to show when no target is given, ways to write it
@@ -21,6 +21,11 @@ static class Units
         ("mph", "speed", 0.44704, "km/h", "mph"), ("km/h", "speed", 1 / 3.6, "mph", "km/h kmh kph"), ("m/s", "speed", 1, "mph", "m/s"),
         ("GB", "data", 1e9, "MB", "gb gigabyte gigabytes"), ("MB", "data", 1e6, "GB", "mb megabyte megabytes"), ("TB", "data", 1e12, "GB", "tb terabyte terabytes"), ("KB", "data", 1e3, "MB", "kb kilobyte kilobytes"),
         ("hours", "time", 3600, "minutes", "h hr hrs hour hours"), ("minutes", "time", 60, "hours", "min mins minute minutes"), ("seconds", "time", 1, "minutes", "s sec secs second seconds"), ("days", "time", 86400, "hours", "day days"), ("weeks", "time", 604800, "days", "week weeks"),
+        ("sq ft", "area", 0.09290304, "m²", "sqft sqfoot sqfeet sf"), ("m²", "area", 1, "sq ft", "sqm sqmeter sqmeters sqmetre sqmetres"), ("sq in", "area", 0.00064516, "cm²", "sqin sqinch sqinches"), ("cm²", "area", 0.0001, "sq in", "sqcm"),
+        ("sq yd", "area", 0.83612736, "m²", "sqyd sqyard sqyards"), ("acres", "area", 4046.8564224, "sq ft", "acre acres"), ("ha", "area", 10000, "acres", "ha hectare hectares"), ("sq mi", "area", 2589988.110336, "km²", "sqmi sqmile sqmiles"), ("km²", "area", 1e6, "sq mi", "sqkm"),
+        ("psi", "pressure", 6894.757293168, "bar", "psi"), ("bar", "pressure", 1e5, "psi", "bar bars"), ("kPa", "pressure", 1000, "psi", "kpa"), ("mmHg", "pressure", 133.322387415, "kPa", "mmhg"), ("atm", "pressure", 101325, "psi", "atm"),
+        ("kcal", "energy", 4184, "kJ", "kcal cal cals calorie calories"), ("kJ", "energy", 1000, "kcal", "kj kilojoule kilojoules"), ("kWh", "energy", 3.6e6, "kJ", "kwh"), ("BTU", "energy", 1055.05585262, "kJ", "btu"),
+        ("hp", "power", 745.69987158, "kW", "hp horsepower"), ("kW", "power", 1000, "hp", "kw kilowatt kilowatts"), ("W", "power", 1, "hp", "watt watts"),
         ("°F", "heat", 0, "°C", "f °f fahrenheit"), ("°C", "heat", 0, "°F", "c °c celsius"), ("K", "heat", 0, "°C", "k kelvin")
     ];
     static readonly Dictionary<string, int> byWord = All.SelectMany((u, i) => u.words.Split(' ').Append(u.name.ToLowerInvariant()).Select(w => (w, i))).GroupBy(x => x.w).ToDictionary(g => g.Key, g => g.First().i);
@@ -28,6 +33,8 @@ static class Units
     public static (string answer, string from)? Convert(string q)
     {
         q = q.Trim().ToLowerInvariant().Replace(",", "");
+        q = Regex.Replace(q, @"\b(?:square|sq\.?) (?=[a-z])", "sq");                                   // "square feet", "sq ft"
+        q = Regex.Replace(q, @"(?<=\d ?|\b)(ft|km|cm|in|mi|yd|m)(?:²|\^2|2)(?![\w.])", "sq$1");       // "ft2", "m²"
         double n;
         int a;
         string rest;

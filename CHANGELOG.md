@@ -3,6 +3,14 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.32.0 (Dec 29, 2026)
+- Drawing your own box for a screenshot gives you that box again
+- Money, with the day's rates: `150 yuan to usd`
+- Dates worked out: `90 days from today`
+- How long until a day, or since: `days until march 3`
+- The time somewhere else: `3pm pst in est`
+- Area, pressure, energy and power: `500 sq ft in m2`
+
 ## 0.31.0 (Dec 29, 2026)
 - The taskbar comes back if Winnow is ever ended or crashes
 - Uninstalling leaves the taskbar the way it was before
