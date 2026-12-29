@@ -147,9 +147,11 @@ Text you paste into Winnow gets the same choices. Nothing goes to Claude until y
 
 Turn on **Find browser tabs** in Settings, and from three letters on, open tabs are in the results too. It's off by default, because browsers do some extra work once another app reads their windows.
 
+In Firefox, Zen, LibreWolf, Waterfox and Floorp that includes tabs in a closed folder or group, tabs you renamed, tabs in another Zen space, and finding a tab by its site or its folder. For that, Winnow reads the list of open tabs those browsers keep on your PC. A new tab can take up to 15 seconds to get in it. To go to a tab that's out of sight, Winnow types its address in the browser's address bar for a moment, so don't type during that second or two.
+
 ### Bookmarks
 
-From three letters on, your bookmarks are in the results too, from Chrome, Edge, Brave, Vivaldi, Opera, Firefox, Zen, LibreWolf and Waterfox. Winnow only reads them, and they never leave your PC. A bookmark you just added in Firefox or Zen can take a while to show up. **Find bookmarks** in Settings turns this off.
+From three letters on, your bookmarks are in the results too, from Chrome, Edge, Brave, Vivaldi, Opera, Firefox, Zen, LibreWolf and Waterfox. Winnow only reads them, and they never leave your PC. Type a folder's name for the bookmarks right inside it. In Firefox and its relatives, Winnow reads a copy that it makes for a moment and deletes right after. **Find bookmarks** in Settings turns this off.
 
 ## Without a taskbar
 
