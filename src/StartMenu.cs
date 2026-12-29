@@ -88,7 +88,7 @@ sealed class StartMenu
     {
         if (!Native.GetCursorPos(out var p)) return false;
         var name = new StringBuilder(80);
-        GetClassNameW(GetAncestor(WindowFromPoint(p), 2), name, name.Capacity);
+        GetClassNameW(StartIcon.Beneath(GetAncestor(WindowFromPoint(p), 2)), name, name.Capacity);
         return name.ToString() is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd";
     }
 
