@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md).
 
-**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Notes](#notes) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -35,12 +35,16 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Dates:** `90 days from today`, `6 weeks from jan 5`, `10 business days from today`, `days until march 3`, `what day is july 4`. Business days skip weekends, not holidays
 - **Time elsewhere:** `3pm pst in est`, `3pm in tokyo`, `time in london`
 - **Math:** `64 * 18%`, `(12+8)*3`
+- **Emoji and symbols:** `emoji fire`, `degree sign`, `symbol arrow`, or `emoji` to look through them. Enter puts it where you were typing, and the ones you use most come first
+- **Notes:** `note call the supplier back` saves it, `notes` shows them. [More about notes](#notes)
+- **One Windows setting:** `mouse acceleration`, `screen timeout`, `default browser`, `environment variables`, `device manager`. About sixty that are deep inside Windows open right where they are
+- **Clean up:** `clean up` empties the Recycle Bin, or deletes temporary files no app has touched for a week. It says how much that frees, and asks once more
 - **Actions:** `volume 30`, `turn volume down`, `mute`, `turn off hdr`, `120 hz`, `dark mode off`, `pause music`
 - **With an app:** `quit chrome`, `mute discord`, `spotify volume 40`, `pin figma`, `open steam`
 - **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `site searches`, `sound`, `display`, `devices`
 - **Tips:** `tips` for a short list of what Winnow can do, and `tour` to see the welcome again
 - **What's new:** `what's new` for what changed in every version, also in Settings
-- **Capture:** `screenshot`, `copy text`, `record`
+- **Capture:** `screenshot`, `copy text`, `record`, `pick a color`
 - **Bring back or unplug:** `reopen` for what you closed, `eject` for a USB drive or a card
 - **Settings:** `winnow settings`. Plain `settings` finds Windows' own first, until you've picked Winnow's twice
 - **Any setting:** `theme`, `size` or `start button`, then change it right there. Or say it: `theme light`, `turn off show music`
@@ -82,13 +86,20 @@ It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call 
 
 ## Capture
 
-Press Alt+Shift+1 for a screenshot, Alt+Shift+2 to copy text or Alt+Shift+3 to record. Or type `screenshot`, `copy text` or `record`. The screen freezes: click a window, or drag over any part. Press Enter for the whole screen, and Esc or right-click to leave. Press 1, 2 or 3, or Tab, to switch between the three.
+Press Alt+Shift+1 for a screenshot, Alt+Shift+2 to copy text or Alt+Shift+3 to record. Or type `screenshot`, `copy text`, `record` or `pick a color`. The screen freezes: click a window, or drag over any part. Press Enter for the whole screen, and Esc or right-click to leave. Press 1 to 4, or Tab, to switch between them.
 
 - **Screenshot:** copied, and saved in **Pictures\Screenshots**.
 - **Copy text:** read off the screen and copied, then put in the search box in case you want to do more with it. It's read on your PC, by Windows itself.
 - **Record:** saved in **Videos\Screen Recordings** as an MP4, with whatever the PC is playing unless you turn off **Record sound**. Your microphone isn't recorded. Press **Stop**, or the same shortcut again. The red line and the button aren't in the video. It records that part of the screen, so it doesn't follow a window you move.
+- **Pick a color:** the pixels around the mouse are shown larger, with the color's code, like `#E8744A`. Click to copy the code.
 
 To change a shortcut, choose it in Settings under **Capture and shortcuts** and press the keys you want, or Backspace for none. If another app already has one, it says so there.
+
+## Notes
+
+For the small things you'd otherwise put on a scrap of paper. Type `note` and what to remember, and press Enter. `notes` shows them all, newest first. Type there to search them, or to add another.
+
+Enter copies one. Ctrl+K checks it off, edits it or deletes it. They're lines in a plain text file, `%APPDATA%\Winnow\notes.txt`, that you can open and change yourself. It isn't encrypted, so it's no place for passwords or anything private about other people.
 
 ## Scenes
 
@@ -136,6 +147,10 @@ Text you paste into Winnow gets the same choices. Nothing goes to Claude until y
 
 Turn on **Find browser tabs** in Settings, and from three letters on, open tabs are in the results too. It's off by default, because browsers do some extra work once another app reads their windows.
 
+### Bookmarks
+
+From three letters on, your bookmarks are in the results too, from Chrome, Edge, Brave, Vivaldi, Opera, Firefox, Zen, LibreWolf and Waterfox. Winnow only reads them, and they never leave your PC. A bookmark you just added in Firefox or Zen can take a while to show up. **Find bookmarks** in Settings turns this off.
+
 ## Without a taskbar
 
 Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away completely.
@@ -180,7 +195,7 @@ Winnow used to be called Tap Launcher. Updating from it keeps your settings, pin
 - It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it in Settings, under **More**.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
 - Clipboard history holds the last 60 pieces of text you copied. It stays in memory, is never saved to disk, clears when the app quits, and skips what password managers mark as private. You can turn it off in Settings.
-- It goes online for two things: looking for a new version here every four hours and downloading it (not during full-screen games, or on connections Windows marks as metered), and adding a task to Todoist when you ask it to. Everything else opens in your browser or the app itself. Your Todoist key is kept encrypted for your Windows account.
+- It goes online for three things: looking for a new version here every four hours and downloading it (not during full-screen games, or on connections Windows marks as metered), getting exchange rates once you type a currency, and adding a task to Todoist when you ask it to. Everything else opens in your browser or the app itself. Your Todoist key is kept encrypted for your Windows account.
 - Settings and a log are in `%APPDATA%\Winnow`.
 
 ## Build

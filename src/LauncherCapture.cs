@@ -121,6 +121,7 @@ sealed partial class Launcher
         Item C(string name, string glyph, int keys, Action run) => new() { Key = "c:" + name, Learn = "c:" + name, Title = name, Glyph = glyph, Right = keys == 0 ? "" : KeyName(keys), Verb = "Start", Run = () => { Motion.Soon(run, 220); return true; } }; // once Winnow itself is out of the picture
         yield return (C("Screenshot", Glyphs.Camera, cfg.PictureKeys, () => Catch(Winnow.Catch.Picture)), "capture screen shot snip window area picture print");
         yield return (C("Copy text from the screen", Glyphs.Letter, cfg.TextKeys, () => Catch(Winnow.Catch.Text)), "ocr read image capture words");
+        yield return (C("Pick a color", Glyphs.Half, 0, () => Catch(Winnow.Catch.Color)), "color picker eyedropper dropper hex code screen pixel colour");
         if (recorder == null) yield return (C("Record the screen", Glyphs.Film, cfg.VideoKeys, () => Catch(Winnow.Catch.Video)), "video recording capture clip mp4");
         else yield return (new() { Key = "c:stop", Title = "Stop recording", Glyph = Glyphs.Film, Verb = "Stop", Run = () => { recorder?.Stop(); return true; } }, "video end finish screen");
     }
@@ -136,6 +137,7 @@ sealed partial class Launcher
     {
         if (what == Winnow.Catch.Picture) KeepPicture(picture);
         else if (what == Winnow.Catch.Text) KeepText(picture);
+        else if (what == Winnow.Catch.Color) KeepColor(picture);
         else Record(r);
     }
 
@@ -158,6 +160,16 @@ sealed partial class Launcher
             if (x.path != "") NewFile(x.path, "Screenshot");
             CaughtTab.Show(copied && x.path != "" ? "Copied and saved" : copied ? "Copied, but it couldn't be saved" : x.path != "" ? "Saved, but it couldn't be copied" : "That didn't work", picture, x.path != "" ? () => Shell.Open(x.path) : null);
         });
+    }
+
+    void KeepColor(BitmapSource pixel)
+    {
+        var b = new byte[4];
+        new FormatConvertedBitmap(pixel, PixelFormats.Bgr32, null, 0).CopyPixels(b, 4, 0);
+        string code = $"#{b[2]:X2}{b[1]:X2}{b[0]:X2}";
+        var swatch = BitmapSource.Create(44, 44, 96, 96, PixelFormats.Bgr32, null, Enumerable.Range(0, 44 * 44).SelectMany(_ => b).ToArray(), 44 * 4);
+        swatch.Freeze();
+        CaughtTab.Show(Copy(code) ? $"{code} is copied" : code, swatch, null);
     }
 
     void KeepText(BitmapSource picture)

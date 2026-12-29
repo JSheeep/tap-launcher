@@ -45,6 +45,7 @@ static class Check
         var east = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
         string lost = string.Join(", ", Dates.Places.Where(p => Dates.Elsewhere("time in " + p, noon, east) == null));
         Say("time zones", lost == "" && Dates.Elsewhere("3pm pst in est", noon, east)?.answer == "6:00 PM", lost == "" ? "all places known" : "unknown: " + lost);
+        try { Everyday(folder, Say); } catch (Exception ex) { Say("everyday things", false, ex.Message); }
         // Not a reason to stop: the build's Windows may not have search turned on.
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var files = Shell.Files("winnow", 20, () => false);
@@ -68,5 +69,61 @@ static class Check
         Say("reading text", came && lines != null && string.Join(" ", lines).Contains("Harbor"), lines == null ? "no reader on this Windows" : string.Join(" / ", lines));
         File.WriteAllLines(System.IO.Path.Combine(folder, "report.txt"), report);
         return bad;
+    }
+
+    [System.Runtime.InteropServices.DllImport("winsqlite3")] static extern int sqlite3_open_v2([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string file, out IntPtr db, int flags, IntPtr vfs);
+    [System.Runtime.InteropServices.DllImport("winsqlite3")] static extern int sqlite3_exec(IntPtr db, [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPUTF8Str)] string sql, IntPtr f, IntPtr p, IntPtr e);
+    [System.Runtime.InteropServices.DllImport("winsqlite3")] static extern int sqlite3_close(IntPtr db);
+
+    /// Emoji in color, bookmarks from a Firefox database, and cleaning up only what's old.
+    static void Everyday(string folder, Action<string, bool, string> say)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var fire = Emoji.Picture("\U0001F525", 48);
+        long first = clock.ElapsedMilliseconds;
+        int colored = 0, blank = 0;
+        clock.Restart();
+        foreach (var s in Emoji.All.Where(s => !s.Symbol).Take(300))
+            if (Emoji.Picture(s.Text, 36) is not { } p || !Pixels(p).Any(x => x.a > 0)) blank++;
+        say("emoji", fire != null && (colored = Pixels(fire).Count(x => x.a > 200 && x.r > x.b + 80)) > 200 && blank == 0, $"{Emoji.All.Count} in all, {colored} warm pixels in fire, {blank} of 300 blank, first {first} ms, 300 in {clock.ElapsedMilliseconds} ms");
+        if (fire != null) File.WriteAllBytes(System.IO.Path.Combine(folder, "emoji.png"), Shot.Png(fire));
+
+        // The symbols are ordinary text, in Winnow's font or whichever Windows finds for them.
+        string odd = "";
+        foreach (var s in Emoji.All.Where(s => s.Symbol))
+        {
+            var v = new DrawingVisual();
+            using (var d = v.RenderOpen()) d.DrawText(new FormattedText(s.Text, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 24, Brushes.Black, 1), new Point(6, 2));
+            var r = new RenderTargetBitmap(48, 40, 96, 96, PixelFormats.Pbgra32);
+            r.Render(v);
+            if (!Pixels(r).Any(x => x.a > 60)) odd += s.Text;
+        }
+        say("symbols", odd == "", odd == "" ? $"{Emoji.All.Count(s => s.Symbol)} drawn" : "blank: " + odd);
+
+        string db = System.IO.Path.Combine(folder, "a place.sqlite");
+        sqlite3_open_v2(db, out var h, 6, 0);
+        int made = sqlite3_exec(h, "create table moz_places(id integer, url text); create table moz_bookmarks(id integer, type integer, fk integer, title text); insert into moz_places values(1,'https://www.example.com/a'),(2,'place:sort=8'); insert into moz_bookmarks values(1,1,1,'Caf\u00e9 list'),(2,1,2,'Recent'),(3,2,null,'Folder');", 0, 0, 0);
+        sqlite3_close(h);
+        var found = new List<Bookmark>();
+        Bookmarks.Firefox(db, found);
+        say("firefox bookmarks", made == 0 && found.Count == 1 && found[0] is { Name: "Caf\u00e9 list", Host: "example.com" }, $"made {made}, found {found.Count}");
+
+        string dir = System.IO.Path.Combine(folder, "old"), keep = System.IO.Path.Combine(folder, "keep");
+        foreach (var d in new[] { dir + @"\deep\er", dir + @"\mixed", keep }) Directory.CreateDirectory(d);
+        void Make(string f, int days, bool born = true) { File.WriteAllText(f, new string('x', 1000)); if (born) File.SetCreationTime(f, DateTime.Now.AddDays(-days)); File.SetLastWriteTime(f, DateTime.Now.AddDays(-days)); }
+        Make(dir + @"\deep\er\a", 30); Make(dir + @"\mixed\old", 30); Make(dir + @"\mixed\new", 1); Make(dir + @"\mixed\unpacked today", 30, false); Make(dir + @"\mixed\busy", 30); Make(keep + @"\precious", 99);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{dir}\\link\" \"{keep}\"") { CreateNoWindow = true })!.WaitForExit();
+        Directory.SetCreationTime(dir + @"\deep\er", DateTime.Now.AddDays(-30)); Directory.SetCreationTime(dir + @"\deep", DateTime.Now.AddDays(-30));
+        long freed;
+        using (File.Open(dir + @"\mixed\busy", FileMode.Open, FileAccess.Read, FileShare.None)) freed = Cleaning.Empty(dir, DateTime.Now);
+        string left = string.Join(",", Directory.EnumerateFiles(dir + @"\mixed").Select(System.IO.Path.GetFileName).Order());
+        say("clean up", freed == 2000 && left == "busy,new,unpacked today" && !Directory.Exists(dir + @"\deep") && Directory.Exists(dir + @"\link") && File.Exists(keep + @"\precious"), $"freed {freed}, left {left}, link {Directory.Exists(dir + @"\link")}, behind it {File.Exists(keep + @"\precious")}, temp {Cleaning.InTemp()}, bin {Cleaning.InBin()}");
+    }
+
+    static IEnumerable<(byte b, byte g, byte r, byte a)> Pixels(BitmapSource p)
+    {
+        var bits = new byte[p.PixelWidth * p.PixelHeight * 4];
+        p.CopyPixels(bits, p.PixelWidth * 4, 0);
+        for (int i = 0; i < bits.Length; i += 4) yield return (bits[i], bits[i + 1], bits[i + 2], bits[i + 3]);
     }
 }

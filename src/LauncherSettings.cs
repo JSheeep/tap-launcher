@@ -59,6 +59,7 @@ sealed partial class Launcher
             cfg.KeepClips = v;
             if (v) Clips.AddClipboardFormatListener(hwnd); else { Clips.RemoveClipboardFormatListener(hwnd); Clips.All.Clear(); }
         }), "copy paste remember");
+        Add(Flip("Find bookmarks", Glyphs.Link, cfg.FindBookmarks, v => { cfg.FindBookmarks = v; bookmarksAt = -10_000_000; FindBookmarks(); }), "browser favorites chrome edge firefox zen search");
         Add(Flip("Find browser tabs", Glyphs.Web, cfg.FindTabs, v => cfg.FindTabs = v), "chrome firefox zen edge search open");
 
         page = CapturePage;

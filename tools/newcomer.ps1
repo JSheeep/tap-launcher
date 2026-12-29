@@ -54,6 +54,11 @@ if (!(Test-Path $run)) { New-Item $run -Force | Out-Null }; Set-ItemProperty $ru
 (Start-Process $dir\Uninstall.exe '/S' -PassThru).WaitForExit(60000) | Out-Null; Start-Sleep 9
 Say "after uninstalling: taskbar $([N]::Bar()), hiding $([N]::Hides()), folder left $((Test-Path $dir)), starts with Windows $($null -ne (Get-ItemProperty $run).Winnow), settings left $((Test-Path $cfg\config.json)), running $(@(Get-Process Winnow -ErrorAction SilentlyContinue).Count)"
 $d = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
-if (Test-Path $d) { & $d -Scan -ScanType 3 -File "$pwd\WinnowSetup.exe" -DisableRemediation | Out-Null; Say "Defender's answer: $LASTEXITCODE (0 is clean)" }
+if (Test-Path $d) {
+  function Ask($f) { $o = & $d -Scan -ScanType 3 -File $f -DisableRemediation | Out-String; "$LASTEXITCODE (0 is clean) " + ($o -replace '\s+', ' ').Trim() }
+  $old = "$env:TEMP\before.exe"; try { Invoke-WebRequest 'https://github.com/JSheeep/winnow/releases/download/v0.32.0/WinnowSetup.exe' -OutFile $old } catch {}
+  $defender = "This installer: $(Ask "$pwd\WinnowSetup.exe")%0AWinnow.exe: $(Ask "$pwd\publish\Winnow.exe")%0A0.32.0: $(Ask $old)%0AService: $((Get-MpComputerStatus | Select-Object AMServiceEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Out-String).Trim() -replace '\s*\n\s*', ', ')%0ADetections: $((Get-MpThreat | ForEach-Object ThreatName) -join ', ')"
+}
 } catch { Say "stopped at line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)" }
+"::notice title=Defender::$defender"
 "::notice title=Newcomer::" + ($said -join '%0A'); exit 0

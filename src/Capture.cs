@@ -13,7 +13,7 @@ using System.Windows.Shapes;
 
 namespace Winnow;
 
-enum Catch { Picture, Text, Video }
+enum Catch { Picture, Text, Video, Color }
 
 /// Pictures of the screen.
 static class Shot
@@ -121,7 +121,9 @@ sealed class CaptureView : Window
     readonly Action<Catch, Native.Rc, BitmapSource> done;
     readonly System.Windows.Shapes.Path shade = new() { Fill = new SolidColorBrush(Color.FromArgb(0x78, 0, 0, 0)) };
     readonly Rectangle frame = new() { Stroke = accent, StrokeThickness = 2, RadiusX = 3, RadiusY = 3 };
-    readonly Border size, bar;
+    readonly Border size, bar, near;
+    readonly TextBlock hint, code = new() { FontSize = 13, FontWeight = FontWeights.Medium, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 1) };
+    readonly Image zoomed = new() { Width = 143, Height = 143, Stretch = Stretch.Fill };
     readonly TextBlock sizeText = new() { FontSize = 12 };
     readonly Canvas board = new();
     readonly Image picture = new();
@@ -163,7 +165,7 @@ sealed class CaptureView : Window
         RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.NearestNeighbor);
         size = Plate(sizeText, new Thickness(8, 3, 8, 4));
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var (what, glyph, name) in new[] { (Catch.Picture, Glyphs.Picture, "Screenshot"), (Catch.Text, Glyphs.Letter, "Copy text"), (Catch.Video, Glyphs.Film, "Record") })
+        foreach (var (what, glyph, name) in new[] { (Catch.Picture, Glyphs.Picture, "Screenshot"), (Catch.Text, Glyphs.Letter, "Copy text"), (Catch.Video, Glyphs.Film, "Record"), (Catch.Color, Glyphs.Half, "Pick a color") })
         {
             var says = new TextBlock { Text = name, FontSize = 13, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
             says.SetResourceReference(TextBlock.ForegroundProperty, "Text");
@@ -173,11 +175,17 @@ sealed class CaptureView : Window
             modes.Add(b);
             row.Children.Add(b);
         }
-        var hint = new TextBlock { Text = "Click a window or drag an area", FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0) };
+        hint = new TextBlock { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0) };
         hint.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
         row.Children.Add(hint);
         bar = Plate(row, new Thickness(5));
-        foreach (UIElement e in new UIElement[] { picture, shade, frame, size, bar }) board.Children.Add(e);
+        // Beside the mouse while picking a color: 11 by 11 pixels, with the one it's about in the middle.
+        code.SetResourceReference(TextBlock.ForegroundProperty, "Text");
+        RenderOptions.SetBitmapScalingMode(zoomed, BitmapScalingMode.NearestNeighbor);
+        var middle = new Border { Width = 15, Height = 15, BorderBrush = Brushes.White, BorderThickness = new Thickness(1.5), Child = new Border { BorderBrush = Brushes.Black, BorderThickness = new Thickness(1) } };
+        near = Plate(new StackPanel { Children = { new Grid { Children = { zoomed, middle } }, code } }, new Thickness(5));
+        near.IsHitTestVisible = false;
+        foreach (UIElement e in new UIElement[] { picture, shade, frame, size, bar, near }) board.Children.Add(e);
         foreach (UIElement e in new UIElement[] { picture, shade, frame, size }) e.IsHitTestVisible = false;
         board.Background = Brushes.Transparent;
         Content = board;
@@ -216,9 +224,9 @@ sealed class CaptureView : Window
         {
             e.Handled = true;
             if (e.Key == Key.Escape) Back();
-            else if (e.Key == Key.Tab) Mode((Catch)(((int)this.mode + (Keyboard.Modifiers == ModifierKeys.Shift ? 2 : 1)) % 3));
-            else if (e.Key is >= Key.D1 and <= Key.D3 && Keyboard.Modifiers == ModifierKeys.None) Mode((Catch)(e.Key - Key.D1));
-            else if (e.Key == Key.Enter) Finish(Monitor(At()));
+            else if (e.Key == Key.Tab) Mode((Catch)(((int)this.mode + (Keyboard.Modifiers == ModifierKeys.Shift ? 3 : 1)) % 4));
+            else if (e.Key is >= Key.D1 and <= Key.D4 && Keyboard.Modifiers == ModifierKeys.None) Mode((Catch)(e.Key - Key.D1));
+            else if (e.Key == Key.Enter) { if (this.mode == Catch.Color) { Moved(); Finish(picked); } else Finish(Monitor(At())); }
         };
         Closed += (_, _) => { if (now == this) now = null; };
     }
@@ -255,6 +263,8 @@ sealed class CaptureView : Window
     {
         mode = to;
         for (int i = 0; i < modes.Count; i++) if (i == (int)to) modes[i].SetResourceReference(BackgroundProperty, "Pick"); else modes[i].Background = Brushes.Transparent;
+        hint.Text = to == Catch.Color ? "Click to copy a color" : "Click a window or drag an area";
+        if (IsLoaded) Moved();
     }
 
     double Scale => VisualTreeHelper.GetDpi(this).DpiScaleX;
@@ -278,6 +288,9 @@ sealed class CaptureView : Window
     void Moved()
     {
         var p = At();
+        if (mode == Catch.Color) { Magnify(p); return; }
+        near.Visibility = Visibility.Collapsed;
+        shade.Visibility = frame.Visibility = Visibility.Visible;
         if (start is { } a)
         {
             if (Math.Abs(p.X - a.X) > 4 || Math.Abs(p.Y - a.Y) > 4) dragging = true;
@@ -289,6 +302,39 @@ sealed class CaptureView : Window
             picked = windows.Where(w => p.X >= w.L && p.X < w.R && p.Y >= w.T && p.Y < w.B).Select(w => Within(w, on)).Append(on).First(); // the part of it you can see on this monitor
         }
         Show(picked);
+    }
+
+    void Magnify(Native.Pt p)
+    {
+        dragging = false;
+        shade.Visibility = frame.Visibility = size.Visibility = Visibility.Collapsed;
+        near.Visibility = Visibility.Visible;
+        const int side = 11;
+        int x = Math.Clamp(p.X, all.L, all.R - 1) - all.L, y = Math.Clamp(p.Y, all.T, all.B - 1) - all.T;
+        picked = new() { L = x + all.L, T = y + all.T, R = x + all.L + 1, B = y + all.T + 1 };
+        // At the edge of the screen there's nothing further out, so those stay black.
+        var bits = new byte[side * side * 4];
+        int l = Math.Max(0, x - side / 2), t = Math.Max(0, y - side / 2), w = Math.Min(still.PixelWidth, x + side / 2 + 1) - l, h = Math.Min(still.PixelHeight, y + side / 2 + 1) - t;
+        still.CopyPixels(new Int32Rect(l, t, w, h), bits, side * 4, ((t - y + side / 2) * side + l - x + side / 2) * 4);
+        zoomed.Source = BitmapSource.Create(side, side, 96, 96, PixelFormats.Bgr32, null, bits, side * 4);
+        int mid = side * side / 2 * 4;
+        code.Text = $"#{bits[mid + 2]:X2}{bits[mid + 1]:X2}{bits[mid]:X2}";
+        near.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        double s = Scale, nw = near.DesiredSize.Width, nh = near.DesiredSize.Height;
+        var on = Monitor(p);
+        double px = (p.X - all.L) / s, py = (p.Y - all.T) / s;
+        Canvas.SetLeft(near, px + 22 + nw > (on.R - all.L) / s ? px - 22 - nw : px + 22);
+        Canvas.SetTop(near, py + 22 + nh > (on.B - all.T) / s ? py - 22 - nh : py + 22);
+        PlaceBar(on);
+    }
+
+    void PlaceBar(Native.Rc on)
+    {
+        double s = Scale;
+        bar.Visibility = dragging ? Visibility.Collapsed : Visibility.Visible;
+        bar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Canvas.SetLeft(bar, ((on.L + on.R) / 2.0 - all.L) / s - bar.DesiredSize.Width / 2);
+        Canvas.SetTop(bar, (on.B - all.T) / s - bar.DesiredSize.Height - 40);
     }
 
     void Show(Native.Rc r)
@@ -306,16 +352,13 @@ sealed class CaptureView : Window
         double bottom = (on.B - all.T) / s;
         Canvas.SetLeft(size, Math.Min(hole.Right - size.DesiredSize.Width, (on.R - all.L) / s - size.DesiredSize.Width));
         Canvas.SetTop(size, hole.Bottom + 6 + size.DesiredSize.Height < bottom ? hole.Bottom + 6 : hole.Bottom - size.DesiredSize.Height - 6);
-        bar.Visibility = dragging ? Visibility.Collapsed : Visibility.Visible;
-        bar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        Canvas.SetLeft(bar, ((on.L + on.R) / 2.0 - all.L) / s - bar.DesiredSize.Width / 2);
-        Canvas.SetTop(bar, bottom - bar.DesiredSize.Height - 40);
+        PlaceBar(on);
     }
 
     void Finish(Native.Rc r)
     {
         if (ending) return;
-        if (r.R - r.L < 8 || r.B - r.T < 8) { dragging = false; Moved(); return; }
+        if (mode != Catch.Color && (r.R - r.L < 8 || r.B - r.T < 8)) { dragging = false; Moved(); return; }
         var part = new CroppedBitmap(still, new Int32Rect(r.L - all.L, r.T - all.T, r.R - r.L, r.B - r.T));
         part.Freeze();
         var what = mode;
