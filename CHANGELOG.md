@@ -3,6 +3,12 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.31.0 (Dec 29, 2026)
+- The taskbar comes back if Winnow is ever ended or crashes
+- Uninstalling leaves the taskbar the way it was before
+- Tell us when something is wrong: `report a problem`
+- New versions come less often, or first if you like: `get test versions`
+
 ## 0.30.0 (Dec 29, 2026)
 - What changed in every version, right here: `what's new`
 - Uses about a third less memory once you've closed it

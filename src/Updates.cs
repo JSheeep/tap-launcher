@@ -33,30 +33,37 @@ static class Updates
     }
 
     /// The newest release, or null when this is already the newest. Throws when GitHub can't be reached.
-    public static async Task<Release?> Check()
+    public static async Task<Release?> Check(bool tests) => await Newest(tests) is { } r && r.Version > Current ? r : null;
+
+    public static async Task<Release?> Newest(bool tests)
     {
         using var c = Client();
         c.Timeout = TimeSpan.FromSeconds(20);
-        var res = await c.GetAsync($"https://api.github.com/repos/JSheeep/{names[0]}/releases/latest");
+        var res = await c.GetAsync($"https://api.github.com/repos/JSheeep/{names[0]}/releases{(tests ? "?per_page=15" : "/latest")}");
         for (int i = 1; i < names.Length && res.StatusCode == System.Net.HttpStatusCode.NotFound; i++)
         {
             res.Dispose();
-            res = await c.GetAsync($"https://api.github.com/repos/JSheeep/{names[i]}/releases/latest");
+            res = await c.GetAsync($"https://api.github.com/repos/JSheeep/{names[i]}/releases{(tests ? "?per_page=15" : "/latest")}");
         }
         using var _ = res;
         if (res.StatusCode == System.Net.HttpStatusCode.NotFound) return null; // nothing released yet
         res.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
-        if (!Version.TryParse(doc.RootElement.GetProperty("tag_name").GetString()?.TrimStart('v'), out var v)) return null;
+        // Test versions are marked as pre-releases, and those are never "the latest". So with them, it's the newest of all.
+        return tests ? doc.RootElement.EnumerateArray().Where(r => !r.GetProperty("draft").GetBoolean()).Select(Read).Where(r => r != null).MaxBy(r => r!.Version) : Read(doc.RootElement);
+    }
+
+    static Release? Read(JsonElement release)
+    {
+        if (!Version.TryParse(release.GetProperty("tag_name").GetString()?.TrimStart('v'), out var v)) return null;
         v = new(v.Major, v.Minor, Math.Max(0, v.Build));
-        if (v <= Current) return null;
-        foreach (var a in doc.RootElement.GetProperty("assets").EnumerateArray())
+        foreach (var a in release.GetProperty("assets").EnumerateArray())
         {
             if (a.GetProperty("name").GetString() != Installer) continue;
             string url = a.GetProperty("browser_download_url").GetString() ?? "";
             if (!names.Any(n => url.StartsWith($"https://github.com/JSheeep/{n}/releases/download/", StringComparison.OrdinalIgnoreCase))) return null;
             string? digest = a.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : null;
-            return new(v, url, digest?.StartsWith("sha256:") == true ? digest[7..] : null, a.GetProperty("size").GetInt64(), Changes.Notes(doc.RootElement.TryGetProperty("body", out var b) ? b.GetString() ?? "" : ""));
+            return new(v, url, digest?.StartsWith("sha256:") == true ? digest[7..] : null, a.GetProperty("size").GetInt64(), Changes.Notes(release.TryGetProperty("body", out var b) ? b.GetString() ?? "" : ""));
         }
         return null; // the release is still being built
     }

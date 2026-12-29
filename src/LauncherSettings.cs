@@ -67,6 +67,9 @@ sealed partial class Launcher
         Add(KeyRow(2, Glyphs.Film), "capture hotkey keys video recording");
         Add(Flip("Record sound", Glyphs.Speaker, cfg.RecordSound, v => cfg.RecordSound = v), "video recording audio");
         Add(KeyRow(3, Glyphs.Chat), "capture hotkey keys selection highlight ask claude");
+
+        page = ""; // under More, and found by typing it
+        Add(Flip("Get test versions", Glyphs.Tool, cfg.TestVersions, SetTests), "beta preview early updates pre-release");
         return res;
     }
 
@@ -91,6 +94,8 @@ sealed partial class Launcher
             {
                 ShowMenu(rows.First(r => r.Item.Key == "more").Box,
                 [
+                    new(ReportPage, () => Go(ReportPage)),
+                    new("Get test versions", () => { SetTests(!cfg.TestVersions); cfg.Save(); }, cfg.TestVersions),
                     new("Open on GitHub", () => { if (Shell.Open(Updates.Page)) Dismiss(false); }),
                     new("Open the settings folder", () => { Directory.CreateDirectory(Config.Folder); if (Shell.Open(Config.Folder)) Dismiss(false); }),
                     new("Forget what I pick most", () => { cfg.Uses.Clear(); cfg.Habits.Clear(); cfg.Save(); Say("Forgotten"); }, Confirm: "Press again to forget"),
@@ -99,6 +104,14 @@ sealed partial class Launcher
                 return false;
             }
         };
+    }
+
+    /// New versions come here first, a while before everyone gets them.
+    void SetTests(bool on)
+    {
+        cfg.TestVersions = on;
+        Say(on ? "You'll get new versions first" : "You'll get what everyone gets");
+        CheckForUpdate();
     }
 
     /// A setting with a few choices. Enter lists them, Left and Right go through them.

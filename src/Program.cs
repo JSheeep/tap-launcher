@@ -14,6 +14,8 @@ static class Program
         try { Native.SetProcessDpiAwarenessContext(-4); } catch { } // sharp on every monitor
         if (args.Contains("--quit")) { StopRunning(); return 0; }
         if (args is ["--check", var folder]) return Check.Run(folder);
+        if (args is ["--guard", var pid] && int.TryParse(pid, out int main)) return Keeper.Run(main);
+        if (args.Contains("--restore")) { Taskbar.Rescue(true); return 0; } // before it's uninstalled
         if (args is ["--end", var programs]) { End(programs); return 0; }
         using var one = new Mutex(true, "Winnow.Single", out bool first);
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Winnow.Show");
@@ -27,6 +29,7 @@ static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
             Log.Write("crash", e.ExceptionObject as Exception);
+            Keeper.Leave(); // this looks after itself
             Taskbar.Return(true);
             // Come back by itself, unless it failed right away (that would loop).
             if ((DateTime.Now - Process.GetCurrentProcess().StartTime).TotalSeconds > 20)
@@ -47,7 +50,7 @@ static class Program
     {
         if (!EventWaitHandle.TryOpenExisting("Winnow.Quit", out var quit)) return;
         quit.Set();
-        for (int i = 0; i < 50 && Mutex.TryOpenExisting("Winnow.Single", out var m); i++) { m.Dispose(); Thread.Sleep(100); }
+        for (int i = 0; i < 50 && (Mutex.TryOpenExisting("Winnow.Single", out var m) || Mutex.TryOpenExisting("Winnow.Guard.Single", out m)); i++) { m.Dispose(); Thread.Sleep(100); }
     }
 
     // Kept apart so nothing from WPF loads before the screen-scaling call above.
@@ -68,7 +71,7 @@ static class Program
         try { Config.RepairStartup(); } catch (Exception ex) { Log.Write("startup entry", ex); }
         new Thread(() => { while (show.WaitOne()) app.Dispatcher.BeginInvoke(() => w.Open()); }) { IsBackground = true }.Start();
         if (!quiet) app.Dispatcher.BeginInvoke(() => w.Start(updated), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        app.Exit += (_, _) => { w.FinishRecording(); Taskbar.Return(true); Tray.Stop(); };
+        app.Exit += (_, _) => { Keeper.Leave(); w.FinishRecording(); Taskbar.Return(true); Tray.Stop(); };
         int code = app.Run();
         GC.KeepAlive(key);
         GC.KeepAlive(start);

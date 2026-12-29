@@ -36,6 +36,9 @@ static class Check
             Say(sound ? "video with sound" : "video", made && size > 1000, $"{size} bytes, {r.Length.TotalSeconds:0.0} s, {r.Frames} pictures, {System.IO.Path.GetFileName(r.Path)}");
         }
         Say("what's new", Changes.All.Count > 0 && Changes.All[0].Version == Updates.Current && Changes.All[0].Lines.Count > 0, $"{Changes.All.Count} versions, newest {Changes.All.FirstOrDefault()?.Version}");
+        foreach (bool tests in new[] { false, true })
+            try { var r = System.Threading.Tasks.Task.Run(() => Updates.Newest(tests)).GetAwaiter().GetResult(); report.Add($"info newest {(tests ? "with test versions" : "for everyone")}: {r?.Version}, {r?.Size} bytes, checksum {r?.Sha256 != null}, {r?.Notes.Count} notes"); }
+            catch (Exception ex) { report.Add("info newest: " + ex.Message); }
         // Not a reason to stop: the build's Windows may not have search turned on.
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var files = Shell.Files("winnow", 20, () => false);

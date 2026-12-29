@@ -1,0 +1,59 @@
+try {
+# Only for the build machine: it installs, kills and removes Winnow, and clears its settings.
+# What a new PC goes through: install, first start, killed while it stands in for the taskbar, installed again, uninstalled.
+Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices; using System.Text; using System.Collections.Generic;
+public static class N {
+  delegate bool F(IntPtr h, IntPtr l);
+  [DllImport("user32")] static extern bool EnumWindows(F f, IntPtr l);
+  [DllImport("user32")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  public static string Of(int pid) { var r = new List<string>(); EnumWindows((h, _) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) { var s = new StringBuilder(100); GetWindowTextW(h, s, 100); r.Add(s.ToString()); } return true; }, IntPtr.Zero); return string.Join(", ", r); }
+  [StructLayout(LayoutKind.Sequential)] struct D { public int size; public IntPtr w; public uint m, e; public int a, b, c, d; public IntPtr p; }
+  [DllImport("shell32")] static extern UIntPtr SHAppBarMessage(uint what, ref D d);
+  public static bool Hides() { var d = new D(); d.size = Marshal.SizeOf(typeof(D)); return ((uint)SHAppBarMessage(4, ref d) & 1) != 0; }
+  public static string Bar() { string r = "no taskbar"; EnumWindows((h, _) => { var c = new StringBuilder(100); GetClassNameW(h, c, 100); uint p; GetWindowThreadProcessId(h, out p); if (c.ToString() == "Shell_TrayWnd") { string n = System.Diagnostics.Process.GetProcessById((int)p).ProcessName; if (n == "explorer") r = IsWindowVisible(h) ? "visible" : "HIDDEN"; } return true; }, IntPtr.Zero); return r; }
+}
+'@
+} catch { "::notice title=Newcomer::type: $($_.Exception.Message -replace '\s+', ' ')"; exit 0 }
+$said = @(); function Say($t) { $script:said += $t; Write-Host $t }
+$ErrorActionPreference = 'Continue'
+try {
+$dir = "$env:LOCALAPPDATA\Programs\Winnow"; $cfg = "$env:APPDATA\Winnow"; $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+Remove-Item $cfg -Recurse -Force -ErrorAction SilentlyContinue
+if (!(Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe; Start-Sleep 8 }
+Say "taskbar before: $([N]::Bar())"
+(Start-Process .\WinnowSetup.exe '/S' -PassThru).WaitForExit(60000) | Out-Null
+Say "installed: $((Test-Path $dir\Winnow.exe)), size $([int]((Get-ChildItem $dir -Recurse | Measure-Object Length -Sum).Sum / 1MB)) MB"
+$p = Start-Process $dir\Winnow.exe -PassThru; Start-Sleep 9
+Say "first start shows: $([N]::Of($p.Id))"
+(Start-Process $dir\Winnow.exe '--quit' -PassThru).WaitForExit(60000) | Out-Null; Start-Sleep 1
+Say "first log: $((Get-Content $cfg\log.txt -ErrorAction SilentlyContinue | Select-Object -First 5) -join ' / ')"
+'{"Welcomed":true,"KeysGiven":true,"AsTaskbar":true}' | Set-Content $cfg\config.json
+$p = Start-Process $dir\Winnow.exe -PassThru; Start-Sleep 7
+Say "replacing the taskbar: $([N]::Bar())"
+(Start-Process $dir\Winnow.exe '--quit' -PassThru).WaitForExit(60000) | Out-Null; Start-Sleep 2
+Say "after quitting: $([N]::Bar())"
+function Copies { "$(@(Get-CimInstance Win32_Process -Filter "name='Winnow.exe'" | Where-Object CommandLine -notmatch 'guard').Count) with $(@(Get-CimInstance Win32_Process -Filter "name='Winnow.exe'" | Where-Object CommandLine -match 'guard').Count) helper" }
+function Main { (Get-CimInstance Win32_Process -Filter "name='Winnow.exe'" | Where-Object CommandLine -notmatch 'guard' | Select-Object -First 1).ProcessId }
+Say "after quitting: $(Copies)"
+$p = Start-Process $dir\Winnow.exe -PassThru; Start-Sleep 64
+$g = Get-CimInstance Win32_Process -Filter "name='Winnow.exe'" | Where-Object CommandLine -match 'guard'
+$q = Get-Process -Id $g.ProcessId; Say "running: $(Copies), the helper uses $([int]($q.PrivateMemorySize64 / 1MB)) MB, $([int]($q.WorkingSet64 / 1MB)) MB in all, $([int]$q.TotalProcessorTime.TotalMilliseconds) ms"
+Stop-Process -Id $p.Id -Force; Start-Sleep -Milliseconds 1200; Say "a second after being killed: taskbar $([N]::Bar())"; Start-Sleep 7
+Say "a while after: taskbar $([N]::Bar()), $(Copies)"
+Stop-Process -Id (Main) -Force; Start-Sleep 5
+Say "killed again right away: taskbar $([N]::Bar()), $(Copies), by itself hiding $([N]::Hides())"
+Say "log: $((Get-Content $cfg\log.txt -ErrorAction SilentlyContinue | Select-Object -Last 4) -join ' / ')"
+$p = Start-Process $dir\Winnow.exe -PassThru; Start-Sleep 6
+(Start-Process .\WinnowSetup.exe '/S /UPDATE' -PassThru).WaitForExit(60000) | Out-Null; Start-Sleep 8
+Say "after an update: $(Copies), taskbar $([N]::Bar()), hiding $([N]::Hides()), version $((Get-Item $dir\Winnow.exe).VersionInfo.FileVersion)"
+if (!(Test-Path $run)) { New-Item $run -Force | Out-Null }; Set-ItemProperty $run Winnow "x"
+(Start-Process $dir\Uninstall.exe '/S' -PassThru).WaitForExit(60000) | Out-Null; Start-Sleep 9
+Say "after uninstalling: taskbar $([N]::Bar()), hiding $([N]::Hides()), folder left $((Test-Path $dir)), starts with Windows $($null -ne (Get-ItemProperty $run).Winnow), settings left $((Test-Path $cfg\config.json)), running $(@(Get-Process Winnow -ErrorAction SilentlyContinue).Count)"
+$d = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+if (Test-Path $d) { & $d -Scan -ScanType 3 -File "$pwd\WinnowSetup.exe" -DisableRemediation | Out-Null; Say "Defender's answer: $LASTEXITCODE (0 is clean)" }
+} catch { Say "stopped at line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)" }
+"::notice title=Newcomer::" + ($said -join '%0A'); exit 0

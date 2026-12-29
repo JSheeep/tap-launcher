@@ -1,5 +1,6 @@
-# Raising <Version> in src/Winnow.csproj on main publishes that version as a release, with the installer attached.
-# The app finds it there. Any other push to main is only built, to catch mistakes.
+# Raising <Version> in src/Winnow.csproj on main publishes that version, with the installer attached, as a test version:
+# only people who chose "Get test versions" are offered it. Any other push to main is only built, to catch mistakes.
+# Putting a version in released.txt gives it to everyone, with the notes of all versions since the last one they got.
 # Branches called try/something are built and measured, and never published.
 # Publishing a release by hand on GitHub with a new tag like v0.3.1 works too.
 name: Build
@@ -63,6 +64,11 @@ jobs:
       - name: Say how big it is
         shell: pwsh
         run: '"::notice title=Measured::installer {0:0.0} MB" -f ((Get-Item WinnowSetup.exe).Length / 1MB)'
+      - name: Be a newcomer
+        if: startsWith(github.ref_name, 'try/')
+        timeout-minutes: 12
+        shell: pwsh
+        run: tools\newcomer.ps1
       - name: Get this version's notes
         shell: pwsh
         run: |
@@ -82,7 +88,15 @@ jobs:
           gh release view $tag *> $null
           $exists = $LASTEXITCODE -eq 0
           if (!$exists) {
-            gh release create $tag WinnowSetup.exe --target $env:GITHUB_SHA --title "Winnow $env:VERSION" --notes-file notes.md
+            gh release create $tag WinnowSetup.exe --target $env:GITHUB_SHA --title "Winnow $env:VERSION" --notes-file notes.md --prerelease
+            if ($LASTEXITCODE) { exit 1 }
           }
           elseif ($env:GITHUB_REF_TYPE -eq 'tag') { gh release upload $tag WinnowSetup.exe --clobber }
-          else { "$tag is already released, so this was only a test build."; exit 0 }
+          else { "$tag is already released, so this was only a test build." }
+          exit 0
+      - name: Give everyone the version in released.txt
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY: ${{ startsWith(github.ref_name, 'try/') }}
+        run: tools\release.ps1

@@ -74,6 +74,7 @@ sealed class Config
     public bool RecordSound { get; set; } = true;
     public bool ShowNew { get; set; } = true;        // the newest download, in the bar
     public bool FindTabs { get; set; }               // off, since browsers do more work once something reads their windows
+    public bool TestVersions { get; set; }           // the ones that not everyone gets yet
     public bool KeepClips { get; set; } = true;
     public int CoverColors { get; set; } // 2 is off. 0 and 1 used to be different looks
     public List<Countdown> Timers { get; set; } = new();

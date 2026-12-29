@@ -12,9 +12,13 @@ A minimal launcher that replaces the Windows 11 Start menu. One box for your app
 |---|---|---|
 | Apps, Steam games, files, open windows, settings, math, conversions and timers. | Press Tab on Claude, Spotify or Todoist and keep typing. | Type `game` to set HDR, refresh rate, sound and apps at once. |
 
+| Find anything | Or just say it |
+|---|---|
+| <img src="assets/search.png" alt="Winnow with “not” typed: an open Notepad window, then other apps, the tray and a web search"> | <img src="assets/sentence.png" alt="Winnow with “shut down in 90 min” typed: Shut down at 9:37 PM, in 1 hour 30 minutes"> |
+
 ## Install
 
-Download **WinnowSetup.exe** and run it. It installs just for you, without administrator rights, and tells you when there's an update.
+Download **WinnowSetup.exe** and run it. It installs just for you, without administrator rights. It needs Windows 11.
 
 Windows may warn that it doesn't recognize the app, because the installer isn't signed. If you trust it, choose **More info**, then **Run anyway**.
 
@@ -37,9 +41,19 @@ It can also take the taskbar's place, tray icons included: turn on **Replace the
 
 **[The full guide](docs/guide.md)** has every key, app and setting.
 
-## Privacy
+## What it does on your PC
 
-There's no account and no tracking. Winnow only goes online to look for updates, and to add a task to Todoist when you ask it to. Settings, and what it learns from your picks, stay on your PC.
+- **No account, no tracking.** Settings, and what it learns from your picks, stay on your PC.
+- **It goes online for two things:** to look for updates on GitHub, and to add a task to Todoist if you connected that. Searching the web or asking Claude opens your browser or the app, with what you typed.
+- **Updates download by themselves,** except on a connection you pay for by the amount. Nothing is installed until you press the button. Each download is checked against what GitHub says it should be.
+- **It listens to the keyboard** to notice the Windows key, which Windows offers no other way for. What you type in other apps isn't kept or sent.
+- **It remembers the last 60 texts you copied** until you quit, in memory only, and leaves out what password managers mark as private. Turn off **Keep clipboard history** in Settings to stop that.
+- **Screenshots and recordings** are only made when you ask for one, and stay on your PC.
+- **It never needs administrator rights.** Uninstall it like any other app. Your settings stay in `%APPDATA%\Winnow`, in case you come back.
+
+## Something wrong?
+
+Type `report a problem` in Winnow, or [open the form here](../../issues/new/choose). [What's new](CHANGELOG.md) lists every version.
 
 ## Credits
 

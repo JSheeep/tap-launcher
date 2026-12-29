@@ -1407,6 +1407,7 @@ sealed partial class Launcher : Window
         else if (view == Fallbacks) res.AddRange(FallbackPage());
         else if (view == Tips) res.AddRange(TipRows());
         else if (view == WhatsNew) res.AddRange(News());
+        else if (view == ReportPage) res.AddRange(ReportRows());
         else
         {
             res.AddRange((devices ?? []).Select(DeviceItem));
@@ -1512,7 +1513,8 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && Words("Reopen", "closed undo quit bring back last") is > 0 and var ro) scored.AddRange(ClosedRows().Select((it, n) => (ro + 120 - n, it)));
         if (q.Length > 2 && Words("Eject", "unplug usb drive safely remove disk stick") is > 0 and var ej) { FindDrives(); scored.AddRange(drives.Select(d => (ej + 100, DriveItem(d)))); }
         scored.AddRange(Shortcuts(text));
-        if (q.Length > 2 && Words(WhatsNew, "changelog changes version versions updated release notes news update whats") is > 0 and var nw) scored.Add((nw + 40, NewsPage()));
+        if (q.Length > 4 && Words(WhatsNew, "changelog changes version versions updated release notes news update whats") is > 0 and var nw) scored.Add((nw + 40, NewsPage()));
+        if (q.Length > 2 && Words(ReportPage, "bug issue feedback broken error contact support log") is > 0 and var rp) scored.Add((rp + 40, Page(ReportPage, Glyphs.Info, "")));
         if (Words(Tips, "help how what can guide tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(Tips, Glyphs.Spark, "What Winnow can do")));
         if (q.Length > 2 && Words("Take the tour", "welcome opening intro") is > 0 and var tr) scored.Add((tr + 50, TourRow()));
         if (Words(Links, "shortcuts links quicklinks keywords websites") is > 0 and var lk) scored.Add((lk + 60 + ours, Page(Links, Glyphs.Link, "")));
@@ -2089,7 +2091,7 @@ sealed partial class Launcher : Window
         Refresh(InSettings);
         try
         {
-            var found = await Updates.Check();
+            var found = await Updates.Check(cfg.TestVersions);
             if (updating) return;
             ready = found != null && await Updates.Have(found);
             update = found;
@@ -2111,7 +2113,7 @@ sealed partial class Launcher : Window
         nextLook = DateTime.Now.AddMinutes(30); // sooner than usual when it doesn't work
         try
         {
-            var found = await Updates.Check();
+            var found = await Updates.Check(cfg.TestVersions);
             bool got = false;
             if (found == null) await Task.Run(Updates.CleanUp);
             else if (await Updates.Have(found)) got = true;

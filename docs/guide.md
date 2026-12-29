@@ -146,7 +146,9 @@ Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away 
 - Sound, network and battery belong to the taskbar itself, so they aren't there. If you need it for a moment, type `taskbar` and choose **Show the taskbar**. It stays until the next time you open Winnow.
 - Right-click an app in the bar to pin, move or quit it. **More…** has the rest, like uninstalling it. To quit one that runs as administrator, Windows asks you first.
 
-Turning it off brings the taskbar back. So does quitting Winnow, though it's then tucked away until you push the mouse against the edge of the screen. To undo that too, turn this setting off before you uninstall Winnow, or turn off **Automatically hide the taskbar** in Windows' settings afterwards. If Winnow is ever ended from Task Manager, start it again to get the taskbar back.
+Turning it off brings the taskbar back. So does quitting Winnow, though it's then tucked away until you push the mouse against the edge of the screen. Uninstalling Winnow undoes that too.
+
+If Winnow is ever ended from Task Manager or by a crash, the taskbar and Winnow both come back by themselves. A second small Winnow in Task Manager takes care of that, and it's only there while this setting is on. To close Winnow for good, choose **Quit Winnow** in Settings, under **More**. Ending it twice within a minute works too, and then only the taskbar comes back.
 
 ## The Start button
 
@@ -155,6 +157,8 @@ In Settings, **Start button** can open Winnow instead of Start. Choose **Opens W
 ## Updates
 
 They arrive by themselves, and nothing is installed until you say so. When one is ready, press the download icon in the bar, or **Update to** in Settings, and Winnow restarts with it. You can also **Check for updates** there yourself.
+
+Each new version is a test version first, and comes to everyone once it has proven itself. To be among the first, turn on **Get test versions** in Settings, under **More**. If one misbehaves, type `report a problem`.
 
 Winnow used to be called Tap Launcher. Updating from it keeps your settings, pins, scenes and shortcuts.
 

@@ -1,0 +1,11 @@
+name: Suggest something
+description: An idea for Winnow
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to do?
+      description: What you're trying to get done matters more than how it should look.
+    validations:
+      required: true

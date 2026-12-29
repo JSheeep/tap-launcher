@@ -57,6 +57,7 @@ VIAddVersionKey LegalCopyright ""
 !macro CloseRunning un
 Function ${un}CloseRunning
   !insertmacro CloseOne "Winnow"
+  !insertmacro CloseOne "Winnow.Guard" ; the little helper that watches it
   !insertmacro CloseOne "Tap.Launcher" ; what it was called before 0.12
   Sleep 300
 FunctionEnd
@@ -130,6 +131,8 @@ FunctionEnd
 
 Section Uninstall
   Call un.CloseRunning
+  ; The taskbar goes back to how it was before Winnow.
+  ExecWait '"$INSTDIR\${EXE}" --restore'
   SetOutPath "$TEMP"
   Delete "$SMPROGRAMS\${NAME}.lnk"
   ; Everything in this folder came from the installer. Settings in %APPDATA%\Winnow are left alone.

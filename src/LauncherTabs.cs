@@ -305,6 +305,7 @@ static class Taskbar
             if (IsWindowVisible(h)) ShowWindowAsync(h, 0);
         }
         Tray.Start();
+        Keeper.Start();
     }
 
     /// Brings it back. Quitting leaves it tucked in, so it's there at the edge and other windows don't move when Winnow only restarts.
@@ -316,6 +317,13 @@ static class Taskbar
         (hook, explorer) = (0, 0);
         foreach (var h in Bars()) ShowWindowAsync(h, 8);
         if (!tucked) Hides = false;
+    }
+
+    /// Brings it back when Winnow itself can't. For good means it stops hiding by itself too, unless it already did that before Winnow.
+    public static void Rescue(bool forGood)
+    {
+        foreach (var h in Bars()) ShowWindowAsync(h, 8);
+        if (forGood && Config.Load() is { AsTaskbar: true, TaskbarHid: false } && Hides) Hides = false;
     }
 
     public static bool Tucked => Hides;

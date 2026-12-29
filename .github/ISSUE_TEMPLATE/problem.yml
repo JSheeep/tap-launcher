@@ -1,0 +1,32 @@
+name: Report a problem
+description: Something in Winnow doesn't work, or looks wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Everything here is public. Please leave out anything private, also in pictures.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you got instead. A picture helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Winnow version
+      description: In Winnow, type "settings". It's beside Check for updates.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows build
+      description: Filled in by itself when you come from Winnow.
+  - type: textarea
+    id: log
+    attributes:
+      label: What Winnow noticed
+      description: In Winnow, type "report a problem" and choose "Copy what went wrong". Read it before you paste it here.
+      render: text

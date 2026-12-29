@@ -181,7 +181,7 @@ sealed partial class Launcher
     void SetTaskbar(bool on)
     {
         cfg.AsTaskbar = on;
-        if (on) { cfg.TaskbarHid = Taskbar.Tucked; Taskbar.Remove(); } else { Taskbar.Return(cfg.TaskbarHid); Tray.Stop(); }
+        if (on) { cfg.TaskbarHid = Taskbar.Tucked; cfg.Save(); Taskbar.Remove(); } else { Taskbar.Return(cfg.TaskbarHid); Tray.Stop(); Keeper.Stop(); }
     }
 
     // ---------- tips ----------
@@ -208,6 +208,7 @@ sealed partial class Launcher
         yield return Know("Mute one noisy app", Glyphs.Speaker, "The speaker on its icon");
         yield return Know("Drop a file in another app", Glyphs.File, "Drag it, press Win, hold it there");
         yield return TourRow(true);
+        yield return Page(ReportPage, Glyphs.Info, "");
         yield return new() { Key = "tip:guide", Title = "Read the whole guide", Glyph = Glyphs.Web, Right = "On GitHub", Run = () => Shell.Open("https://github.com/JSheeep/winnow/blob/main/docs/guide.md") };
     }
 
