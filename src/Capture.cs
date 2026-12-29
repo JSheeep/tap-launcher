@@ -200,7 +200,15 @@ sealed class CaptureView : Window
         SizeChanged += (_, _) => Lay();
         MouseMove += (_, _) => Moved();
         MouseLeftButtonDown += (_, e) => { if (bar.IsMouseOver) return; start = At(); dragging = false; CaptureMouse(); e.Handled = true; };
-        MouseLeftButtonUp += (_, _) => { if (start == null) return; start = null; ReleaseMouseCapture(); Finish(picked); };
+        MouseLeftButtonUp += (_, _) =>
+        {
+            if (start == null) return;
+            Moved();
+            var r = picked; // before letting go of the mouse: that counts as a move, and without a start it picks the window underneath
+            start = null;
+            ReleaseMouseCapture();
+            Finish(r);
+        };
         MouseRightButtonUp += (_, _) => Close();
         Deactivated += (_, _) => { if (start == null && IsLoaded && !ending) Close(); };
         Closing += (_, _) => ending = true; // closing it also takes it from the front
