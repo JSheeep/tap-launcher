@@ -134,7 +134,7 @@ sealed class StartIcon
     static IEnumerable<IntPtr> Bars()
     {
         foreach (var cls in new[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" })
-            for (IntPtr h = 0; (h = FindWindowExW(0, h, cls, null)) != 0;) yield return h;
+            for (IntPtr h = 0; (h = FindWindowExW(0, h, cls, null)) != 0;) if (h != Tray.Window) yield return h;
     }
 
     void Update()

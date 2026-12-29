@@ -271,7 +271,7 @@ static class Taskbar
     static IEnumerable<IntPtr> Bars()
     {
         foreach (var cls in new[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" })
-            for (IntPtr h = 0; (h = FindWindowExW(0, h, cls, null)) != 0;) yield return h;
+            for (IntPtr h = 0; (h = FindWindowExW(0, h, cls, null)) != 0;) if (h != Tray.Window) yield return h;
     }
 
     /// Takes the taskbar away. Tucking it in gives its space back to other windows, and hiding it as well keeps it from coming up at the edge.
@@ -290,6 +290,7 @@ static class Taskbar
             }
             if (IsWindowVisible(h)) ShowWindowAsync(h, 0);
         }
+        Tray.Start();
     }
 
     /// Brings it back. Quitting leaves it tucked in, so it's there at the edge and other windows don't move when Winnow only restarts.

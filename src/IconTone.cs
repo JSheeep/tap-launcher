@@ -31,6 +31,29 @@ sealed class IconTone
         return new($"{c.R} {c.G} {c.B}", 0.25, To(0.28, 0.02), To(0.86, 0), To(1, 0.82));
     }
 
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BitmapSource, BitmapSource>[] quiet = [new(), new(), new(), new()];
+
+    /// For the tray, without a color of its own: plain signs in the color of the text, and pictures in light grays. Keep: leaves pictures and
+    /// colors as they are. A sign that's only white or black still changes, or it could vanish against the bar.
+    public static BitmapSource Quiet(BitmapSource icon, bool dark, bool keep) => quiet[(dark ? 0 : 1) + (keep ? 2 : 0)].GetValue(icon, _ =>
+    {
+        int w = icon.PixelWidth, h = icon.PixelHeight, solid = 0;
+        var px = new byte[w * h * 4];
+        new FormatConvertedBitmap(icon, PixelFormats.Bgra32, null, 0).CopyPixels(px, w * 4, 0);
+        var count = new int[256];
+        double color = 0;
+        for (int i = 0; i < px.Length; i += 4) if (px[i + 3] > 153) { color += Math.Max(px[i], Math.Max(px[i + 1], px[i + 2])) - Math.Min(px[i], Math.Min(px[i + 1], px[i + 2])); count[(int)(0.2126 * px[i + 2] + 0.7152 * px[i + 1] + 0.0722 * px[i])]++; solid++; }
+        int Below(double share) { double sum = 0; for (int v = 0; v < 256; v++) if ((sum += count[v]) > solid * share) return v; return 255; }
+        bool picture = solid > 0 && Below(0.92) - Below(0.08) > 45;
+        if (keep && (picture || color > solid * 24)) return icon;
+        if (picture) return new IconTone("quiet", 0.42, dark ? [(74, 74, 80), (150, 150, 156), (246, 246, 248)] : [(60, 60, 66), (104, 104, 110), (244, 244, 246)]).Paint(icon);
+        byte ink = (byte)(dark ? 226 : 44);
+        for (int i = 0; i < px.Length; i += 4) px[i] = px[i + 1] = px[i + 2] = ink;
+        var res = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, px, w * 4);
+        res.Freeze();
+        return res;
+    });
+
     public BitmapSource Paint(BitmapSource icon)
     {
         if (done.TryGetValue(icon, out var had)) return had;

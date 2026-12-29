@@ -100,12 +100,14 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 
 ## Without a taskbar
 
-Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away completely. For the tray, type `taskbar` or `tray` and choose **Show the taskbar**. It stays until the next time you open Winnow.
+Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away completely.
 
 - Open apps sit beside your pins, after a thin line. What's open always shows: when it gets full, pins that aren't open go into the folder first.
 - The app you were just in is highlighted. Two dots mean it has several windows. Point at it to pick one, or to close one.
 - Press Down for every open window. The one you used before this one is first, so Win, Down, Enter goes back and forth.
-- The time is at the top right.
+- The date and time are at the top right.
+- The arrow beside them shows the tray's icons. Click and right-click them like you're used to. The ones you use come first, and when there are many, **+12** or so at the end lists all of them by name. Typing `tray` does that too.
+- Sound, network and battery belong to the taskbar itself, so they aren't there. If you need it for a moment, type `taskbar` and choose **Show the taskbar**. It stays until the next time you open Winnow.
 
 - Right-click an app in the bar to pin, move or quit it. Search for the app to do more, like uninstall it. To quit one that runs as administrator, Windows asks you first.
 

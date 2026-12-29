@@ -83,7 +83,7 @@ static class OpenWindows
         return inner != 0 ? inner : pid;
     }
 
-    static string AppName(string path)
+    public static string AppName(string path)
     {
         if (path == "") return "";
         lock (names)

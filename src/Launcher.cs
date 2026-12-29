@@ -71,7 +71,7 @@ sealed partial class Launcher : Window
     readonly TextBlock barNote;
     readonly Button barTimer, barUpdate;
     readonly Border barLowText;
-    readonly TextBlock clock = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+    readonly TextBlock clock = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
     readonly StackPanel barLow, barMusic = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 0, 0) }, barTime = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 6, 0) };
     readonly UniformGrid rail = new() { Columns = 1, Width = 24, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 12, 8), Visibility = Visibility.Collapsed };
     Panel into; // where new rows go
@@ -197,11 +197,9 @@ sealed partial class Launcher : Window
             barTime.Children.Add(t);
         }
         noteGone.Tick += (_, _) => { noteGone.Stop(); if (BarOnly) { notice = ""; ShowBar(); } };
-        DockPanel.SetDock(clock, Dock.Right);
-        clock.Margin = new Thickness(12, 0, 0, 0);
-        clock.FontWeight = FontWeights.Medium;
-        clock.SetResourceReference(TextBlock.ForegroundProperty, "Text");
-        var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, inside, clock, barTools, new Grid { Children = { hint, box } } } };
+        BuildCorner();
+        DockPanel.SetDock(corner, Dock.Right);
+        var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, inside, corner, barTools, new Grid { Children = { hint, box } } } };
 
         // music row parts, kept alive so they update in place
         artNote = Draw(Glyphs.Note, 16, "Mut");
@@ -474,6 +472,7 @@ sealed partial class Launcher : Window
         if (!open) return;
         Reorder.Cancel();
         CloseFolder(true);
+        ShowTray(false, true);
         HidePeek();
         open = false;
         ClosedAt = Environment.TickCount64;
@@ -570,6 +569,7 @@ sealed partial class Launcher : Window
         bool handled = true;
         if (e.Key == Key.Escape && (Reorder.Cancel() || DropGhost())) { }
         else if (e.Key == Key.Escape && folderOpen) CloseFolder();
+        else if (e.Key == Key.Escape && trayOpen) ShowTray(false);
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view is Home or MorePins) MovePin(pin, e.Key == Key.Down ? 1 : -1);
         else if (e.Key == Key.Escape)
         {
@@ -682,7 +682,8 @@ sealed partial class Launcher : Window
         if (view != Home) Add("Back", "Esc");
         if (cur == null) return;
         var into = view == Home ? GuestOf(cur) : null;
-        if (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null) Add("More", "Ctrl K");
+        if (cur.Menu != null) Add("Its menu", "Ctrl K");
+        else if (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null) Add("More", "Ctrl K");
         if (cur.Options.Length > 1 && !cur.Many) Add("Change", "Left or Right");
         if (cur.Strip.Length > 1) Add("Move", "Left or Right");
         if (into != null) Add(into.Tab, "Tab");
@@ -725,8 +726,7 @@ sealed partial class Launcher : Window
     void ShowBar()
     {
         bool on = BarOnly;
-        clock.Text = DateTime.Now.ToShortTimeString();
-        clock.Visibility = cfg.AsTaskbar && view == Home && box.Text == "" && !(on && cfg.OneLine) ? Visibility.Visible : Visibility.Collapsed;
+        ShowCorner();
         barTools.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         if (!on) { noteGone.Stop(); return; }
         string line = notice != "" ? notice : cfg.Welcomed != true ? "Press Win to open this. Ctrl+Esc still opens Start." : "";
@@ -773,10 +773,10 @@ sealed partial class Launcher : Window
 
     void Hover(bool over)
     {
-        over &= pointed == Spot.None; // one thing at a time
+        over &= pointed == Spot.None && !trayOpen; // one thing at a time
         onHover.Opacity = over ? 0.8 : 0;
         onHover.IsHitTestVisible = over;
-        onHover.Visibility = barNote.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        onHover.Visibility = barNote.Visibility == Visibility.Visible || trayOpen ? Visibility.Collapsed : Visibility.Visible; // otherwise it keeps its place, so nothing jumps
     }
 
     // ---------- loading ----------
@@ -1265,6 +1265,13 @@ sealed partial class Launcher : Window
             res.Add(timer.length > TimeSpan.Zero
                 ? new() { Key = "timer", Title = $"Start a timer for {Timers.Words(timer.length)}", By = timer.name, Glyph = Glyphs.Clock, Verb = "Start", Run = () => { timers.Add(timer.name, timer.length); return true; } }
                 : new() { Key = "timer", Title = "Timer", By = "Add a time, like 10m or 1h 30m laundry", Glyph = Glyphs.Clock });
+        if (cfg.AsTaskbar && TrayAsked(q) && Tray.Icons.Count > 0)
+        {
+            // All of them, and nothing else.
+            res.AddRange(TrayItems());
+            res.Add(Commands().First(c => c.Title == ShowTaskbar));
+            return res;
+        }
         res.AddRange(Orders(q));
         if (q.Length > 2 && "volume".StartsWith(q) && VolumeItem() is { } loud) res.Add(loud);
         if (q.Length > 3 && "brightness".StartsWith(q) && BrightnessItem() is { } bright) res.Add(bright);
@@ -1327,6 +1334,7 @@ sealed partial class Launcher : Window
         if (Words(AllApps, "programs installed list browse") is > 0 and var ap) scored.Add((ap + 60 + ours, AllPage()));
         if (Words(Switcher, "switch windows alt tab") is > 0 and var sw) scored.Add((sw + 60 + ours + (q == "windows" ? 600 : 0), Page(Switcher, Glyphs.Windows, "")));
         if (cfg.KeepClips && Words(Clipboards, "clipboard copy copied paste") is > 0 and var cl) scored.Add((cl + 60 + ours, Page(Clipboards, Glyphs.Clip, "")));
+        if (cfg.AsTaskbar && Tray.Icons.Count > 0 && Words("Tray", "hidden icons menu bar system notification") is > 0 and var ty) scored.Add((ty + 60 + ours, TrayPage()));
         foreach (var c in Commands())
         {
             int s = Search.Score(c.Title, q);
@@ -1489,7 +1497,7 @@ sealed partial class Launcher : Window
     void AddRow(Item item)
     {
         if (item.Strip.Length > 0) { AddStrip(item); return; }
-        var icon = item.IsMedia ? Free(art) : item.Folder ? FolderIcon(24) : item.IconPath != null ? FileIcon(item) : new Grid { Width = 24, Children = { Draw(item.Glyph ?? Glyphs.File, 19, "Mut") } };
+        var icon = item.IsMedia ? Free(art) : item.Folder ? FolderIcon(24) : item.IconPath != null ? FileIcon(item) : new Grid { Width = 24, Children = { item.Picture != null ? item.Picture() : Draw(item.Glyph ?? Glyphs.File, 19, "Mut") } };
         ((FrameworkElement)icon).HorizontalAlignment = HorizontalAlignment.Left;
         var title = Text(item.Title, 14, "Text");
         title.FontWeight = FontWeights.Medium;
@@ -1620,7 +1628,7 @@ sealed partial class Launcher : Window
             last = p;
         };
         press.Click += (_, _) => { Pick(index, true); Run(item); };
-        row.Box.MouseRightButtonUp += (_, e) => { Pick(index, true); ItemMenu(row.Box, item); e.Handled = true; };
+        row.Box.MouseRightButtonUp += (_, e) => { Pick(index, true); if (item.Menu != null) item.Menu(row.Box, true); else ItemMenu(row.Box, item); e.Handled = true; };
         if (view is Home or MorePins && Query == "" && item.AppId != null)
             Reorder.Attach(row.Box, list, () => rows.Where(r => r.Item.AppId != null).Select(r => (FrameworkElement)r.Box).ToList(), true, () => cfg.Animate, DropPin, () => Render(false));
         rows.Add(row);
@@ -1822,6 +1830,7 @@ sealed partial class Launcher : Window
 
     void ItemMenu(FrameworkElement at, Item item)
     {
+        if (item.Menu != null) { item.Menu(at, false); return; }
         if (item.Options.Length > 1 && rows.FirstOrDefault(r => r.Item == item) is { } chosen) { OptionMenu(chosen); return; }
         if (item.Strip.Length > 0) return;
         if (item.SceneOf is { } scene) { SceneMenu(at, item, scene); return; }

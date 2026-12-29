@@ -31,6 +31,7 @@ static class Native
 
     [DllImport("user32")] public static extern bool SetProcessDpiAwarenessContext(IntPtr ctx);
     [DllImport("user32")] public static extern bool GetCursorPos(out Pt p);
+    [DllImport("user32")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32")] public static extern IntPtr MonitorFromPoint(Pt p, uint flags);
     [DllImport("user32")] public static extern bool GetMonitorInfoW(IntPtr mon, ref MonitorInfo mi);
     [DllImport("shcore")] public static extern int GetDpiForMonitor(IntPtr mon, int type, out uint x, out uint y);
