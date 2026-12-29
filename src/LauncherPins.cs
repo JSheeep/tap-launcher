@@ -79,12 +79,13 @@ sealed partial class Launcher
         tileSign = new Grid();
         face.Child = new Grid { Children = { tileApps, tileSign } };
         foreach (var e in new[] { tileApps, tileSign }) (e.RenderTransformOrigin, e.RenderTransform) = (new Point(0.5, 0.5), new ScaleTransform());
-        tile = Flat(new Grid { Width = 32, Height = 44, Children = { face, dot } }, MorePins, () =>
+        tile = Flat(new Grid { Width = 32, Height = 44, Children = { face, rest.Any(a => Wants.Any(Of(a))) && !folderOpen ? Mark() : dot } }, MorePins, () =>
         {
             if (!folderOpen) OpenFolder();
             else if (slid < strip.Count - fronts) Slide(Math.Min(strip.Count - fronts, slid + Math.Max(1, fronts)), 320); // there's more than fits
             else CloseFolder();
         }, 40, 46);
+        HoldOver(tile, "Hold to open " + MorePins, () => { LetGo(); if (!folderOpen) OpenFolder(); });
         ShowSign(false);
         return tile;
     }

@@ -261,10 +261,22 @@ sealed partial class Launcher : Window
         PreviewMouseDown += (_, _) => closedByPress = menuOpen || Environment.TickCount64 - menuClosed < 200 ? menuAt : null;
         PreviewKeyDown += (_, _) => closedByPress = null;
         PreviewKeyDown += OnKey;
-        Deactivated += (_, _) => { if (!menuOpen && open) { Dismiss(false); lostAt = ClosedAt; } };
+        DataObject.AddPastingHandler(box, (_, e) =>
+        {
+            if (box.Text != "" || view != Home || e.DataObject.GetData(DataFormats.UnicodeText) is not string s) return;
+            s = string.Join(" ", s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)); // the box would stop at the end of the first line
+            if (!s.Contains(' ')) return;
+            if (s.Length > 2000) s = s[..2000];
+            e.CancelCommand();
+            Take(s);
+            box.Text = s;
+            box.CaretIndex = s.Length;
+        });
+        hold.Tick += (_, _) => { hold.Stop(); if (open && holding != null && ButtonDown) held500?.Invoke(); };
+        Deactivated += (_, _) => { if (!menuOpen && open && !carrying) { Dismiss(false); lostAt = ClosedAt; } };
         Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
         tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); if (view == Switcher || view == Home && !BarOnly && Query == "") LoadWindows(); };
-        typing.Tick += (_, _) => { typing.Stop(); FindFiles(); };
+        typing.Tick += (_, _) => { typing.Stop(); FindFiles(); FindTabs(); };
         settle.Tick += (_, _) => Settle();
         guard.Tick += (_, _) => Guard();
         dim.Tick += (_, _) =>
@@ -280,10 +292,12 @@ sealed partial class Launcher : Window
         HwndSource.FromHwnd(hwnd)!.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool done) =>
         {
             if (msg == 0x47) FloatAbove(); // moved or resized
+            Wants.Heard(msg, w, l);
             if (msg == 0x31D && cfg.KeepClips) TakeClip(4); // something was copied
             if (msg == Taskbar.Made && cfg.AsTaskbar && !lent) Taskbar.Remove(); // Explorer started again, with a new one
             return IntPtr.Zero;
         });
+        ListenForCalls();
         if (cfg.KeepClips) Clips.AddClipboardFormatListener(hwnd);
         Native.SetWindowLongPtr(hwnd, -20, Native.GetWindowLongPtr(hwnd, -20) | 0x80); // keep it out of Alt+Tab
         if (cfg.AsTaskbar) Taskbar.Remove();
@@ -399,6 +413,10 @@ sealed partial class Launcher : Window
         if (!open)
         {
             before = under != IntPtr.Zero ? under : Native.GetForegroundWindow();
+            focused = Others.Focused(before);
+            Wants.Seen(before);
+            carrying = under == IntPtr.Zero && ButtonDown;
+            WantsTab.Away();
             open = true;
             lent = false;
             if (cfg.AsTaskbar) Taskbar.Remove(); // also after you asked to see it for a moment
@@ -450,6 +468,14 @@ sealed partial class Launcher : Window
     void Guard()
     {
         if (!open) { guard.Stop(); return; }
+        if (carrying)
+        {
+            if (ButtonDown) return;
+            (carrying, away) = (false, 0);
+            LetGo();
+            PressedElsewhere(); // letting go isn't clicking somewhere else
+            return;
+        }
         var front = Native.GetForegroundWindow();
         Native.GetWindowThreadProcessId(front, out uint pid);
         if (front == 0 || pid == Environment.ProcessId) { wasFront |= pid == Environment.ProcessId; away = 0; return; }
@@ -516,6 +542,7 @@ sealed partial class Launcher : Window
         Reorder.Cancel();
         CloseFolder(true);
         LetHeldGo();
+        ForgetUseful();
         ShowTray(false, true);
         HidePeek();
         open = false;
@@ -649,7 +676,8 @@ sealed partial class Launcher : Window
         }
         else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && view == Home && !BarOnly && GuestOf(cur?.Item) is { } g) EnterGuest(g);
         else if (e.Key == Key.Right && view == Home && box.Text == "" && !BarOnly && GuestOf(cur?.Item) is { } pinned) EnterGuest(pinned);
-        else if (e.Key == Key.Tab) { } // it only ever goes inside an app
+        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && BarOnly) { if (!e.IsRepeat) ReadSelection(); }
+        else if (e.Key == Key.Tab) { }
         else if (e.Key == Key.Space && box.Text == "" && cur != null && cur.Item.IsMedia) { if (!e.IsRepeat) link.PlayPause(); }
         else if (e.Key == Key.Enter && cur != null) { if (!e.IsRepeat) Run(cur.Item, Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)); }
         else if (ctrl && e.Key == Key.K && cur != null) ItemMenu(cur.Box, cur.Item);
@@ -991,7 +1019,7 @@ sealed partial class Launcher : Window
     {
         if (!relevant || Reorder.Busy || awaitingConfirm != null) return;
         // Not under an open menu or a finger on the button: the menu would lose its place, and the click would miss.
-        if (open && (menuOpen || Mouse.LeftButton == MouseButtonState.Pressed || Mouse.RightButton == MouseButtonState.Pressed))
+        if (open && (menuOpen || carrying || Mouse.LeftButton == MouseButtonState.Pressed || Mouse.RightButton == MouseButtonState.Pressed))
         {
             if (waiting) return;
             waiting = true;
@@ -1384,6 +1412,7 @@ sealed partial class Launcher : Window
         if (path.Length > 2 && path[1] == ':' && (Directory.Exists(path) || File.Exists(path)))
             res.Add(FileItem(new(path, path, Directory.Exists(path))));
 
+        res.AddRange(WithTaken(text));
         var scored = new List<(int score, Item item)>();
         var shown = new HashSet<IntPtr>();
         foreach (var a in apps)
@@ -1426,6 +1455,7 @@ sealed partial class Launcher : Window
         }
         foreach (var (w, s) in windows.Where(w => !shown.Contains(w.Handle)).Select(w => (w, s: Math.Max(Search.Score(w.Title, q), Search.Score(w.App, q)))).Where(x => x.s > 0).OrderByDescending(x => x.s).Take(4))
                 scored.Add((s + 20, WindowItem(w)));
+        scored.AddRange(TabRows(q));
         scored.AddRange(Shortcuts(text));
         if (Words(Links, "links quicklinks keywords") is > 0 and var lk) scored.Add((lk + 60 + ours, Page(Links, Glyphs.Link, "")));
         foreach (var s in cfg.Scenes)
@@ -1850,7 +1880,7 @@ sealed partial class Launcher : Window
 
     // ---------- menus ----------
     /// Confirm: shown after a first press; only a second one runs it.
-    sealed record Entry(string Text, Action Run, bool Ticked = false, string? Confirm = null, bool Gap = false, string Key = "")
+    sealed record Entry(string Text, Action Run, bool Ticked = false, string? Confirm = null, bool Gap = false, string Key = "", string? Glyph = null)
     {
         public static implicit operator Entry((string text, bool ticked, Action run) t) => new(t.text, t.run, t.ticked);
     }
@@ -1887,7 +1917,7 @@ sealed partial class Launcher : Window
         {
             var label = new TextBlock { Text = e.Text, VerticalAlignment = VerticalAlignment.Center };
             var icon = new Grid { Width = 16, Height = 16, Margin = new Thickness(0, 0, 11, 0) };
-            if (EntryGlyph(e.Text) is { } g) icon.Children.Add(Draw(g, 15, "Mut"));
+            if ((e.Glyph ?? EntryGlyph(e.Text)) is { } g) icon.Children.Add(Draw(g, 15, "Mut"));
             var key = Text(e.Key, 12, "Mut");
             key.Margin = new Thickness(18, 0, 0, 0);
             DockPanel.SetDock(icon, Dock.Left);

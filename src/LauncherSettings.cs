@@ -42,6 +42,7 @@ sealed partial class Launcher
         if (!cfg.AsTaskbar) Add(Choice("Start button", Glyphs.Tiles, ["Opens Start", "Opens Winnow", "Opens Winnow, with its icon"], cfg.TakeStart ? cfg.StartIcon ? 2 : 1 : 0, i => (cfg.TakeStart, cfg.StartIcon) = (i > 0, i == 2)), "taskbar icon logo menu admin");
         Add(Choice("Win key in full-screen games", Glyphs.Pad, ["Left to Windows", "Opens Winnow"], cfg.InGames ? 1 : 0, i => cfg.InGames = i == 1), "windows gaming fullscreen");
         Add(Flip("Low battery alerts", Glyphs.Battery, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v), "headset mouse controller notifications");
+        Add(Flip("Tab when an app wants you", Glyphs.Chat, cfg.WantsTab, v => cfg.WantsTab = v), "flash attention message notification popup bottom orange");
 
         Add(Flip("Show recent files", Glyphs.File, cfg.ShowRecent, v => cfg.ShowRecent = v), "documents home list hide", "Search");
         Add(Choice("Web search", Glyphs.Web, Engines.Select(e => e.name).ToArray(), Array.FindIndex(Engines, e => e.url == cfg.WebSearch), i => cfg.WebSearch = Engines[i].url), "engine google duckduckgo bing brave startpage");
@@ -50,6 +51,7 @@ sealed partial class Launcher
             cfg.KeepClips = v;
             if (v) Clips.AddClipboardFormatListener(hwnd); else { Clips.RemoveClipboardFormatListener(hwnd); Clips.All.Clear(); }
         }), "copy paste remember");
+        Add(Flip("Find browser tabs", Glyphs.Web, cfg.FindTabs, v => cfg.FindTabs = v), "chrome firefox zen edge search open");
         return res;
     }
 

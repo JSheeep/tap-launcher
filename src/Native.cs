@@ -30,6 +30,7 @@ static class Native
     [DllImport("kernel32")] public static extern uint GetCurrentThreadId();
 
     [DllImport("user32")] public static extern bool SetProcessDpiAwarenessContext(IntPtr ctx);
+    [DllImport("user32")] public static extern int GetSystemMetrics(int i);
     [DllImport("user32")] public static extern bool GetCursorPos(out Pt p);
     [DllImport("user32")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32")] public static extern IntPtr MonitorFromPoint(Pt p, uint flags);

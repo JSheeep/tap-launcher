@@ -41,7 +41,8 @@ static class OpenWindows
     [DllImport("user32")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEvent fn, uint pid, uint tid, uint flags);
     static readonly Dictionary<IntPtr, long> seen = [];
     static long turn;
-    static readonly WinEvent heard = (_, _, h, _, _, _, _) => { if (seen.Count > 500) seen.Clear(); seen[h] = ++turn; }; // kept, or .NET would clean it up
+    public static event Action<IntPtr>? Fronted;
+    static readonly WinEvent heard = (_, _, h, _, _, _, _) => { if (seen.Count > 500) seen.Clear(); seen[h] = ++turn; Fronted?.Invoke(h); }; // kept, or .NET would clean it up
 
     /// From here on, keeps track of which window was used when. On the interface's thread, like the question itself.
     public static void Watch() => SetWinEventHook(3, 3, 0, heard, 0, 0, 2);
@@ -52,6 +53,17 @@ static class OpenWindows
     static string Text(IntPtr h) { var s = new StringBuilder(512); GetWindowTextW(h, s, s.Capacity); return s.ToString().Trim(); }
     static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassNameW(h, s, s.Capacity); return s.ToString(); }
 
+    /// Whether it's one of those windows.
+    public static bool Listed(IntPtr h)
+    {
+        if (!IsWindowVisible(h)) return false;
+        long style = Native.GetWindowLongPtr(h, -20);
+        bool tool = (style & 0x80) != 0, app = (style & 0x40000) != 0;
+        if (tool || GetWindow(h, 4) != IntPtr.Zero && !app) return false;
+        try { if (DwmGetWindowAttribute(h, 14, out int hidden, 4) == 0 && hidden != 0) return false; } catch { }
+        return Text(h) != "" && Class(h) is not ("Progman" or "WorkerW");
+    }
+
     public static List<OpenWindow> All()
     {
         var res = new List<OpenWindow>();
@@ -59,13 +71,8 @@ static class OpenWindows
         {
             EnumWindows((h, _) =>
             {
-                if (!IsWindowVisible(h)) return true;
-                long style = Native.GetWindowLongPtr(h, -20);
-                bool tool = (style & 0x80) != 0, app = (style & 0x40000) != 0;
-                if (tool || GetWindow(h, 4) != IntPtr.Zero && !app) return true;
-                try { if (DwmGetWindowAttribute(h, 14, out int hidden, 4) == 0 && hidden != 0) return true; } catch { }
+                if (!Listed(h)) return true;
                 string title = Text(h);
-                if (title == "" || Class(h) is "Progman" or "WorkerW") return true;
                 uint pid = Owner(h);
                 if (pid == 0 || pid == Environment.ProcessId) return true;
                 string path = Native.ProcessPath(pid);
@@ -198,7 +205,7 @@ static class OpenWindows
         return h;
     }
 
-    static string Id(IntPtr h)
+    public static string Id(IntPtr h)
     {
         try
         {

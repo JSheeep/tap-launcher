@@ -72,10 +72,13 @@ sealed partial class Launcher
             dot.SetResourceReference(Border.BackgroundProperty, "Text");
             dots.Children.Add(dot);
         }
-        string says = mine.Count == 0 ? "" : mine.Count == 1 ? ", open" : $", {mine.Count} windows";
-        var b = Flat(new Grid { Width = 28, Height = 44, Children = { FileIcon(item, 28), dots } }, item.Title + says, press, 40, 46);
+        bool wanted = Wants.Any(mine);
+        string says = wanted ? ", wants you" : mine.Count == 0 ? "" : mine.Count == 1 ? ", open" : $", {mine.Count} windows";
+        var b = Flat(new Grid { Width = 28, Height = 44, Children = { FileIcon(item, 28), wanted ? Mark() : dots } }, item.Title + says, () => { if (Keyboard.Modifiers == ModifierKeys.Control && mine.Count > 0) PairWith(key, item, mine); else press(); }, 40, 46);
+        if (PairBadge(key) is { } badge) ((Grid)b.Content).Children.Add(badge);
+        HoldOver(b, "Hold to " + (mine.Count > 0 ? "bring " + item.Title + " forward" : "open " + item.Title), () => BringForward(item, mine));
         if (cfg.AsTaskbar && mine.Any(w => w.Handle == before)) b.SetResourceReference(BackgroundProperty, "Pick"); // where you came from
-        b.MouseRightButtonUp += (_, e) => { HidePeek(); BarMenu(b, item, mine); e.Handled = true; };
+        b.MouseRightButtonUp += (_, e) => { HidePeek(); BarMenu(key, b, item, mine); e.Handled = true; };
         if (cfg.AsTaskbar && mine.Count > 1)
         {
             b.MouseEnter += (_, _) => PeekSoon(key);
@@ -86,12 +89,13 @@ sealed partial class Launcher
     }
 
     /// Only what the bar itself is for. Everything else about an app is in its menu when you search for it.
-    void BarMenu(FrameworkElement at, Item item, List<OpenWindow> mine)
+    void BarMenu(string key, FrameworkElement at, Item item, List<OpenWindow> mine)
     {
         var e = new List<Entry>();
-        if ((item.AppId ?? item.AppOf?.Invoke()?.Id) is { } id) PinEntries(e, id, item.Title);
+        string? id = item.AppId ?? item.AppOf?.Invoke()?.Id;
+        if (id != null) PinEntries(e, id, item.Title);
         if (mine.Count > 0) e.Add(("Quit", false, () => QuitApp(item.Title, mine)));
-        if (e.Count > 0) ShowMenu(at, e, PlacementMode.Bottom);
+        MenuWithRecents(key, at, e, apps.FirstOrDefault(a => a.Id == id), mine);
     }
 
     Button OpenIcon(Group g)
@@ -121,7 +125,7 @@ sealed partial class Launcher
             string name = app?.Name ?? (w.App != "" ? w.App : w.Title);
             i.Title = name;
             i.By = Short(w, name);
-            i.Right = w.Handle == before ? "You're here" : "";
+            i.Right = Wants.Has(w.Handle) ? "Wants you" : w.Handle == before ? "You're here" : "";
             yield return i;
         }
         if (order.Count > most) yield return Page(Switcher, Glyphs.Windows, order.Count.ToString());

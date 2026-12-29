@@ -65,6 +65,8 @@ sealed class Config
     public bool BatteryAlerts { get; set; } = true;
     public bool ShowMusic { get; set; } = true;
     public bool ShowRecent { get; set; }
+    public bool WantsTab { get; set; }               // the little tab at the bottom of the screen
+    public bool FindTabs { get; set; }               // off, since browsers do more work once something reads their windows
     public bool KeepClips { get; set; } = true;
     public int CoverColors { get; set; } // 2 is off. 0 and 1 used to be different looks
     public List<Countdown> Timers { get; set; } = new();

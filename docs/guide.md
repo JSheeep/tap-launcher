@@ -10,12 +10,13 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 |---|---|
 | Win | Open and close |
 | Type | Search apps, Steam games, open windows, files, settings and commands |
-| Tab | Go inside the selected app, when the footer offers it |
+| Tab | Go inside the selected app, when the footer offers it. In the bar, before typing, bring in the text you've selected |
 | Enter | Open. On the music row, bring up the app that's playing |
 | Space | Play or pause, on the music row |
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
 | Esc | Clear, go back, then close |
 | Ctrl+1 to 8 | Open one of your first eight pinned apps, or switch to it if it's open |
+| Ctrl+click | Two open apps in the bar, to put them side by side |
 | Ctrl+Up / Down | Move a pinned app. You can also drag pins, in the list or the bar |
 | Ctrl+K, or right-click | More for the selected row: quit an open app, pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
 | Ctrl+Esc | The regular Start menu, always |
@@ -72,6 +73,21 @@ Point at the music for shuffle, back, play, next and repeat, as far as the playe
 While something plays, the cover's colors wash down from the top. Turn that off with **Cover colors**.
 
 **App icons** has two choices. **Match the cover** redraws them in the cover's color, or light or dark like your theme while nothing plays. With **Cover colors** off it's called **Match the theme**, and they're always light or dark. **Original** leaves them as they are.
+
+### With your open apps
+
+- **An app wants you:** the dot under its icon turns into an orange line, for the same reasons its taskbar button would flash. It goes away once you've looked. Turn on **Tab when an app wants you** in Settings to also get a small tab at the bottom of the screen for a few seconds. Click an icon in it to go there. It waits until you leave a full-screen game or video, and stays away during Do not disturb.
+- **Recent files:** right-click an app in the bar for up to three things you last had open in it. Not every app keeps such a list.
+- **Dropping something in an app:** start dragging it, press Win while you hold on to it, and rest it on the app's icon for a moment. Winnow makes way, the app comes to the front, and you drop it there. Let go too soon and nothing happens to it.
+- **Side by side:** Ctrl+click two open apps, the left one first, then choose half and half, or which one is wider. Ctrl+click the first one again to change your mind.
+
+### With text you've selected
+
+Select something anywhere, press Win, then Tab. It lands in the search box, ready to calculate, convert or search the web with, to ask Claude about, or to add to Todoist if you've connected that. Some apps don't share what's selected. For those, copy it and paste it into Winnow, which does the same.
+
+### Browser tabs
+
+Turn on **Find browser tabs** in Settings, and from three letters on, open tabs are in the results too. It's off by default, because browsers do some extra work once another app reads their windows.
 
 ## Without a taskbar
 
