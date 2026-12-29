@@ -17,8 +17,10 @@ static class Program
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Winnow.Show");
         if (!first)
         {
-            if (!args.Contains("--restarted") && !args.Contains("--updated")) { show.Set(); return 0; } // already running: just open it
-            try { if (!one.WaitOne(10000)) return 0; } catch (AbandonedMutexException) { }
+            // Already running: just open it. If that one turns out to be closing, take over from it.
+            bool instead = args.Contains("--restarted") || args.Contains("--updated");
+            if (!instead) show.Set();
+            try { if (!one.WaitOne(instead ? 10000 : 3000)) return 0; } catch (AbandonedMutexException) { }
         }
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {

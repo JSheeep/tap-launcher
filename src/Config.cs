@@ -53,8 +53,8 @@ sealed class Config
     static string FilePath => Path.Combine(Folder, "config.json");
 
     public string Theme { get; set; } = "windows"; // windows, light or dark
-    public bool Slim { get; set; }
-    public bool OpensDown { get; set; }              // the slim bar's search box stays put, instead of opening from the middle
+    public bool OneLine { get; set; }                // the bar without its second row
+    public bool OpensDown { get; set; }              // the search box stays put, instead of opening from the middle
     public int Size { get; set; } = 1;               // 0 small, 1 normal, 2 large
     public bool InGames { get; set; }
     public bool StartIcon { get; set; }              // and put Winnow's icon on its button
@@ -69,7 +69,7 @@ sealed class Config
     public bool ShowScenes { get; set; } = true;
     public bool ShowLinks { get; set; } = true;
     public bool KeepClips { get; set; } = true;
-    public int CoverColors { get; set; } // 0 the cover blurred, 1 a glow, 2 none
+    public int CoverColors { get; set; } // 2 is off. 0 and 1 used to be different looks
     public List<Countdown> Timers { get; set; } = new();
     public Dictionary<string, string> OutputNames { get; set; } = new();
     public Dictionary<string, string> OutputIcons { get; set; } = new();

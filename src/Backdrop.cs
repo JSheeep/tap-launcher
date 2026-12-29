@@ -89,7 +89,7 @@ sealed class Backdrop
         r.B = r.T + real;
         Panel = r;
         int pad = (int)Math.Round(Reach * scale);
-        // Too short for fixed corners to fit, like the slim bar: use a shadow drawn for exactly this height.
+        // Too short for fixed corners to fit, like the bar: use a shadow drawn for exactly this height.
         int height = (int)Math.Round((r.B - r.T) / scale);
         UIElement look = tall;
         if (height < Core * 2 + 1 && !shorts.TryGetValue(height, out look!))

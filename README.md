@@ -18,7 +18,7 @@ Download **WinnowSetup.exe** from the [latest release](../../releases/latest) an
 
 Windows may warn that it doesn't recognize the app, because the installer isn't signed. If you trust it, choose **More info**, then **Run anyway**.
 
-Updates arrive by themselves, and nothing is installed until you say so. When one is ready, press the download icon in the slim bar, or **Update to** in Settings, and Winnow restarts with it. You can also **Check for updates** there yourself.
+Updates arrive by themselves, and nothing is installed until you say so. When one is ready, press the download icon in the bar, or **Update to** in Settings, and Winnow restarts with it. You can also **Check for updates** there yourself.
 
 Winnow used to be called Tap Launcher. Updating from it keeps your settings, pins, scenes and shortcuts.
 
@@ -34,7 +34,7 @@ Winnow used to be called Tap Launcher. Updating from it keeps your settings, pin
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the bottom row |
 | Esc | Clear, go back, then close |
 | Ctrl+1 to 8 | Open a pinned app, or switch to it if it's open |
-| Ctrl+Up / Down | Move a pinned app. You can also drag pins, in the list or the slim bar |
+| Ctrl+Up / Down | Move a pinned app. You can also drag pins, in the list or the bar |
 | Ctrl+K | More for the selected row: pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
 | Ctrl+Esc | The regular Start menu, always |
 
@@ -47,7 +47,7 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Math:** `64 * 18%`, `(12+8)*3`
 - **Actions:** `volume 30`, `mute`, `hdr on`, `120 hz`, `dark mode off`
 - **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `shortcuts`, `sound`, `display`, `devices`
-- **Any setting:** `slim`, `theme` or `start button`, then change it right there
+- **Any setting:** `bar layout`, `theme` or `start button`, then change it right there
 
 ## Inside an app
 
@@ -81,9 +81,18 @@ Ctrl+K on a scene edits, updates or deletes it. While editing, click a value, or
 
 In Settings, **Start button** can open Winnow instead of Start. Choose **Opens Winnow, with its icon** to also put Winnow's icon over the Windows logo. It comes in light and dark, to match your taskbar. Nothing in Windows is changed: the icon sits on top, and it's gone when Winnow is. Right-click still opens the Windows menu.
 
-## Slim mode
+## The bar
 
-Turn on **Slim mode** in settings for a small bar in the middle of the screen: search, your pinned apps as icons (a dot means it's open), and what's playing. The bar takes its color from the cover: choose **Blurred cover**, **Glow** or **Off** under **Cover colors** in Settings. Start typing and it opens out from the middle. If you'd rather have the search box stay where it is, set **Slim bar opens** to **Below the search box**. Press Down for the full list, or point at the bar for a settings button.
+Winnow opens as a small bar in the middle of the screen. Start typing for results, or press Down for everything: your pinned apps, sound, display, devices, scenes and shortcuts. Point at the bar for a settings button.
+
+**Bar layout**, in Settings, has two choices:
+
+- **Two rows:** search, then your pinned apps (a dot means it's open) and what's playing.
+- **One line:** only search, and whatever matters right now: what's playing, a running timer, a low battery, or else the time.
+
+The bar opens out from the middle. If you'd rather have the search box stay where it is, set **Bar opens** to **Below the search box**.
+
+While something plays, the cover's colors wash down from the top. Turn that off with **Cover colors**.
 
 ## Good to know
 

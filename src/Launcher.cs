@@ -26,7 +26,7 @@ sealed partial class Launcher : Window
 {
     const double W = 680;
     const int MaxRows = 8;
-    const double SlimStage = 620; // the window behind the slim bar when it opens from the middle
+    const double BarStage = 620; // the window behind the bar when it opens from the middle
     const string Home = "", Sound = "Sound", Screen = "Display", Rates = "Refresh rate", Devices = "Devices", Options = "Settings",
         AllApps = "All apps", Switcher = "Open windows", Clipboards = "Clipboard history", Rename = "Rename", PickIcon = "Choose an icon", Hidden = "Hidden apps";
 
@@ -62,15 +62,15 @@ sealed partial class Launcher : Window
     readonly StackPanel inside = new() { Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed };
     readonly StackPanel transport, mini, pinIcons = new() { Orientation = Orientation.Horizontal };
     readonly StackPanel inner;
-    readonly Grid stage = new() { Height = SlimStage };
-    readonly Border dock, wash = new() { Opacity = 0 }, progress = new() { Height = 2, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom };
+    readonly Grid stage = new() { Height = BarStage };
+    readonly Border dock, wash = new() { Opacity = 0, VerticalAlignment = VerticalAlignment.Top }, progress = new() { Height = 2, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom };
     CoverWash? cover;
-    (byte[]? art, int look, bool dark) painted; // what the wash shows now
-    // slim mode's own corner of the search bar
+    (byte[]? art, bool dark) painted; // what the wash shows now
+    // the bar's own corner, on the right of the search box
     readonly StackPanel barTools = new() { Orientation = Orientation.Horizontal }, onHover = new() { Orientation = Orientation.Horizontal, Opacity = 0 };
     readonly TextBlock barNote;
     readonly Button barTimer, barUpdate;
-    readonly StackPanel barLow;
+    readonly StackPanel barLow, barMusic = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 0, 0) }, barTime = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 6, 0) };
     readonly UniformGrid rail = new() { Columns = 1, Width = 24, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 12, 8), Visibility = Visibility.Collapsed };
     Panel into; // where new rows go
     readonly Dictionary<string, (bool want, DateTime until)> asked = new(); // Bluetooth devices that were told to connect or disconnect
@@ -168,7 +168,7 @@ sealed partial class Launcher : Window
             typing.Stop();
             if (Query != "") typing.Start();
         };
-        // slim mode: a row under the search bar, with pinned apps on the left and what's playing on the right
+        // two rows: one under the search bar, with pinned apps on the left and what's playing on the right
         miniTitle = new Ticker(() => Text("", 13, "Mut"));
         miniTitle.MaxWidth = 150;
         miniTitle.Margin = new Thickness(10, 0, 6, 0);
@@ -187,9 +187,15 @@ sealed partial class Launcher : Window
         onHover.Children.Add(Flat(Draw(Glyphs.Power, 16, "Text"), "Power", () => PowerMenu(onHover, PlacementMode.Bottom), 32, 32));
         barLow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 6, 0), Children = { new Border(), Text("", 13, "Text") } };
         ((TextBlock)barLow.Children[1]).Margin = new Thickness(8, 0, 0, 0);
-        foreach (var e in new UIElement[] { onHover, barNote, barLow, barTimer, barUpdate }) barTools.Children.Add(e);
+        foreach (var e in new UIElement[] { onHover, barNote, barLow, barTimer, barUpdate, barMusic, barTime }) barTools.Children.Add(e);
         barTools.Margin = new Thickness(8, 0, -8, 0);
         DockPanel.SetDock(barTools, Dock.Right);
+        foreach (var (paint, gap) in new[] { ("Text", 0), ("Mut", 9) })
+        {
+            var t = Text("", 13, paint);
+            t.Margin = new Thickness(gap, 0, 0, 0);
+            barTime.Children.Add(t);
+        }
         noteGone.Tick += (_, _) => { noteGone.Stop(); if (BarOnly) { notice = ""; ShowBar(); } };
         var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, inside, barTools, new Grid { Children = { hint, box } } } };
 
@@ -281,6 +287,7 @@ sealed partial class Launcher : Window
     {
         zoom.ScaleX = zoom.ScaleY = cfg.Zoom();
         Width = W * cfg.Zoom();
+        wash.Height = CoverWash.Tall * cfg.Zoom();
         FontFamily = Look.Font;
         WinKey.InGames = cfg.InGames;
         StartMenu.On = cfg.TakeStart;
@@ -291,8 +298,8 @@ sealed partial class Launcher : Window
     string NameOf(AudioDevice o) => cfg.OutputNames.GetValueOrDefault(o.Id) is { Length: > 0 } n ? n : o.Name;
     string IconOf(AudioDevice o) => cfg.OutputIcons.GetValueOrDefault(o.Id) ?? o.Icon;
 
-    /// Slim mode that opens out from the middle of the screen. Otherwise the search box stays where it is and the list opens below it.
-    bool Middle => cfg.Slim && !cfg.OpensDown;
+    /// Opens out from the middle of the screen. Otherwise the search box stays where it is and the list opens below it.
+    bool Middle => !cfg.OpensDown;
     bool Sifting => Query != "" || view == AllApps && Filter != "";
 
     /// Sizes the launcher to what it's showing, inside a window that's already big enough, because resizing the window itself would stutter.
@@ -321,7 +328,7 @@ sealed partial class Launcher : Window
         if (Middle) // even numbers, so that both ends land on whole pixels
         {
             tall = 2 * Math.Ceiling(tall / 2);
-            room = 2 * Math.Floor(Math.Min(workDip, Math.Max(SlimStage * cfg.Zoom(), tall)) / 2);
+            room = 2 * Math.Floor(Math.Min(workDip, Math.Max(BarStage * cfg.Zoom(), tall)) / 2);
         }
         fit = Math.Min(room, tall);
         var side = Middle ? VerticalAlignment.Center : VerticalAlignment.Top;
@@ -357,8 +364,8 @@ sealed partial class Launcher : Window
         Fit();
     }
 
-    /// Slim mode at rest: the search bar and the row under it, until you type or press Down.
-    bool BarOnly => cfg.Slim && !expanded && view == Home && box.Text == "";
+    /// At rest: only the bar, until you type or press Down.
+    bool BarOnly => !expanded && view == Home && box.Text == "";
 
     // ---------- opening and closing ----------
     public void Toggle() { if (open) Dismiss(true); else Open(); }
@@ -417,7 +424,7 @@ sealed partial class Launcher : Window
     double SearchHeight => Math.Min(MaxRows * Config.RowHeight + 17, roof + 1);
 
     void CapList() => scroll.MaxHeight = Query != "" ? SearchHeight - 1 : view is Switcher or Clipboards or AllApps ? Math.Min(roof, 12.5 * Config.RowHeight + 8)
-        : view == Options && cfg.Slim && cfg.OpensDown ? SearchHeight - 1 : roof; // as tall as the results, so it's in the middle like them
+        : view == Options && cfg.OpensDown ? SearchHeight - 1 : roof; // as tall as the results, so it's in the middle like them
 
     void Place()
     {
@@ -431,17 +438,10 @@ sealed partial class Launcher : Window
         int areaW = mi.work.R - mi.work.L, areaH = mi.work.B - mi.work.T;
         workDip = areaH / scale;
         int x = mi.work.L + (areaW - (int)(W * cfg.Zoom() * scale)) / 2;
-        // The top edge stays put while the list grows and shrinks, so leave room for the tallest list.
-        int y = mi.work.T + Math.Max(8, Math.Min((int)(areaH * 0.17), areaH - (int)(620 * cfg.Zoom() * scale)));
+        // Opening downwards, it's high enough to be in the middle of the screen once there are results.
+        rest = Middle ? 16 : Math.Floor(Math.Max(8, (workDip - (MaxRows * Config.RowHeight + 17 + 94) * cfg.Zoom()) / 2));
+        int y = mi.work.T + (int)(rest * scale);
         // Everything but the list: the search bar, the footer, and a little air around the edge.
-        rest = Math.Floor((y - mi.work.T) / scale);
-        if (Middle) rest = 16;
-        else if (cfg.Slim)
-        {
-            // High enough that the launcher is in the middle of the screen once there are results.
-            rest = Math.Floor(Math.Max(8, (workDip - (MaxRows * Config.RowHeight + 17 + 94) * cfg.Zoom()) / 2));
-            y = mi.work.T + (int)(rest * scale);
-        }
         roof = Math.Max(120, (workDip - rest - (Middle ? 16 : 12)) / cfg.Zoom() - 94);
         CapList();
         if (Middle) y = mi.work.T + (areaH - (int)(stage.Height * scale)) / 2;
@@ -550,7 +550,7 @@ sealed partial class Launcher : Window
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view == Home) MovePin(pin, e.Key == Key.Down ? 1 : -1);
         else if (e.Key == Key.Escape)
         {
-            if (view is Rename or SaveScene) GoBack(); else if (box.Text != "") box.Text = ""; else if (view != Home) GoBack(); else if (cfg.Slim && expanded) { expanded = false; Render(true); } else Dismiss(true);
+            if (view is Rename or SaveScene) GoBack(); else if (box.Text != "") box.Text = ""; else if (view != Home) GoBack(); else if (expanded) { expanded = false; Render(true); } else Dismiss(true);
         }
         else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) GoBack();
         else if (e.Key == Key.Down && BarOnly) { expanded = true; Render(true); }
@@ -698,7 +698,7 @@ sealed partial class Launcher : Window
         if (BarOnly) ShowBar();
     }
 
-    /// Slim mode at rest has no footer, so messages, the next timer and updates sit in the search bar.
+    /// The bar has no footer, so messages, the next timer and updates sit in the search bar.
     void ShowBar()
     {
         bool on = BarOnly;
@@ -711,6 +711,8 @@ sealed partial class Launcher : Window
         var next = cfg.Timers.FirstOrDefault();
         barTimer.Visibility = next != null && line == "" ? Visibility.Visible : Visibility.Collapsed;
         if (next != null) ((TextBlock)barTimer.Content).Text = $"  {(next.Name == "" ? "Timer" : next.Name.Length > 18 ? next.Name[..18] + "…" : next.Name)}  {next.Left()}  ";
+        bool song = cfg.OneLine && line == "" && media != null && cfg.ShowMusic;
+        barMusic.Visibility = song ? Visibility.Visible : Visibility.Collapsed;
         barLow.Visibility = LowBattery is { } low && line == "" ? Visibility.Visible : Visibility.Collapsed;
         if (LowBattery is { } d)
         {
@@ -718,7 +720,15 @@ sealed partial class Launcher : Window
             barLow.Children.RemoveAt(0);
             barLow.Children.Insert(0, drawn);
             ((TextBlock)barLow.Children[1]).Text = LowText(d);
+            barLow.ToolTip = LowText(d);
         }
+        // One line has room for one thing in words: what's playing, then a timer, then a low battery. The rest shrinks to what it can say without them.
+        barLow.Children[1].Visibility = cfg.OneLine && (song || next != null) ? Visibility.Collapsed : Visibility.Visible;
+        if (next != null && song) ((TextBlock)barTimer.Content).Text = $"  {next.Left()}  ";
+        barTimer.ToolTip = next is { Name: not "" } ? next.Name : "Timer";
+        barTime.Visibility = cfg.OneLine && line == "" && !song && next == null && LowBattery == null ? Visibility.Visible : Visibility.Collapsed;
+        ((TextBlock)barTime.Children[0]).Text = DateTime.Now.ToShortTimeString();
+        ((TextBlock)barTime.Children[1]).Text = DateTime.Now.ToString("ddd, MMM d");
         barUpdate.Visibility = update != null ? Visibility.Visible : Visibility.Collapsed;
         if (update != null) barUpdate.ToolTip = ready ? $"Restart Winnow to update to {update.Version}" : $"Update {update.Version} is available";
         Hover(shell.IsMouseOver);
@@ -1305,19 +1315,19 @@ sealed partial class Launcher : Window
         ShowBar();
         listArea.Visibility = footArea.Visibility = BarOnly ? Visibility.Collapsed : Visibility.Visible;
         mini.Children.Clear();
+        barMusic.Children.Clear();
         pinIcons.Children.Clear();
         dock.Visibility = Visibility.Collapsed;
         art.Width = art.Height = BarOnly ? 28 : 24;
         if (BarOnly)
         {
-            foreach (var a in Pinned()) pinIcons.Children.Add(PinIcon(a));
+            if (!cfg.OneLine) foreach (var a in Pinned()) pinIcons.Children.Add(PinIcon(a));
             if (media != null && cfg.ShowMusic)
             {
                 miniTitle.Text = media.Title;
-                Free(transport);
-                mini.Children.Add(Free(art));
-                mini.Children.Add(miniTitle);
-                mini.Children.Add(transport);
+                miniTitle.MaxWidth = cfg.OneLine ? 180 : 150;
+                var place = cfg.OneLine ? barMusic : mini;
+                foreach (var part in new FrameworkElement[] { art, miniTitle, transport }) place.Children.Add(Free(part));
             }
             dock.Visibility = pinIcons.Children.Count + mini.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             ShowRail();
@@ -1460,7 +1470,7 @@ sealed partial class Launcher : Window
         var whole = new DockPanel();
         // The fill alone is faint by design, so a small bar at the edge makes the selected row plain to see.
         var mark = new Border { Width = 3, Height = 16, CornerRadius = new CornerRadius(1.5), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Hidden, IsHitTestVisible = false };
-        mark.SetResourceReference(Border.BackgroundProperty, "Text");
+        mark.SetResourceReference(Border.BackgroundProperty, "Mark");
         var row = new Row { Item = item, Mark = mark, Spoken = spokenAs, Box = new Border { CornerRadius = new CornerRadius(8), Height = Config.RowHeight, Margin = new Thickness(0, item.Gap ? 9 : 0, 0, 0), Child = new Grid { Children = { whole, mark } } }, Title = title, Song = song, By = by, Right = right };
         if (item.IsMedia)
         {
@@ -1627,17 +1637,17 @@ sealed partial class Launcher : Window
         return b;
     }
 
-    /// Slim mode at rest takes its color from the cover, with a line along the bottom for how far in you are.
+    /// While something plays, the cover's colors wash down from the top, and at rest a line along the bottom shows how far in you are.
     void ShowGlow()
     {
-        bool playing = BarOnly && media != null && cfg.ShowMusic, on = playing && cover != null && cfg.CoverColors < 2, blurred = on && cfg.CoverColors == 0;
+        bool music = media != null && cfg.ShowMusic, on = music && cover != null && cfg.CoverColors < 2;
         if (on)
         {
-            var bar = ((SolidColorBrush)Application.Current.Resources["Bg"]).Color;
-            var want = (shownArt, cfg.CoverColors, bar.R < 128);
+            var ground = ((SolidColorBrush)Application.Current.Resources["Bg"]).Color;
+            var want = (shownArt, ground.R < 128);
             if (painted != want)
             {
-                wash.Background = new ImageBrush(cover!.Paint(blurred, bar, want.Item3)) { Stretch = Stretch.Fill };
+                wash.Background = new ImageBrush(cover!.Paint(ground, want.Item2)) { Stretch = Stretch.Fill };
                 painted = want;
             }
             wash.BeginAnimation(OpacityProperty, null);
@@ -1646,15 +1656,17 @@ sealed partial class Launcher : Window
         else if (wash.Opacity == 1 && open && cfg.Animate) wash.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(140)));
         else if (!open || !cfg.Animate) { wash.BeginAnimation(OpacityProperty, null); wash.Opacity = 0; }
         // Gray text and lines get lost on color.
-        hint.SetResourceReference(TextBlock.ForegroundProperty, blurred ? "Text" : "Mut");
-        hint.Opacity = blurred ? 0.86 : 1;
-        miniTitle.Paint = on ? "Text" : "Mut";
-        if (blurred) dock.BorderBrush = new SolidColorBrush(painted.dark ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(28, 0, 0, 0));
-        else dock.SetResourceReference(Border.BorderBrushProperty, "Line");
-        foreach (var d in pinIcons.Children.OfType<Button>().Select(b => b.Tag).OfType<Border>()) d.SetResourceReference(Border.BackgroundProperty, blurred ? "Text" : "Mut");
-        if (on && cover!.Accent is { } accent) progress.Background = new SolidColorBrush(accent);
-        else progress.SetResourceReference(Border.BackgroundProperty, on ? "Text" : "Mut");
-        progress.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
+        hint.SetResourceReference(TextBlock.ForegroundProperty, on ? "Text" : "Mut");
+        hint.Opacity = on ? 0.86 : 1;
+        miniTitle.Paint = on || cfg.OneLine ? "Text" : "Mut";
+        foreach (var line in new[] { dock, listArea })
+            if (on) line.BorderBrush = new SolidColorBrush(painted.dark ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(28, 0, 0, 0));
+            else line.SetResourceReference(Border.BorderBrushProperty, "Line");
+        foreach (var d in pinIcons.Children.OfType<Button>().Select(b => b.Tag).OfType<Border>()) d.SetResourceReference(Border.BackgroundProperty, on ? "Text" : "Mut");
+        var mark = on && cover!.Accent(painted.dark) is { } accent ? new SolidColorBrush(accent) : (SolidColorBrush)Application.Current.Resources["Text"];
+        if ((Application.Current.Resources["Mark"] as SolidColorBrush)?.Color != mark.Color) Application.Current.Resources["Mark"] = mark;
+        progress.SetResourceReference(Border.BackgroundProperty, on ? "Mark" : "Mut");
+        progress.Visibility = music && BarOnly ? Visibility.Visible : Visibility.Collapsed;
         ShowProgress();
     }
 
