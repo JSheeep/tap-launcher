@@ -344,6 +344,8 @@ sealed class Icons
 {
     readonly ConcurrentDictionary<string, BitmapSource?> cache = new(StringComparer.OrdinalIgnoreCase);
     readonly BlockingCollection<(string, string?, Action<BitmapSource>)> queue = new();
+    /// The app each icon was loaded for, and when its program was last changed.
+    readonly ConcurrentDictionary<string, (string? App, DateTime Changed)> loaded = new(StringComparer.OrdinalIgnoreCase);
 
     public Icons()
     {
@@ -352,7 +354,7 @@ sealed class Icons
             foreach (var (path, app, done) in queue.GetConsumingEnumerable())
                 try
                 {
-                    var img = cache.GetOrAdd(path, p => Small(p.StartsWith(Steam.Run) ? Steam.Icon(p, app ?? "") : Shell.Icon(p, 256, app)));
+                    var img = cache.GetOrAdd(path, p => Remember(p, app, Small(p.StartsWith(Steam.Run) ? Steam.Icon(p, app ?? "") : Shell.Icon(p, 256, app))));
                     if (img != null) done(img);
                 }
                 catch (Exception ex) { Log.Write("icon " + path, ex); }
@@ -370,6 +372,32 @@ sealed class Icons
         var res = new CachedBitmap(new TransformedBitmap(big, new ScaleTransform(by, by)), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         res.Freeze();
         return res;
+    }
+
+    BitmapSource? Remember(string path, string? app, BitmapSource? img)
+    {
+        loaded[path] = (app, Changed(path, app));
+        return img;
+    }
+
+    static DateTime Changed(string path, string? app)
+    {
+        try
+        {
+            string file = File.Exists(path) ? path : app == null || path.StartsWith(Steam.Run) ? "" : Shell.Program(path, app);
+            return File.Exists(file) ? File.GetLastWriteTimeUtc(file) : default;
+        }
+        catch (Exception ex) { Log.Write("icon age", ex); return default; }
+    }
+
+    /// Lets go of the icons of apps that were updated since, so they're loaded again. True if there were any. Reads the disk, so not for the UI thread.
+    public bool DropOld()
+    {
+        bool any = false;
+        foreach (var (path, was) in loaded)
+            if (was.Changed != default && Changed(path, was.App) is var now && now != default && now != was.Changed && loaded.TryRemove(path, out _))
+                any |= cache.TryRemove(path, out _);
+        return any;
     }
 
     public BitmapSource? Cached(string path) => cache.TryGetValue(path, out var i) ? i : null;

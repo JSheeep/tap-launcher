@@ -953,10 +953,11 @@ sealed partial class Launcher : Window
             var all = Shell.Apps();
             // Games with a Start menu shortcut are in the list already.
             all.AddRange(Steam.Games().Where(g => all.All(a => a.Id != g.Id && !a.Name.Equals(g.Name, StringComparison.OrdinalIgnoreCase))).ToList());
-            return all;
-        }, found =>
+            return (all, icons.DropOld());
+        }, got =>
         {
-            if (found.Count == 0 || found.SequenceEqual(apps)) return;
+            var (found, newIcons) = got;
+            if (found.Count == 0 || (found.SequenceEqual(apps) && !newIcons)) return;
             apps = found;
             trayWords.Clear(); // they go by these names
             if (cfg.Pins == null) { cfg.Pins = FirstPins(); cfg.Save(); }
