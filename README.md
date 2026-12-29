@@ -42,7 +42,7 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 
 ## Type these
 
-- **Timers:** `timer 10m`, or just `10m`,, `timer 1h 30m laundry`, `20 min timer`
+- **Timers:** `timer 10m` or just `10m tea`, `timer 1h 30m laundry`, `20 min timer`
 - **Conversions:** `180 lb in kg`, `72 f`, `5'10 in cm`
 - **Math:** `64 * 18%`, `(12+8)*3`
 - **Actions:** `volume 30`, `mute`, `hdr on`, `120 hz`, `dark mode off`
