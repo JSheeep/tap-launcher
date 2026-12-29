@@ -153,12 +153,12 @@ sealed partial class Launcher
             if (id != reading || !open || !BarOnly) return;
             reading++;
             t = string.Join(" ", t.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            if (t == "") { Say("Couldn't read it. Copy it, then paste here"); return; }
+            if (t == "") { Say(cfg.SelectKeys != 0 ? $"Couldn't read it. Close this and press {KeyName(cfg.SelectKeys)}" : "Couldn't read it. Copy it, then paste here"); return; }
             Take(t);
             box.Text = t;
             box.SelectAll();
         });
-        Motion.Soon(() => { if (id != reading) return; reading++; if (open && BarOnly) Say("Couldn't read it. Copy it, then paste here"); }, 2500);
+        Motion.Soon(() => { if (id != reading) return; reading++; if (open && BarOnly) Say(cfg.SelectKeys != 0 ? $"Couldn't read it. Close this and press {KeyName(cfg.SelectKeys)}" : "Couldn't read it. Copy it, then paste here"); }, 2500);
     }
 
     void Take(string t) { taken = t; takenLines = 0; }
@@ -172,6 +172,12 @@ sealed partial class Launcher
         var ask = AskClaude(text).First();
         (ask.Glyph, ask.Title, ask.Right, ask.Key) = (Glyphs.Chat, "Ask Claude about it", "", "taken:claude");
         yield return ask;
+        if (text.Count(c => c == ' ') > 4)
+        {
+            var tidy = AskClaude("Tidy up this text. Keep the meaning and the tone, and answer with only the new version:\n\n" + text).First();
+            (tidy.Glyph, tidy.Title, tidy.Right, tidy.Key) = (Glyphs.Spark, "Have Claude tidy it up", "", "taken:tidy");
+            yield return tidy;
+        }
         if (cfg.TodoistKey == "" || InTodoist(text).FirstOrDefault() is not { } add) yield break;
         (add.Title, add.Right, add.Key) = ("Add it to Todoist", "", "taken:todoist");
         yield return add;

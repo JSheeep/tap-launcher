@@ -21,20 +21,36 @@ sealed partial class Launcher
     [DllImport("user32")] static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint vk);
     [DllImport("user32")] static extern bool UnregisterHotKey(IntPtr h, int id);
 
-    const string PictureKeys = "Screenshot shortcut", TextKeys = "Copy text shortcut", VideoKeys = "Record shortcut";
-    static readonly string[] keyRows = [PictureKeys, TextKeys, VideoKeys];
+    const string PictureKeys = "Screenshot shortcut", TextKeys = "Copy text shortcut", VideoKeys = "Record shortcut", SelectKeys = "Selected text shortcut";
+    static readonly string[] keyRows = [PictureKeys, TextKeys, VideoKeys, SelectKeys];
+    readonly HashSet<int> keysTaken = []; // another app was first
     string binding = ""; // the shortcut that's waiting for its keys
 
-    int KeysFor(int i) => i switch { 0 => cfg.PictureKeys, 1 => cfg.TextKeys, _ => cfg.VideoKeys };
+    int KeysFor(int i) => i switch { 0 => cfg.PictureKeys, 1 => cfg.TextKeys, 2 => cfg.VideoKeys, _ => cfg.SelectKeys };
+    void SetKeys(int i, int k) { if (i == 0) cfg.PictureKeys = k; else if (i == 1) cfg.TextKeys = k; else if (i == 2) cfg.VideoKeys = k; else cfg.SelectKeys = k; }
+
+    /// Alt+Shift+1 to 4: the same numbers as on the capture screen, and one more. Only once, and never over one you chose.
+    void GiveKeys()
+    {
+        if (cfg.KeysGiven) return;
+        for (int i = 0; i < keyRows.Length; i++)
+        {
+            int k = 5 << 16 | 0x31 + i;
+            if (KeysFor(i) == 0 && !Enumerable.Range(0, keyRows.Length).Any(n => KeysFor(n) == k)) SetKeys(i, k);
+        }
+        cfg.KeysGiven = true;
+        cfg.Save();
+    }
 
     /// False when another app already has one of them.
     bool ListenForKeys()
     {
         bool all = true;
-        for (int i = 0; i < 3; i++)
+        keysTaken.Clear();
+        for (int i = 0; i < keyRows.Length; i++)
         {
             UnregisterHotKey(hwnd, i + 1);
-            if (KeysFor(i) is not 0 and var k && !RegisterHotKey(hwnd, i + 1, (uint)(k >> 16) | 0x4000, (uint)(k & 0xFFFF))) { all = false; Log.Write($"shortcut {KeyName(k)} is taken"); }
+            if (KeysFor(i) is not 0 and var k && !RegisterHotKey(hwnd, i + 1, (uint)(k >> 16) | 0x4000, (uint)(k & 0xFFFF))) { all = false; keysTaken.Add(k); Log.Write($"shortcut {KeyName(k)} is taken"); }
         }
         return all;
     }
@@ -54,11 +70,11 @@ sealed partial class Launcher
 
     Item KeyRow(int i, string glyph) => new()
     {
-        Key = keyRows[i], Title = keyRows[i], Glyph = glyph, Right = binding == keyRows[i] ? "Press the keys" : KeyName(KeysFor(i)), Verb = "Change",
+        Key = keyRows[i], Title = keyRows[i], Glyph = glyph, Right = binding == keyRows[i] ? "Press the keys" : KeyName(KeysFor(i)) + (keysTaken.Contains(KeysFor(i)) ? ", taken by another app" : ""), Verb = "Change",
         Run = () =>
         {
             binding = keyRows[i];
-            for (int n = 1; n < 4; n++) UnregisterHotKey(hwnd, n); // so one that's in use can be pressed too
+            for (int n = 1; n <= keyRows.Length; n++) UnregisterHotKey(hwnd, n); // so one that's in use can be pressed too
             moved = true;
             Render(false);
             Say("Backspace for none, Esc to leave it");
@@ -80,13 +96,13 @@ sealed partial class Launcher
         {
             if ((mods & ~ModifierKeys.Shift) == 0 && key is not (Key.Snapshot or Key.Pause or >= Key.F1 and <= Key.F24)) { Say("Add Ctrl or Alt, or it would get in the way of typing"); return true; }
             now = (int)mods << 16 | KeyInterop.VirtualKeyFromKey(key);
-            if (Enumerable.Range(0, 3).Any(n => n != i && KeysFor(n) == now)) { Say("Another shortcut here already uses that"); return true; }
+            if (Enumerable.Range(0, keyRows.Length).Any(n => n != i && KeysFor(n) == now)) { Say("Another shortcut here already uses that"); return true; }
         }
-        void Set(int k) { if (i == 0) cfg.PictureKeys = k; else if (i == 1) cfg.TextKeys = k; else cfg.VideoKeys = k; }
-        Set(now);
+        SetKeys(i, now);
         binding = "";
-        bool ok = ListenForKeys();
-        if (!ok && now != was) { Set(was); ListenForKeys(); }
+        ListenForKeys();
+        bool ok = now == 0 || !keysTaken.Contains(now);
+        if (!ok && now != was) { SetKeys(i, was); ListenForKeys(); }
         cfg.Save();
         moved = true;
         Render(false);
@@ -250,7 +266,7 @@ sealed partial class Launcher
             if (open && Native.GetCursorPos(out var p) && !Covers(new() { L = p.X - 12, T = p.Y - 12, R = p.X + 12, B = p.Y + 12 })) Dispatcher.BeginInvoke(() => { if (open) Dismiss(false); });
         };
         barFresh.QueryContinueDrag += go;
-        try { DragDrop.DoDragDrop(barFresh, new DataObject(DataFormats.FileDrop, new[] { f }), DragDropEffects.Copy | DragDropEffects.Link); }
+        try { if (DragDrop.DoDragDrop(barFresh, new DataObject(DataFormats.FileDrop, new[] { f }), DragDropEffects.Copy | DragDropEffects.Link) != DragDropEffects.None && freshPath == f) freshPath = ""; } // it got where it was going
         catch (Exception ex) { Log.Write("dragging out", ex); }
         finally { barFresh.QueryContinueDrag -= go; carrying = false; }
     }

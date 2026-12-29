@@ -295,13 +295,20 @@ sealed partial class Launcher : Window
         {
             if (msg == 0x47) FloatAbove(); // moved or resized
             Wants.Heard(msg, w, l);
-            if (msg == 0x312) { Catch((Catch)((int)w - 1)); done = true; }
-            if (msg == 0x31D && cfg.KeepClips) TakeClip(4); // something was copied
+            if (msg == 0x312)
+            {
+                Native.Send(Native.Key(WinKey.Unassigned, false), Native.Key(WinKey.Unassigned, true)); // or letting go of Alt would open that app's menu
+                if ((int)w == 4) UseSelected(); else Catch((Catch)((int)w - 1));
+                done = true;
+            }
+            if (msg == 0x31D && cfg.KeepClips && Environment.TickCount64 > ownClip) TakeClip(4); // something was copied
             if (msg == Taskbar.Made && cfg.AsTaskbar && !lent) Taskbar.Remove(); // Explorer started again, with a new one
             return IntPtr.Zero;
         });
         ListenForCalls();
+        GiveKeys();
         ListenForKeys();
+        BuildTour();
         WatchClosing();
         WatchDownloads();
         if (cfg.KeepClips) Clips.AddClipboardFormatListener(hwnd);
@@ -338,6 +345,7 @@ sealed partial class Launcher : Window
     /// Sizes the launcher to what it's showing, inside a window that's already big enough, because resizing the window itself would stutter.
     void Fit()
     {
+        TourSees();
         double was = fit;
         void Measure()
         {
@@ -416,6 +424,7 @@ sealed partial class Launcher : Window
     public void Open() => Open(IntPtr.Zero);
     public void Open(IntPtr under)
     {
+        if (!open && cfg.Welcomed != true) { Hello(); return; }
         if (!open)
         {
             before = under != IntPtr.Zero ? under : Native.GetForegroundWindow();
@@ -447,6 +456,7 @@ sealed partial class Launcher : Window
             if (animate) Motion.Play(shell, grow); else Motion.Set(shell, grow, 1);
             KeepUpToDate();
             Hear();
+            TourOpened();
         }
         Activate();
         Native.Focus(hwnd);
@@ -511,7 +521,7 @@ sealed partial class Launcher : Window
         Task.Delay(15000).ContinueWith(_ => Updates.CleanUp());
     }
 
-    void FloatAbove() { if (open && IsVisible) backdrop.Follow(hwnd, screen, Config.Dim, fit, Middle); }
+    void FloatAbove() { if (!open || !IsVisible) return; backdrop.Follow(hwnd, screen, Config.Dim, fit, Middle); card?.Under(backdrop.Panel); }
 
     /// The list scrolls once it can't fit the screen. The two long histories scroll sooner, with half a row showing that there's more.
     /// The list's height while searching, whatever is found. Results come and go with every letter, and the window shouldn't.
@@ -554,7 +564,7 @@ sealed partial class Launcher : Window
         HidePeek();
         open = false;
         ClosedAt = Environment.TickCount64;
-        if (cfg.Welcomed != true) { cfg.Welcomed = true; cfg.Save(); }
+        bool found = Query.Length > 1;
         link.Watched = false;
         Motion.Set(shell, grow, 0);
         backdrop.Clear();
@@ -568,6 +578,7 @@ sealed partial class Launcher : Window
         box.Text = "";
         Render(true);
         UpdateLayout();
+        TourClosed(found);
         if (giveFocusBack && Native.IsWindow(before)) Native.SetForegroundWindow(before);
         Motion.Soon(() => { if (!open) Hide(); }); // once the clear frame is on screen
     }
@@ -776,8 +787,6 @@ sealed partial class Launcher : Window
         (UIElementAutomationPeer.FromElement(box) ?? UIElementAutomationPeer.CreatePeerForElement(box))?.RaiseNotificationEvent(AutomationNotificationKind.Other, AutomationNotificationProcessing.MostRecent, what, "winnow-selected");
     }
 
-    bool Welcoming => cfg.Welcomed != true && view == Home && box.Text == "" && notice == "";
-
     void ShowHints()
     {
         keyHints.Inlines.Clear();
@@ -787,7 +796,6 @@ sealed partial class Launcher : Window
             Add(feet[named].name, footOver < 0 ? "Enter" : "");
             return;
         }
-        if (Welcoming) return; // its line needs the room
         Hints(Add);
         if (status.Text != "") while (keyHints.Inlines.Count > 5) keyHints.Inlines.Remove(keyHints.Inlines.FirstInline); // the last two leave room for a message
 
@@ -855,7 +863,7 @@ sealed partial class Launcher : Window
         ShowCorner();
         barTools.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         if (!on) { noteGone.Stop(); return; }
-        string line = notice != "" ? notice : cfg.Welcomed != true ? "Press Win to open this. Ctrl+Esc still opens Start." : "";
+        string line = notice;
         if (notice != "" && barNote.Text != notice) { noteGone.Stop(); noteGone.Start(); }
         barNote.Text = line;
         barNote.Visibility = line != "" ? Visibility.Visible : Visibility.Collapsed;
@@ -1370,6 +1378,7 @@ sealed partial class Launcher : Window
             }
         }
         else if (view == Options) res.AddRange(OptionsPage());
+        else if (view == Tips) res.AddRange(TipRows());
         else
         {
             res.AddRange((devices ?? []).Select(DeviceItem));
@@ -1471,6 +1480,7 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && Words("Reopen", "closed undo quit bring back last") is > 0 and var ro) scored.AddRange(ClosedRows().Select((it, n) => (ro + 120 - n, it)));
         if (q.Length > 2 && Words("Eject", "unplug usb drive safely remove disk stick") is > 0 and var ej) { FindDrives(); scored.AddRange(drives.Select(d => (ej + 100, DriveItem(d)))); }
         scored.AddRange(Shortcuts(text));
+        if (Words(Tips, "help how what can guide tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(Tips, Glyphs.Spark, "What Winnow can do")));
         if (Words(Links, "links quicklinks keywords") is > 0 and var lk) scored.Add((lk + 60 + ours, Page(Links, Glyphs.Link, "")));
         foreach (var s in cfg.Scenes)
             if (Search.Score(s.Name, q) is > 0 and var fit) scored.Add((fit + 260, SceneItem(s)));
@@ -1525,7 +1535,7 @@ sealed partial class Launcher : Window
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
-        status.Text = notice != "" ? notice : update != null && view == Home ? $"Update {update.Version} is {(ready ? "ready" : "available")} in settings" : view == Home && Query == "" && LowBattery is { } low ? LowText(low) : Welcoming ? "Press Win to open this. Ctrl+Esc still opens Start." : "";
+        status.Text = notice != "" ? notice : update != null && view == Home ? $"Update {update.Version} is {(ready ? "ready" : "available")} in settings" : view == Home && Query == "" && LowBattery is { } low ? LowText(low) : "";
         if (view == Home) wasList = expanded;
         list.Children.Clear();
         rows.Clear();

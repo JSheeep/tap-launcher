@@ -69,6 +69,8 @@ sealed class Config
     public int PictureKeys { get; set; }             // shortcuts that work anywhere: which of Ctrl, Alt, Shift and Win, and the key
     public int TextKeys { get; set; }
     public int VideoKeys { get; set; }
+    public int SelectKeys { get; set; }
+    public bool KeysGiven { get; set; }              // the ones it comes with have been set, so an empty one is empty on purpose
     public bool RecordSound { get; set; } = true;
     public bool ShowNew { get; set; } = true;        // the newest download, in the bar
     public bool FindTabs { get; set; }               // off, since browsers do more work once something reads their windows
@@ -83,7 +85,7 @@ sealed class Config
     [System.Text.Json.Serialization.JsonIgnore] public bool Animate => System.Windows.SystemParameters.ClientAreaAnimation;
     public const double Dim = 0.13, RowHeight = 38;
     public double Zoom() => new[] { 0.88, 1, 1.15 }[Math.Clamp(Size, 0, 2)];
-    public bool? Welcomed { get; set; }              // has seen the line about what the Windows key does now
+    public bool? Welcomed { get; set; }              // has seen the welcome
     public Dictionary<string, Habit> Habits { get; set; } = new(); // what was typed, and what was picked for it
     public string WebSearch { get; set; } = "https://www.google.com/search?q={0}";
     public string TodoistKey { get; set; } = "";     // encrypted for this Windows account
@@ -108,7 +110,7 @@ sealed class Config
             if (File.Exists(FilePath))
             {
                 var c = JsonSerializer.Deserialize<Config>(File.ReadAllText(FilePath)) ?? new();
-                c.Welcomed ??= true; // someone who was here before that line existed
+                c.Welcomed ??= true; // someone who was here before there was one
                 return c;
             }
         }

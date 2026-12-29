@@ -27,6 +27,9 @@ Windows may warn that it doesn't recognize the app, because the installer isn't 
 | Down | Your pinned and open apps, with sound, display and devices at the bottom |
 | `claude` then Tab | Whatever you type next goes to Claude |
 | `15% of 240`, `180 lb in kg`, `10m tea` | Math, conversions and timers |
+| Alt+Shift+1 | Catch a window, an area, its text or a video |
+| Alt+Shift+4 | Use the text you've selected, anywhere |
+| `tips` | What else it can do |
 | Ctrl+Esc | The regular Start menu, always |
 
 It can also take the taskbar's place, tray icons included: turn on **Replace the taskbar** in Settings.

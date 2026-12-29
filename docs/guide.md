@@ -16,6 +16,8 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
 | Esc | Clear, go back, then close |
 | Ctrl+1 to 8 | Open one of your first eight pinned apps, or switch to it if it's open |
+| Alt+Shift+1, 2, 3 | From anywhere: catch a picture, text or a video of the screen |
+| Alt+Shift+4 | From anywhere: bring the text you've selected into Winnow |
 | Ctrl+Shift+T | Bring back what you closed last |
 | Ctrl+click | Two open apps in the bar, to put them side by side |
 | Ctrl+Up / Down | Move a pinned app. You can also drag pins, in the list or the bar |
@@ -31,6 +33,7 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Math:** `64 * 18%`, `(12+8)*3`
 - **Actions:** `volume 30`, `mute`, `hdr on`, `120 hz`, `dark mode off`
 - **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `shortcuts`, `sound`, `display`, `devices`
+- **Tips:** `tips` for a short list of what Winnow can do, and to take the tour again
 - **Catch the screen:** `screenshot`, `copy text`, `record`
 - **Bring back or unplug:** `reopen` for what you closed, `eject` for a USB drive or a card
 - **Any setting:** `theme`, `size` or `start button`, then change it right there
@@ -55,13 +58,13 @@ It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call 
 
 ## Catch the screen
 
-Type `screenshot`, `copy text` or `record`. The screen freezes: click a window, or drag over any part. Press Enter for the whole screen, and Esc or right-click to leave. Press 1, 2 or 3, or Tab, to switch between the three.
+Press Alt+Shift+1 for a picture, Alt+Shift+2 for text or Alt+Shift+3 for a video. Or type `screenshot`, `copy text` or `record`. The screen freezes: click a window, or drag over any part. Press Enter for the whole screen, and Esc or right-click to leave. Press 1, 2 or 3, or Tab, to switch between the three.
 
 - **Picture:** copied, and saved in **Pictures\Screenshots**.
 - **Text:** read off the screen and copied, then put in the search box in case you want to do more with it. It's read on your PC, by Windows itself.
 - **Video:** saved in **Videos\Screen Recordings** as an MP4, with whatever the PC is playing unless you turn off **Record sound**. Your microphone isn't recorded. Press **Stop**, or the same shortcut again. The red line and the button aren't in the video. It records that part of the screen, so it doesn't follow a window you move.
 
-To start one from anywhere, give it a shortcut: in Settings, under **Capture**, choose one and press the keys you want.
+To change a shortcut, choose it in Settings under **Capture** and press the keys you want, or Backspace for none. If another app already has one, it says so there.
 
 ## Scenes
 
@@ -95,13 +98,15 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 - **Side by side:** Ctrl+click two open apps, the left one first, then choose half and half, or which one is wider. Ctrl+click the first one again to change your mind.
 
 - **Who's making noise:** a small speaker sits on the icon of any app that's playing something. Click it to mute only that app.
-- **New downloads:** the newest file in Downloads, or the latest thing you caught, waits in the bar for a few minutes. Click it to open it, or drag it out. Drag it over an app's icon to bring that app forward first. **Show new downloads** turns it off.
+- **New downloads:** the newest file in Downloads, or the latest thing you caught, waits in the bar for 3 minutes, or until you drag it somewhere. The file itself stays where it is. Click it to open it, or drag it out. Drag it over an app's icon to bring that app forward first. **Show new downloads** turns it off.
 - **Keep on top:** right-click an app in the bar. Its window then stays above the others until you do it again, with a thin orange edge on Windows 11.
 - **Reopen:** type `reopen` for the apps and folders you closed since Winnow started, or press Ctrl+Shift+T for the last one. That list is never saved.
 
 ### With text you've selected
 
-Select something anywhere, press Win, then Tab. It lands in the search box, ready to calculate, convert or search the web with, to ask Claude about, or to add to Todoist if you've connected that. Some apps don't share what's selected. For those, copy it and paste it into Winnow, which does the same.
+Select something anywhere and press Alt+Shift+4. It lands in the search box, ready to ask Claude about, have Claude tidy up, calculate, convert, search the web with, or add to Todoist if you've connected that. Winnow copies it for a moment to get it, then puts back the text you had copied before. An image you had copied can't be put back.
+
+With Winnow already open, Tab does the same where the app allows it. Text you paste into Winnow gets the same choices. Nothing goes to Claude until you choose it.
 
 ### Browser tabs
 

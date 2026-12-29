@@ -34,11 +34,7 @@ sealed partial class Launcher
         Add(Choice("App icons", Glyphs.Tiles, [cfg.ShowMusic && cfg.CoverColors < 2 ? "Match the cover" : "Match the theme", "Original"], cfg.OwnIcons ? 1 : 0, i => cfg.AppIcons = i * 3), "flat style theme monochrome gray tint logos colors light dark normal");
 
         Add(Flip("Start with Windows", Glyphs.Power, Config.StartsWithWindows, v => Config.StartsWithWindows = v), "startup autostart boot login launch", "Windows");
-        Add(Flip("Replace the taskbar", Glyphs.Windows, cfg.AsTaskbar, v =>
-        {
-            cfg.AsTaskbar = v;
-            if (v) { cfg.TaskbarHid = Taskbar.Tucked; Taskbar.Remove(); } else { Taskbar.Return(cfg.TaskbarHid); Tray.Stop(); }
-        }), "hide auto-hide open windows tabs dock");
+        Add(Flip("Replace the taskbar", Glyphs.Windows, cfg.AsTaskbar, SetTaskbar), "hide auto-hide open windows tabs dock");
         if (!cfg.AsTaskbar) Add(Choice("Start button", Glyphs.Tiles, ["Opens Start", "Opens Winnow", "Opens Winnow, with its icon"], cfg.TakeStart ? cfg.StartIcon ? 2 : 1 : 0, i => (cfg.TakeStart, cfg.StartIcon) = (i > 0, i == 2)), "taskbar icon logo menu admin");
         Add(Choice("Win key in full-screen games", Glyphs.Pad, ["Left to Windows", "Opens Winnow"], cfg.InGames ? 1 : 0, i => cfg.InGames = i == 1), "windows gaming fullscreen");
         Add(Flip("Low battery alerts", Glyphs.Battery, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v), "headset mouse controller notifications");
@@ -57,6 +53,7 @@ sealed partial class Launcher
         Add(KeyRow(0, Glyphs.Camera), "capture hotkey keys snip print screen", "Capture");
         Add(KeyRow(1, Glyphs.Letter), "capture hotkey keys ocr");
         Add(KeyRow(2, Glyphs.Film), "capture hotkey keys video recording");
+        Add(KeyRow(3, Glyphs.Chat), "capture hotkey keys selection highlight ask claude");
         Add(Flip("Record sound", Glyphs.Speaker, cfg.RecordSound, v => cfg.RecordSound = v), "video recording audio");
         return res;
     }
