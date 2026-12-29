@@ -53,14 +53,17 @@ sealed partial class Launcher
         {
             // What's open always shows. The last ones that aren't make room.
             int others = Opened().Count, room = RoomBeside(Music) - others;
-            if (all.Count > room) room = RoomBeside(MusicTight) - others; // before a pin has to move, the music gives up some room
-            if (all.Count <= room) return (all, []);
-            var away = new HashSet<string>();
-            for (int i = all.Count - 1; i >= 0 && all.Count - away.Count > room - 1; i--) if (!Running(all[i])) away.Add(all[i].Id);
+            var away = all.Count <= Places ? [] : all.Skip(Places - 1).Where(a => !Running(a)).Select(a => a.Id).ToHashSet(); // the first few stay put, so they're always where you left them
+            if (away.Count == 1 && all.Count <= room) away.Clear(); // a folder for one is no use
+            int shown = all.Count - away.Count + (away.Count > 0 ? 1 : 0);
+            if (shown > room) room = RoomBeside(MusicTight) - others; // before another has to move, the music gives up some room
+            if (shown <= room) return (all.Where(a => !away.Contains(a.Id)).ToList(), all.Where(a => away.Contains(a.Id)).ToList());
+            for (int i = all.Count - 1; i >= 0 && all.Count - away.Count > room - 1; i--) if (!Running(all[i]) && !away.Contains(all[i].Id)) away.Add(all[i].Id);
             return (all.Where(a => !away.Contains(a.Id)).ToList(), all.Where(a => away.Contains(a.Id)).ToList());
         }
         if (cfg.AsTaskbar) all = all.Where(a => !Running(a)).ToList(); // the open ones are listed as windows
-        return all.Count <= Places ? (all, []) : (all[..(Places - 1)], all[(Places - 1)..]);
+        int most = BarOnly ? Places : ListPlaces;
+        return all.Count <= most ? (all, []) : (all[..(most - 1)], all[(most - 1)..]);
     }
 
     Button AppButton(Item item, string key, List<OpenWindow> mine, Action press)

@@ -12,11 +12,11 @@ using System.Windows.Threading;
 
 namespace Winnow;
 
-/// Pins: as many as you like. The bar has room for eight, so from nine on the last place is a folder with the rest.
+/// Pins: as many as you like. The bar shows the first five, and what's open. The rest is in a folder after them.
 sealed partial class Launcher
 {
     const string MorePins = "More pins";
-    const int Places = 8;
+    const int Places = 6, ListPlaces = 8; // five and the folder, so there's room for what's open. The list has more
 
     List<AppEntry> Pinned() => (cfg.Pins ?? []).Select(id => apps.FirstOrDefault(a => a.Id == id)).OfType<AppEntry>().ToList();
     List<AppEntry> Front() => Split().front;

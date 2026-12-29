@@ -14,6 +14,8 @@ namespace Winnow;
 /// The corner of the bar: the date and time, and the tray's icons behind an arrow.
 sealed partial class Launcher
 {
+    // What only shows when you point at the bar is on the left of what always does, so there's no hole in between.
+    readonly StackPanel trayBox = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
     readonly StackPanel corner = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 0), Visibility = Visibility.Collapsed };
     readonly Canvas trayLane = new() { Height = 32, Width = 0, ClipToBounds = true, Background = Brushes.Transparent };
     readonly StackPanel trayIcons = new() { Orientation = Orientation.Horizontal };
@@ -37,7 +39,8 @@ sealed partial class Launcher
         clock.SetResourceReference(TextBlock.ForegroundProperty, "Text");
         Canvas.SetRight(trayIcons, 0);
         trayLane.Children.Add(trayIcons);
-        foreach (var e in new UIElement[] { trayLane, trayArrow, trayPins, day, clock }) corner.Children.Add(e);
+        foreach (var e in new UIElement[] { trayPins, day, clock }) corner.Children.Add(e);
+        foreach (var e in new UIElement[] { trayLane, trayArrow }) trayBox.Children.Add(e);
         PreviewMouseDown += (_, _) => { if (trayOpen && !trayLane.IsMouseOver && !trayArrow.IsMouseOver && !trayPins.IsMouseOver) ShowTray(false); };
         Tray.Changed += () => Dispatcher.BeginInvoke(TrayChanged);
     }
@@ -47,7 +50,7 @@ sealed partial class Launcher
         clock.Text = DateTime.Now.ToShortTimeString();
         day.Text = DateTime.Now.ToString("ddd, MMM d");
         bool on = cfg.AsTaskbar && view == Home && box.Text == "";
-        corner.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        corner.Visibility = trayBox.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         if (on) FillPinned();
         trayArrow.Visibility = TrayBehind().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (trayOpen && (!on || trayArrow.Visibility != Visibility.Visible)) ShowTray(false, true);
@@ -185,7 +188,7 @@ sealed partial class Launcher
             heldTo = from >= 0 && gap > from ? gap - 1 : gap;
             Mark(left + gap * step, row);
         }
-        else if (near && p.X >= row.Left - 6 && p.X <= left - 5) heldTo = -1;
+        else if (near && p.X >= Where(trayBox).Left - 6 && p.X <= left - 5) heldTo = -1;
         heldGhost.Opacity = heldTo == null ? 0.5 : 1;
     }
 

@@ -186,13 +186,14 @@ sealed partial class Launcher : Window
         barLowText = new Border { Child = lowText, ClipToBounds = true, Width = 0, Opacity = 0 };
         barLow = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent, Height = 36, Margin = new Thickness(6, 0, 0, 0), Children = { barLowText, new Border() } };
         BuildFresh();
-        foreach (var e in new UIElement[] { onHover, barNote, barLow, barTimer, barFresh, barUpdate }) barTools.Children.Add(e);
+        foreach (var e in new UIElement[] { barNote, barLow, barTimer, barFresh, barUpdate }) barTools.Children.Add(e);
         barTools.Margin = new Thickness(8, 0, -8, 0);
         DockPanel.SetDock(barTools, Dock.Right);
         noteGone.Tick += (_, _) => { noteGone.Stop(); if (BarOnly) { notice = ""; ShowBar(); } };
         BuildCorner();
-        DockPanel.SetDock(corner, Dock.Right);
-        var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, inside, corner, barTools, new Grid { Children = { hint, box } } } };
+        foreach (var e in new UIElement[] { corner, trayBox, onHover }) DockPanel.SetDock(e, Dock.Right);
+        onHover.VerticalAlignment = VerticalAlignment.Center;
+        var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, inside, corner, barTools, trayBox, onHover, new Grid { Children = { hint, box } } } };
 
         // music row parts, kept alive so they update in place
         artNote = Draw(Glyphs.Note, 16, "Mut");
@@ -348,7 +349,7 @@ sealed partial class Launcher : Window
         void Measure()
         {
             // A change inside only reaches the elements around it at the next layout, which is too late here.
-            foreach (var deep in new UIElement[] { list, pinIcons, mini, barTools })
+            foreach (var deep in new UIElement[] { list, pinIcons, mini, barTools, trayBox, onHover })
                 for (DependencyObject? e = deep; e != null && e != shell; e = VisualTreeHelper.GetParent(e)) (e as UIElement)?.InvalidateMeasure();
             inner.Measure(new Size(Width - 2, double.PositiveInfinity));
         }
@@ -866,7 +867,7 @@ sealed partial class Launcher : Window
         bool on = BarOnly;
         ShowCorner();
         barTools.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        if (!on) { noteGone.Stop(); return; }
+        if (!on) { noteGone.Stop(); Hover(shell.IsMouseOver); return; }
         string line = notice;
         if (notice != "" && barNote.Text != notice) { noteGone.Stop(); noteGone.Start(); }
         barNote.Text = line;
@@ -913,7 +914,7 @@ sealed partial class Launcher : Window
         trayArrow.Opacity = tools ? 1 : 0;
         trayArrow.IsHitTestVisible = tools;
         foreach (var b in noises) b.Opacity = tools ? 1 : 0;
-        onHover.Visibility = barNote.Visibility == Visibility.Visible || trayOpen ? Visibility.Collapsed : Visibility.Visible; // otherwise it keeps its place, so nothing jumps
+        onHover.Visibility = !BarOnly || barNote.Visibility == Visibility.Visible || trayOpen ? Visibility.Collapsed : Visibility.Visible; // otherwise it keeps its place, so nothing jumps
     }
 
     // ---------- loading ----------
