@@ -212,8 +212,9 @@ sealed partial class Launcher
 
     // ---------- what just came in ----------
     string freshPath = "";
+    bool freshSeen; // it's there the next time you open Winnow, and not after that
     FileSystemWatcher? downloads;
-    readonly DispatcherTimer freshGone = new() { Interval = TimeSpan.FromMinutes(3) };
+    readonly DispatcherTimer freshGone = new() { Interval = TimeSpan.FromMinutes(1) };
     Button barFresh = null!;
     Grid freshIcon = null!;
     TextBlock freshName = null!;
@@ -226,11 +227,13 @@ sealed partial class Launcher
         freshName = Text("", 13, "Text");
         freshName.MaxWidth = 170;
         freshName.TextTrimming = TextTrimming.CharacterEllipsis;
-        freshName.Margin = new Thickness(8, 0, 10, 0);
-        freshIcon = new Grid { Margin = new Thickness(8, 0, 0, 0) };
+        freshName.Margin = new Thickness(0, 0, 8, 0);
+        freshIcon = new Grid { Margin = new Thickness(6, 0, 6, 0) };
         barFresh = Flat(new StackPanel { Orientation = Orientation.Horizontal, Children = { freshIcon, freshName } }, "New file", () => { if (Shell.Open(freshPath)) Dismiss(false); else Say("Couldn't open it"); }, double.NaN, 34);
-        barFresh.SetResourceReference(BackgroundProperty, "Pick");
-        barFresh.Margin = new Thickness(6, 0, 6, 0);
+        freshName.Visibility = Visibility.Collapsed; // only its picture, until you point at it
+        barFresh.MouseEnter += (_, _) => freshName.Visibility = Visibility.Visible;
+        barFresh.MouseLeave += (_, _) => freshName.Visibility = Visibility.Collapsed;
+        barFresh.Margin = new Thickness(6, 0, 4, 0);
         barFresh.Visibility = Visibility.Collapsed;
         Point? press = null;
         barFresh.PreviewMouseLeftButtonDown += (_, e) => press = e.GetPosition(barFresh);
@@ -316,6 +319,7 @@ sealed partial class Launcher
     {
         if (!cfg.ShowNew) return;
         freshPath = path;
+        freshSeen = false;
         freshGone.Stop();
         freshGone.Start();
         freshIcon.Children.Clear();
@@ -347,7 +351,9 @@ sealed partial class Launcher
         string Heard() => string.Join('|', loudAt.Keys.Order().Concat(mutedApps.Order().Select(m => "-" + m)));
     }
 
-    /// A small speaker on the icon, to mute only that app.
+    readonly List<FrameworkElement> noises = []; // the ones that wait until you point at the bar
+
+    /// A small speaker on the icon, to mute only that app. What's muted always shows, or you'd wonder why it's quiet.
     FrameworkElement? NoiseBadge(string name, List<OpenWindow> mine)
     {
         var paths = mine.Select(w => w.Path).Where(p => p != "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -357,6 +363,7 @@ sealed partial class Launcher
         face.SetResourceReference(Border.BackgroundProperty, muted ? "Track" : "Text");
         var b = new Border { Background = Brushes.Transparent, Padding = new Thickness(4, 0, 0, 4), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, -6, 0), Child = face, Cursor = Cursors.Hand };
         AutomationProperties.SetName(b, (muted ? "Unmute " : "Mute ") + name);
+        if (!muted) { noises.Add(b); b.Opacity = shell.IsMouseOver ? 1 : 0; }
         return b;
     }
 

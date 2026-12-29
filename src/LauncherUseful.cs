@@ -258,6 +258,7 @@ sealed partial class Launcher
     /// Everything above that only lasts while Winnow is open.
     void ForgetUseful()
     {
+        if (freshSeen) freshPath = ""; // it had its moment
         LetGo();
         carrying = false;
         reading++;

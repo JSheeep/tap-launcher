@@ -84,7 +84,7 @@ Ctrl+K on a scene edits, updates or deletes it. While editing, click a value, or
 
 ## The bar
 
-Winnow opens as a small bar in the middle of the screen. Start typing for results, or press Down for everything: your pinned apps, and icons at the bottom for settings, power, all apps, sound, display and devices. Point at one and its name shows on the right. The arrow keys reach them too, past the last row. Point at the bar for a settings button.
+Winnow opens as a small bar in the middle of the screen. Start typing for results, or press Down for everything: your pinned apps, and icons at the bottom for settings, power, all apps, sound, display and devices. Point at one and its name shows on the right. The arrow keys reach them too, past the last row.
 
 The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: from nine on, the last place is a folder with the rest. Click it and they slide into the row, and scroll if there are more. Drag apps onto the folder, or anywhere along the row while it's open.
 
@@ -103,8 +103,8 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 - **Dropping something in an app:** start dragging it, press Win while you hold on to it, and rest it on the app's icon for a moment. Winnow makes way, the app comes to the front, and you drop it there. Let go too soon and nothing happens to it.
 - **Side by side:** Ctrl+click two open apps, the left one first, then choose half and half, or which one is wider. Ctrl+click the first one again to change your mind.
 
-- **Who's making noise:** a small speaker sits on the icon of any app that's playing something. Click it to mute only that app.
-- **New downloads:** the newest file in Downloads, or the latest thing you caught, waits in the bar for 3 minutes, or until you drag it somewhere. The file itself stays where it is. Click it to open it, or drag it out. Drag it over an app's icon to bring that app forward first. **Show new downloads** turns it off.
+- **Who's making noise:** point at the bar, and a small speaker sits on the icon of any app that's playing something. Click it to mute only that app. A muted app keeps its speaker, so you know why it's quiet.
+- **New downloads:** the newest file in Downloads, or the latest thing you caught, is in the bar the next time you open Winnow, if that's within a minute. After that it's gone from there, and the file itself stays where it is. Point at it for its name. Click it to open it, or drag it out. Drag it over an app's icon to bring that app forward first. **Show new downloads** turns it off.
 - **Keep on top:** right-click an app in the bar. Its window then stays above the others until you do it again, with a thin orange edge on Windows 11.
 - **Reopen:** type `reopen` for the apps and folders you closed since Winnow started, or press Ctrl+Shift+T for the last one. That list is never saved.
 
@@ -126,7 +126,7 @@ Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away 
 - The app you were just in is highlighted. Two dots mean it has several windows. Point at it to pick one, or to close one.
 - Press Down for every open window. The one you used before this one is first, so Win, Down, Enter goes back and forth.
 - The date and time are at the top right.
-- The arrow beside them shows the tray's icons. Click and right-click them like you're used to. Drag the ones you always want to see to the right of the arrow, and drag them there to sort them. Drag one back over the arrow to unpin it.
+- Point at the bar, and the arrow beside them shows the tray's icons. Click and right-click them like you're used to. Drag the ones you always want to see to the right of the arrow, and drag them there to sort them. Drag one back over the arrow to unpin it.
 - When there are many behind the arrow, **+12** or so at the end lists all of them by name. Typing `tray` does that too, and there you can pin with Ctrl+P and sort by dragging or with Ctrl+Up and Ctrl+Down.
 - Sound, network and battery belong to the taskbar itself, so they aren't there. If you need it for a moment, type `taskbar` and choose **Show the taskbar**. It stays until the next time you open Winnow.
 - Right-click an app in the bar to pin, move or quit it. Search for the app to do more, like uninstall it. To quit one that runs as administrator, Windows asks you first.

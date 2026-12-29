@@ -180,8 +180,6 @@ sealed partial class Launcher : Window
         barTimer = Flat(Text("", 13, "Text"), "Timer", () => { expanded = true; Render(true); }, double.NaN, 32);
         barUpdate = Flat(Draw(Glyphs.Down, 16, "Text", 2.2), "Update", () => { if (update is { } u && ready) InstallUpdate(u); else Go(Options); }, 32, 32);
         onHover.Children.Add(Flat(Draw(Glyphs.More, 16, "Text", 2.2), "Show everything (Down)", () => { expanded = true; Render(true); }, 32, 32));
-        onHover.Children.Add(Flat(Draw(Glyphs.Gear, 16, "Text"), "Settings", () => Go(Options), 32, 32));
-        onHover.Children.Add(Flat(Draw(Glyphs.Power, 16, "Text"), "Power", () => PowerMenu(onHover, PlacementMode.Bottom), 32, 32));
         var lowText = Text("", 13, "Text");
         lowText.Margin = new Thickness(0, 0, 8, 0);
         lowText.TextWrapping = TextWrapping.NoWrap;
@@ -889,6 +887,7 @@ sealed partial class Launcher : Window
         AutomationProperties.SetName(barTimer, next is { Name: not "" } ? next.Name : "Timer");
         ShowLow();
         barFresh.Visibility = freshPath != "" && line == "" ? Visibility.Visible : Visibility.Collapsed;
+        freshSeen |= open && barFresh.Visibility == Visibility.Visible;
         barUpdate.Visibility = update != null ? Visibility.Visible : Visibility.Collapsed;
         if (update != null) AutomationProperties.SetName(barUpdate, ready ? $"Restart Winnow to update to {update.Version}" : $"Update {update.Version} is available");
         Hover(shell.IsMouseOver);
@@ -910,6 +909,10 @@ sealed partial class Launcher : Window
         over &= pointed == Spot.None && !trayOpen; // one thing at a time
         onHover.Opacity = over ? 0.8 : 0;
         onHover.IsHitTestVisible = over;
+        bool tools = shell.IsMouseOver || trayOpen; // at rest there's only search, the time, your apps and the music
+        trayArrow.Opacity = tools ? 1 : 0;
+        trayArrow.IsHitTestVisible = tools;
+        foreach (var b in noises) b.Opacity = tools ? 1 : 0;
         onHover.Visibility = barNote.Visibility == Visibility.Visible || trayOpen ? Visibility.Collapsed : Visibility.Visible; // otherwise it keeps its place, so nothing jumps
     }
 
@@ -1559,6 +1562,7 @@ sealed partial class Launcher : Window
             tile = null;
             pinButtons.Clear();
             appButtons.Clear();
+            noises.Clear();
             var (front, rest) = Split();
             var others = Opened();
             FillRunway(front, rest);
