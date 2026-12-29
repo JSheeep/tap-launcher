@@ -659,6 +659,11 @@ sealed partial class Launcher : Window
         var cur = foot < 0 && selected < rows.Count ? rows[selected] : null;
         bool handled = true;
         if (e.Key == Key.Escape && (Reorder.Cancel() || DropGhost() || LetHeldGo())) { }
+        else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.Sorted == true)
+        {
+            int at = rows.Where(r => r.Item.Sorted).ToList().IndexOf(cur);
+            MoveFallback(at, at + (e.Key == Key.Down ? 1 : -1));
+        }
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.Pinned == true)
         {
             int at = rows.Where(r => r.Item.Pinned).ToList().IndexOf(cur), to = at + (e.Key == Key.Down ? 1 : -1);
@@ -815,6 +820,7 @@ sealed partial class Launcher : Window
         if (view != Home) Add("Back", "Esc");
         if (cur == null) return;
         var into = view == Home ? GuestOf(cur) : null;
+        if (cur.Sorted) Add("Move", "Ctrl Up or Down");
         if (cur.TogglePin != null) Add(cur.Pinned ? "Unpin" : "Pin", "Ctrl P");
         if (cur.Menu != null) Add("Its menu", "Ctrl K");
         else if (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null) Add("More", "Ctrl K");
@@ -1378,6 +1384,7 @@ sealed partial class Launcher : Window
             }
         }
         else if (view == Options) res.AddRange(OptionsPage());
+        else if (view == Fallbacks) res.AddRange(FallbackPage());
         else if (view == Tips) res.AddRange(TipRows());
         else
         {
@@ -1517,11 +1524,12 @@ sealed partial class Launcher : Window
         // Files take a moment longer. Until then, keep the ones already found that still fit.
         var found = filesFor == q ? files : filesFor != "" && q.StartsWith(filesFor) ? files.Where(f => f.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList() : [];
         var best = scored.OrderByDescending(x => x.score).Select(x => x.item).ToList();
-        int room = MaxRows - 1 - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
+        var last = FallbackRows(text, res.Count + best.Count + found.Count == 0);
+        int room = MaxRows - Math.Max(1, last.Count) - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
         res.AddRange(best.Take(room - res.Count - Math.Min(3, found.Count)));
         res.AddRange(found.Take(room - res.Count).Select(FileItem));
         if (res.Count > 0 && res[0].SceneOf != null) res[0].Chips = true;
-        res.Add(new() { Key = "web", Title = $"Search the web for “{text}”", Glyph = Glyphs.Web, Verb = "Search", Run = () => Shell.Open(cfg.WebSearch.Replace("{0}", Uri.EscapeDataString(text))) });
+        res.AddRange(last);
         return res;
     }
 
@@ -1775,6 +1783,7 @@ sealed partial class Launcher : Window
             List<FrameworkElement> Pins() => rows.Where(r => r.Item.Pinned).Select(r => (FrameworkElement)r.Box).ToList();
             Reorder.Attach(row.Box, list, Pins, true, () => cfg.Animate, MoveTrayPin, () => Render(false));
         }
+        if (item.Sorted) Reorder.Attach(row.Box, list, () => rows.Where(r => r.Item.Sorted).Select(r => (FrameworkElement)r.Box).ToList(), true, () => cfg.Animate, MoveFallback, () => Render(false));
         rows.Add(row);
         into.Children.Add(row.Box);
     }

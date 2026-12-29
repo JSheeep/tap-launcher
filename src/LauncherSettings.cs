@@ -42,6 +42,7 @@ sealed partial class Launcher
 
         Add(Flip("Show recent files", Glyphs.File, cfg.ShowRecent, v => cfg.ShowRecent = v), "documents home list hide", "Search");
         Add(Choice("Web search", Glyphs.Web, Engines.Select(e => e.name).ToArray(), Array.FindIndex(Engines, e => e.url == cfg.WebSearch), i => cfg.WebSearch = Engines[i].url), "engine google duckduckgo bing brave startpage");
+        Add(new() { Key = Fallbacks, Title = Fallbacks, Glyph = Glyphs.Search, Right = string.Join(", ", ChosenFallbacks().Select(f => f.name)), Verb = "Change", Run = () => { Go(Fallbacks); return false; } }, "fallback commands ask claude chatgpt gpt perplexity gemini grok copilot ai search question else");
         Add(Flip("Keep clipboard history", Glyphs.Clip, cfg.KeepClips, v =>
         {
             cfg.KeepClips = v;

@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Winnow;
+
+/// What to do with something that isn't an app, a file or a setting: search for it, or ask someone. You choose which, and in what order.
+sealed partial class Launcher
+{
+    const string Fallbacks = "When nothing is found";
+
+    /// Link: where your words go in place of %s. Paste: these don't take them from a link, so they're copied for you.
+    static readonly (string id, string name, string link, bool paste)[] askers =
+    [
+        ("claude", "Claude", "", false), ("chatgpt", "ChatGPT", "https://chatgpt.com/?q=%s", false), ("perplexity", "Perplexity", "https://www.perplexity.ai/search?q=%s", false),
+        ("grok", "Grok", "https://grok.com/?q=%s", false), ("googleai", "Google AI Mode", "https://www.google.com/search?udm=50&q=%s", false),
+        ("gemini", "Gemini", "https://gemini.google.com/app", true), ("copilot", "Copilot", "https://copilot.microsoft.com", true)
+    ];
+
+    /// Each of them, also the ones that are off. Your own come from Shortcuts.
+    List<(string id, string name)> AllFallbacks() => [("web", Array.Find(Engines, e => e.url == cfg.WebSearch).name ?? "Web search"), .. askers.Select(a => (a.id, a.name)), .. cfg.TodoistKey != "" ? [("todoist", "Todoist")] : Array.Empty<(string, string)>(), .. cfg.Shortcuts.Where(s => s.Link.Contains("%s")).Select(s => ("s:" + s.Word, s.Name))];
+
+    List<(string id, string name)> ChosenFallbacks() { var all = AllFallbacks(); return cfg.Fallbacks.Select(id => all.FirstOrDefault(a => a.id == id)).Where(a => a.id != null).ToList(); }
+
+    Item? Fallback(string id, string text)
+    {
+        if (id == "web") return new() { Key = "web", Title = $"Search the web for “{text}”", Glyph = Glyphs.Web, Verb = "Search", Run = () => Shell.Open(cfg.WebSearch.Replace("{0}", Esc(text))) };
+        if (id == "todoist") { var add = InTodoist(text).FirstOrDefault(); if (add != null) (add.Key, add.Title, add.Right) = ("fall:todoist", $"Add “{text}” to Todoist", ""); return add; }
+        if (id.StartsWith("s:")) return cfg.Shortcuts.FirstOrDefault(s => s.Word == id[2..]) is { } own ? new() { Key = "fall:" + id, Title = $"Search {own.Name} for “{text}”", Glyph = Glyphs.Web, Verb = "Search", Run = () => Shell.Open(own.Link.Replace("%s", Esc(text))) } : null;
+        var a = askers.FirstOrDefault(a => a.id == id);
+        if (a.id == null) return null;
+        return new()
+        {
+            Key = "fall:" + id, Title = $"Ask {a.name} “{text}”", Glyph = Glyphs.Chat, IconPath = apps.FirstOrDefault(x => x.Name == a.name)?.Path, Right = a.paste ? "Copies it, to paste there" : "", Verb = "Ask",
+            Run = () => id == "claude" ? AskClaude(text).First().Run!() : a.paste ? Copy(text) && Shell.Open(a.link) : Shell.Open(a.link.Replace("%s", Esc(text)))
+        };
+    }
+
+    /// All of them when that's likely what you're after. Otherwise only the first, out of the way at the end.
+    List<Item> FallbackRows(string text, bool nothing)
+    {
+        bool question = text.EndsWith('?') || text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > 2;
+        var some = ChosenFallbacks().Where(f => !(f.id == "claude" && text == taken)); // that one is at the top then
+        return (nothing || question ? some.Take(5) : some.Take(1)).Select(f => Fallback(f.id, text)).OfType<Item>().ToList();
+    }
+
+    IEnumerable<Item> FallbackPage()
+    {
+        var on = ChosenFallbacks();
+        bool first = true;
+        foreach (var (id, name) in on.Concat(AllFallbacks().Where(a => on.All(o => o.id != a.id))))
+        {
+            bool used = on.Any(o => o.id == id);
+            yield return new()
+            {
+                Key = "use:" + id, Title = name, Switch = used, Sorted = used, Gap = !used && first, Heading = id == on.FirstOrDefault().id ? "In this order" : null, Verb = used ? "Turn off" : "Turn on",
+                Glyph = id == "web" || id.StartsWith("s:") ? Glyphs.Web : id == "todoist" ? Glyphs.Check : Glyphs.Chat, By = id == "web" ? "Your web search" : "", IconPath = id == "web" || id.StartsWith("s:") ? null : apps.FirstOrDefault(a => a.Name == name)?.Path,
+                Run = () =>
+                {
+                    if (used && on.Count == 1) { Say("Keep at least one"); return false; }
+                    if (used) cfg.Fallbacks.Remove(id); else cfg.Fallbacks.Add(id);
+                    cfg.Save();
+                    moved = true;
+                    Render(false);
+                    return false;
+                }
+            };
+            if (!used) first = false;
+        }
+        yield return new() { Key = "use:add", Title = "Add your own", Right = "A link with %s for your words", Glyph = Glyphs.Plus, Gap = true, Verb = "Add", Run = () => { Go(AddLink); return false; } };
+    }
+
+    void MoveFallback(int from, int to)
+    {
+        var on = ChosenFallbacks().Select(f => f.id).ToList();
+        if (from < 0 || from >= on.Count || to < 0 || to >= on.Count) return;
+        string it = on[from];
+        on.RemoveAt(from);
+        on.Insert(to, it);
+        cfg.Fallbacks = on;
+        cfg.Save();
+        moved = true;
+        Render(false);
+    }
+}

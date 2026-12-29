@@ -88,6 +88,7 @@ sealed class Config
     public bool? Welcomed { get; set; }              // has seen the welcome
     public Dictionary<string, Habit> Habits { get; set; } = new(); // what was typed, and what was picked for it
     public string WebSearch { get; set; } = "https://www.google.com/search?q={0}";
+    public List<string> Fallbacks { get; set; } = ["web", "claude", "chatgpt"]; // in order
     public string TodoistKey { get; set; } = "";     // encrypted for this Windows account
     public List<Shortcut> Shortcuts { get; set; } =
     [

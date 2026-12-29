@@ -38,6 +38,12 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Bring back or unplug:** `reopen` for what you closed, `eject` for a USB drive or a card
 - **Any setting:** `theme`, `size` or `start button`, then change it right there
 
+### When nothing is found
+
+Type a question, or anything Winnow can't find, and it offers to search the web, ask Claude or ask ChatGPT. Enter takes the first one. When something is found, only the first of them stays, at the end of the list.
+
+You choose which ones, and their order: type `nothing is found`, or go to **When nothing is found** in Settings. Turn on what you want and drag it into place, or use Ctrl+Up and Ctrl+Down. There's also Perplexity, Grok, Google AI Mode, Gemini, Copilot, Todoist if you've connected it, and all of your **Shortcuts**, so any site with a search works. Gemini and Copilot don't take a question from a link: Winnow copies it and opens them, and you paste it.
+
 ## Inside an app
 
 Type a few letters of an app and press Tab, or press Right on a pinned app in the list. Its name moves into the search box, and what you type next is for that app. Backspace takes you out again.
