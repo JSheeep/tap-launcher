@@ -66,6 +66,11 @@ sealed class Config
     public bool ShowMusic { get; set; } = true;
     public bool ShowRecent { get; set; }
     public bool WantsTab { get; set; }               // the little tab at the bottom of the screen
+    public int PictureKeys { get; set; }             // shortcuts that work anywhere: which of Ctrl, Alt, Shift and Win, and the key
+    public int TextKeys { get; set; }
+    public int VideoKeys { get; set; }
+    public bool RecordSound { get; set; } = true;
+    public bool ShowNew { get; set; } = true;        // the newest download, in the bar
     public bool FindTabs { get; set; }               // off, since browsers do more work once something reads their windows
     public bool KeepClips { get; set; } = true;
     public int CoverColors { get; set; } // 2 is off. 0 and 1 used to be different looks

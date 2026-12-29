@@ -11,7 +11,7 @@ record MediaState(string Title, string Artist, bool Playing, TimeSpan Position, 
 
 /// Talks to the Windows Runtime directly to see and control what's playing, so no extra packages are needed.
 /// Slot numbers are the method positions in Microsoft's published interface definitions.
-sealed unsafe class SystemLink
+sealed unsafe partial class SystemLink
 {
     [DllImport("combase")] static extern int RoInitialize(int type);
     [DllImport("combase")] static extern int RoGetActivationFactory(IntPtr cls, ref Guid iid, out IntPtr factory);

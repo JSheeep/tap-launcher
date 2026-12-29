@@ -53,6 +53,8 @@ static class OpenWindows
     static string Text(IntPtr h) { var s = new StringBuilder(512); GetWindowTextW(h, s, s.Capacity); return s.ToString().Trim(); }
     static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassNameW(h, s, s.Capacity); return s.ToString(); }
 
+    public static bool IsFolder(IntPtr h) => Class(h) == "CabinetWClass";
+
     /// Whether it's one of those windows.
     public static bool Listed(IntPtr h)
     {

@@ -76,6 +76,7 @@ sealed partial class Launcher
         string says = wanted ? ", wants you" : mine.Count == 0 ? "" : mine.Count == 1 ? ", open" : $", {mine.Count} windows";
         var b = Flat(new Grid { Width = 28, Height = 44, Children = { FileIcon(item, 28), wanted ? Mark() : dots } }, item.Title + says, () => { if (Keyboard.Modifiers == ModifierKeys.Control && mine.Count > 0) PairWith(key, item, mine); else press(); }, 40, 46);
         if (PairBadge(key) is { } badge) ((Grid)b.Content).Children.Add(badge);
+        else if (NoiseBadge(item.Title, mine) is { } noise) { ((Grid)b.Content).Children.Add(noise); NoiseClick(b, noise, item.Title, mine); }
         HoldOver(b, "Hold to " + (mine.Count > 0 ? "bring " + item.Title + " forward" : "open " + item.Title), () => BringForward(item, mine));
         if (cfg.AsTaskbar && mine.Any(w => w.Handle == before)) b.SetResourceReference(BackgroundProperty, "Pick"); // where you came from
         b.MouseRightButtonUp += (_, e) => { HidePeek(); BarMenu(key, b, item, mine); e.Handled = true; };
@@ -94,6 +95,7 @@ sealed partial class Launcher
         var e = new List<Entry>();
         string? id = item.AppId ?? item.AppOf?.Invoke()?.Id;
         if (id != null) PinEntries(e, id, item.Title);
+        if (mine.Count > 0) e.Add(new("Keep on top", () => KeepOnTop(mine), mine.Any(w => OnTop(w.Handle)), Glyph: Glyphs.Up));
         if (mine.Count > 0) e.Add(("Quit", false, () => QuitApp(item.Title, mine)));
         MenuWithRecents(key, at, e, apps.FirstOrDefault(a => a.Id == id), mine);
     }

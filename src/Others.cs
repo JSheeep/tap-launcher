@@ -42,6 +42,15 @@ static class Others
         return "";
     }
 
+    /// Where the open windows are, front to back, without their invisible edges.
+    public static List<Native.Rc> Frames()
+    {
+        var res = new List<Native.Rc>();
+        foreach (var w in OpenWindows.All())
+            if (!IsIconic(w.Handle) && (DwmGetWindowAttribute(w.Handle, 9, out Native.Rc r, 16) == 0 || GetWindowRect(w.Handle, out r)) && r.R > r.L && r.B > r.T) res.Add(r);
+        return res;
+    }
+
     /// Puts two windows next to each other. Share: how much of the width the first one gets.
     public static void Pair(IntPtr a, IntPtr b, double share, Native.Rc area)
     {

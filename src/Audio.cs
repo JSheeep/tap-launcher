@@ -72,7 +72,72 @@ static class Audio
         [PreserveSig] int IsSystemSounds();
     }
     [ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface ISimpleVolume { [PreserveSig] int Set(float v, IntPtr ctx); [PreserveSig] int Get(out float v); }
+    interface ISimpleVolume { [PreserveSig] int Set(float v, IntPtr ctx); [PreserveSig] int Get(out float v); [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool m, IntPtr ctx); [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool m); }
+    [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IMeter { [PreserveSig] int GetPeak(out float v); }
+    [ComImport, Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IClient
+    {
+        [PreserveSig] int Initialize(int mode, uint flags, long buffer, long period, ref Wave format, IntPtr session);
+        [PreserveSig] int _2(out uint n); [PreserveSig] int _3(out long n); [PreserveSig] int _4(out uint n); [PreserveSig] int _5(int m, IntPtr f, out IntPtr c); [PreserveSig] int _6(out IntPtr f); [PreserveSig] int _7(out long d, out long m);
+        [PreserveSig] int Start(); [PreserveSig] int Stop(); [PreserveSig] int Reset(); [PreserveSig] int SetEvent(IntPtr h);
+        [PreserveSig] int GetService(ref Guid iid, [MarshalAs(UnmanagedType.IUnknown)] out object o);
+    }
+    [ComImport, Guid("C8ADBD64-E71E-48a0-A4DE-185C395CD317"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface ICapture { [PreserveSig] int GetBuffer(out IntPtr data, out uint moments, out uint flags, out ulong at, out ulong clock); [PreserveSig] int ReleaseBuffer(uint moments); [PreserveSig] int Next(out uint moments); }
+    [StructLayout(LayoutKind.Sequential, Pack = 2)] struct Wave { public ushort kind, channels; public int rate, bytes; public ushort block, bits, more; }
+
+    /// What the current output is playing, in stereo with 16 bits.
+    public sealed class Ear(object client, object capture) : IDisposable
+    {
+        byte[] data = [];
+        public (byte[] data, int moments)? Read()
+        {
+            var c = (ICapture)capture;
+            if (c.Next(out uint n) != 0 || n == 0 || c.GetBuffer(out var p, out n, out uint flags, out _, out _) != 0) return null;
+            if (data.Length < n * 4) data = new byte[n * 4];
+            if ((flags & 2) != 0) Array.Clear(data, 0, (int)n * 4); else Marshal.Copy(p, data, 0, (int)n * 4); // 2: silence
+            c.ReleaseBuffer(n);
+            return (data, (int)n);
+        }
+        public void Dispose() => ((IClient)client).Stop();
+    }
+
+    public static Ear Listen(int hz)
+    {
+        static void Ok(int hr) => Marshal.ThrowExceptionForHR(hr);
+        Ok(((IEnumerator)new Enumerator()).GetDefaultAudioEndpoint(0, 1, out var d));
+        var iid = typeof(IClient).GUID;
+        Ok(d.Activate(ref iid, 23, IntPtr.Zero, out var o));
+        var format = new Wave { kind = 1, channels = 2, rate = hz, bytes = hz * 4, block = 4, bits = 16 };
+        Ok(((IClient)o).Initialize(0, 0x88020000, 10_000_000, 0, ref format, IntPtr.Zero)); // what's playing rather than a microphone, turned into this format
+        iid = typeof(ICapture).GUID;
+        Ok(((IClient)o).GetService(ref iid, out var c));
+        Ok(((IClient)o).Start());
+        return new(o, c);
+    }
+
+    /// The programs that can be heard right now, and the ones that are muted.
+    public static (HashSet<string> loud, HashSet<string> muted) Heard()
+    {
+        HashSet<string> loud = new(StringComparer.OrdinalIgnoreCase), muted = new(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var s in Sessions())
+            {
+                if (s.volume.GetMute(out bool m) == 0 && m) muted.Add(s.path);
+                else if (s.active && s.session is IMeter meter && meter.GetPeak(out float peak) == 0 && peak > 0.0005f) loud.Add(s.path);
+            }
+        }
+        catch (Exception ex) { Log.Write("who is playing", ex); }
+        return (loud, muted);
+    }
+
+    public static void MuteApp(IEnumerable<string> paths, bool on)
+    {
+        try { foreach (var s in Sessions()) if (paths.Contains(s.path, StringComparer.OrdinalIgnoreCase)) s.volume.SetMute(on, IntPtr.Zero); }
+        catch (Exception ex) { Log.Write("mute app", ex); }
+    }
 
     static IEnumerable<(ISession session, ISimpleVolume volume, string path, bool active)> Sessions()
     {

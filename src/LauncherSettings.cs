@@ -52,6 +52,12 @@ sealed partial class Launcher
             if (v) Clips.AddClipboardFormatListener(hwnd); else { Clips.RemoveClipboardFormatListener(hwnd); Clips.All.Clear(); }
         }), "copy paste remember");
         Add(Flip("Find browser tabs", Glyphs.Web, cfg.FindTabs, v => cfg.FindTabs = v), "chrome firefox zen edge search open");
+        Add(Flip("Show new downloads", Glyphs.Down, cfg.ShowNew, v => { cfg.ShowNew = v; if (!v) freshPath = ""; WatchDownloads(); }), "file recent bar drag newest");
+
+        Add(KeyRow(0, Glyphs.Camera), "capture hotkey keys snip print screen", "Capture");
+        Add(KeyRow(1, Glyphs.Letter), "capture hotkey keys ocr");
+        Add(KeyRow(2, Glyphs.Film), "capture hotkey keys video recording");
+        Add(Flip("Record sound", Glyphs.Speaker, cfg.RecordSound, v => cfg.RecordSound = v), "video recording audio");
         return res;
     }
 

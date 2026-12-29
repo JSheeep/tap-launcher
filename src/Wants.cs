@@ -23,6 +23,7 @@ static class Wants
     static uint message;
     public static event Action? Changed;
     public static event Action<IntPtr>? Called;
+    public static event Action? Moved; // a window opened, closed or came forward
 
     public static bool Any(IEnumerable<OpenWindow> of) => of.Any(w => waiting.Contains(w.Handle));
     public static bool Has(IntPtr h) => waiting.Contains(h);
@@ -38,6 +39,7 @@ static class Wants
     {
         if (msg == 0 || (uint)msg != message) return;
         int code = (int)what;
+        if (code is 1 or 2 or 4 or 0x8004 || code == 6 && OpenWindows.IsFolder(h)) Moved?.Invoke();
         if (code == 0x8006) // flashing
         {
             if (h == IntPtr.Zero || h == Native.GetForegroundWindow() || !OpenWindows.Listed(h)) return;

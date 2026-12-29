@@ -161,11 +161,14 @@ sealed partial class Launcher
         Motion.Soon(() => { if (id != reading) return; reading++; if (open && BarOnly) Say("Couldn't read it. Copy it, then paste here"); }, 2500);
     }
 
-    void Take(string t) => taken = t;
+    void Take(string t) { taken = t; takenLines = 0; }
+
+    int takenLines; // already on the clipboard, when it was read off the screen
 
     IEnumerable<Item> WithTaken(string text)
     {
         if (taken == "" || text != taken) yield break;
+        if (takenLines > 0) yield return new() { Key = "taken:copied", Title = takenLines == 1 ? "Copied" : $"Copied, {takenLines} lines", Glyph = Glyphs.Check, Verb = "Done", Run = () => true };
         var ask = AskClaude(text).First();
         (ask.Glyph, ask.Title, ask.Right, ask.Key) = (Glyphs.Chat, "Ask Claude about it", "", "taken:claude");
         yield return ask;
@@ -253,6 +256,9 @@ sealed partial class Launcher
         carrying = false;
         reading++;
         taken = "";
+        takenLines = 0;
+        LeaveBinding();
+        drivesAsked = false;
         pair.Clear();
         tabs = [];
         tabsAsked = false;

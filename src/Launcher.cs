@@ -187,7 +187,8 @@ sealed partial class Launcher : Window
         lowText.TextWrapping = TextWrapping.NoWrap;
         barLowText = new Border { Child = lowText, ClipToBounds = true, Width = 0, Opacity = 0 };
         barLow = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent, Height = 36, Margin = new Thickness(6, 0, 0, 0), Children = { barLowText, new Border() } };
-        foreach (var e in new UIElement[] { onHover, barNote, barLow, barTimer, barUpdate }) barTools.Children.Add(e);
+        BuildFresh();
+        foreach (var e in new UIElement[] { onHover, barNote, barLow, barTimer, barFresh, barUpdate }) barTools.Children.Add(e);
         barTools.Margin = new Thickness(8, 0, -8, 0);
         DockPanel.SetDock(barTools, Dock.Right);
         noteGone.Tick += (_, _) => { noteGone.Stop(); if (BarOnly) { notice = ""; ShowBar(); } };
@@ -254,6 +255,7 @@ sealed partial class Launcher : Window
         stage.Children.Add(seekTip);
         BuildFolder();
         BuildPeek();
+        PreviewKeyUp += (_, e) => { if (e.Key == Key.Snapshot || e.SystemKey == Key.Snapshot) Bind(e); }; // that key only shows itself when it's let go
         Content = stage;
         ApplyLayout();
 
@@ -275,7 +277,7 @@ sealed partial class Launcher : Window
         hold.Tick += (_, _) => { hold.Stop(); if (open && holding != null && ButtonDown) held500?.Invoke(); };
         Deactivated += (_, _) => { if (!menuOpen && open && !carrying) { Dismiss(false); lostAt = ClosedAt; } };
         Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
-        tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); if (view == Switcher || view == Home && !BarOnly && Query == "") LoadWindows(); };
+        tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); if (view == Switcher || view == Home && !BarOnly && Query == "") LoadWindows(); Hear(); };
         typing.Tick += (_, _) => { typing.Stop(); FindFiles(); FindTabs(); };
         settle.Tick += (_, _) => Settle();
         guard.Tick += (_, _) => Guard();
@@ -293,11 +295,15 @@ sealed partial class Launcher : Window
         {
             if (msg == 0x47) FloatAbove(); // moved or resized
             Wants.Heard(msg, w, l);
+            if (msg == 0x312) { Catch((Catch)((int)w - 1)); done = true; }
             if (msg == 0x31D && cfg.KeepClips) TakeClip(4); // something was copied
             if (msg == Taskbar.Made && cfg.AsTaskbar && !lent) Taskbar.Remove(); // Explorer started again, with a new one
             return IntPtr.Zero;
         });
         ListenForCalls();
+        ListenForKeys();
+        WatchClosing();
+        WatchDownloads();
         if (cfg.KeepClips) Clips.AddClipboardFormatListener(hwnd);
         Native.SetWindowLongPtr(hwnd, -20, Native.GetWindowLongPtr(hwnd, -20) | 0x80); // keep it out of Alt+Tab
         if (cfg.AsTaskbar) Taskbar.Remove();
@@ -440,6 +446,7 @@ sealed partial class Launcher : Window
             backdrop.Appear(animate);
             if (animate) Motion.Play(shell, grow); else Motion.Set(shell, grow, 1);
             KeepUpToDate();
+            Hear();
         }
         Activate();
         Native.Focus(hwnd);
@@ -636,6 +643,7 @@ sealed partial class Launcher : Window
     // ---------- keyboard ----------
     void OnKey(object sender, KeyEventArgs e)
     {
+        if (Bind(e)) return;
         bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
         var cur = foot < 0 && selected < rows.Count ? rows[selected] : null;
         bool handled = true;
@@ -680,6 +688,7 @@ sealed partial class Launcher : Window
         else if (e.Key == Key.Tab) { }
         else if (e.Key == Key.Space && box.Text == "" && cur != null && cur.Item.IsMedia) { if (!e.IsRepeat) link.PlayPause(); }
         else if (e.Key == Key.Enter && cur != null) { if (!e.IsRepeat) Run(cur.Item, Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)); }
+        else if (e.Key == Key.T && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { if (!e.IsRepeat) { if (Lately.Latest().FirstOrDefault() is { } shut) { if (Reopen(shut)) Dismiss(false); } else Say("Nothing to reopen yet"); } }
         else if (ctrl && e.Key == Key.K && cur != null) ItemMenu(cur.Box, cur.Item);
         else if (ctrl && e.Key == Key.P && cur?.Item.TogglePin is { } toggle) { if (!e.IsRepeat) toggle(); }
         else if (ctrl && e.Key is >= Key.D1 and <= Key.D8)
@@ -865,6 +874,7 @@ sealed partial class Launcher : Window
         }
         AutomationProperties.SetName(barTimer, next is { Name: not "" } ? next.Name : "Timer");
         ShowLow();
+        barFresh.Visibility = freshPath != "" && line == "" ? Visibility.Visible : Visibility.Collapsed;
         barUpdate.Visibility = update != null ? Visibility.Visible : Visibility.Collapsed;
         if (update != null) AutomationProperties.SetName(barUpdate, ready ? $"Restart Winnow to update to {update.Version}" : $"Update {update.Version} is available");
         Hover(shell.IsMouseOver);
@@ -957,7 +967,7 @@ sealed partial class Launcher : Window
 
     void LoadWindows()
     {
-        InBackground(OpenWindows.All, w =>
+        InBackground(() => { Lately.Look(); return OpenWindows.All(); }, w =>
         {
             if (quitting.Count > 0) w = w.Where(o => !quitting.Contains(o.Handle)).ToList();
             if (w.SequenceEqual(windows)) return;
@@ -1456,6 +1466,10 @@ sealed partial class Launcher : Window
         foreach (var (w, s) in windows.Where(w => !shown.Contains(w.Handle)).Select(w => (w, s: Math.Max(Search.Score(w.Title, q), Search.Score(w.App, q)))).Where(x => x.s > 0).OrderByDescending(x => x.s).Take(4))
                 scored.Add((s + 20, WindowItem(w)));
         scored.AddRange(TabRows(q));
+        foreach (var (it, words) in Catches())
+            if (Words(it.Title, words) is > 0 and var ct) scored.Add((ct + 320, it)); // ahead of its own shortcut's setting
+        if (q.Length > 2 && Words("Reopen", "closed undo quit bring back last") is > 0 and var ro) scored.AddRange(ClosedRows().Select((it, n) => (ro + 120 - n, it)));
+        if (q.Length > 2 && Words("Eject", "unplug usb drive safely remove disk stick") is > 0 and var ej) { FindDrives(); scored.AddRange(drives.Select(d => (ej + 100, DriveItem(d)))); }
         scored.AddRange(Shortcuts(text));
         if (Words(Links, "links quicklinks keywords") is > 0 and var lk) scored.Add((lk + 60 + ours, Page(Links, Glyphs.Link, "")));
         foreach (var s in cfg.Scenes)
@@ -2101,7 +2115,7 @@ sealed partial class Launcher : Window
         return t;
     }
 
-    static Path Draw(string d, double size, string color, double weight = 1.9, bool filled = false)
+    internal static Path Draw(string d, double size, string color, double weight = 1.9, bool filled = false)
     {
         // Drawn on a 24-unit grid, then scaled as a whole so every icon keeps its proportions.
         var p = new Path

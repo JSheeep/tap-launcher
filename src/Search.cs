@@ -56,6 +56,7 @@ static class Glyphs
 
     public const string
         Link = "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1", Bar = "M3 8h18v8H3zM7 12h5", Rows = "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01", Battery = "M3 8h15v8H3zM21 11v2M6 11v2M9 11v2", Pulse = "M3 12h4l3-7 4 14 3-7h4", Half = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 3v18M12 8h5M12 12h7M12 16h5",
+        Up = "M5 4h14M12 20V9M7 13l5-5 5 5", Film = "M3 7h12v10H3zM15 11l6-4v10l-6-4", Drive = "M5 5h14l2 9v5H3v-5zM3 14h18M17 16.500h.01",
         Bell = "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4", Person = "M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8M4 20c1-8 15-8 16 0", Mic = "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3", Info = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 11v5M12 8h.01",
         Picture = "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01", Camera = "M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 0 7a3.500 3.500 0 0 0 0-7", Printer = "M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z", Key = "M8 11a4 4 0 1 0 0 8a4 4 0 0 0 0-8M11 12l9-8M17 7l2 2", Disk = "M4 5h16v14H4zM4 14h16M16 16.500h.01", Tool = "M14 6a4 4 0 0 1 5-1l-3 3 1 2 3-3a4 4 0 0 1-6 5l-7 8-3-3 8-7a4 4 0 0 1 2-4",
         Chat = "M4 5h16v11H11l-4 4v-4H4z", Code = "M8 8l-4 4 4 4M16 8l4 4-4 4",

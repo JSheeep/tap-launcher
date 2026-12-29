@@ -24,6 +24,19 @@ jobs:
           "VERSION=$version" >> $env:GITHUB_ENV
           dotnet publish src/Winnow.csproj -c Release -r win-x64 --self-contained -p:Version=$version -p:DebugType=embedded -o publish
           if ($LASTEXITCODE) { exit 1 }
+      - name: Try recording and reading text
+        shell: pwsh
+        run: |
+          $p = Start-Process publish\Winnow.exe -ArgumentList '--check', "$pwd\check" -Wait -PassThru
+          Get-Content check\report.txt
+          Get-Content "$env:APPDATA\Winnow\log.txt" -ErrorAction SilentlyContinue
+          if ($p.ExitCode) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check
+          path: check
+          if-no-files-found: ignore
       - name: Make the installer
         shell: pwsh
         run: |
