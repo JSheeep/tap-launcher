@@ -16,7 +16,7 @@ sealed partial class Launcher
 {
     // What only shows when you point at the bar is on the left of what always does, so there's no hole in between.
     readonly StackPanel trayBox = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
-    readonly StackPanel corner = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 0), Visibility = Visibility.Collapsed };
+    readonly StackPanel corner = new() { Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed };
     readonly Canvas trayLane = new() { Height = 32, Width = 0, ClipToBounds = true, Background = Brushes.Transparent };
     readonly StackPanel trayIcons = new() { Orientation = Orientation.Horizontal };
     readonly StackPanel trayPins = new() { Orientation = Orientation.Horizontal }; // the pinned ones, always there

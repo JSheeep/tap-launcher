@@ -84,7 +84,7 @@ Ctrl+K on a scene edits, updates or deletes it. While editing, click a value, or
 
 ## The bar
 
-Winnow opens as a small bar in the middle of the screen. Start typing for results, or press Down for everything: your pinned apps, and icons at the bottom for settings, power, all apps, sound, display and devices. Point at one and its name shows on the right. The arrow keys reach them too, past the last row.
+Winnow opens as a small bar in the middle of the screen. Start typing for results, or press Down, or scroll down over the bar, for everything: your pinned apps, and icons at the bottom for settings, power, all apps, sound, display and devices. Point at one and its name shows on the right. The arrow keys reach them too, past the last row.
 
 The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: with more than six, the bar keeps your first five and puts the rest in a folder after them. One in the folder that's open shows up in the bar while it is. Click it and they slide into the row, and scroll if there are more. Drag apps onto the folder, or anywhere along the row while it's open.
 

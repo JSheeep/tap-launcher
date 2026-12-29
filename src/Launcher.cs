@@ -67,7 +67,7 @@ sealed partial class Launcher : Window
     CoverWash? cover;
     (byte[]? art, bool dark) painted; // what the wash shows now
     // the bar's own corner, on the right of the search box
-    readonly StackPanel barTools = new() { Orientation = Orientation.Horizontal }, onHover = new() { Orientation = Orientation.Horizontal, Opacity = 0 };
+    readonly StackPanel barTools = new() { Orientation = Orientation.Horizontal };
     readonly TextBlock barNote;
     readonly Button barTimer, barUpdate;
     readonly Border barLowText;
@@ -179,7 +179,6 @@ sealed partial class Launcher : Window
         barNote.Margin = new Thickness(10, 0, 4, 0);
         barTimer = Flat(Text("", 13, "Text"), "Timer", () => { expanded = true; Render(true); }, double.NaN, 32);
         barUpdate = Flat(Draw(Glyphs.Down, 16, "Text", 2.2), "Update", () => { if (update is { } u && ready) InstallUpdate(u); else Go(Options); }, 32, 32);
-        onHover.Children.Add(Flat(Draw(Glyphs.More, 16, "Text", 2.2), "Show everything (Down)", () => { expanded = true; Render(true); }, 32, 32));
         var lowText = Text("", 13, "Text");
         lowText.Margin = new Thickness(0, 0, 8, 0);
         lowText.TextWrapping = TextWrapping.NoWrap;
@@ -187,13 +186,11 @@ sealed partial class Launcher : Window
         barLow = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent, Height = 36, Margin = new Thickness(6, 0, 0, 0), Children = { barLowText, new Border() } };
         BuildFresh();
         foreach (var e in new UIElement[] { barNote, barLow, barTimer, barFresh, barUpdate }) barTools.Children.Add(e);
-        barTools.Margin = new Thickness(8, 0, -8, 0);
         DockPanel.SetDock(barTools, Dock.Right);
         noteGone.Tick += (_, _) => { noteGone.Stop(); if (BarOnly) { notice = ""; ShowBar(); } };
         BuildCorner();
-        foreach (var e in new UIElement[] { corner, trayBox, onHover }) DockPanel.SetDock(e, Dock.Right);
-        onHover.VerticalAlignment = VerticalAlignment.Center;
-        var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, inside, corner, barTools, trayBox, onHover, new Grid { Children = { hint, box } } } };
+        foreach (var e in new UIElement[] { corner, trayBox }) DockPanel.SetDock(e, Dock.Right);
+        var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, inside, corner, barTools, trayBox, new Grid { Children = { hint, box } } } };
 
         // music row parts, kept alive so they update in place
         artNote = Draw(Glyphs.Note, 16, "Mut");
@@ -249,6 +246,7 @@ sealed partial class Launcher : Window
         shell.SetResourceReference(Border.BackgroundProperty, "Bg");
         shell.SetResourceReference(Border.BorderBrushProperty, "Edge");
         shell.MouseEnter += (_, _) => Hover(true);
+        shell.MouseWheel += (_, e) => { if (e.Delta < 0 && BarOnly && !folderOpen && !Reorder.Busy) { e.Handled = true; expanded = true; Render(true); } }; // the same as Down
         shell.MouseLeave += (_, _) => Hover(false);
         stage.Children.Add(shell);
         stage.Children.Add(seekTip);
@@ -349,7 +347,7 @@ sealed partial class Launcher : Window
         void Measure()
         {
             // A change inside only reaches the elements around it at the next layout, which is too late here.
-            foreach (var deep in new UIElement[] { list, pinIcons, mini, barTools, trayBox, onHover })
+            foreach (var deep in new UIElement[] { list, pinIcons, mini, barTools, trayBox })
                 for (DependencyObject? e = deep; e != null && e != shell; e = VisualTreeHelper.GetParent(e)) (e as UIElement)?.InvalidateMeasure();
             inner.Measure(new Size(Width - 2, double.PositiveInfinity));
         }
@@ -891,6 +889,9 @@ sealed partial class Launcher : Window
         freshSeen |= open && barFresh.Visibility == Visibility.Visible;
         barUpdate.Visibility = update != null ? Visibility.Visible : Visibility.Collapsed;
         if (update != null) AutomationProperties.SetName(barUpdate, ready ? $"Restart Winnow to update to {update.Version}" : $"Update {update.Version} is available");
+        // Next to nothing, it shouldn't take room: the arrow belongs right beside the tray's icons.
+        bool any = barTools.Children.OfType<UIElement>().Any(e => e.Visibility == Visibility.Visible);
+        barTools.Margin = new Thickness(any ? 8 : 0, 0, corner.Visibility != Visibility.Visible ? -8 : any ? 4 : 0, 0);
         Hover(shell.IsMouseOver);
     }
 
@@ -907,14 +908,10 @@ sealed partial class Launcher : Window
 
     void Hover(bool over)
     {
-        over &= pointed == Spot.None && !trayOpen; // one thing at a time
-        onHover.Opacity = over ? 0.8 : 0;
-        onHover.IsHitTestVisible = over;
         bool tools = shell.IsMouseOver || trayOpen; // at rest there's only search, the time, your apps and the music
         trayArrow.Opacity = tools ? 1 : 0;
         trayArrow.IsHitTestVisible = tools;
         foreach (var b in noises) b.Opacity = tools ? 1 : 0;
-        onHover.Visibility = !BarOnly || barNote.Visibility == Visibility.Visible || trayOpen ? Visibility.Collapsed : Visibility.Visible; // otherwise it keeps its place, so nothing jumps
     }
 
     // ---------- loading ----------
