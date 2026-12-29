@@ -48,13 +48,14 @@ sealed partial class Launcher
     {
         var on = ChosenFallbacks();
         bool first = true;
+        yield return Choice("Web search", Glyphs.Web, Engines.Select(e => e.name).ToArray(), Array.FindIndex(Engines, e => e.url == cfg.WebSearch), i => cfg.WebSearch = Engines[i].url);
         foreach (var (id, name) in on.Concat(AllFallbacks().Where(a => on.All(o => o.id != a.id))))
         {
             bool used = on.Any(o => o.id == id);
             yield return new()
             {
-                Key = "use:" + id, Title = name, Switch = used, Sorted = used, Gap = !used && first, Heading = id == on.FirstOrDefault().id ? "In this order" : null, Verb = used ? "Turn off" : "Turn on",
-                Glyph = id == "web" || id.StartsWith("s:") ? Glyphs.Web : id == "todoist" ? Glyphs.Check : Glyphs.Chat, By = id == "web" ? "Your web search" : "", IconPath = id == "web" || id.StartsWith("s:") ? null : apps.FirstOrDefault(a => a.Name == name)?.Path,
+                Key = "use:" + id, Title = name, Switch = used, Sorted = used, Gap = !used && first, Heading = id == on.FirstOrDefault().id ? "Offer these, in this order" : null, Verb = used ? "Turn off" : "Turn on",
+                Glyph = id == "web" || id.StartsWith("s:") ? Glyphs.Web : id == "todoist" ? Glyphs.Check : Glyphs.Chat, By = id == "web" ? "Web search" : "", IconPath = id == "web" || id.StartsWith("s:") ? null : apps.FirstOrDefault(a => a.Name == name)?.Path,
                 Run = () =>
                 {
                     if (used && on.Count == 1) { Say("Keep at least one"); return false; }

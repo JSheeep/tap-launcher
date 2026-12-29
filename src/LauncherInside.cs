@@ -20,7 +20,7 @@ sealed class Shortcut { public string Word { get; set; } = ""; public string Nam
 /// Tab on Claude, Spotify and others goes inside them: what's typed next is for that app.
 sealed partial class Launcher
 {
-    const string Inside = "Inside", Links = "Shortcuts", AddLink = "Add a shortcut", AddWord = "Word for it";
+    const string Inside = "Inside", Links = "Site searches", AddLink = "Add a site", AddWord = "Word for it";
 
     /// Tab: what the footer promises. Deeds: what can be done with the text so far.
     sealed record Guest(string Name, string Tab, string Prompt, AppEntry? App, string Glyph, Func<string, IEnumerable<Item>> Deeds);
@@ -270,7 +270,7 @@ sealed partial class Launcher
 
     Item ShortcutItem(Shortcut s) => new()
     {
-        Key = "link:" + s.Word, Learn = "link:" + s.Word, Title = s.Name, By = s.Word, Right = "Shortcut", Glyph = Glyphs.Web, LinkOf = s, Verb = s.Link.Contains("%s") ? "Search" : "Open",
+        Key = "link:" + s.Word, Learn = "link:" + s.Word, Title = s.Name, By = s.Word, Right = "Site search", Glyph = Glyphs.Web, LinkOf = s, Verb = s.Link.Contains("%s") ? "Search" : "Open",
         Run = () => { if (GuestOf(s) is not { } g) return Shell.Open(s.Link); EnterGuest(g); return false; },
         More = [("Remove", () => { cfg.Shortcuts.Remove(s); cfg.Save(); Render(false); Say("Removed " + s.Name); })]
     };

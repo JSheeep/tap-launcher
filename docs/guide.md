@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md).
 
-**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Catch the screen](#catch-the-screen) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -10,13 +10,13 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 |---|---|
 | Win | Open and close |
 | Type | Search apps, Steam games, open windows, files, settings and commands |
-| Tab | Go inside the selected app, when the footer offers it. In the bar, before typing, bring in the text you've selected |
+| Tab | Go inside the selected app, when the footer offers it. |
 | Enter | Open. On the music row, bring up the app that's playing |
 | Space | Play or pause, on the music row |
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
 | Esc | Clear, go back, then close |
-| Ctrl+1 to 8 | Open one of your first eight pinned apps, or switch to it if it's open |
-| Alt+Shift+1, 2, 3 | From anywhere: catch a picture, text or a video of the screen |
+| Ctrl+1 to 5 | Open one of your first five pinned apps, or switch to it if it's open |
+| Alt+Shift+1, 2, 3 | From anywhere: take a screenshot, copy text from the screen, or record it |
 | Alt+Shift+4 | From anywhere: bring the text you've selected into Winnow |
 | Ctrl+Shift+T | Bring back what you closed last |
 | Ctrl+click | Two open apps in the bar, to put them side by side |
@@ -32,17 +32,18 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Conversions:** `180 lb in kg`, `72 f`, `5'10 in cm`
 - **Math:** `64 * 18%`, `(12+8)*3`
 - **Actions:** `volume 30`, `mute`, `hdr on`, `120 hz`, `dark mode off`
-- **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `shortcuts`, `sound`, `display`, `devices`
+- **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `site searches`, `sound`, `display`, `devices`
 - **Tips:** `tips` for a short list of what Winnow can do, and to take the tour again
-- **Catch the screen:** `screenshot`, `copy text`, `record`
+- **Capture:** `screenshot`, `copy text`, `record`
 - **Bring back or unplug:** `reopen` for what you closed, `eject` for a USB drive or a card
+- **Settings:** `winnow settings`. Plain `settings` finds Windows' own first, until you've picked Winnow's twice
 - **Any setting:** `theme`, `size` or `start button`, then change it right there
 
 ### When nothing is found
 
 Type a question, or anything Winnow can't find, and it offers to search the web, ask Claude or ask ChatGPT. Enter takes the first one. When something is found, only the first of them stays, at the end of the list.
 
-You choose which ones, and their order: type `nothing is found`, or go to **When nothing is found** in Settings. Turn on what you want and drag it into place, or use Ctrl+Up and Ctrl+Down. There's also Perplexity, Grok, Google AI Mode, Gemini, Copilot, Todoist if you've connected it, and all of your **Shortcuts**, so any site with a search works. Gemini and Copilot don't take a question from a link: Winnow copies it and opens them, and you paste it.
+You choose which ones, and their order: type `nothing is found`, or in Settings go to **Search**, then **When nothing is found**. That's also where you choose between Google, DuckDuckGo and others. Turn on what you want and drag it into place, or use Ctrl+Up and Ctrl+Down. There's also Perplexity, Grok, Google AI Mode, Gemini, Copilot, Todoist if you've connected it, and all of your **Site searches**, so any site with a search works. Gemini and Copilot don't take a question from a link: Winnow copies it and opens them, and you paste it.
 
 ## Inside an app
 
@@ -60,17 +61,17 @@ Type a few letters of an app and press Tab, or press Right on a pinned app in th
 
 It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call the dentist tomorrow`, `event lunch Friday 1pm`.
 
-**Shortcuts** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. Add your own under **Shortcuts** (type `shortcuts`), with `%s` in the link where your words go.
+**Site searches** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. Add your own under **Site searches** (type `sites`), with `%s` in the link where your words go.
 
-## Catch the screen
+## Capture
 
-Press Alt+Shift+1 for a picture, Alt+Shift+2 for text or Alt+Shift+3 for a video. Or type `screenshot`, `copy text` or `record`. The screen freezes: click a window, or drag over any part. Press Enter for the whole screen, and Esc or right-click to leave. Press 1, 2 or 3, or Tab, to switch between the three.
+Press Alt+Shift+1 for a screenshot, Alt+Shift+2 to copy text or Alt+Shift+3 to record. Or type `screenshot`, `copy text` or `record`. The screen freezes: click a window, or drag over any part. Press Enter for the whole screen, and Esc or right-click to leave. Press 1, 2 or 3, or Tab, to switch between the three.
 
-- **Picture:** copied, and saved in **Pictures\Screenshots**.
-- **Text:** read off the screen and copied, then put in the search box in case you want to do more with it. It's read on your PC, by Windows itself.
-- **Video:** saved in **Videos\Screen Recordings** as an MP4, with whatever the PC is playing unless you turn off **Record sound**. Your microphone isn't recorded. Press **Stop**, or the same shortcut again. The red line and the button aren't in the video. It records that part of the screen, so it doesn't follow a window you move.
+- **Screenshot:** copied, and saved in **Pictures\Screenshots**.
+- **Copy text:** read off the screen and copied, then put in the search box in case you want to do more with it. It's read on your PC, by Windows itself.
+- **Record:** saved in **Videos\Screen Recordings** as an MP4, with whatever the PC is playing unless you turn off **Record sound**. Your microphone isn't recorded. Press **Stop**, or the same shortcut again. The red line and the button aren't in the video. It records that part of the screen, so it doesn't follow a window you move.
 
-To change a shortcut, choose it in Settings under **Capture** and press the keys you want, or Backspace for none. If another app already has one, it says so there.
+To change a shortcut, choose it in Settings under **Capture and shortcuts** and press the keys you want, or Backspace for none. If another app already has one, it says so there.
 
 ## Scenes
 
@@ -88,7 +89,7 @@ Winnow opens as a small bar in the middle of the screen. Start typing for result
 
 The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: with more than six, the bar keeps your first five and puts the rest in a folder after them. One in the folder that's open shows up in the bar while it is. Click it and they slide into the row, and scroll if there are more. Drag apps onto the folder, or anywhere along the row while it's open.
 
-The bar opens out from the middle. If you'd rather have the search box stay where it is, set **Bar opens** to **Below the search box**.
+The bar opens out from the middle. If you'd rather have the search box stay where it is, set **When the list opens** to **Grow downward**.
 
 Point at the music for shuffle, back, play, next and repeat, as far as the player allows them, or click the cover to go to the app. Point at the line along the bottom to see the time, and click or drag it to jump. A small battery icon means something is running low: point at it to see what.
 
@@ -98,13 +99,13 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 
 ### With your open apps
 
-- **An app wants you:** the dot under its icon turns into an orange line, for the same reasons its taskbar button would flash. It goes away once you've looked. Turn on **Tab when an app wants you** in Settings to also get a small tab at the bottom of the screen for a few seconds. Click an icon in it to go there. It waits until you leave a full-screen game or video, and stays away during Do not disturb.
+- **An app needs you:** the dot under its icon turns into an orange line, for the same reasons its taskbar button would flash. It goes away once you've looked. Turn on **Alert when an app needs you** in Settings to also get a small tab at the bottom of the screen for a few seconds. Click an icon in it to go there. It waits until you leave a full-screen game or video, and stays away during Do not disturb.
 - **Recent files:** right-click an app in the bar for up to three things you last had open in it. Not every app keeps such a list.
 - **Dropping something in an app:** start dragging it, press Win while you hold on to it, and rest it on the app's icon for a moment. Winnow makes way, the app comes to the front, and you drop it there. Let go too soon and nothing happens to it.
 - **Side by side:** Ctrl+click two open apps, the left one first, then choose half and half, or which one is wider. Ctrl+click the first one again to change your mind.
 
 - **Who's making noise:** point at the bar, and a small speaker sits on the icon of any app that's playing something. Click it to mute only that app. A muted app keeps its speaker, so you know why it's quiet.
-- **New downloads:** the newest file in Downloads, or the latest thing you caught, is in the bar the next time you open Winnow, if that's within a minute. After that it's gone from there, and the file itself stays where it is. Point at it for its name. Click it to open it, or drag it out. Drag it over an app's icon to bring that app forward first. **Show new downloads** turns it off.
+- **New downloads:** the newest file in Downloads, or your latest screenshot or recording, is in the bar the next time you open Winnow, if that's within a minute. After that it's gone from there, and the file itself stays where it is. Point at it for its name. Click it to open it, or drag it out. Drag it over an app's icon to bring that app forward first. **Show new downloads** turns it off.
 - **Keep on top:** right-click an app in the bar. Its window then stays above the others until you do it again, with a thin orange edge on Windows 11.
 - **Reopen:** type `reopen` for the apps and folders you closed since Winnow started, or press Ctrl+Shift+T for the last one. That list is never saved.
 
@@ -112,7 +113,7 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 
 Select something anywhere and press Alt+Shift+4. It lands in the search box, ready to ask Claude about, have Claude tidy up, calculate, convert, search the web with, or add to Todoist if you've connected that. Winnow copies it for a moment to get it, then puts back the text you had copied before. An image you had copied can't be put back.
 
-With Winnow already open, Tab does the same where the app allows it. Text you paste into Winnow gets the same choices. Nothing goes to Claude until you choose it.
+Text you paste into Winnow gets the same choices. Nothing goes to Claude until you choose it.
 
 ### Browser tabs
 
@@ -129,7 +130,7 @@ Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away 
 - Point at the bar, and the arrow beside them shows the tray's icons. Click and right-click them like you're used to. Drag the ones you always want to see to the right of the arrow, and drag them there to sort them. Drag one back over the arrow to unpin it.
 - When there are many behind the arrow, **+12** or so at the end lists all of them by name. Typing `tray` does that too, and there you can pin with Ctrl+P and sort by dragging or with Ctrl+Up and Ctrl+Down.
 - Sound, network and battery belong to the taskbar itself, so they aren't there. If you need it for a moment, type `taskbar` and choose **Show the taskbar**. It stays until the next time you open Winnow.
-- Right-click an app in the bar to pin, move or quit it. Search for the app to do more, like uninstall it. To quit one that runs as administrator, Windows asks you first.
+- Right-click an app in the bar to pin, move or quit it. **More…** has the rest, like uninstalling it. To quit one that runs as administrator, Windows asks you first.
 
 Turning it off brings the taskbar back. So does quitting Winnow, though it's then tucked away until you push the mouse against the edge of the screen. To undo that too, turn this setting off before you uninstall Winnow, or turn off **Automatically hide the taskbar** in Windows' settings afterwards. If Winnow is ever ended from Task Manager, start it again to get the taskbar back.
 

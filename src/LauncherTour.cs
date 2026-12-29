@@ -146,7 +146,7 @@ sealed partial class Launcher
             Flips("Start with Windows", "So the Windows key always opens it", Glyphs.Power, Config.StartsWithWindows, v => Config.StartsWithWindows = v);
             Flips("Replace the taskbar", "Your open apps move into the bar, and the taskbar goes away", Glyphs.Windows, cfg.AsTaskbar, SetTaskbar);
             Flips("Show music", "What's playing, with its cover and colors", Glyphs.Note, cfg.ShowMusic, v => cfg.ShowMusic = v);
-            if (cfg.PictureKeys != 0) Row("Catch the screen", "A picture, its text or a video", Glyphs.Camera, Keys(cfg.PictureKeys));
+            if (cfg.PictureKeys != 0) Row("Capture the screen", "A screenshot, its text or a video", Glyphs.Camera, Keys(cfg.PictureKeys));
             if (cfg.SelectKeys != 0) Row("Use text you've selected", "Ask Claude about it, look it up, convert it", Glyphs.Letter, Keys(cfg.SelectKeys));
             var tip = TourWindow.Line("Type [tips] in Winnow to see more", 13, "Mut");
             tip.VerticalAlignment = VerticalAlignment.Center;
@@ -199,8 +199,8 @@ sealed partial class Launcher
         var first = Type("Ask Claude something", Glyphs.Chat, "claude ", "claude, then your question");
         first.Heading = "When you want to";
         yield return first;
-        yield return Type("Catch a window, its text or a video", Glyphs.Camera, "screenshot", Or("screenshot", cfg.PictureKeys));
-        yield return Know("Do something with text you've selected", Glyphs.Letter, cfg.SelectKeys != 0 ? KeyName(cfg.SelectKeys) : "Win, then Tab");
+        yield return Type("Take a screenshot, copy text or record", Glyphs.Camera, "screenshot", Or("screenshot", cfg.PictureKeys));
+        if (cfg.SelectKeys != 0) yield return Know("Do something with text you've selected", Glyphs.Letter, KeyName(cfg.SelectKeys));
         yield return Type("Set a timer", Glyphs.Clock, "10m tea");
         yield return Type("Work something out", Glyphs.Calc, "15% of 240");
         yield return Type("Bring back what you closed", Glyphs.Again, "reopen");
@@ -220,7 +220,7 @@ sealed partial class Launcher
 
     void UseSelected()
     {
-        if (open) { if (BarOnly) ReadSelection(); return; }
+        if (open) { Dismiss(true); Motion.Soon(UseSelected, 200); return; } // what's selected is in the window behind this
         if (grabbing || page != null || CaptureView.Showing) return;
         grabbing = true;
         var from = Native.GetForegroundWindow();

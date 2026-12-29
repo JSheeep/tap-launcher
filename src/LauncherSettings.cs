@@ -18,50 +18,69 @@ sealed partial class Launcher
         ("Brave", "https://search.brave.com/search?q={0}"), ("Startpage", "https://www.startpage.com/do/search?q={0}")
     ];
 
-    /// Everything that can be set, in the order it's shown, with other words people might type for it.
-    List<(Item item, string words)> Preferences()
+    const string LookPage = "Look", WindowsPage = "Windows", SearchPage = "Search", CapturePage = "Capture and shortcuts";
+    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks;
+
+    /// Everything that can be set, with other words people might type for it, and the page it's on.
+    List<(Item item, string words, string page)> AllSettings()
     {
-        var res = new List<(Item, string)>();
-        void Add(Item i, string words, string? heading = null) { i.Heading = heading; res.Add((i, words)); }
+        var res = new List<(Item, string, string)>();
+        string page = Options;
+        void Add(Item i, string words) => res.Add((i, words, page));
 
-        Add(Choice("Theme", Glyphs.Moon, ["Match Windows", "Light", "Dark"], Math.Max(0, Array.IndexOf(Themes, cfg.Theme)), i => { cfg.Theme = Themes[i]; ApplyTheme(); }), "appearance colors dark light", "Look");
+        // What nearly everyone wants to decide. The rest is one step further, so it's not in the way.
+        Add(Choice("Theme", Glyphs.Moon, ["Match Windows", "Light", "Dark"], Math.Max(0, Array.IndexOf(Themes, cfg.Theme)), i => { cfg.Theme = Themes[i]; ApplyTheme(); }), "appearance colors dark light");
         Add(Choice("Size", Glyphs.Letter, ["Small", "Normal", "Large"], Math.Clamp(cfg.Size, 0, 2), i => cfg.Size = i), "text font scale zoom bigger smaller");
-        Add(Choice("Bar opens", Glyphs.Swap, ["From the middle", "Below the search box"], cfg.OpensDown ? 1 : 0, i => cfg.OpensDown = i == 1), "position center middle down grow");
         Add(Flip("Show music", Glyphs.Note, cfg.ShowMusic, v => cfg.ShowMusic = v), "media song playing controls bar home list hide");
-        if (cfg.ShowMusic) Add(Flip("Cover colors", Glyphs.Picture, cfg.CoverColors < 2, v => cfg.CoverColors = v ? 0 : 2), "music album art background theme");
+        Add(Flip("Start with Windows", Glyphs.Power, Config.StartsWithWindows, v => Config.StartsWithWindows = v), "startup autostart boot login launch");
+        Add(Flip("Replace the taskbar", Glyphs.Windows, cfg.AsTaskbar, SetTaskbar), "hide auto-hide open windows tabs dock");
 
+        page = LookPage;
+        if (cfg.ShowMusic) Add(Flip("Cover colors", Glyphs.Picture, cfg.CoverColors < 2, v => cfg.CoverColors = v ? 0 : 2), "music album art background theme");
         // What they match follows from the setting above: the cover while it colors the rest, and otherwise the theme.
         Add(Choice("App icons", Glyphs.Tiles, [cfg.ShowMusic && cfg.CoverColors < 2 ? "Match the cover" : "Match the theme", "Original"], cfg.OwnIcons ? 1 : 0, i => cfg.AppIcons = i * 3), "flat style theme monochrome gray tint logos colors light dark normal");
+        Add(Choice("When the list opens", Glyphs.Swap, ["Grow both ways", "Grow downward"], cfg.OpensDown ? 1 : 0, i => cfg.OpensDown = i == 1), "bar position center middle down");
+        Add(Flip("Show recent files", Glyphs.File, cfg.ShowRecent, v => cfg.ShowRecent = v), "documents home list hide");
+        Add(Flip("Show new downloads", Glyphs.Down, cfg.ShowNew, v => { cfg.ShowNew = v; if (!v) freshPath = ""; WatchDownloads(); }), "file recent bar drag newest");
 
-        Add(Flip("Start with Windows", Glyphs.Power, Config.StartsWithWindows, v => Config.StartsWithWindows = v), "startup autostart boot login launch", "Windows");
-        Add(Flip("Replace the taskbar", Glyphs.Windows, cfg.AsTaskbar, SetTaskbar), "hide auto-hide open windows tabs dock");
+        page = WindowsPage;
         if (!cfg.AsTaskbar) Add(Choice("Start button", Glyphs.Tiles, ["Opens Start", "Opens Winnow", "Opens Winnow, with its icon"], cfg.TakeStart ? cfg.StartIcon ? 2 : 1 : 0, i => (cfg.TakeStart, cfg.StartIcon) = (i > 0, i == 2)), "taskbar icon logo menu admin");
         Add(Choice("Win key in full-screen games", Glyphs.Pad, ["Left to Windows", "Opens Winnow"], cfg.InGames ? 1 : 0, i => cfg.InGames = i == 1), "windows gaming fullscreen");
+        Add(Flip("Alert when an app needs you", Glyphs.Chat, cfg.WantsTab, v => cfg.WantsTab = v), "flash attention message notification popup bottom orange tab wants");
         Add(Flip("Low battery alerts", Glyphs.Battery, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v), "headset mouse controller notifications");
-        Add(Flip("Tab when an app wants you", Glyphs.Chat, cfg.WantsTab, v => cfg.WantsTab = v), "flash attention message notification popup bottom orange");
 
-        Add(Flip("Show recent files", Glyphs.File, cfg.ShowRecent, v => cfg.ShowRecent = v), "documents home list hide", "Search");
-        Add(Choice("Web search", Glyphs.Web, Engines.Select(e => e.name).ToArray(), Array.FindIndex(Engines, e => e.url == cfg.WebSearch), i => cfg.WebSearch = Engines[i].url), "engine google duckduckgo bing brave startpage");
-        Add(new() { Key = Fallbacks, Title = Fallbacks, Glyph = Glyphs.Search, Right = string.Join(", ", ChosenFallbacks().Select(f => f.name)), Verb = "Change", Run = () => { Go(Fallbacks); return false; } }, "fallback commands ask claude chatgpt gpt perplexity gemini grok copilot ai search question else");
+        page = SearchPage;
+        Add(new() { Key = Fallbacks, Title = Fallbacks, Glyph = Glyphs.Search, Right = string.Join(", ", ChosenFallbacks().Select(f => f.name)), Verb = "Change", Opens = true, Run = () => { Go(Fallbacks); return false; } }, "web search engine google duckduckgo bing brave startpage fallback commands ask claude chatgpt gpt perplexity gemini grok copilot ai question else");
+        var sites = Page(Links, Glyphs.Link, "");
+        sites.Right = string.Join(", ", cfg.Shortcuts.Take(3).Select(s => s.Word)) + (cfg.Shortcuts.Count > 3 ? "…" : "");
+        Add(sites, "shortcuts links quicklinks keywords websites add");
         Add(Flip("Keep clipboard history", Glyphs.Clip, cfg.KeepClips, v =>
         {
             cfg.KeepClips = v;
             if (v) Clips.AddClipboardFormatListener(hwnd); else { Clips.RemoveClipboardFormatListener(hwnd); Clips.All.Clear(); }
         }), "copy paste remember");
         Add(Flip("Find browser tabs", Glyphs.Web, cfg.FindTabs, v => cfg.FindTabs = v), "chrome firefox zen edge search open");
-        Add(Flip("Show new downloads", Glyphs.Down, cfg.ShowNew, v => { cfg.ShowNew = v; if (!v) freshPath = ""; WatchDownloads(); }), "file recent bar drag newest");
 
-        Add(KeyRow(0, Glyphs.Camera), "capture hotkey keys snip print screen", "Capture");
+        page = CapturePage;
+        Add(KeyRow(0, Glyphs.Camera), "capture hotkey keys snip print screen");
         Add(KeyRow(1, Glyphs.Letter), "capture hotkey keys ocr");
         Add(KeyRow(2, Glyphs.Film), "capture hotkey keys video recording");
-        Add(KeyRow(3, Glyphs.Chat), "capture hotkey keys selection highlight ask claude");
         Add(Flip("Record sound", Glyphs.Speaker, cfg.RecordSound, v => cfg.RecordSound = v), "video recording audio");
+        Add(KeyRow(3, Glyphs.Chat), "capture hotkey keys selection highlight ask claude");
         return res;
     }
 
+    IEnumerable<(Item item, string words)> Preferences() => AllSettings().Where(s => s.item.Key != Links).Select(s => (s.item, s.words)); // that page is already found by itself
+
+    IEnumerable<Item> SettingsOn(string page) => AllSettings().Where(s => s.page == page).Select(s => s.item);
+
     IEnumerable<Item> OptionsPage()
     {
-        foreach (var (item, _) in Preferences()) yield return item;
+        foreach (var item in SettingsOn(Options)) yield return item;
+        yield return Page(LookPage, Glyphs.Picture, "Colors, icons and what shows", true);
+        yield return Page(WindowsPage, Glyphs.Windows, "Win key, alerts");
+        yield return Page(SearchPage, Glyphs.Search, "Web and AI, sites, clipboard");
+        yield return Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys");
         yield return update is { } u
             ? new() { Key = "update", Gap = true, Title = "Update to " + u.Version, Glyph = Glyphs.Down, Right = updateState != "" ? updateState : ready ? "Downloaded" : "", Verb = ready ? "Restart" : "Install and restart", Run = updating ? null : () => { InstallUpdate(u); return false; } }
             : new() { Key = "update", Gap = true, Title = "Check for updates", Glyph = Glyphs.Down, Right = updateState != "" ? updateState : "Version " + Updates.Current, Verb = "Check", Run = () => { CheckForUpdate(); return false; } };

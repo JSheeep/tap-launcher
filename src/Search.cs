@@ -15,6 +15,7 @@ sealed class Item
     public string Verb = "Open";  // what Enter does, shown in the footer
     public string? Glyph;         // drawn icon
     public Func<System.Windows.FrameworkElement>? Picture; // or one of its own
+    public bool Opens;            // leads to a page with more
     public bool Sorted;           // can be moved among the others that can
     public bool Pinned;           // for things that are pinned from their row, and sorted there
     public Action? TogglePin;

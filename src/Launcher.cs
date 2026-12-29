@@ -438,7 +438,6 @@ sealed partial class Launcher : Window
         if (!open)
         {
             before = under != IntPtr.Zero ? under : Native.GetForegroundWindow();
-            focused = Others.Focused(before);
             Wants.Seen(before);
             carrying = under == IntPtr.Zero && ButtonDown;
             WantsTab.Away();
@@ -637,8 +636,12 @@ sealed partial class Launcher : Window
         });
     }
 
+    readonly Dictionary<string, string> up = []; // pages can be reached from settings or by themselves, and go back to where you were
+    bool goingBack;
+
     void Go(string to)
     {
+        if (!goingBack && to != view) { if (InSettings && to != Options) up[to] = view; else up.Remove(to); }
         view = to;
         expanded = wasList; // back to where you came from, the bar or the list
         notice = "";
@@ -653,8 +656,11 @@ sealed partial class Launcher : Window
         string from = view;
         if (view == AddApp) { BackToDraft(); return; }
         if (view == Inside) { LeaveGuest(); return; }
-        string to = view switch { AddLink => Links, AddWord => AddLink, SaveScene => Scenes, Rates => Screen, Rename or PickIcon or Hidden => Sound, _ => Home };
+        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, SaveScene => Scenes, Rates => Screen, Rename or PickIcon or Hidden => Sound, _ => Home };
+        up.Remove(view);
+        goingBack = true;
         Go(to);
+        goingBack = false;
         if (from is Rename or PickIcon) from = editing?.Id ?? "";
         int i = rows.FindIndex(r => r.Item.Key == from);
         if (i < 0 && footFrom >= 0 && feet[footFrom].name == from && view == Home && !BarOnly) { FootPick(footFrom); return; }
@@ -710,14 +716,13 @@ sealed partial class Launcher : Window
         }
         else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && view == Home && !BarOnly && GuestOf(cur?.Item) is { } g) EnterGuest(g);
         else if (e.Key == Key.Right && view == Home && box.Text == "" && !BarOnly && GuestOf(cur?.Item) is { } pinned) EnterGuest(pinned);
-        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && BarOnly) { if (!e.IsRepeat) ReadSelection(); }
-        else if (e.Key == Key.Tab) { }
+        else if (e.Key == Key.Tab) { } // it only ever goes inside an app
         else if (e.Key == Key.Space && box.Text == "" && cur != null && cur.Item.IsMedia) { if (!e.IsRepeat) link.PlayPause(); }
         else if (e.Key == Key.Enter && cur != null) { if (!e.IsRepeat) Run(cur.Item, Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)); }
         else if (e.Key == Key.T && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { if (!e.IsRepeat) { if (Lately.Latest().FirstOrDefault() is { } shut) { if (Reopen(shut)) Dismiss(false); } else Say("Nothing to reopen yet"); } }
         else if (ctrl && e.Key == Key.K && cur != null) ItemMenu(cur.Box, cur.Item);
         else if (ctrl && e.Key == Key.P && cur?.Item.TogglePin is { } toggle) { if (!e.IsRepeat) toggle(); }
-        else if (ctrl && e.Key is >= Key.D1 and <= Key.D8)
+        else if (ctrl && e.Key is >= Key.D1 and <= Key.D5) // as many as always show
         {
             int n = e.Key - Key.D1;
             var pins = Pinned();
@@ -1102,7 +1107,7 @@ sealed partial class Launcher : Window
         var w = windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault();
         return new()
         {
-            Key = a.Id, Title = a.Name, Right = a.Id.StartsWith(Steam.Run) ? "Steam" : "", IconPath = a.Path, AppId = a.Id, Learn = a.Id, Verb = w != null ? "Switch to it" : "Open",
+            Key = a.Id, Title = a.Name, Right = a.Id.StartsWith(Steam.Run) ? "Steam" : a.Name == Options && view == Home && Query != "" ? "Windows settings" : "", IconPath = a.Path, AppId = a.Id, Learn = a.Id, Verb = w != null ? "Switch to it" : "Open",
             Run = () => { if (w == null || !Native.IsWindow(w.Handle)) return Shell.Open(a.Path); OpenWindows.Focus(w.Handle); return true; }
         };
     }
@@ -1113,7 +1118,7 @@ sealed partial class Launcher : Window
         return new() { Key = f.Path, Title = f.Name, Right = name != "" ? name : home, IconPath = f.Path, FilePath = f.Path, Run = () => Shell.Open(f.Path) };
     }
 
-    Item Page(string name, string glyph, string right, bool gap = false) => new() { Key = name, Learn = name, Title = name, Glyph = glyph, Right = right, Verb = "Show", Gap = gap, Run = () => { Go(name); return false; } };
+    Item Page(string name, string glyph, string right, bool gap = false) => new() { Opens = true, Key = name, Learn = name, Title = name, Glyph = glyph, Right = right, Verb = "Show", Gap = gap, Run = () => { Go(name); return false; } };
 
     Item WindowItem(OpenWindow w, AppEntry? app = null) => new()
     {
@@ -1217,7 +1222,7 @@ sealed partial class Launcher : Window
 
     Item? BrightnessItem() => brightness is not { } b ? null : new() { Key = "brightness", Title = "Brightness", Glyph = Glyphs.Sun, Level = b, ReadLevel = () => brightness, SetLevel = l => { brightness = wantedBrightness = l; dim.Stop(); dim.Start(); } };
 
-    Item? RateItem() => rate <= 1 ? null : new() { Key = Rates, Title = Rates, Glyph = Glyphs.Pulse, Right = rate + " Hz", Verb = "Change", Learn = Rates, Run = () => { Go(Rates); return false; } };
+    Item? RateItem() => rate <= 1 ? null : new() { Opens = true, Key = Rates, Title = Rates, Glyph = Glyphs.Pulse, Right = rate + " Hz", Verb = "Change", Learn = Rates, Run = () => { Go(Rates); return false; } };
 
     Item? HdrItem() => hdr is not { } h ? null : new() { Key = "hdr", Title = "HDR", Glyph = Glyphs.Half, Switch = h, Verb = h ? "Turn off" : "Turn on", Learn = "hdr", Run = () => { SetHdr(!h); return false; } };
 
@@ -1293,7 +1298,7 @@ sealed partial class Launcher : Window
             int pin = res.Count;
             res.AddRange(front.Select(AppItem));
             if (cfg.AsTaskbar && res.Count > pin) res[pin].Heading = "Pinned";
-            if (rest.Count > 0) res.Add(new() { Key = MorePins, Title = MorePins, Folder = true, Right = rest.Count.ToString(), Verb = "Show", Run = () => { Go(MorePins); return false; } });
+            if (rest.Count > 0) res.Add(new() { Opens = true, Key = MorePins, Title = MorePins, Folder = true, Right = rest.Count.ToString(), Verb = "Show", Run = () => { Go(MorePins); return false; } });
             if (cfg.ShowRecent) foreach (var f in recent) { var i = FileItem(f); i.Gap = f == recent[0]; res.Add(i); }
         }
         else if (view == MorePins) res.AddRange(Rest().Select(AppItem));
@@ -1398,6 +1403,7 @@ sealed partial class Launcher : Window
             }
         }
         else if (view == Options) res.AddRange(OptionsPage());
+        else if (view is LookPage or WindowsPage or SearchPage or CapturePage) res.AddRange(SettingsOn(view));
         else if (view == Fallbacks) res.AddRange(FallbackPage());
         else if (view == Tips) res.AddRange(TipRows());
         else
@@ -1485,7 +1491,7 @@ sealed partial class Launcher : Window
                 scored.Add((it.Title.StartsWith(q, StringComparison.OrdinalIgnoreCase) ? pr + 50 + ours : Search.Score(it.Title, q) > 0 ? Math.Max(2, pr - 300) : 1, it));
             }
         if (Words("Winnow settings", "preferences options") is > 0 and var own)
-            scored.Add((own + 50, new() { Key = Options, Learn = Options, Title = "Winnow settings", Glyph = Glyphs.Gear, Verb = "Show", Run = () => { Go(Options); return false; } }));
+            scored.Add((own + 50, new() { Opens = true, Key = Options, Learn = Options, Title = "Winnow settings", Glyph = Glyphs.Gear, Verb = "Show", Run = () => { Go(Options); return false; } }));
         // Windows' own pages come after anything that can be done without leaving.
         bool app = apps.Any(a => a.Name == Options); // then "Settings home" is that same thing twice
         foreach (var (name, uri, words) in Search.Settings)
@@ -1502,7 +1508,7 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && Words("Eject", "unplug usb drive safely remove disk stick") is > 0 and var ej) { FindDrives(); scored.AddRange(drives.Select(d => (ej + 100, DriveItem(d)))); }
         scored.AddRange(Shortcuts(text));
         if (Words(Tips, "help how what can guide tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(Tips, Glyphs.Spark, "What Winnow can do")));
-        if (Words(Links, "links quicklinks keywords") is > 0 and var lk) scored.Add((lk + 60 + ours, Page(Links, Glyphs.Link, "")));
+        if (Words(Links, "shortcuts links quicklinks keywords websites") is > 0 and var lk) scored.Add((lk + 60 + ours, Page(Links, Glyphs.Link, "")));
         foreach (var s in cfg.Scenes)
             if (Search.Score(s.Name, q) is > 0 and var fit) scored.Add((fit + 260, SceneItem(s)));
         if (Words(Scenes, "setup mode routine") is > 0 and var sc) scored.Add((sc + 60 + ours, Page(Scenes, Glyphs.Spark, cfg.Scenes.Count > 0 ? cfg.Scenes.Count.ToString() : "")));
@@ -1705,7 +1711,18 @@ sealed partial class Launcher : Window
             DockPanel.SetDock(sw, Dock.Right);
             line.Children.Add(sw);
         }
-        else if (item.Options.Length < 2) line.Children.Add(right);
+        else if (item.Options.Length < 2)
+        {
+            if (item.Opens) // there's more behind this one
+            {
+                var on = Draw("M9 6l6 6-6 6", 13, "Mut");
+                on.Margin = new Thickness(5, 0, -2, 0);
+                on.VerticalAlignment = VerticalAlignment.Center;
+                DockPanel.SetDock(on, Dock.Right);
+                line.Children.Add(on);
+            }
+            line.Children.Add(right);
+        }
         line.Children.Add(by);
 
         var press = new Button { Style = Res("Row"), Height = Config.RowHeight, HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = line };
@@ -2061,7 +2078,7 @@ sealed partial class Launcher : Window
     {
         if (updating) return;
         updateState = "Checking";
-        Refresh(view == Options);
+        Refresh(InSettings);
         try
         {
             var found = await Updates.Check();
@@ -2075,7 +2092,7 @@ sealed partial class Launcher : Window
             Log.Write("update check", ex);
             updateState = "Couldn't reach GitHub";
         }
-        Refresh(view == Options);
+        Refresh(InSettings);
     }
 
     /// By itself: looks every four hours and downloads what it finds, but never during a full-screen game. Installing is always up to you.
@@ -2099,7 +2116,7 @@ sealed partial class Launcher : Window
             (update, ready) = (found, got);
             if (!news) return;
             updateState = "";
-            Refresh(view == Options || view == Home && Query == "");
+            Refresh(InSettings || view == Home && Query == "");
         }
         catch (Exception ex) { Log.Write("update check", ex); }
         finally { quiet = false; }
@@ -2129,7 +2146,7 @@ sealed partial class Launcher : Window
             Log.Write("update", ex);
             updating = ready = false;
             updateState = "Didn't work. Try again";
-            Refresh(view == Options);
+            Refresh(InSettings);
         }
         finally { Updates.Progress = null; }
     }

@@ -100,6 +100,7 @@ sealed partial class Launcher
         if (id != null) PinEntries(e, id, item.Title);
         if (mine.Count > 0) e.Add(new("Keep on top", () => KeepOnTop(mine), mine.Any(w => OnTop(w.Handle)), Glyph: Glyphs.Up));
         if (mine.Count > 0) e.Add(("Quit", false, () => QuitApp(item.Title, mine)));
+        if (item.AppId != null || item.More != null || item.AppOf?.Invoke() != null) e.Add(new("More…", () => Motion.Soon(() => { if (open) ItemMenu(at.IsLoaded ? at : appButtons.GetValueOrDefault(key) ?? at, item); }, 70), Gap: true, Glyph: Glyphs.More));
         MenuWithRecents(key, at, e, apps.FirstOrDefault(a => a.Id == id), mine);
     }
 

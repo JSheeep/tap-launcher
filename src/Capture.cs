@@ -163,7 +163,7 @@ sealed class CaptureView : Window
         RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.NearestNeighbor);
         size = Plate(sizeText, new Thickness(8, 3, 8, 4));
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var (what, glyph, name) in new[] { (Catch.Picture, Glyphs.Picture, "Picture"), (Catch.Text, Glyphs.Letter, "Text"), (Catch.Video, Glyphs.Film, "Video") })
+        foreach (var (what, glyph, name) in new[] { (Catch.Picture, Glyphs.Picture, "Screenshot"), (Catch.Text, Glyphs.Letter, "Copy text"), (Catch.Video, Glyphs.Film, "Record") })
         {
             var says = new TextBlock { Text = name, FontSize = 13, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
             says.SetResourceReference(TextBlock.ForegroundProperty, "Text");

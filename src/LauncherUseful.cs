@@ -140,26 +140,7 @@ sealed partial class Launcher
     }
 
     // ---------- what you selected ----------
-    IntPtr focused; // the part of that window that had the keyboard
     string taken = ""; // text that came from somewhere else, so there's more to do with it than look for it
-    int reading;
-
-    void ReadSelection()
-    {
-        var from = focused;
-        int id = ++reading;
-        InBackground(() => Others.Selected(from), t =>
-        {
-            if (id != reading || !open || !BarOnly) return;
-            reading++;
-            t = string.Join(" ", t.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            if (t == "") { Say(cfg.SelectKeys != 0 ? $"Couldn't read it. Close this and press {KeyName(cfg.SelectKeys)}" : "Couldn't read it. Copy it, then paste here"); return; }
-            Take(t);
-            box.Text = t;
-            box.SelectAll();
-        });
-        Motion.Soon(() => { if (id != reading) return; reading++; if (open && BarOnly) Say(cfg.SelectKeys != 0 ? $"Couldn't read it. Close this and press {KeyName(cfg.SelectKeys)}" : "Couldn't read it. Copy it, then paste here"); }, 2500);
-    }
 
     void Take(string t) { taken = t; takenLines = 0; }
 
@@ -261,7 +242,6 @@ sealed partial class Launcher
         if (freshSeen) freshPath = ""; // it had its moment
         LetGo();
         carrying = false;
-        reading++;
         taken = "";
         takenLines = 0;
         LeaveBinding();
