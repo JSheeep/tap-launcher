@@ -36,10 +36,17 @@ sealed class StartButton
 
     void Loop()
     {
-        Native.SetTimer(IntPtr.Zero, UIntPtr.Zero, 80, IntPtr.Zero);
+        // Often while there is a Start button to stand in for, and otherwise just enough to notice when there is again.
+        uint Pace() => StartMenu.On && !Winnow.Taskbar.Gone ? 80u : 1500u;
+        uint pace = Pace();
+        var timer = Native.SetTimer(IntPtr.Zero, UIntPtr.Zero, pace, IntPtr.Zero);
         while (Native.GetMessageW(out var m, IntPtr.Zero, 0, 0) > 0)
         {
-            if (m.message == 0x113) Check();
+            if (m.message == 0x113)
+            {
+                Check();
+                if (Pace() is var now && now != pace) timer = Native.SetTimer(IntPtr.Zero, timer, pace = now, IntPtr.Zero);
+            }
             Native.DispatchMessageW(ref m);
         }
     }

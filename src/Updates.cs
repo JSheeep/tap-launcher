@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace Winnow;
 
-record Release(Version Version, string Url, string? Sha256, long Size);
+record Release(Version Version, string Url, string? Sha256, long Size, System.Collections.Generic.List<(string text, string? tryIt)> Notes);
 
 /// Looks for newer releases on GitHub, downloads them, and installs one when asked.
 static class Updates
@@ -56,7 +56,7 @@ static class Updates
             string url = a.GetProperty("browser_download_url").GetString() ?? "";
             if (!names.Any(n => url.StartsWith($"https://github.com/JSheeep/{n}/releases/download/", StringComparison.OrdinalIgnoreCase))) return null;
             string? digest = a.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : null;
-            return new(v, url, digest?.StartsWith("sha256:") == true ? digest[7..] : null, a.GetProperty("size").GetInt64());
+            return new(v, url, digest?.StartsWith("sha256:") == true ? digest[7..] : null, a.GetProperty("size").GetInt64(), Changes.Notes(doc.RootElement.TryGetProperty("body", out var b) ? b.GetString() ?? "" : ""));
         }
         return null; // the release is still being built
     }

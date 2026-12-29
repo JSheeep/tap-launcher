@@ -47,6 +47,9 @@ static class Native
     [DllImport("dwmapi")] public static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int v, int size);
     [DllImport("shell32")] public static extern int SHQueryUserNotificationState(out int state);
     [DllImport("user32")] public static extern bool LockWorkStation();
+    [DllImport("kernel32")] static extern bool HeapSetInformation(IntPtr heap, int what, ref long data, UIntPtr size);
+    /// What Windows' own parts in here keep around for later goes back.
+    public static void SpareMemory() { long version1 = 1; HeapSetInformation(IntPtr.Zero, 3, ref version1, 8); }
     [DllImport("powrprof")] public static extern bool SetSuspendState(bool hibernate, bool force, bool noWake);
     [DllImport("user32", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, string l, uint flags, uint ms, out IntPtr res);
 

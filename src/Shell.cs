@@ -151,28 +151,30 @@ static class Shell
         var words = new string(q.Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (words.Length == 0 || indexFailures >= 5) return res; // indexing is turned off on this PC
         string match = string.Join(" AND ", words.Select(w => $"\"{w}*\""));
-        dynamic? con = null, rs = null;
+        object? con = null, rs = null;
         try
         {
             var type = Type.GetTypeFromProgID("ADODB.Connection");
             if (type == null) return res;
             con = Activator.CreateInstance(type)!;
-            con.Open("Provider=Search.CollatorDSO;Extended Properties='Application=Windows';");
-            rs = con.Execute($"SELECT TOP 400 System.ItemPathDisplay, System.ItemType FROM SystemIndex WHERE SCOPE='file:' AND CONTAINS(System.FileName, '{match}') ORDER BY System.DateModified DESC");
+            Late.Call(con, "Open", "Provider=Search.CollatorDSO;Extended Properties='Application=Windows';");
+            rs = Late.Call(con, "Execute", $"SELECT TOP 400 System.ItemPathDisplay, System.ItemType FROM SystemIndex WHERE SCOPE='file:' AND CONTAINS(System.FileName, '{match}') ORDER BY System.DateModified DESC");
             // Newest first. The index knows nothing about which of them a person would look for, so that's worked out here.
             var found = new List<(double score, FileEntry file)>();
-            for (int i = 0; i < 400 && !(bool)rs.EOF; i++, rs.MoveNext())
-                if (rs.Fields[0].Value is string p && !p.Contains(@"\Microsoft\Windows\Start Menu\", StringComparison.OrdinalIgnoreCase))
-                {
-                    var f = new FileEntry(Path.GetFileName(p), p, rs.Fields[1].Value as string == "Directory");
-                    if (Clutter.Worth(f, q, words, i) is > 0 and var score) found.Add((score, f));
-                }
+            // All rows at once, as [column, row]. Asking for them one by one is hundreds of trips.
+            if (rs != null && !(bool)Late.Get(rs, "EOF")! && Late.Call(rs, "GetRows", 400) is object?[,] rows)
+                for (int i = 0; i < rows.GetLength(1); i++)
+                    if (rows[0, i] is string p && !p.Contains(@"\Microsoft\Windows\Start Menu\", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var f = new FileEntry(Path.GetFileName(p), p, rows[1, i] as string == "Directory");
+                        if (Clutter.Worth(f, q, words, i) is > 0 and var score) found.Add((score, f));
+                    }
             // The same name over and over is a tool at work, but two can be yours.
             res.AddRange(found.OrderByDescending(x => x.score).GroupBy(x => x.file.Name.ToLowerInvariant()).SelectMany(g => g.Take(2)).OrderByDescending(x => x.score).Take(max).Select(x => x.file));
             indexFailures = 0;
         }
         catch (Exception ex) { if (++indexFailures is 1 or 5) Log.Write("file search", ex); }
-        finally { try { rs?.Close(); } catch { } try { con?.Close(); } catch { } }
+        finally { foreach (var o in new[] { rs, con }) if (o != null) { try { Late.Call(o, "Close"); } catch { } Marshal.ReleaseComObject(o); } }
         return res;
     }
 
@@ -340,6 +342,13 @@ static class Shell
 }
 
 /// Loads icons on one background thread and remembers them.
+/// Calls things in Windows that only go by name. C#'s own `dynamic` does that too, but brings a whole compiler into memory for it.
+static class Late
+{
+    public static object? Get(object on, string name, params object[] with) => on.GetType().InvokeMember(name, System.Reflection.BindingFlags.GetProperty, null, on, with);
+    public static object? Call(object on, string name, params object[] with) => on.GetType().InvokeMember(name, System.Reflection.BindingFlags.InvokeMethod, null, on, with);
+}
+
 sealed class Icons
 {
     readonly ConcurrentDictionary<string, BitmapSource?> cache = new(StringComparer.OrdinalIgnoreCase);

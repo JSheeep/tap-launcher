@@ -36,6 +36,7 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **With an app:** `quit chrome`, `mute discord`, `spotify volume 40`, `pin figma`, `open steam`
 - **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `site searches`, `sound`, `display`, `devices`
 - **Tips:** `tips` for a short list of what Winnow can do, and `tour` to see the welcome again
+- **What's new:** `what's new` for what changed in every version, also in Settings
 - **Capture:** `screenshot`, `copy text`, `record`
 - **Bring back or unplug:** `reopen` for what you closed, `eject` for a USB drive or a card
 - **Settings:** `winnow settings`. Plain `settings` finds Windows' own first, until you've picked Winnow's twice

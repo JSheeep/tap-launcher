@@ -23,9 +23,9 @@ static class Lately
         var res = new Dictionary<IntPtr, string>();
         try
         {
-            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!)!;
-            foreach (dynamic w in shell.Windows())
-                try { if (Uri.TryCreate((string)w.LocationURL, UriKind.Absolute, out var u) && u.IsFile) res[(IntPtr)(long)w.HWND] = u.LocalPath; } catch { }
+            var all = Late.Call(Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!)!, "Windows")!;
+            for (int i = 0, n = Convert.ToInt32(Late.Get(all, "Count")); i < n; i++)
+                try { if (Late.Call(all, "Item", i) is { } w && Uri.TryCreate(Late.Get(w, "LocationURL") as string, UriKind.Absolute, out var u) && u.IsFile) res[(IntPtr)Convert.ToInt64(Late.Get(w, "HWND"))] = u.LocalPath; } catch { }
         }
         catch (Exception ex) { Log.Write("folders " + ex.GetType().Name); }
         return res;

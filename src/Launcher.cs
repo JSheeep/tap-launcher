@@ -69,6 +69,7 @@ sealed partial class Launcher : Window
     // the bar's own corner, on the right of the search box
     readonly StackPanel barTools = new() { Orientation = Orientation.Horizontal };
     readonly TextBlock barNote;
+    readonly Button barNews;
     readonly Button barTimer, barUpdate;
     readonly Border barLowText;
     readonly TextBlock clock = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
@@ -102,6 +103,7 @@ sealed partial class Launcher : Window
     List<AppVolume> volumes = [];
     List<BtDevice>? devices, paired, own; // paired over Bluetooth, and on their own receiver; devices is both
     readonly HashSet<string> warned = [];
+    readonly DispatcherTimer closedFor = new() { Interval = TimeSpan.FromSeconds(10) };
     readonly DispatcherTimer lookOut = new() { Interval = TimeSpan.FromMinutes(5) };
     List<int> rates = [];
     int rate;
@@ -180,13 +182,14 @@ sealed partial class Launcher : Window
         barNote.Margin = new Thickness(10, 0, 4, 0);
         barTimer = Flat(Text("", 13, "Text"), "Timer", () => { expanded = true; Render(true); }, double.NaN, 32);
         barUpdate = Flat(Draw(Glyphs.Down, 16, "Text", 2.2), "Update", () => { if (update is { } u && ready) InstallUpdate(u); else Go(Options); }, 32, 32);
+        barNews = Flat(Text("", 13, "Text"), WhatsNew, () => Go(WhatsNew), double.NaN, 32);
         var lowText = Text("", 13, "Text");
         lowText.Margin = new Thickness(0, 0, 8, 0);
         lowText.TextWrapping = TextWrapping.NoWrap;
         barLowText = new Border { Child = lowText, ClipToBounds = true, Width = 0, Opacity = 0 };
         barLow = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent, Height = 36, Margin = new Thickness(6, 0, 0, 0), Children = { barLowText, new Border() } };
         BuildFresh();
-        foreach (var e in new UIElement[] { barNote, barLow, barTimer, barFresh, barUpdate }) barTools.Children.Add(e);
+        foreach (var e in new UIElement[] { barNews, barNote, barLow, barTimer, barFresh, barUpdate }) barTools.Children.Add(e);
         DockPanel.SetDock(barTools, Dock.Right);
         noteGone.Tick += (_, _) => { noteGone.Stop(); if (BarOnly) { notice = ""; ShowBar(); } };
         BuildCorner();
@@ -289,6 +292,8 @@ sealed partial class Launcher : Window
         };
         lookOut.Tick += (_, _) => { if (cfg.AsTaskbar && !lent) Taskbar.Remove(); KeepUpToDate(); if (cfg.BatteryAlerts && !open) LoadDevices(TimeSpan.FromMinutes(4)); };
         lookOut.Start();
+        closedFor.Tick += (_, _) => { closedFor.Stop(); GiveBack(); };
+        closedFor.Start();
         link.Media += m => Dispatcher.BeginInvoke(() => ShowMedia(m));
 
         hwnd = new WindowInteropHelper(this) { Owner = backdrop.Owner }.EnsureHandle();
@@ -443,6 +448,7 @@ sealed partial class Launcher : Window
             carrying = under == IntPtr.Zero && ButtonDown;
             WantsTab.Away();
             open = true;
+            closedFor.Stop();
             lent = false;
             if (cfg.AsTaskbar) Taskbar.Remove(); // also after you asked to see it for a moment
             ApplyTheme();
@@ -527,7 +533,9 @@ sealed partial class Launcher : Window
         long began = Environment.TickCount64;
         Motion.Soon(() => { if (!open && lostAt == ClosedAt && ClosedAt - began is >= 0 and < 700) Open(); }, 900);
         if (!updated) return;
-        Say(Config.WasTap ? "Tap Launcher is now Winnow" : "Updated to " + Updates.Current);
+        justUpdated = true; // stays there for this once
+        Announce("Updated to " + Updates.Current);
+        Refresh(true);
         Task.Delay(15000).ContinueWith(_ => Updates.CleanUp());
     }
 
@@ -572,8 +580,9 @@ sealed partial class Launcher : Window
         ForgetUseful();
         ShowTray(false, true);
         HidePeek();
-        open = false;
+        open = justUpdated = older = false;
         ClosedAt = Environment.TickCount64;
+        closedFor.Stop(); closedFor.Start();
         bool found = Query.Length > 1;
         link.Watched = false;
         Motion.Set(shell, grow, 0);
@@ -591,6 +600,13 @@ sealed partial class Launcher : Window
         TourClosed(found);
         if (giveFocusBack && Native.IsWindow(before)) Native.SetForegroundWindow(before);
         Motion.Soon(() => { if (!open) Hide(); }); // once the clear frame is on screen
+    }
+
+    /// What searching and drawing left behind goes back to Windows, once you're done with it. Not in a full-screen game: it's a hiccup of a few milliseconds.
+    static void GiveBack()
+    {
+        if (WinKey.GameIsFullScreen()) return;
+        Task.Run(() => { GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true); Native.SpareMemory(); });
     }
 
     void TakeClip(int tries)
@@ -889,6 +905,8 @@ sealed partial class Launcher : Window
         if (notice != "" && barNote.Text != notice) { noteGone.Stop(); noteGone.Start(); }
         barNote.Text = line;
         barNote.Visibility = line != "" ? Visibility.Visible : Visibility.Collapsed;
+        barNews.Visibility = justUpdated && line == "" ? Visibility.Visible : Visibility.Collapsed;
+        if (justUpdated) ((TextBlock)barNews.Content).Text = $"  See what's new in {Updates.Current}  ";
         var next = cfg.Timers.FirstOrDefault();
         barTimer.Visibility = next != null && line == "" ? Visibility.Visible : Visibility.Collapsed;
         if (next != null) ((TextBlock)barTimer.Content).Text = $"  {(next.Name == "" ? "Timer" : next.Name.Length > 18 ? next.Name[..18] + "…" : next.Name)}  {next.Left()}  ";
@@ -1388,6 +1406,7 @@ sealed partial class Launcher : Window
         else if (view is LookPage or WindowsPage or SearchPage or CapturePage) res.AddRange(SettingsOn(view));
         else if (view == Fallbacks) res.AddRange(FallbackPage());
         else if (view == Tips) res.AddRange(TipRows());
+        else if (view == WhatsNew) res.AddRange(News());
         else
         {
             res.AddRange((devices ?? []).Select(DeviceItem));
@@ -1493,6 +1512,7 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && Words("Reopen", "closed undo quit bring back last") is > 0 and var ro) scored.AddRange(ClosedRows().Select((it, n) => (ro + 120 - n, it)));
         if (q.Length > 2 && Words("Eject", "unplug usb drive safely remove disk stick") is > 0 and var ej) { FindDrives(); scored.AddRange(drives.Select(d => (ej + 100, DriveItem(d)))); }
         scored.AddRange(Shortcuts(text));
+        if (q.Length > 2 && Words(WhatsNew, "changelog changes version versions updated release notes news update whats") is > 0 and var nw) scored.Add((nw + 40, NewsPage()));
         if (Words(Tips, "help how what can guide tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(Tips, Glyphs.Spark, "What Winnow can do")));
         if (q.Length > 2 && Words("Take the tour", "welcome opening intro") is > 0 and var tr) scored.Add((tr + 50, TourRow()));
         if (Words(Links, "shortcuts links quicklinks keywords websites") is > 0 and var lk) scored.Add((lk + 60 + ours, Page(Links, Glyphs.Link, "")));

@@ -94,6 +94,11 @@ Section
   Call CloseRunning
   SetOutPath "$INSTDIR"
   SetOverwrite on
+  ; Older versions came with these, and nothing uses them any more.
+  Delete "$INSTDIR\System.Windows.Forms*.dll"
+  Delete "$INSTDIR\WindowsFormsIntegration.dll"
+  Delete "$INSTDIR\Microsoft.VisualBasic*.dll"
+  Delete "$INSTDIR\mscordaccore*.dll"
   File /r "${FILES}\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\winnow.ico"

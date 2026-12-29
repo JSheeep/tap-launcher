@@ -84,6 +84,7 @@ sealed partial class Launcher
         yield return update is { } u
             ? new() { Key = "update", Gap = true, Title = "Update to " + u.Version, Glyph = Glyphs.Down, Right = updateState != "" ? updateState : ready ? "Downloaded" : "", Verb = ready ? "Restart" : "Install and restart", Run = updating ? null : () => { InstallUpdate(u); return false; } }
             : new() { Key = "update", Gap = true, Title = "Check for updates", Glyph = Glyphs.Down, Right = updateState != "" ? updateState : "Version " + Updates.Current, Verb = "Check", Run = () => { CheckForUpdate(); return false; } };
+        yield return NewsPage();
         yield return new()
         {
             Key = "more", Title = "More", Glyph = Glyphs.More, Verb = "Show", Run = () =>

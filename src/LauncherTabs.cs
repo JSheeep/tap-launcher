@@ -271,7 +271,8 @@ static class Taskbar
     static readonly WinEvent heard = (_, _, h, obj, _, _, _) => { if (gone && obj == 0 && Bars().Contains(h)) ShowWindowAsync(h, 0); }; // kept, or .NET would clean it up
     static IntPtr hook;
     static uint explorer;
-    static bool gone;
+    static volatile bool gone;
+    public static bool Gone => gone;
 
     /// Windows' own setting: tucked away until the mouse is at the edge.
     static bool Hides

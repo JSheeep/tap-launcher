@@ -1,0 +1,206 @@
+# What's new in Winnow
+
+Newest first. Winnow shows this too: type `what's new`.
+<!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
+
+## 0.30.0 (Dec 29, 2026)
+- What changed in every version, right here: `what's new`
+- Uses about a third less memory once you've closed it
+- Searching takes less memory too
+- A bit smaller to download
+
+## 0.29.0 (Dec 29, 2026)
+- Shut down, restart or sleep later: `shut down in 30m`
+- Shut down once Steam has downloaded everything: `shut down when steam is done`
+- Actions at a time you pick: `dark mode at 8pm`
+- Reminders in your own words: `remind me to stretch in 20m`
+- Quit, mute or pin an app by saying so: `mute discord`
+- Settings by saying so: `theme light`
+- A new opening, where the logo's branches grow in: `tour`
+
+## 0.28.1 (Dec 29, 2026)
+- An app's new icon shows up after the app updates
+
+## 0.28.0 (Dec 29, 2026)
+- Settings start with the five that matter most
+- One name for each thing, like Site searches: `site searches`
+- An arrow marks each row that opens another page
+- More… in the bar's right-click menu opens the full menu
+- Ctrl+1 to 5 opens your first five pins
+- Every list stops at the same height
+
+## 0.27.1 (Dec 29, 2026)
+- The down arrow is gone from the bar
+- The arrow for hidden tray icons sits right beside them
+
+## 0.27.0 (Dec 29, 2026)
+- Choose what happens when nothing is found: `when nothing is found`
+- A quieter bar: search, time, apps and music until you point at it
+- Five pins in the bar, and the rest in the folder
+
+## 0.26.0 (Dec 29, 2026)
+- A welcome that you learn by doing: `tour`
+- A short list of what Winnow can do: `tips`
+- Shortcuts for the screen and selected text: Alt+Shift+1 to 4
+
+## 0.25.0 (Dec 29, 2026)
+- Take a screenshot, copy text off the screen or record: `screenshot`
+- Winnow can tell you when an app needs you: `alert when an app needs you`
+- Do something with text you've selected, in any app
+- Put two windows side by side with Ctrl+click in the bar
+- Drag a file onto an app in the bar
+- Mute a noisy app with the speaker on its icon
+- Bring back what you closed: `reopen`
+- Unplug a USB drive safely: `eject`
+- Keep a window on top, find browser tabs, see new downloads
+
+## 0.23.1 (Dec 29, 2026)
+- File search no longer fails while you type quickly
+- More open apps than fit show as a number, like +3
+- Icons and lines follow the theme when it changes
+
+## 0.23.0 (Dec 29, 2026)
+- App icons match the cover or theme, or stay original: `app icons`
+- Fewer settings, and a shorter README with a separate guide
+
+## 0.22.0 (Dec 29, 2026)
+- All apps, Sound, Display and Devices moved to the bottom row
+- Menus open at once
+
+## 0.21.1 (Dec 29, 2026)
+- Titles that don't fit glide in the bar
+
+## 0.21.0 (Dec 29, 2026)
+- Closes when you click somewhere else, every time
+- Your own files come first in search
+- Percentages work: `15% of 240`
+- Timers without the word timer: `10m tea`
+
+## 0.20.0 (Dec 28, 2026)
+- Pin tray icons beside the time, in your own order: `tray`
+
+## 0.19.0 (Dec 28, 2026)
+- The date is beside the time
+- Tray icons are in Winnow when it replaces the taskbar
+
+## 0.18.0 (Dec 28, 2026)
+- The folder of pins opens in the bar itself
+- Calmer app icons with round corners
+
+## 0.17.2 (Dec 28, 2026)
+- Quitting is instant, also for apps that run as administrator
+- Shorter menus in the bar, and no more tooltips
+- A replaced taskbar no longer comes up at the edge
+
+## 0.17.1 (Dec 28, 2026)
+- App icons share one size and shade
+
+## 0.17.0 (Dec 28, 2026)
+- Winnow can replace the taskbar: `replace the taskbar`
+- App icons can match the bar
+
+## 0.16.0 (Dec 28, 2026)
+- As many pins as you like, with a folder for the rest
+- Song titles hold still
+
+## 0.15.0 (Dec 28, 2026)
+- Shuffle, repeat and scrubbing when you point at the music
+- Battery details when you point at them
+
+## 0.14.1 (Dec 28, 2026)
+- Quit apps from their right-click menu
+- Cover colors reach down the whole list
+
+## 0.14.0 (Dec 28, 2026)
+- Updates download by themselves and wait for a restart
+- Cover colors wash in from the top
+- The big list is gone: there's one bar now
+
+## 0.13.1 (Dec 28, 2026)
+- The list opens both ways or downward: `when the list opens`
+
+## 0.13.0 (Dec 28, 2026)
+- Find a setting by typing its name, and change it right there: `theme`
+- The bar stays put while you type
+
+## 0.12.5 (Dec 28, 2026)
+- The Start button's icon suits a dark taskbar
+- Windows' Start label no longer shows over it
+
+## 0.12.4 (Dec 28, 2026)
+- Winnow's icon on the Start button: `start button`
+
+## 0.12.3 (Dec 28, 2026)
+- Clicking the Start button opens only Winnow
+
+## 0.12.2 (Dec 28, 2026)
+- Type events into Fantastical
+- A second click closes a menu
+
+## 0.12.1 (Dec 28, 2026)
+- Change what a scene sets
+- Better at finding the Astro A50 headset
+
+## 0.12.0 (Dec 28, 2026)
+- Tap Launcher is now Winnow, with a new name and icon
+
+## 0.11.1 (Dec 28, 2026)
+- Uninstalled apps leave the list and the pins
+- The window keeps its size while you search
+
+## 0.11.0 (Dec 28, 2026)
+- Press Tab on an app, like Claude or Spotify, to type into it
+- Search a website with a short word: `yt`
+
+## 0.10.0 (Dec 28, 2026)
+- Scenes set up display, sound and apps in one go: `scenes`
+
+## 0.9.1 (Dec 28, 2026)
+- Pin an app while it's running
+
+## 0.9.0 (Dec 27, 2026)
+- Batteries of headsets, mice and controllers with a receiver: `devices`
+- A warning when something falls to 15%
+- Opens in place of Start
+
+## 0.8.0 (Dec 27, 2026)
+- All apps, from A to Z: `all apps`
+- Connect Bluetooth headphones and speakers
+- Uninstall an app, or open its folder
+
+## 0.7.2 (Dec 27, 2026)
+- File results leave out folders that developer tools fill
+
+## 0.7.1 (Dec 27, 2026)
+- An open Steam game shows once in search
+
+## 0.7.0 (Dec 27, 2026)
+- Forgives typos, and learns what you pick
+- Carries out what you type: `volume 30`
+- A new refresh rate goes back by itself unless you keep it
+
+## 0.6.1 (Dec 27, 2026)
+- Drag pinned apps into your own order
+
+## 0.6.0 (Dec 27, 2026)
+- The bar takes its color from the album cover
+
+## 0.5.1 (Dec 27, 2026)
+- The right cover shows when a new song starts
+
+## 0.5.0 (Dec 27, 2026)
+- A small bar with search, pinned apps and music
+
+## 0.4.1 (Dec 27, 2026)
+- An app that's already open shows its windows in search
+
+## 0.4.0 (Dec 27, 2026)
+- Open windows, Steam games and what you copied: `clipboard`
+- Timers and conversions: `180 lb in kg`
+
+## 0.3.1 (Dec 27, 2026)
+- Sharp app icons
+- Rename sound outputs and give them an icon
+
+## 0.3.0 (Dec 27, 2026)
+- The first release, as Tap Launcher

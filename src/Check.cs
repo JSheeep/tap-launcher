@@ -35,6 +35,12 @@ static class Check
             long size = File.Exists(r.Path) ? new FileInfo(r.Path).Length : 0;
             Say(sound ? "video with sound" : "video", made && size > 1000, $"{size} bytes, {r.Length.TotalSeconds:0.0} s, {r.Frames} pictures, {System.IO.Path.GetFileName(r.Path)}");
         }
+        Say("what's new", Changes.All.Count > 0 && Changes.All[0].Version == Updates.Current && Changes.All[0].Lines.Count > 0, $"{Changes.All.Count} versions, newest {Changes.All.FirstOrDefault()?.Version}");
+        // Not a reason to stop: the build's Windows may not have search turned on.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var files = Shell.Files("winnow", 20, () => false);
+        report.Add($"info file search: {files.Count} found in {clock.ElapsedMilliseconds} ms, {string.Join(", ", files.Take(4).Select(f => f.Name))}");
+        report.Add($"info folders open: {string.Join(", ", Lately.Folders().Values)}");
         var link = new SystemLink();
         var v = new DrawingVisual();
         using (var d = v.RenderOpen())
