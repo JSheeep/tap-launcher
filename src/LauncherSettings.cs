@@ -24,14 +24,14 @@ sealed partial class Launcher
         var res = new List<(Item, string)>();
         void Add(Item i, string words, string? heading = null) { i.Heading = heading; res.Add((i, words)); }
 
-        Add(Choice("Bar layout", Glyphs.Bar, ["Two rows", "One line"], cfg.OneLine ? 1 : 0, i => cfg.OneLine = i == 1), "slim mode compact small minimal search pins", "Look");
-        Add(Choice("Theme", Glyphs.Moon, ["Match Windows", "Light", "Dark"], Math.Max(0, Array.IndexOf(Themes, cfg.Theme)), i => { cfg.Theme = Themes[i]; ApplyTheme(); }), "appearance colors dark light");
+        Add(Choice("Theme", Glyphs.Moon, ["Match Windows", "Light", "Dark"], Math.Max(0, Array.IndexOf(Themes, cfg.Theme)), i => { cfg.Theme = Themes[i]; ApplyTheme(); }), "appearance colors dark light", "Look");
         Add(Choice("Size", Glyphs.Letter, ["Small", "Normal", "Large"], Math.Clamp(cfg.Size, 0, 2), i => cfg.Size = i), "text font scale zoom bigger smaller");
         Add(Choice("Bar opens", Glyphs.Swap, ["From the middle", "Below the search box"], cfg.OpensDown ? 1 : 0, i => cfg.OpensDown = i == 1), "position center middle down grow");
         Add(Flip("Show music", Glyphs.Note, cfg.ShowMusic, v => cfg.ShowMusic = v), "media song playing controls bar home list hide");
         if (cfg.ShowMusic) Add(Flip("Cover colors", Glyphs.Picture, cfg.CoverColors < 2, v => cfg.CoverColors = v ? 0 : 2), "music album art background theme");
 
-        Add(Choice("App icons", Glyphs.Tiles, ["The cover's color", "Light", "Dark", "Normal"], Math.Clamp(cfg.AppIcons, 0, 3), i => cfg.AppIcons = i), "flat style theme monochrome gray tint logos colors");
+        // What they match follows from the setting above: the cover while it colors the rest, and otherwise the theme.
+        Add(Choice("App icons", Glyphs.Tiles, [cfg.ShowMusic && cfg.CoverColors < 2 ? "Match the cover" : "Match the theme", "Original"], cfg.OwnIcons ? 1 : 0, i => cfg.AppIcons = i * 3), "flat style theme monochrome gray tint logos colors light dark normal");
 
         Add(Flip("Start with Windows", Glyphs.Power, Config.StartsWithWindows, v => Config.StartsWithWindows = v), "startup autostart boot login launch", "Windows");
         Add(Flip("Replace the taskbar", Glyphs.Windows, cfg.AsTaskbar, v =>

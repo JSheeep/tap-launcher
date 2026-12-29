@@ -223,11 +223,11 @@ sealed partial class Launcher
     IconTone? tone;
     readonly List<WeakReference<Image>> toned = [];
 
-    /// 0: the cover's color, or gray while nothing plays. 1: light. 2: dark. 3: as they are.
+    /// In the cover's color while that colors the rest too. Otherwise light on the light theme and dark on the dark one.
     void SetTone(bool dark)
     {
-        var accent = cfg.AppIcons == 0 && media != null && cfg.ShowMusic ? cover?.Accent(true) : null;
-        var want = cfg.AppIcons switch { 1 => IconTone.Light(dark), 2 => IconTone.Dark(dark), 3 => null, _ => accent is { } c ? IconTone.Of(c) : IconTone.Gray(dark) };
+        var accent = media != null && cfg.ShowMusic && cfg.CoverColors < 2 ? cover?.Accent(true) : null;
+        var want = cfg.OwnIcons ? null : accent is { } c ? IconTone.Of(c) : dark ? IconTone.Dark : IconTone.Light;
         if (want?.Key == tone?.Key) return;
         tone = want;
         foreach (var r in toned) if (r.TryGetTarget(out var img) && img.Tag is BitmapSource own) img.Source = tone?.Paint(own) ?? own;

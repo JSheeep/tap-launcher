@@ -159,10 +159,10 @@ sealed partial class Launcher
         Hover(shell.IsMouseOver);
     }
 
-    /// The battery only says which device and how much when you point at it, or when one line has nothing else to show.
+    /// The battery only says which device and how much when you point at it.
     void ShowLow()
     {
-        bool words = pointed == Spot.Battery || cfg.OneLine && barMusic.Visibility != Visibility.Visible && barTimer.Visibility != Visibility.Visible;
+        bool words = pointed == Spot.Battery;
         barLowText.Child.Measure(new Size(double.PositiveInfinity, 30));
         double wide = words ? Math.Ceiling(barLowText.Child.DesiredSize.Width) : 0;
         if (barLowText.Tag is double was && was == wide) return;

@@ -46,7 +46,7 @@ sealed partial class Launcher
     {
         clock.Text = DateTime.Now.ToShortTimeString();
         day.Text = DateTime.Now.ToString("ddd, MMM d");
-        bool on = cfg.AsTaskbar && view == Home && box.Text == "" && !(BarOnly && cfg.OneLine);
+        bool on = cfg.AsTaskbar && view == Home && box.Text == "";
         corner.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         if (on) FillPinned();
         trayArrow.Visibility = TrayBehind().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -128,7 +128,7 @@ sealed partial class Launcher
         if (heldIcon != null) return;
         var want = TrayPinned().Take(MostPinned).ToList();
         var now = want.Select(i => (i, i.Picture, i.Tip)).ToArray();
-        string look = $"{((SolidColorBrush)Application.Current.Resources["Bg"]).Color} {cfg.AppIcons}";
+        string look = $"{((SolidColorBrush)Application.Current.Resources["Bg"]).Color} {cfg.OwnIcons}";
         if (look == drawnLook && now.SequenceEqual(drawnPins)) return; // this is called every second
         (drawnPins, drawnLook) = (now, look);
         trayPins.Children.Clear();
@@ -265,7 +265,7 @@ sealed partial class Launcher
     {
         if (i.Picture is not { } p) return Draw(Glyphs.Tiles, size, "Mut");
         bool dark = ((SolidColorBrush)Application.Current.Resources["Bg"]).Color.R < 128;
-        var img = new Image { Width = size, Height = size, Source = IconTone.Quiet(p, dark, cfg.AppIcons == 3) };
+        var img = new Image { Width = size, Height = size, Source = IconTone.Quiet(p, dark, cfg.OwnIcons) };
         RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
         return img;
     }

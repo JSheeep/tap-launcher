@@ -72,7 +72,7 @@ sealed partial class Launcher : Window
     readonly Button barTimer, barUpdate;
     readonly Border barLowText;
     readonly TextBlock clock = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
-    readonly StackPanel barLow, barMusic = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 0, 0) }, barTime = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 6, 0) };
+    readonly StackPanel barLow;
     readonly UniformGrid rail = new() { Columns = 1, Width = 24, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 12, 8), Visibility = Visibility.Collapsed };
     Panel into; // where new rows go
     readonly Dictionary<string, (bool want, DateTime until)> asked = new(); // Bluetooth devices that were told to connect or disconnect
@@ -187,15 +187,9 @@ sealed partial class Launcher : Window
         lowText.TextWrapping = TextWrapping.NoWrap;
         barLowText = new Border { Child = lowText, ClipToBounds = true, Width = 0, Opacity = 0 };
         barLow = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent, Height = 36, Margin = new Thickness(6, 0, 0, 0), Children = { barLowText, new Border() } };
-        foreach (var e in new UIElement[] { onHover, barNote, barLow, barTimer, barUpdate, barMusic, barTime }) barTools.Children.Add(e);
+        foreach (var e in new UIElement[] { onHover, barNote, barLow, barTimer, barUpdate }) barTools.Children.Add(e);
         barTools.Margin = new Thickness(8, 0, -8, 0);
         DockPanel.SetDock(barTools, Dock.Right);
-        foreach (var (paint, gap) in new[] { ("Text", 0), ("Mut", 9) })
-        {
-            var t = Text("", 13, paint);
-            t.Margin = new Thickness(gap, 0, 0, 0);
-            barTime.Children.Add(t);
-        }
         noteGone.Tick += (_, _) => { noteGone.Stop(); if (BarOnly) { notice = ""; ShowBar(); } };
         BuildCorner();
         DockPanel.SetDock(corner, Dock.Right);
@@ -829,8 +823,6 @@ sealed partial class Launcher : Window
         var next = cfg.Timers.FirstOrDefault();
         barTimer.Visibility = next != null && line == "" ? Visibility.Visible : Visibility.Collapsed;
         if (next != null) ((TextBlock)barTimer.Content).Text = $"  {(next.Name == "" ? "Timer" : next.Name.Length > 18 ? next.Name[..18] + "…" : next.Name)}  {next.Left()}  ";
-        bool song = cfg.OneLine && line == "" && media != null && cfg.ShowMusic;
-        barMusic.Visibility = song ? Visibility.Visible : Visibility.Collapsed;
         barLow.Visibility = LowBattery is { } low && line == "" ? Visibility.Visible : Visibility.Collapsed;
         if (LowBattery is { } d)
         {
@@ -841,13 +833,8 @@ sealed partial class Launcher : Window
             ((TextBlock)barLowText.Child).Text = LowText(d);
             AutomationProperties.SetName(barLow, LowText(d));
         }
-        // One line has room for one thing in words: what's playing, then a timer, then a low battery. The rest shrinks to what it can say without them.
-        if (next != null && song) ((TextBlock)barTimer.Content).Text = $"  {next.Left()}  ";
         AutomationProperties.SetName(barTimer, next is { Name: not "" } ? next.Name : "Timer");
-        barTime.Visibility = cfg.OneLine && line == "" && !song && next == null && LowBattery == null ? Visibility.Visible : Visibility.Collapsed;
         ShowLow();
-        ((TextBlock)barTime.Children[0]).Text = DateTime.Now.ToShortTimeString();
-        ((TextBlock)barTime.Children[1]).Text = DateTime.Now.ToString("ddd, MMM d");
         barUpdate.Visibility = update != null ? Visibility.Visible : Visibility.Collapsed;
         if (update != null) AutomationProperties.SetName(barUpdate, ready ? $"Restart Winnow to update to {update.Version}" : $"Update {update.Version} is available");
         Hover(shell.IsMouseOver);
@@ -1490,36 +1477,31 @@ sealed partial class Launcher : Window
         ShowBar();
         listArea.Visibility = footArea.Visibility = BarOnly ? Visibility.Collapsed : Visibility.Visible;
         mini.Children.Clear();
-        barMusic.Children.Clear();
         pinIcons.Children.Clear();
         dock.Visibility = Visibility.Collapsed;
         art.Width = art.Height = BarOnly ? 28 : 24;
         if (BarOnly)
         {
             tile = null;
-            int icons = 0;
             pinButtons.Clear();
             appButtons.Clear();
-            if (!cfg.OneLine)
-            {
-                var (front, rest) = Split();
-                var others = Opened();
-                FillRunway(front, rest);
-                if (front.Count > 0 || rest.Count > 0) pinIcons.Children.Add(runway);
-                icons = front.Count + others.Count + (rest.Count > 0 ? 1 : 0);
-                if (rest.Count > 0) pinIcons.Children.Add(FolderTile());
-                if (others.Count > 0 && pinIcons.Children.Count > 0) pinIcons.Children.Add(Divider());
-                foreach (var g in others) pinIcons.Children.Add(OpenIcon(g));
-            }
+            var (front, rest) = Split();
+            var others = Opened();
+            FillRunway(front, rest);
+            if (front.Count > 0 || rest.Count > 0) pinIcons.Children.Add(runway);
+            int icons = front.Count + others.Count + (rest.Count > 0 ? 1 : 0);
+            if (rest.Count > 0) pinIcons.Children.Add(FolderTile());
+            if (others.Count > 0 && pinIcons.Children.Count > 0) pinIcons.Children.Add(Divider());
+            foreach (var g in others) pinIcons.Children.Add(OpenIcon(g));
             // Titles get what the pins leave free.
-            crowded = !cfg.OneLine && icons > RoomBeside(Music);
+            crowded = icons > RoomBeside(Music);
             musicBox.MinWidth = crowded ? 105 : 175;
-            miniTitle.MaxWidth = cfg.OneLine ? 220 : Math.Clamp(W - 40 * icons - 100, musicBox.MinWidth, 400);
+            miniTitle.MaxWidth = Math.Clamp(W - 40 * icons - 100, musicBox.MinWidth, 400);
             if (media != null && cfg.ShowMusic)
             {
                 miniTitle.Text = media.Title;
                 artSpot.Children.Add(Free(art));
-                (cfg.OneLine ? barMusic : mini).Children.Add(Free(music));
+                mini.Children.Add(Free(music));
                 ShowKeys();
             }
             dock.Visibility = pinIcons.Children.Count + mini.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;

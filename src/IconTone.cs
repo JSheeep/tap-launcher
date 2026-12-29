@@ -18,12 +18,10 @@ sealed class IconTone
 
     IconTone(string key, double mid, params (double, double, double)[] steps) => (Key, this.mid, this.steps) = (key, mid, steps);
 
-    public static IconTone Gray(bool dark) => dark ? new("gray dark", 0.25, (70, 70, 74), (150, 150, 155), (236, 236, 238)) : new("gray light", 0.25, (58, 58, 62), (130, 130, 136), (214, 214, 218));
-
-    /// Bright icons, a little less so on the light theme, where white ones would vanish.
-    public static IconTone Light(bool dark) => dark ? new("light dark", 0.42, (100, 100, 106), (172, 172, 178), (252, 252, 253)) : new("light light", 0.42, (112, 112, 119), (160, 160, 167), (230, 230, 234));
-    /// Dark icons, with enough gray left in them to stand out on the dark theme.
-    public static IconTone Dark(bool dark) => dark ? new("dark dark", 0.42, (42, 42, 47), (86, 86, 92), (190, 190, 195)) : new("dark light", 0.42, (22, 22, 25), (68, 68, 74), (180, 180, 185));
+    /// For the light theme, with enough gray left in them to stand out on it.
+    public static readonly IconTone Light = new("light", 0.42, (112, 112, 119), (160, 160, 167), (230, 230, 234));
+    /// For the dark theme, the same way around.
+    public static readonly IconTone Dark = new("dark", 0.42, (42, 42, 47), (86, 86, 92), (190, 190, 195));
 
     public static IconTone Of(Color c)
     {

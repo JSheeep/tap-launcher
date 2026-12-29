@@ -356,7 +356,7 @@ sealed partial class Launcher
         var (front, rest) = (Front(), Rest());
         int place = front.FindIndex(p => p.Id == id), inside = rest.FindIndex(p => p.Id == id);
         bool shown = Query == "" && view is Home or MorePins;
-        if (shown && inside >= 0) e.Add((cfg.OneLine ? "Move to the top" : "Move to the bar", false, () => { Place(id, Index(front[^1])); Render(false); }));
+        if (shown && inside >= 0) e.Add(("Move to the bar", false, () => { Place(id, Index(front[^1])); Render(false); }));
         if (shown && (place > 0 || view == MorePins && inside > 0)) e.Add((BarOnly ? "Move left" : "Move up", false, () => MovePin(id, -1)));
         if (shown && (place >= 0 && place < front.Count - 1 || view == MorePins && inside >= 0 && inside < rest.Count - 1)) e.Add((BarOnly ? "Move right" : "Move down", false, () => MovePin(id, 1)));
         if (shown && place >= 0 && rest.Count > 0) e.Add(("Move to More pins", false, () => { IntoFolder(place); Render(false); }));

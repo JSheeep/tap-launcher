@@ -55,8 +55,8 @@ sealed class Config
     public string Theme { get; set; } = "windows"; // windows, light or dark
     public bool AsTaskbar { get; set; }              // open windows beside the pins, and Windows' taskbar tucked away
     public bool TaskbarHid { get; set; }             // it already did that by itself, so leave it like that afterwards
-    public int AppIcons { get; set; }                // 0 in the cover's color, 1 light, 2 dark, 3 as they are
-    public bool OneLine { get; set; }                // the bar without its second row
+    public int AppIcons { get; set; }                // 3 as they are, anything else to match. 1 and 2 used to be always light and always dark
+    [System.Text.Json.Serialization.JsonIgnore] public bool OwnIcons => AppIcons == 3;
     public bool OpensDown { get; set; }              // the search box stays put, instead of opening from the middle
     public int Size { get; set; } = 1;               // 0 small, 1 normal, 2 large
     public bool InGames { get; set; }
