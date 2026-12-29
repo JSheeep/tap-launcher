@@ -6,7 +6,8 @@ using System.Threading;
 
 namespace Winnow;
 
-record MediaState(string Title, string Artist, bool Playing, TimeSpan Position, TimeSpan Length, DateTime At, byte[]? Art, string Source);
+/// Shuffle and Repeat are null when the player doesn't let others change them. Repeat is 0 for off, 1 for this song and 2 for everything.
+record MediaState(string Title, string Artist, bool Playing, TimeSpan Position, TimeSpan Length, DateTime At, byte[]? Art, string Source, bool CanSeek = false, bool? Shuffle = null, int? Repeat = null);
 
 /// Talks to the Windows Runtime directly to see and control what's playing, so no extra packages are needed.
 /// Slot numbers are the method positions in Microsoft's published interface definitions.
@@ -75,6 +76,34 @@ sealed unsafe class SystemLink
         Media?.Invoke(ReadMedia());
     });
 
+    /// These say whether the player went along with it, on another thread.
+    public void SetShuffle(bool on, Action<bool> done) => Ask((s, op) => ((delegate* unmanaged[Stdcall]<IntPtr, byte, IntPtr*, int>)Slot(s, 23))(s, (byte)(on ? 1 : 0), op), done);
+    public void SetRepeat(int mode, Action<bool> done) => Ask((s, op) => ((delegate* unmanaged[Stdcall]<IntPtr, int, IntPtr*, int>)Slot(s, 21))(s, mode, op), done);
+    public void Seek(TimeSpan to, Action<bool> done) => Ask((s, op) =>
+    {
+        long start = 0;
+        var line = Get(s, 8);
+        if (line != IntPtr.Zero) { start = GetLong(line, 6); Marshal.Release(line); }
+        return ((delegate* unmanaged[Stdcall]<IntPtr, long, IntPtr*, int>)Slot(s, 24))(s, start + to.Ticks, op);
+    }, done);
+
+    delegate int Request(IntPtr session, IntPtr* op);
+    void Ask(Request ask, Action<bool> done) => work.Add(() =>
+    {
+        bool ok = false;
+        var s = Session();
+        if (s != IntPtr.Zero)
+            try
+            {
+                IntPtr op = IntPtr.Zero;
+                if (ask(s, &op) >= 0 && op != IntPtr.Zero) { ok = Wait(op, 1500) && GetBool(op, 8); Marshal.Release(op); }
+            }
+            finally { Marshal.Release(s); }
+        done(ok);
+        Thread.Sleep(200);
+        Media?.Invoke(ReadMedia());
+    });
+
     // ---- calling helpers ----
     static void* Slot(IntPtr o, int i) => (*(void***)o)[i];
 
@@ -90,6 +119,13 @@ sealed unsafe class SystemLink
         int r = 0;
         int hr = ((delegate* unmanaged[Stdcall]<IntPtr, int*, int>)Slot(o, slot))(o, &r);
         return hr >= 0 ? r : -1;
+    }
+
+    static bool GetBool(IntPtr o, int slot)
+    {
+        byte r = 0;
+        int hr = ((delegate* unmanaged[Stdcall]<IntPtr, byte*, int>)Slot(o, slot))(o, &r);
+        return hr >= 0 && r != 0;
     }
 
     static long GetLong(IntPtr o, int slot)
@@ -164,15 +200,29 @@ sealed unsafe class SystemLink
                 string title = GetString(props, 6), artist = GetString(props, 9);
                 if (artist == "") artist = GetString(props, 8);
                 if (title == "") return null;
-                bool playing = false;
+                bool playing = false, seek = false;
+                bool? shuffle = null;
+                int? repeat = null;
                 var info = Get(s, 9);
-                if (info != IntPtr.Zero) { playing = GetInt(info, 7) == 4; Marshal.Release(info); }
+                if (info != IntPtr.Zero)
+                {
+                    playing = GetInt(info, 7) == 4;
+                    var can = Get(info, 6);
+                    if (can != IntPtr.Zero)
+                    {
+                        seek = GetBool(can, 20);
+                        if (GetBool(can, 17)) { var on = Get(info, 11); shuffle = on != IntPtr.Zero && GetBool(on, 6); if (on != IntPtr.Zero) Marshal.Release(on); }
+                        if (GetBool(can, 18)) { var mode = Get(info, 9); repeat = mode != IntPtr.Zero ? Math.Max(0, GetInt(mode, 6)) : 0; if (mode != IntPtr.Zero) Marshal.Release(mode); }
+                        Marshal.Release(can);
+                    }
+                    Marshal.Release(info);
+                }
                 long pos = 0, len = 0, at = 0;
                 var line = Get(s, 8);
-                if (line != IntPtr.Zero) { len = GetLong(line, 7) - GetLong(line, 6); pos = GetLong(line, 10); at = GetLong(line, 11); Marshal.Release(line); }
+                if (line != IntPtr.Zero) { long start = GetLong(line, 6); len = GetLong(line, 7) - start; pos = GetLong(line, 10) - start; at = GetLong(line, 11); Marshal.Release(line); }
                 var art = cover.For(title + "\n" + artist, DateTime.UtcNow, () => ReadArt(props));
                 var when = at > 0 && at < DateTime.MaxValue.ToFileTimeUtc() ? DateTime.FromFileTimeUtc(at) : DateTime.UtcNow;
-                return new(title, artist, playing, TimeSpan.FromTicks(pos), TimeSpan.FromTicks(Math.Max(0, len)), when, art, GetString(s, 6));
+                return new(title, artist, playing, TimeSpan.FromTicks(pos), TimeSpan.FromTicks(Math.Max(0, len)), when, art, GetString(s, 6), seek && len > 0, shuffle, repeat);
             }
             finally { Marshal.Release(props); }
         }

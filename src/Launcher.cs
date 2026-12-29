@@ -70,6 +70,7 @@ sealed partial class Launcher : Window
     readonly StackPanel barTools = new() { Orientation = Orientation.Horizontal }, onHover = new() { Orientation = Orientation.Horizontal, Opacity = 0 };
     readonly TextBlock barNote;
     readonly Button barTimer, barUpdate;
+    readonly Border barLowText;
     readonly StackPanel barLow, barMusic = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 0, 0) }, barTime = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 6, 0) };
     readonly UniformGrid rail = new() { Columns = 1, Width = 24, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 12, 8), Visibility = Visibility.Collapsed };
     Panel into; // where new rows go
@@ -170,11 +171,6 @@ sealed partial class Launcher : Window
         };
         // two rows: one under the search bar, with pinned apps on the left and what's playing on the right
         miniTitle = new Ticker(() => Text("", 13, "Mut"));
-        miniTitle.MaxWidth = 150;
-        miniTitle.Margin = new Thickness(10, 0, 6, 0);
-        miniTitle.Cursor = Cursors.Hand;
-        miniTitle.Background = Brushes.Transparent;
-        miniTitle.MouseLeftButtonUp += (_, _) => OpenPlaying();
         mini = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(mini, Dock.Right);
         dock = Lined(new DockPanel { Height = 56, Margin = new Thickness(12, 0, 9, 0), LastChildFill = false, Children = { mini, pinIcons } });
@@ -185,8 +181,11 @@ sealed partial class Launcher : Window
         onHover.Children.Add(Flat(Draw(Glyphs.More, 16, "Text", 2.2), "Show everything (Down)", () => { expanded = true; Render(true); }, 32, 32));
         onHover.Children.Add(Flat(Draw(Glyphs.Gear, 16, "Text"), "Settings", () => Go(Options), 32, 32));
         onHover.Children.Add(Flat(Draw(Glyphs.Power, 16, "Text"), "Power", () => PowerMenu(onHover, PlacementMode.Bottom), 32, 32));
-        barLow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 6, 0), Children = { new Border(), Text("", 13, "Text") } };
-        ((TextBlock)barLow.Children[1]).Margin = new Thickness(8, 0, 0, 0);
+        var lowText = Text("", 13, "Text");
+        lowText.Margin = new Thickness(0, 0, 8, 0);
+        lowText.TextWrapping = TextWrapping.NoWrap;
+        barLowText = new Border { Child = lowText, ClipToBounds = true, Width = 0, Opacity = 0 };
+        barLow = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent, Height = 36, Margin = new Thickness(6, 0, 0, 0), Children = { barLowText, new Border() } };
         foreach (var e in new UIElement[] { onHover, barNote, barLow, barTimer, barUpdate, barMusic, barTime }) barTools.Children.Add(e);
         barTools.Margin = new Thickness(8, 0, -8, 0);
         DockPanel.SetDock(barTools, Dock.Right);
@@ -235,18 +234,20 @@ sealed partial class Launcher : Window
         footArea.RenderTransform = footSlide;
         shell = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Opacity = 0, RenderTransform = grow, RenderTransformOrigin = new Point(0.5, 0.5) };
         inner = new StackPanel { Children = { top, dock, listArea, footArea }, LayoutTransform = zoom, VerticalAlignment = VerticalAlignment.Top };
-        var glow = new Grid { Children = { wash, progress }, IsHitTestVisible = false };
+        var glow = new Grid { Children = { wash, lane, ghost, progress }, IsHitTestVisible = false };
         glow.SizeChanged += (_, e) =>
         {
             glow.Clip = new RectangleGeometry(new Rect(e.NewSize), 9, 9);
             wash.Height = Math.Max(118 * cfg.Zoom(), e.NewSize.Height * 0.86); // reaches further down a longer list
         };
-        shell.Child = new Grid { Children = { glow, inner } };
+        BuildMusic();
+        shell.Child = new Grid { Children = { glow, inner, seek } };
         shell.SetResourceReference(Border.BackgroundProperty, "Bg");
         shell.SetResourceReference(Border.BorderBrushProperty, "Edge");
         shell.MouseEnter += (_, _) => Hover(true);
         shell.MouseLeave += (_, _) => Hover(false);
         stage.Children.Add(shell);
+        stage.Children.Add(seekTip);
         Content = stage;
         ApplyLayout();
 
@@ -721,16 +722,17 @@ sealed partial class Launcher : Window
         if (LowBattery is { } d)
         {
             var drawn = Draw(DeviceGlyph(d), 17, "Low");
-            barLow.Children.RemoveAt(0);
-            barLow.Children.Insert(0, drawn);
-            ((TextBlock)barLow.Children[1]).Text = LowText(d);
-            barLow.ToolTip = LowText(d);
+            drawn.Margin = new Thickness(0, 0, 7, 0);
+            barLow.Children.RemoveAt(1);
+            barLow.Children.Add(drawn);
+            ((TextBlock)barLowText.Child).Text = LowText(d);
+            AutomationProperties.SetName(barLow, LowText(d));
         }
         // One line has room for one thing in words: what's playing, then a timer, then a low battery. The rest shrinks to what it can say without them.
-        barLow.Children[1].Visibility = cfg.OneLine && (song || next != null) ? Visibility.Collapsed : Visibility.Visible;
         if (next != null && song) ((TextBlock)barTimer.Content).Text = $"  {next.Left()}  ";
         barTimer.ToolTip = next is { Name: not "" } ? next.Name : "Timer";
         barTime.Visibility = cfg.OneLine && line == "" && !song && next == null && LowBattery == null ? Visibility.Visible : Visibility.Collapsed;
+        ShowLow();
         ((TextBlock)barTime.Children[0]).Text = DateTime.Now.ToShortTimeString();
         ((TextBlock)barTime.Children[1]).Text = DateTime.Now.ToString("ddd, MMM d");
         barUpdate.Visibility = update != null ? Visibility.Visible : Visibility.Collapsed;
@@ -751,6 +753,7 @@ sealed partial class Launcher : Window
 
     void Hover(bool over)
     {
+        over &= pointed == Spot.None; // one thing at a time
         onHover.Opacity = over ? 0.8 : 0;
         onHover.IsHitTestVisible = over;
         onHover.Visibility = barNote.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
@@ -1341,9 +1344,9 @@ sealed partial class Launcher : Window
             if (media != null && cfg.ShowMusic)
             {
                 miniTitle.Text = media.Title;
-                miniTitle.MaxWidth = cfg.OneLine ? 180 : 150;
-                var place = cfg.OneLine ? barMusic : mini;
-                foreach (var part in new FrameworkElement[] { art, miniTitle, transport }) place.Children.Add(Free(part));
+                artSpot.Children.Add(Free(art));
+                (cfg.OneLine ? barMusic : mini).Children.Add(Free(music));
+                ShowKeys();
             }
             dock.Visibility = pinIcons.Children.Count + mini.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             ShowRail();
@@ -1598,6 +1601,7 @@ sealed partial class Launcher : Window
 
     void ShowMedia(MediaState? m)
     {
+        m = Settled(m);
         bool cameOrWent = media == null != (m == null);
         media = m;
         if (m != null)
@@ -1605,6 +1609,7 @@ sealed partial class Launcher : Window
             playIcon.Data = Geometry.Parse(m.Playing ? Glyphs.Pause : Glyphs.Play);
             if (shownArt == null || !ReferenceEquals(shownArt, m.Art)) ShowArt(m.Art);
             ShowGlow();
+            ShowKeys();
         }
         if (cameOrWent) { Refresh(view == Home && Query == ""); return; }
         if (m != null) miniTitle.Text = m.Title;
@@ -1656,7 +1661,7 @@ sealed partial class Launcher : Window
     /// While something plays, the cover's colors wash down from the top, and at rest a line along the bottom shows how far in you are.
     void ShowGlow()
     {
-        bool music = media != null && cfg.ShowMusic, on = music && cover != null && cfg.CoverColors < 2;
+        bool sounds = media != null && cfg.ShowMusic, on = sounds && cover != null && cfg.CoverColors < 2;
         if (on)
         {
             var ground = ((SolidColorBrush)Application.Current.Resources["Bg"]).Color;
@@ -1674,7 +1679,6 @@ sealed partial class Launcher : Window
         // Gray text and lines get lost on color.
         hint.SetResourceReference(TextBlock.ForegroundProperty, on ? "Text" : "Mut");
         hint.Opacity = on ? 0.86 : 1;
-        miniTitle.Paint = on || cfg.OneLine ? "Text" : "Mut";
         foreach (var line in new[] { dock, listArea })
             if (on) line.BorderBrush = new SolidColorBrush(painted.dark ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(28, 0, 0, 0));
             else line.SetResourceReference(Border.BorderBrushProperty, "Line");
@@ -1682,15 +1686,9 @@ sealed partial class Launcher : Window
         var mark = on && cover!.Accent(painted.dark) is { } accent ? new SolidColorBrush(accent) : (SolidColorBrush)Application.Current.Resources["Text"];
         if ((Application.Current.Resources["Mark"] as SolidColorBrush)?.Color != mark.Color) Application.Current.Resources["Mark"] = mark;
         progress.SetResourceReference(Border.BackgroundProperty, on ? "Mark" : "Mut");
-        progress.Visibility = music && BarOnly ? Visibility.Visible : Visibility.Collapsed;
+        if (!BarOnly || !sounds) { seek.Visibility = Visibility.Collapsed; if (pointed != Spot.None) { pointed = Spot.None; ShowPointed(); } }
+        progress.Visibility = sounds && BarOnly ? Visibility.Visible : Visibility.Collapsed;
         ShowProgress();
-    }
-
-    void ShowProgress()
-    {
-        if (progress.Visibility != Visibility.Visible || media is not { } m) return;
-        var at = m.Position + (m.Playing ? DateTime.UtcNow - m.At : TimeSpan.Zero);
-        progress.Width = m.Length.TotalSeconds < 1 ? 0 : (Width - 2) * Math.Clamp(at / m.Length, 0, 1);
     }
 
     void ShowArt(byte[]? bytes)

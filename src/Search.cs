@@ -77,6 +77,7 @@ static class Glyphs
         Muted = "M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6",
         Output = "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H4zM17 14h3v6h-3z",
         File = "M6 3h9l4 4v14H6zM9 11h7M9 15h7",
+        Shuffle = "M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3", Repeat = "M4 12V9a3 3 0 0 1 3-3h13M17 3l3 3-3 3M20 12v3a3 3 0 0 1-3 3H4M7 21l-3-3 3-3", RepeatOne = Repeat + "M11 11l1.5-1v4.5",
         Prev = "M18 6v12l-9-6zM6 6v12", Next = "M6 6v12l9-6zM18 6v12",
         Play = "M8 6v12l10-6z", Pause = "M9 6v12M15 6v12",
         Note = "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0";

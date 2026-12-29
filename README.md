@@ -92,6 +92,8 @@ Winnow opens as a small bar in the middle of the screen. Start typing for result
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **Bar opens** to **Below the search box**.
 
+Point at the music for shuffle, back, play, next and repeat, as far as the player allows them, or click the cover to go to the app. Point at the line along the bottom to see the time, and click or drag it to jump. A small battery icon means something is running low: point at it to see what.
+
 While something plays, the cover's colors wash down from the top. Turn that off with **Cover colors**.
 
 ## Good to know
