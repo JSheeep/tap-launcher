@@ -45,6 +45,10 @@ jobs:
         timeout-minutes: 5
         shell: pwsh
         run: tools\drag.ps1 publish\Winnow.exe "This version"
+      - name: Zen
+        timeout-minutes: 8
+        shell: pwsh
+        run: tools\zen.ps1 publish\Winnow.exe
       - name: Measure
         if: startsWith(github.ref_name, 'try/')
         shell: pwsh
