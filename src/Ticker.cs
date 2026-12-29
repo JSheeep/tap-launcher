@@ -22,8 +22,8 @@ sealed class Ticker : Panel
 
     /// Set from the app's own settings. Windows' "Animation effects" is often off on gaming PCs, and shouldn't quietly undo it.
     public static bool Scrolls = true;
-    /// This one stays put, and ends in dots when it doesn't fit.
-    public bool Still { get; init; }
+    /// Sets off a second sooner the first time, for places you only look at briefly.
+    public bool Eager { get; init; }
 
     public Ticker(Func<TextBlock> make)
     {
@@ -46,16 +46,14 @@ sealed class Ticker : Panel
 
     protected override Size MeasureOverride(Size room)
     {
-        if (Still) { text.TextTrimming = TextTrimming.CharacterEllipsis; text.Measure(room); return text.DesiredSize; }
         text.Measure(new Size(double.PositiveInfinity, room.Height));
         return new(Math.Min(text.DesiredSize.Width, room.Width), text.DesiredSize.Height);
     }
 
     protected override Size ArrangeOverride(Size size)
     {
-        if (Still) { text.Arrange(new(0, (size.Height - text.DesiredSize.Height) / 2, size.Width, text.DesiredSize.Height)); return size; }
         double w = text.DesiredSize.Width, h = text.DesiredSize.Height, y = (size.Height - h) / 2, extra = w - size.Width;
-        bool scrolls = extra > 0.5 && size.Width > 0, moves = scrolls && IsVisible && Scrolls && !Still;
+        bool scrolls = extra > 0.5 && size.Width > 0, moves = scrolls && IsVisible && Scrolls;
         text.TextTrimming = scrolls && !moves ? TextTrimming.CharacterEllipsis : TextTrimming.None;
         text.Arrange(new(0, y, scrolls && !moves ? size.Width : w, h));
         if (!moves) { running = 0; slide.BeginAnimation(TranslateTransform.XProperty, null); OpacityMask = null; }
@@ -93,7 +91,11 @@ sealed class Ticker : Panel
         OpacityMask = new LinearGradientBrush([a, new(Colors.Black, f), new(Colors.Black, 1 - f), b]) { MappingMode = BrushMappingMode.Absolute, StartPoint = new(0, 0), EndPoint = new(width, 0) };
         var first = Edge(Colors.Black, Colors.Transparent, Colors.Transparent, true);
         var last = Edge(Colors.Transparent, Colors.Transparent, Colors.Black, false);
-        foreach (var t in new Timeline[] { way, first, last }) Timeline.SetDesiredFrameRate(t, Pace);
+        foreach (var t in new Timeline[] { way, first, last })
+        {
+            Timeline.SetDesiredFrameRate(t, Pace);
+            if (Eager) t.BeginTime = TimeSpan.FromSeconds(-1);
+        }
         slide.BeginAnimation(TranslateTransform.XProperty, way);
         a.BeginAnimation(GradientStop.ColorProperty, first);
         b.BeginAnimation(GradientStop.ColorProperty, last);

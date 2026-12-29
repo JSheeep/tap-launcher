@@ -172,7 +172,7 @@ sealed partial class Launcher : Window
             if (Query != "") typing.Start();
         };
         // two rows: one under the search bar, with pinned apps on the left and what's playing on the right
-        miniTitle = new Ticker(() => Text("", 13, "Mut")) { Still = true };
+        miniTitle = new Ticker(() => Text("", 13, "Mut")) { Eager = true };
         mini = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(mini, Dock.Right);
         dock = Lined(new DockPanel { Height = 56, Margin = new Thickness(12, 0, 9, 0), LastChildFill = false, Children = { mini, pinIcons } });
