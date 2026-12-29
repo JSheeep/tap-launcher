@@ -3,6 +3,14 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.33.0 (Dec 29, 2026)
+- Emoji and symbols, put right where you were typing: `emoji fire`
+- Quick notes, one line each: `note `
+- Copy a color from anywhere on the screen: `pick a color`
+- Your browser bookmarks are in the results
+- Straight to about 60 Windows settings: `mouse acceleration`
+- Empty the Recycle Bin and old temporary files: `clean up`
+
 ## 0.32.0 (Dec 29, 2026)
 - Drawing your own box for a screenshot gives you that box again
 - Money, with the day's rates: `150 yuan to usd`

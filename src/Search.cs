@@ -178,6 +178,32 @@ static class Search
         ("Optional features", "optionalfeatures", ""), ("Nearby sharing", "crossdevice", "share"), ("Settings home", "", "settings control panel")
     ];
 
+    /// Single settings deep inside Windows, by the name people know them by. Either a page of its settings, or with a dot in it, a program.
+    public static readonly (string name, string run, string words)[] Deep =
+    [
+        ("Mouse speed", "mousetouchpad", "pointer sensitivity"), ("Mouse acceleration", "control.exe main.cpl,,2", "pointer precision enhance"), ("Mouse pointer size", "easeofaccess-mousepointer", "cursor color big"),
+        ("Touchpad", "devices-touchpad", "gestures scroll"), ("Scroll direction", "mousetouchpad", "wheel reverse"), ("Text size", "easeofaccess-display", "font bigger scale"), ("Magnifier", "easeofaccess-magnifier", "zoom"),
+        ("Sticky keys", "easeofaccess-keyboard", "filter keys accessibility"), ("Live captions", "easeofaccess-closedcaptioning", "subtitles"), ("Speech and voice typing", "speech", "dictation"),
+        ("Default browser", "defaultapps", "chrome edge firefox set"), ("Default PDF app", "defaultapps", "open with file types"), ("Proxy", "network-proxy", ""), ("Ethernet", "network-ethernet", "wired ip dns"),
+        ("DNS settings", "network-status", "ip address"), ("Airplane mode", "network-airplanemode", ""), ("Network adapters", "control.exe ncpa.cpl", "connections ip"), ("Firewall", "control.exe firewall.cpl", "allow app block"),
+        ("Screen timeout", "powersleep", "turn off sleep minutes"), ("Power plan", "control.exe powercfg.cpl", "high performance balanced"),
+        ("Lid and power button", "control.exe /name Microsoft.PowerOptions /page pageGlobalSettings", "close laptop fast startup"), ("Screen saver", "control.exe desk.cpl,,1", "wait"),
+        ("Advanced display", "display-advanced", "refresh rate hz monitor info"), ("Screen resolution", "display", "scale"), ("Sound control panel", "control.exe mmsys.cpl", "playback recording devices classic microphone level"),
+        ("Sound input", "sound", "microphone volume test"), ("AutoPlay", "autoplay", "usb drive"), ("Time zone", "dateandtime", "clock"), ("Date and number format", "regionformatting", "region week"),
+        ("Keyboard layout", "regionlanguage", "input language add"), ("Touch keyboard", "personalization-touchkeyboard", "on screen"), ("RGB lighting", "personalization-lighting", "dynamic keyboard led"),
+        ("Start menu settings", "personalization-start", "recommended"), ("Update history", "windowsupdate-history", "installed patches"), ("Pause updates", "windowsupdate", ""),
+        ("Active hours", "windowsupdate-activehours", "restart update"), ("Activation", "activation", "license product key"), ("For developers", "developers", "mode"), ("Find my device", "findmydevice", ""),
+        ("Device encryption", "deviceencryption", "bitlocker"), ("Location privacy", "privacy-location", "gps"), ("Camera privacy", "privacy-webcam", "webcam permission apps"),
+        ("Email and accounts", "emailandaccounts", "work school add"), ("Other users", "otherusers", "family add account"), ("Windows backup", "backup", "sync settings"), ("Game Bar", "gaming-gamebar", "xbox overlay"),
+        ("Game captures", "gaming-gamedvr", "record clips"), ("Device Manager", "devmgmt.msc", "drivers hardware"), ("Disk Management", "diskmgmt.msc", "partition drive format letter"),
+        ("Programs and Features", "control.exe appwiz.cpl", "uninstall classic"), ("Windows features", "optionalfeatures.exe", "turn on off hyper-v wsl"),
+        ("Environment variables", "rundll32.exe sysdm.cpl,EditEnvironmentVariables", "path"), ("Performance options", "SystemPropertiesPerformance.exe", "visual effects virtual memory animations"),
+        ("Restore point", "SystemPropertiesProtection.exe", "create system protection"), ("System Restore", "rstrui.exe", "undo go back"), ("Rename this PC", "about", "computer name"),
+        ("Internet Options", "control.exe inetcpl.cpl", ""), ("Credential Manager", "control.exe /name Microsoft.CredentialManager", "saved passwords windows"), ("Task Manager", "taskmgr.exe", "processes cpu memory startup"),
+        ("Resource Monitor", "resmon.exe", "cpu disk network memory"), ("DirectX diagnostics", "dxdiag.exe", "graphics gpu info"), ("System Information", "msinfo32.exe", "specs hardware bios"),
+        ("Reliability history", "perfmon.exe /rel", "crashes problems errors")
+    ];
+
     public static string? Calculate(string s)
     {
         s = s.Trim().TrimEnd('=').Replace('×', '*').Replace('÷', '/').Replace("−", "-");

@@ -163,7 +163,7 @@ sealed partial class Launcher : Window
         box.SetResourceReference(TextBoxBase.CaretBrushProperty, "Text");
         box.TextChanged += (_, _) =>
         {
-            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord)) view = Home; // elsewhere, typing searches everything
+            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote)) view = Home; // elsewhere, typing searches everything
             notice = "";
             settle.Stop();
             looking = false;
@@ -282,7 +282,7 @@ sealed partial class Launcher : Window
         Deactivated += (_, _) => { if (!menuOpen && open && !carrying) { Dismiss(false); lostAt = ClosedAt; } };
         Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
         tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); if (view == Switcher || view == Home && !BarOnly && Query == "") LoadWindows(); Hear(); };
-        typing.Tick += (_, _) => { typing.Stop(); FindFiles(); FindTabs(); };
+        typing.Tick += (_, _) => { typing.Stop(); FindFiles(); FindTabs(); FindBookmarks(); };
         settle.Tick += (_, _) => Settle();
         guard.Tick += (_, _) => Guard();
         dim.Tick += (_, _) =>
@@ -326,7 +326,7 @@ sealed partial class Launcher : Window
         link.RefreshMedia();
     }
 
-    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord ? "" : box.Text.Trim();
+    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote ? "" : box.Text.Trim();
     string Filter => box.Text.Trim().ToLowerInvariant();
 
     /// Size, font and behavior that can change while it's running.
@@ -665,6 +665,7 @@ sealed partial class Launcher : Window
         if (box.Text != "") { box.Text = ""; view = to; }
         Render(true);
         LoadState();
+        if (to == CleanUp) { (inBin, inTemp) = (null, null); Weigh(); }
         box.Focus();
     }
 
@@ -673,7 +674,7 @@ sealed partial class Launcher : Window
         string from = view;
         if (view == AddApp) { BackToDraft(); return; }
         if (view == Inside) { LeaveGuest(); return; }
-        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, SaveScene => Scenes, Rates => Screen, Rename or PickIcon or Hidden => Sound, _ => Home };
+        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, EditNote => NotesPage, SaveScene => Scenes, Rates => Screen, Rename or PickIcon or Hidden => Sound, _ => Home };
         up.Remove(view);
         goingBack = true;
         Go(to);
@@ -1406,6 +1407,10 @@ sealed partial class Launcher : Window
         else if (view is LookPage or WindowsPage or SearchPage or CapturePage) res.AddRange(SettingsOn(view));
         else if (view == Fallbacks) res.AddRange(FallbackPage());
         else if (view == Tips) res.AddRange(TipRows());
+        else if (view == Emojis) res.AddRange(EmojiRows());
+        else if (view == NotesPage) res.AddRange(NoteRows());
+        else if (view == EditNote) res.AddRange(NoteDraft());
+        else if (view == CleanUp) res.AddRange(CleanRows());
         else if (view == WhatsNew) res.AddRange(News());
         else if (view == ReportPage) res.AddRange(ReportRows());
         else
@@ -1465,6 +1470,8 @@ sealed partial class Launcher : Window
         if (path.Length > 2 && path[1] == ':' && (Directory.Exists(path) || File.Exists(path)))
             res.Add(FileItem(new(path, path, Directory.Exists(path))));
 
+        var daily = Daily(asked).ToList();
+        res.AddRange(daily);
         res.AddRange(WithTaken(text));
         var scored = new List<(int score, Item item)>();
         var shown = new HashSet<IntPtr>();
@@ -1509,6 +1516,7 @@ sealed partial class Launcher : Window
         foreach (var (w, s) in windows.Where(w => !shown.Contains(w.Handle)).Select(w => (w, s: Math.Max(Search.Score(w.Title, q), Search.Score(w.App, q)))).Where(x => x.s > 0).OrderByDescending(x => x.s).Take(4))
                 scored.Add((s + 20, WindowItem(w)));
         scored.AddRange(TabRows(q));
+        scored.AddRange(DailyPages(q));
         foreach (var (it, words) in Catches())
             if (Words(it.Title, words) is > 0 and var ct) scored.Add((ct + 320, it)); // ahead of its own shortcut's setting
         if (q.Length > 2 && Words("Reopen", "closed undo quit bring back last") is > 0 and var ro) scored.AddRange(ClosedRows().Select((it, n) => (ro + 120 - n, it)));
@@ -1555,7 +1563,7 @@ sealed partial class Launcher : Window
         var found = filesFor == q ? files : filesFor != "" && q.StartsWith(filesFor) ? files.Where(f => f.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList() : [];
         var best = scored.OrderByDescending(x => x.score).Select(x => x.item).ToList();
         var last = FallbackRows(asked, res.Count + best.Count + found.Count == 0);
-        if (said.Count > 0 || res.Count > 0 && res[0].Key is "timer" or "unit" or "calc") last = last.Take(1).ToList(); // it was understood
+        if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && res[0].Key is "timer" or "unit" or "calc") last = last.Take(1).ToList(); // it was understood
         int room = MaxRows - Math.Max(1, last.Count) - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
         res.AddRange(best.Take(room - res.Count - Math.Min(3, found.Count)));
         res.AddRange(found.Take(room - res.Count).Select(FileItem));
@@ -1570,7 +1578,7 @@ sealed partial class Launcher : Window
         string keep = fromTop || selected >= rows.Count ? "" : rows[selected].Item.Key;
         if (fromTop) moved = false;
         awaitingConfirm = null;
-        hint.Text = view switch { Home => "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => "Paste a link", AddWord => "Word to type for it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", _ => view };
+        hint.Text = view switch { Home => "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => "Paste a link", AddWord => "Word to type for it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
@@ -1637,7 +1645,7 @@ sealed partial class Launcher : Window
         ShowRail();
         if (rows.Count == 0)
         {
-            var t = Text(apps.Count == 0 && view == Home ? "Finding your apps" : view == Home && Query == "" ? "Apps you pin show up here. Type to find one." : view == Clipboards && Clips.All.Count == 0 ? "Text you copy will show up here." : "Nothing here", 14, "Mut");
+            var t = Text(apps.Count == 0 && view == Home ? "Finding your apps" : view == Home && Query == "" ? "Apps you pin show up here. Type to find one." : view == NotesPage ? "No notes yet. Type one and press Enter" : view == Clipboards && Clips.All.Count == 0 ? "Text you copy will show up here." : "Nothing here", 14, "Mut");
             t.Margin = new Thickness(10, 12, 10, 12);
             list.Children.Add(t);
         }

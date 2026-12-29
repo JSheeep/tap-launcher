@@ -1,6 +1,6 @@
 # Drags a box and clicks a window in the capture overlay, like a person would, and says how big the pictures are. Only for the build machine.
 param([string]$exe, [string]$who)
-Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices; using System.Threading;
 public static class D {
@@ -29,5 +29,25 @@ foreach ($t in @('drag 300 by 200', 200, 200, 500, 400), @('drag back up 250 by 
   $size = if ($f) { $b = [Drawing.Image]::FromFile($f.FullName); "$($b.Width) by $($b.Height)"; $b.Dispose() } else { 'no picture' }
   $said += "$($t[0]): $size (overlay $up)"
 }
+# The color of Notepad's paper, by switching to it with a key.
+Set-Clipboard 'nothing'; [D]::Shortcut(0x31); Start-Sleep 2; $keys = New-Object -ComObject WScript.Shell; $keys.SendKeys('4'); Start-Sleep 1; [D]::Click(400, 300); Start-Sleep 2
+$said += "color: $(Get-Clipboard)"
+# Emoji and a symbol, pasted into Notepad.
+[D]::Click(400, 300); Start-Sleep 1
+foreach ($what in 'emoji fire', 'degree sign', 'emoji red heart') {
+  Start-Process (Resolve-Path $exe).Path; Start-Sleep 2; $keys.SendKeys($what); Start-Sleep 2
+  if ($what -eq 'emoji red heart') {
+    $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object Drawing.Bitmap 560, 420; $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen([int]($s.Width / 2 - 390), [int]($s.Height / 2 - 210), 0, 0, $b.Size)
+    $small = New-Object Drawing.Bitmap $b, 420, 315; $m = New-Object IO.MemoryStream; $q = New-Object Drawing.Imaging.EncoderParameters 1; $q.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), 45L
+    $small.Save($m, ([Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'), $q); $t = [Convert]::ToBase64String($m.ToArray())
+    for ($i = 0; $i * 3800 -lt $t.Length -and $i -lt 6; $i++) { "::notice title=Picture $i::PIC$i " + $t.Substring($i * 3800, [Math]::Min(3800, $t.Length - $i * 3800)) }
+  }
+  $keys.SendKeys('{ENTER}'); Start-Sleep 2
+}
+$keys.SendKeys('^a'); Start-Sleep 1; $keys.SendKeys('^c'); Start-Sleep 1
+$said += 'pasted: ' + (((Get-Clipboard -Raw).ToCharArray() | ForEach-Object { '{0:X4}' -f [int]$_ }) -join ' ')
+# A note, and what's left of it.
+Start-Process (Resolve-Path $exe).Path; Start-Sleep 2; $keys.SendKeys('note call the supplier'); Start-Sleep 1; $keys.SendKeys('{ENTER}'); Start-Sleep 1
+$said += "note: $(Get-Content $cfg\notes.txt -Raw)".Trim(); $said += "log: $((Get-Content $cfg\log.txt -ErrorAction SilentlyContinue | Select-Object -Last 3) -join ' / ')"
 Start-Process (Resolve-Path $exe).Path '--quit'; Start-Sleep 3; Stop-Process -Id $n.Id -Force -ErrorAction SilentlyContinue
 "::notice title=Drag::$who%0A" + ($said -join '%0A'); exit 0

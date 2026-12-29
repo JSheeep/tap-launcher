@@ -202,6 +202,9 @@ sealed partial class Launcher
         yield return Type("Set a timer", Glyphs.Clock, "10m tea");
         yield return Type("Shut down later", Glyphs.Power, "shut down in 30m");
         yield return Type("Work something out", Glyphs.Calc, "15% of 240");
+        yield return Type("Put in an emoji or a symbol", Glyphs.Letter, "emoji ", "emoji, then what it shows");
+        yield return Type("Jot something down", Glyphs.File, "note ", "note, then what to remember");
+        yield return Type("Free up some space", Glyphs.Trash, "clean up");
         yield return Type("Bring back what you closed", Glyphs.Again, "reopen");
         yield return Type("Set up for a game in one go", Glyphs.Spark, "scene");
         yield return Know("Put two windows side by side", Glyphs.Screen, "Ctrl+click both in the bar");
