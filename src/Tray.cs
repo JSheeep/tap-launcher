@@ -23,6 +23,8 @@ sealed class TrayIcon
 
     /// The same after the app starts again, for counting how often it's used.
     public string Key => "tray:" + (Path == "" ? Tip : System.IO.Path.GetFileName(Path).ToLowerInvariant());
+    /// Which of the app's icons it is. Some have several, and a few number them differently every time.
+    public string Exact => Key + "|" + (Guid != Guid.Empty ? Guid.ToString() : Id.ToString());
 
     /// The app's own name, and what the icon has to say.
     public (string name, string says) Words()

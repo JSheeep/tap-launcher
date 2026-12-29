@@ -15,8 +15,9 @@ namespace Winnow;
 sealed partial class Launcher
 {
     readonly StackPanel corner = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 0), Visibility = Visibility.Collapsed };
-    readonly Canvas trayLane = new() { Height = 36, Width = 0, ClipToBounds = true, Background = Brushes.Transparent };
+    readonly Canvas trayLane = new() { Height = 32, Width = 0, ClipToBounds = true, Background = Brushes.Transparent };
     readonly StackPanel trayIcons = new() { Orientation = Orientation.Horizontal };
+    readonly StackPanel trayPins = new() { Orientation = Orientation.Horizontal }; // the pinned ones, always there
     readonly RotateTransform trayTurn = new();
     TextBlock day = null!;
     Button trayArrow = null!;
@@ -30,15 +31,14 @@ sealed partial class Launcher
         (sign.HorizontalAlignment, sign.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Center);
         var arrow = new Grid { Width = 20, Height = 20, Children = { sign }, RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = trayTurn };
         trayArrow = Flat(arrow, "Tray", () => ShowTray(!trayOpen), 26, 32);
-        trayArrow.Margin = new Thickness(0, 0, 6, 0);
         day = Text("", 13, "Mut");
-        day.Margin = new Thickness(0, 0, 8, 0);
+        day.Margin = new Thickness(6, 0, 8, 0);
         clock.FontWeight = FontWeights.Medium;
         clock.SetResourceReference(TextBlock.ForegroundProperty, "Text");
         Canvas.SetRight(trayIcons, 0);
         trayLane.Children.Add(trayIcons);
-        foreach (var e in new UIElement[] { trayLane, trayArrow, day, clock }) corner.Children.Add(e);
-        PreviewMouseDown += (_, _) => { if (trayOpen && !trayLane.IsMouseOver && !trayArrow.IsMouseOver) ShowTray(false); };
+        foreach (var e in new UIElement[] { trayLane, trayArrow, trayPins, day, clock }) corner.Children.Add(e);
+        PreviewMouseDown += (_, _) => { if (trayOpen && !trayLane.IsMouseOver && !trayArrow.IsMouseOver && !trayPins.IsMouseOver) ShowTray(false); };
         Tray.Changed += () => Dispatcher.BeginInvoke(TrayChanged);
     }
 
@@ -48,12 +48,138 @@ sealed partial class Launcher
         day.Text = DateTime.Now.ToString("ddd, MMM d");
         bool on = cfg.AsTaskbar && view == Home && box.Text == "" && !(BarOnly && cfg.OneLine);
         corner.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        trayArrow.Visibility = Tray.Icons.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (on) FillPinned();
+        trayArrow.Visibility = TrayBehind().Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (trayOpen && (!on || trayArrow.Visibility != Visibility.Visible)) ShowTray(false, true);
     }
 
     /// The ones you use come first, then the rest by name. They don't trade places every time you click one.
-    List<TrayIcon> TrayOrder() => Tray.Icons.OrderByDescending(i => cfg.Uses.GetValueOrDefault(i.Key) > 1).ThenBy(i => i.Words().name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    List<TrayIcon> TrayRest() => Tray.Icons.Except(TrayPinned()).OrderByDescending(i => cfg.Uses.GetValueOrDefault(i.Key) > 1).ThenBy(i => i.Words().name, StringComparer.CurrentCultureIgnoreCase).ToList();
+
+    /// What the arrow shows: pinned ones that don't fit beside the time, then the rest.
+    List<TrayIcon> TrayBehind() => [.. TrayPinned().Skip(MostPinned), .. TrayRest()];
+
+    /// The ones you pinned, in your order.
+    List<TrayIcon> TrayPinned()
+    {
+        var all = Tray.Icons;
+        var res = new List<TrayIcon>();
+        foreach (var pin in cfg.TrayPins)
+        {
+            var i = all.FirstOrDefault(o => o.Exact == pin);
+            // Numbered differently this time? When it's the app's only icon, it's still clear which one is meant.
+            if (i == null && all.Where(o => o.Key == pin[..pin.LastIndexOf('|')]).ToList() is [var only]) i = only;
+            if (i != null && !res.Contains(i)) res.Add(i);
+        }
+        return res;
+    }
+
+    /// Puts it in this place among the pinned ones, or takes it out. Pins for apps that aren't running keep theirs.
+    void PinTray(TrayIcon i, int? place)
+    {
+        var shown = TrayPinned();
+        var before = place is { } p ? shown.Where(o => o != i).ElementAtOrDefault(p) : null;
+        string Pin(TrayIcon o) => cfg.TrayPins.FirstOrDefault(x => x == o.Exact) ?? cfg.TrayPins.First(x => x.StartsWith(o.Key + "|"));
+        if (shown.Contains(i)) cfg.TrayPins.Remove(Pin(i));
+        if (place != null) cfg.TrayPins.Insert(before != null ? cfg.TrayPins.IndexOf(Pin(before)) : cfg.TrayPins.Count, i.Exact);
+        cfg.Save();
+        if (trayOpen) FillTray();
+        Render(false);
+    }
+
+    (TrayIcon, BitmapSource?, string)[] drawnPins = [];
+    string drawnLook = "";
+    void FillPinned()
+    {
+        if (heldIcon != null) return;
+        var want = TrayPinned().Take(MostPinned).ToList();
+        var now = want.Select(i => (i, i.Picture, i.Tip)).ToArray();
+        string look = $"{((SolidColorBrush)Application.Current.Resources["Bg"]).Color} {cfg.AppIcons}";
+        if (look == drawnLook && now.SequenceEqual(drawnPins)) return; // this is called every second
+        (drawnPins, drawnLook) = (now, look);
+        trayPins.Children.Clear();
+        foreach (var i in want) trayPins.Children.Add(TrayButton(i));
+    }
+    const int MostPinned = 7; // more than that go behind the arrow
+
+    // ---------- dragging them in, out and around ----------
+    TrayIcon? heldIcon;
+    FrameworkElement? heldFrom, heldGhost;
+    int? heldTo; // its new place, or -1 for back behind the arrow
+
+    void Holdable(Button b, TrayIcon i)
+    {
+        Point? press = null;
+        b.PreviewMouseLeftButtonDown += (_, e) => press = e.GetPosition(stage);
+        b.PreviewMouseLeftButtonUp += (_, _) => press = null;
+        b.PreviewMouseMove += (_, e) =>
+        {
+            if (press is not { } p || heldIcon != null || Reorder.Busy) return;
+            if (e.LeftButton != MouseButtonState.Pressed) { press = null; return; }
+            if ((e.GetPosition(stage) - p).Length < 6) return;
+            press = null;
+            (heldIcon, heldFrom, heldTo) = (i, b, null);
+            b.Opacity = 0.3;
+            heldGhost = TrayPicture(i, 20);
+            (heldGhost.HorizontalAlignment, heldGhost.VerticalAlignment, heldGhost.IsHitTestVisible) = (HorizontalAlignment.Left, VerticalAlignment.Top, false);
+            stage.Children.Add(heldGhost);
+            Reorder.Hold(true);
+            stage.MouseMove += MoveHeld;
+            stage.MouseLeftButtonUp += DropHeld;
+            stage.LostMouseCapture += LoseHeld;
+            Mouse.Capture(stage);
+            MoveTo(e.GetPosition(stage));
+            e.Handled = true;
+        };
+    }
+
+    void MoveHeld(object s, MouseEventArgs e) => MoveTo(e.GetPosition(stage));
+
+    void MoveTo(Point p)
+    {
+        if (heldIcon == null || heldGhost == null) return;
+        heldGhost.Margin = new Thickness(p.X - 10, p.Y - 10, -60, -60);
+        heldTo = null;
+        dropMark.Visibility = Visibility.Collapsed;
+        Rect Where(FrameworkElement e) => new(e.TranslatePoint(new Point(0, 0), stage), e.TranslatePoint(new Point(e.ActualWidth, e.ActualHeight), stage));
+        var row = Where(corner);
+        bool near = p.Y > row.Top - 14 && p.Y < row.Bottom + 14;
+        double left = Where(day).Left - Where(trayPins).Width, step = TrayStep * cfg.Zoom();
+        if (near && p.X > left - 5 && p.X < Where(day).Right)
+        {
+            int gap = Math.Clamp((int)Math.Round((p.X - left) / step), 0, trayPins.Children.Count), from = trayPins.Children.IndexOf(heldFrom);
+            heldTo = from >= 0 && gap > from ? gap - 1 : gap;
+            Mark(left + gap * step, row);
+        }
+        else if (near && p.X >= row.Left - 6 && p.X <= left - 5) heldTo = -1;
+        heldGhost.Opacity = heldTo == null ? 0.5 : 1;
+    }
+
+    void DropHeld(object s, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        var (i, to, was) = (heldIcon, heldTo, heldFrom != null && trayPins.Children.Contains(heldFrom));
+        LetHeldGo();
+        if (i == null || to == null || to < 0 && !was) return;
+        PinTray(i, to < 0 ? null : to);
+    }
+
+    void LoseHeld(object s, MouseEventArgs e) { if (e.OriginalSource == stage) LetHeldGo(); }
+
+    bool LetHeldGo()
+    {
+        if (heldIcon == null) return false;
+        stage.MouseMove -= MoveHeld;
+        stage.MouseLeftButtonUp -= DropHeld;
+        stage.LostMouseCapture -= LoseHeld;
+        stage.Children.Remove(heldGhost);
+        if (heldFrom != null) heldFrom.Opacity = 1;
+        (heldIcon, heldFrom, heldGhost) = (null, null, null);
+        dropMark.Visibility = Visibility.Collapsed;
+        Reorder.Hold(false);
+        if (stage.IsMouseCaptured) stage.ReleaseMouseCapture();
+        return true;
+    }
 
     bool trayStale;
     void TrayChanged()
@@ -64,7 +190,7 @@ sealed partial class Launcher
         Motion.Soon(() =>
         {
             trayStale = false;
-            if (!open) return;
+            if (!open || heldIcon != null) return;
             ShowCorner();
             if (trayOpen) FillTray(); else if (TrayAsked(Query.ToLowerInvariant())) Refresh(true);
         }, 250);
@@ -72,9 +198,9 @@ sealed partial class Launcher
 
     void FillTray()
     {
-        var all = TrayOrder();
+        var all = TrayBehind();
         // Beside the word "Search", whatever fits.
-        int fit = Math.Clamp((int)((W - 390) / TrayStep), 3, 12), show = all.Count <= fit ? all.Count : fit - 1;
+        int fit = Math.Clamp((int)((W - 390) / TrayStep) - trayPins.Children.Count, 2, 12), show = all.Count <= fit ? all.Count : fit - 1;
         trayIcons.Children.Clear();
         if (all.Count > show)
         {
@@ -94,6 +220,7 @@ sealed partial class Launcher
         Native.Pt Here() { Native.GetCursorPos(out var p); return p; }
         var b = Flat(TrayPicture(i, 17), says == "" ? name : $"{name}, {says}", () => { Count(i.Key); Reach(twice ? Tray.DoubleClick(i, Here()) : Tray.Click(i, Here()), name); twice = false; }, TrayStep, 32);
         b.PreviewMouseLeftButtonDown += (_, e) => twice = e.ClickCount == 2;
+        Holdable(b, i);
         b.MouseRightButtonUp += (_, e) => { Count(i.Key); Reach(Tray.Menu(i, Here()), name); e.Handled = true; };
         return b;
     }
@@ -148,16 +275,34 @@ sealed partial class Launcher
 
     Item TrayPage() => new() { Key = "tray", Title = "Tray", Glyph = Glyphs.More, Right = Tray.Icons.Count.ToString(), Verb = "Show", Run = () => { (box.Text, box.CaretIndex) = ("tray", 4); return false; } };
 
-    IEnumerable<Item> TrayItems() => TrayOrder().Select(i =>
+    IEnumerable<Item> TrayItems()
+    {
+        var pinned = TrayPinned();
+        var all = pinned.Select(i => TrayItem(i, pinned.IndexOf(i))).Concat(TrayRest().Select(i => TrayItem(i, -1))).ToList();
+        if (pinned.Count == 0) return all;
+        all[0].Heading = "Beside the time";
+        if (all.Count > pinned.Count) all[pinned.Count].Heading = "Behind the arrow";
+        return all;
+    }
+
+    Item TrayItem(TrayIcon i, int place)
     {
         var (name, says) = i.Words();
         return new Item
         {
             Key = $"{i.Key}:{i.Window}:{i.Id}", Title = name, Right = says.Length > 46 ? says[..45].TrimEnd() + "…" : says, Picture = () => TrayPicture(i, 19),
             Menu = (row, mouse) => { Count(i.Key); Reach(Tray.Menu(i, Beside(row, mouse, true)), name); },
-            Run = () => { Count(i.Key); Press(i, name); return false; }
+            Run = () => { Count(i.Key); Press(i, name); return false; },
+            Pinned = place >= 0, TogglePin = () => { moved = true; PinTray(i, place >= 0 ? null : TrayPinned().Count); }
         };
-    });
+    }
+
+    /// Dragged in the list, or moved with Ctrl and an arrow key.
+    void MoveTrayPin(int from, int to)
+    {
+        var shown = TrayPinned();
+        if (from >= 0 && from < shown.Count && to >= 0 && to < shown.Count) PinTray(shown[from], to);
+    }
 
     /// Where the mouse is, or else the row. Most menus open at the mouse, so for the keyboard it goes there.
     Native.Pt Beside(FrameworkElement? row, bool mouse, bool move)

@@ -97,6 +97,7 @@ sealed class Config
     public Scene? SceneBack { get; set; }            // how things were before it
     public DateTime SceneAt { get; set; }
     public List<string>? Pins { get; set; }
+    public List<string> TrayPins { get; set; } = new(); // tray icons that are always beside the time, in order
     public Dictionary<string, int> Uses { get; set; } = new();
 
     public static Config Load()

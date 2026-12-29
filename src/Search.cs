@@ -16,6 +16,8 @@ sealed class Item
     public string Verb = "Open";  // what Enter does, shown in the footer
     public string? Glyph;         // drawn icon
     public Func<System.Windows.FrameworkElement>? Picture; // or one of its own
+    public bool Pinned;           // for things that are pinned from their row, and sorted there
+    public Action? TogglePin;
     public Action<System.Windows.FrameworkElement, bool>? Menu; // its own menu instead of Winnow's: beside which row, and whether the mouse asked
     public string? IconPath;      // or the real icon of an app or file
     public string? AppId, FilePath, OutputId, VolumePath;

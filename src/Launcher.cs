@@ -41,6 +41,7 @@ sealed partial class Launcher : Window
         public Slider? Slider;
         public TextBlock? Number;
         public FrameworkElement? Pick; // opens its choices
+        public FrameworkElement? Pin;  // pins or unpins it. On the selected row, and always on pinned ones
         public Border[] Cells = [];    // the pages in a strip
     }
 
@@ -472,6 +473,7 @@ sealed partial class Launcher : Window
         if (!open) return;
         Reorder.Cancel();
         CloseFolder(true);
+        LetHeldGo();
         ShowTray(false, true);
         HidePeek();
         open = false;
@@ -567,7 +569,13 @@ sealed partial class Launcher : Window
         bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
         var cur = selected < rows.Count ? rows[selected] : null;
         bool handled = true;
-        if (e.Key == Key.Escape && (Reorder.Cancel() || DropGhost())) { }
+        if (e.Key == Key.Escape && (Reorder.Cancel() || DropGhost() || LetHeldGo())) { }
+        else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.Pinned == true)
+        {
+            int at = rows.Where(r => r.Item.Pinned).ToList().IndexOf(cur), to = at + (e.Key == Key.Down ? 1 : -1);
+            moved = true;
+            MoveTrayPin(at, to);
+        }
         else if (e.Key == Key.Escape && folderOpen) CloseFolder();
         else if (e.Key == Key.Escape && trayOpen) ShowTray(false);
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view is Home or MorePins) MovePin(pin, e.Key == Key.Down ? 1 : -1);
@@ -606,6 +614,7 @@ sealed partial class Launcher : Window
         else if (e.Key == Key.Space && box.Text == "" && cur != null && cur.Item.IsMedia) { if (!e.IsRepeat) link.PlayPause(); }
         else if (e.Key == Key.Enter && cur != null) { if (!e.IsRepeat) Run(cur.Item, Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)); }
         else if (ctrl && e.Key == Key.K && cur != null) ItemMenu(cur.Box, cur.Item);
+        else if (ctrl && e.Key == Key.P && cur?.Item.TogglePin is { } toggle) { if (!e.IsRepeat) toggle(); }
         else if (ctrl && e.Key is >= Key.D1 and <= Key.D8)
         {
             int n = e.Key - Key.D1;
@@ -633,6 +642,7 @@ sealed partial class Launcher : Window
             rows[n].Mark.Visibility = n == selected ? Visibility.Visible : Visibility.Hidden;
             if (n == selected) rows[n].Box.SetResourceReference(Border.BackgroundProperty, "Pick");
             else rows[n].Box.Background = Brushes.Transparent;
+            if (rows[n].Pin is { } pin) pin.Opacity = rows[n].Item.Pinned ? 0.85 : n == selected ? 0.7 : 0;
         }
         if (rows.Count > 0 && !byMouse) // a half-hidden row under the mouse shouldn't jump
         {
@@ -682,6 +692,7 @@ sealed partial class Launcher : Window
         if (view != Home) Add("Back", "Esc");
         if (cur == null) return;
         var into = view == Home ? GuestOf(cur) : null;
+        if (cur.TogglePin != null) Add(cur.Pinned ? "Unpin" : "Pin", "Ctrl P");
         if (cur.Menu != null) Add("Its menu", "Ctrl K");
         else if (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null) Add("More", "Ctrl K");
         if (cur.Options.Length > 1 && !cur.Many) Add("Change", "Left or Right");
@@ -1597,6 +1608,15 @@ sealed partial class Launcher : Window
             whole.Children.Add(row.Slider);
             row.Box.MouseWheel += (_, e) => { row.Slider.Value += e.Delta > 0 ? 2 : -2; e.Handled = true; };
         }
+        if (item.TogglePin != null)
+        {
+            var pin = Flat(Draw(Glyphs.Pin, 15, item.Pinned ? "Text" : "Mut"), (item.Pinned ? "Unpin " : "Pin ") + item.Title, () => item.TogglePin(), 30, 28);
+            pin.Margin = new Thickness(0, 0, 5, 0);
+            pin.Opacity = item.Pinned ? 0.85 : 0;
+            row.Pin = pin;
+            DockPanel.SetDock(pin, Dock.Right);
+            whole.Children.Add(pin);
+        }
         whole.Children.Add(press);
 
         if (item.Chips)
@@ -1631,6 +1651,11 @@ sealed partial class Launcher : Window
         row.Box.MouseRightButtonUp += (_, e) => { Pick(index, true); if (item.Menu != null) item.Menu(row.Box, true); else ItemMenu(row.Box, item); e.Handled = true; };
         if (view is Home or MorePins && Query == "" && item.AppId != null)
             Reorder.Attach(row.Box, list, () => rows.Where(r => r.Item.AppId != null).Select(r => (FrameworkElement)r.Box).ToList(), true, () => cfg.Animate, DropPin, () => Render(false));
+        if (item.Pinned)
+        {
+            List<FrameworkElement> Pins() => rows.Where(r => r.Item.Pinned).Select(r => (FrameworkElement)r.Box).ToList();
+            Reorder.Attach(row.Box, list, Pins, true, () => cfg.Animate, MoveTrayPin, () => Render(false));
+        }
         rows.Add(row);
         into.Children.Add(row.Box);
     }
