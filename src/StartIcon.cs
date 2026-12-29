@@ -67,7 +67,7 @@ sealed class StartIcon
     [DllImport("dwmapi")] static extern int DwmFlush();
 
     /// One taskbar's picture.
-    sealed class Cover { public IntPtr Window; public int Width, Height, Tile; public Native.Pt Logo, At; public bool Shown; }
+    sealed class Cover { public IntPtr Window; public int Width, Height, Tile; public Native.Pt Logo, At; public bool Shown, Dark; }
 
     static volatile bool on;
     static readonly AutoResetEvent wake = new(false);
@@ -118,6 +118,7 @@ sealed class StartIcon
     void Update()
     {
         var bars = Bars().ToList();
+        bool dark = Config.TaskbarIsDark;
         foreach (var gone in covers.Keys.Except(bars).ToList()) { Hide(covers[gone]); ours.TryRemove(covers[gone].Window, out _); covers.Remove(gone); }
         foreach (var bar in bars)
         {
@@ -142,8 +143,9 @@ sealed class StartIcon
                 c.Tile = (int)Math.Ceiling(size * 1.14); // enough for its round corners to hide the logo's square ones
                 c.Logo = new() { X = left - (c.Tile - size) / 2, Y = top - (c.Tile - size) / 2 };
                 c.At = new() { X = int.MinValue };
-                Paint(c, r);
+                Paint(c, r, c.Dark = dark);
             }
+            else if (c.Dark != dark) Paint(c, r, c.Dark = dark); // Windows switched between light and dark
             var at = new Native.Pt { X = r.L + c.Logo.X, Y = r.T + c.Logo.Y };
             bool moved = at.X != c.At.X || at.Y != c.At.Y;
             if (moved) Interlocked.Exchange(ref quickUntil, Environment.TickCount64 + 400); // it slides, so keep up
@@ -196,9 +198,9 @@ sealed class StartIcon
         return CreateDIBSection(dc, ref i, 0, out bits, 0, 0);
     }
 
-    void Paint(Cover c, Native.Rc r)
+    void Paint(Cover c, Native.Rc r, bool dark)
     {
-        var pixels = launcher.Dispatcher.Invoke(() => Picture(c.Tile));
+        var pixels = launcher.Dispatcher.Invoke(() => Picture(c.Tile, dark));
         IntPtr screen = GetDC(0), dc = CreateCompatibleDC(screen), bmp = Sheet(dc, c.Tile, c.Tile, out var bits), was = SelectObject(dc, bmp);
         Marshal.Copy(pixels, 0, bits, pixels.Length);
         var at = new Native.Pt { X = r.L + c.Logo.X, Y = r.T + c.Logo.Y };
@@ -210,9 +212,9 @@ sealed class StartIcon
     }
 
     /// The app's icon at exactly this many pixels, from the drawing closest to it.
-    static byte[] Picture(int size)
+    static byte[] Picture(int size, bool dark)
     {
-        var frames = BitmapDecoder.Create(new Uri(Path.Combine(AppContext.BaseDirectory, "winnow.ico")), BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames;
+        var frames = BitmapDecoder.Create(new Uri(Path.Combine(AppContext.BaseDirectory, dark ? "winnow-dark.ico" : "winnow.ico")), BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames;
         var best = frames.Where(f => f.PixelWidth >= size).MinBy(f => f.PixelWidth) ?? frames.MaxBy(f => f.PixelWidth)!;
         // Icons keep a little air around the edge. Here the tile itself should be the asked size.
         int w = best.PixelWidth, l = w, right = -1;

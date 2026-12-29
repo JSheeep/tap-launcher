@@ -10,7 +10,7 @@
     <AssemblyName>Winnow</AssemblyName>
     <Product>Winnow</Product>
     <AssemblyTitle>Winnow</AssemblyTitle>
-    <Version>0.12.4</Version>
+    <Version>0.12.5</Version>
     <ApplicationIcon>../assets/winnow.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
@@ -18,5 +18,6 @@
   <ItemGroup>
     <None Include="fonts/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../assets/winnow.ico" Link="winnow.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../assets/winnow-dark.ico" Link="winnow-dark.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -77,7 +77,7 @@ Ctrl+K on a scene edits, updates or deletes it. While editing, click a value, or
 
 ## The Start button
 
-Under Settings, Behavior, set **Start button and admin windows** to **Open Winnow** and a click on Start opens Winnow instead. **Icon on the Start button** then puts Winnow's icon over the Windows logo. Nothing in Windows is changed: the icon is a small picture on top, and it's gone when Winnow is.
+Under Settings, Behavior, set **Start button and admin windows** to **Open Winnow** and a click on Start opens Winnow instead. **Icon on the Start button** then puts Winnow's icon over the Windows logo. It comes in light and dark, to match your taskbar. Nothing in Windows is changed: the icon is a small picture on top, and it's gone when Winnow is.
 
 ## Slim mode
 

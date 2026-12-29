@@ -6,22 +6,24 @@ from playwright.sync_api import sync_playwright
 
 INK, PAPER = '#1b1b1c', '#ffffff'
 
-def icon(px):
-    """Lines from everywhere, meeting in the typing cursor. Fewer and heavier when it's small."""
+def icon(px, dark=False):
+    """Lines from everywhere, meeting in the typing cursor. Fewer and heavier when it's small. Dark is for a dark taskbar."""
     if px <= 20:   xs, w, cursor, faint = (-2, 48, 98), 6.5, 12, '#77777c'
     elif px <= 24: xs, w, cursor, faint = (-4, 22, 48, 74, 100), 5, 10, '#8a8a90'
     elif px <= 48: xs, w, cursor, faint = [48 + i * 17 for i in range(-4, 5)], 3, 7, '#a9a9ae'
     else:          xs, w, cursor, faint = [48 + i * 11.5 for i in range(-6, 7)], 2.1, 5.2, '#cfcfd3'
+    ink, top, low, edge = ('#f6f6f7', '#3a3a3e', '#262629', '#55555b') if dark else (INK, PAPER, '#e2e2e4', '#b9b9bd')
+    if dark: faint = '#77777d' if px > 24 else '#96969c'
     lines = ''.join(f'<path d="M{x} 2C{x} 37 48 29 48 60" fill="none" stroke="url(#l)" stroke-width="{w}"/>' for x in xs if x != 48)
     m = 6 if px > 48 else 3  # small icons use more of their square
     k = (96 - 2 * m) / 84
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{px}" height="{px}" viewBox="0 0 96 96"><defs>
-<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{PAPER}"/><stop offset="1" stop-color="#e2e2e4"/></linearGradient>
-<linearGradient id="l" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="54"><stop offset="0" stop-color="{faint}"/><stop offset="1" stop-color="{INK}"/></linearGradient>
+<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{low}"/></linearGradient>
+<linearGradient id="l" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="54"><stop offset="0" stop-color="{faint}"/><stop offset="1" stop-color="{ink}"/></linearGradient>
 <clipPath id="c"><rect x="6.5" y="6.5" width="83" height="83" rx="18.5"/></clipPath></defs>
 <g transform="translate({m} {m}) scale({k:.5f}) translate(-6 -6)"><rect x="6" y="6" width="84" height="84" rx="19" fill="url(#t)"/><g clip-path="url(#c)">{lines}
-<rect x="{48 - w / 2}" y="2" width="{w}" height="58" fill="url(#l)"/><rect x="{48 - cursor / 2}" y="55" width="{cursor}" height="23" fill="{INK}"/></g>
-<rect x="6.5" y="6.500" width="83" height="83" rx="18.5" fill="none" stroke="#b9b9bd"/></g></svg>'''
+<rect x="{48 - w / 2}" y="2" width="{w}" height="58" fill="url(#l)"/><rect x="{48 - cursor / 2}" y="55" width="{cursor}" height="23" fill="{ink}"/></g>
+<rect x="6.5" y="6.500" width="83" height="83" rx="18.5" fill="none" stroke="{edge}"/></g></svg>'''
 
 def rays(w, h, cx, cy, n, spread):
     top = lambda i: cx + (i - (n - 1) / 2) * spread
@@ -73,8 +75,9 @@ with sync_playwright() as p:
         page.close()
         return im
     sizes = (256, 128, 64, 48, 40, 32, 24, 20, 16)
-    drawn = [shot(f'<div style="line-height:0">{icon(n)}</div>', n, n, clear=True) for n in sizes]
-    drawn[0].save('assets/winnow.ico', sizes=[(n, n) for n in sizes], append_images=drawn[1:])
+    for name, dark in (('winnow', False), ('winnow-dark', True)):
+        drawn = [shot(f'<div style="line-height:0">{icon(n, dark)}</div>', n, n, clear=True) for n in sizes]
+        drawn[0].save(f'assets/{name}.ico', sizes=[(n, n) for n in sizes], append_images=drawn[1:])
     pathlib.Path('assets/winnow.svg').write_text(icon(512))
     shot(f'<div style="line-height:0">{icon(512)}</div>', 512, 512, clear=True).save('assets/winnow.png')
     shot(HERO, 1200, 560, 2).save('assets/hero.png', optimize=True)

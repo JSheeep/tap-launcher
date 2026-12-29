@@ -173,6 +173,9 @@ sealed class Config
     }
 
     const string Personalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    /// The taskbar has a theme of its own, which can differ from the one apps use.
+    public static bool TaskbarIsDark { get { using var k = Registry.CurrentUser.OpenSubKey(Personalize); return k?.GetValue("SystemUsesLightTheme") is not int v || v == 0; } }
+
     public static bool WindowsIsDark
     {
         get { using var k = Registry.CurrentUser.OpenSubKey(Personalize); return k?.GetValue("AppsUseLightTheme") is int v && v == 0; }
