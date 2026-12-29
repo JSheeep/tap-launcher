@@ -17,11 +17,11 @@ sealed partial class Launcher
     const int Places = 8;
 
     List<AppEntry> Pinned() => (cfg.Pins ?? []).Select(id => apps.FirstOrDefault(a => a.Id == id)).OfType<AppEntry>().ToList();
-    List<AppEntry> Front() { var all = Pinned(); return all.Count <= Places ? all : all[..(Places - 1)]; }
-    List<AppEntry> Rest() { var all = Pinned(); return all.Count <= Places ? [] : all[(Places - 1)..]; }
+    List<AppEntry> Front() => Split().front;
+    List<AppEntry> Rest() => Split().rest;
+    int Index(AppEntry a) => Pinned().FindIndex(p => p.Id == a.Id);
 
     readonly UniformGrid folderGrid = new() { Columns = 5 };
-    readonly Border folderFace = new() { CornerRadius = new CornerRadius(11), BorderThickness = new Thickness(1), Padding = new Thickness(7) };
     readonly ScrollViewer folderScroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     readonly Border dropMark = new() { Width = 3, CornerRadius = new CornerRadius(1.5), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     Grid folder = null!;
@@ -32,14 +32,8 @@ sealed partial class Launcher
     {
         folderScroll.Style = Res("Scroll");
         folderScroll.Content = folderGrid;
-        folderFace.Child = folderScroll;
-        folderFace.SetResourceReference(Border.BackgroundProperty, "Bg");
-        folderFace.SetResourceReference(Border.BorderBrushProperty, "Edge");
-        var under = new Border { CornerRadius = new CornerRadius(11), Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 7, Direction = 270, Opacity = 0.36 } }; // on its own, so the icons stay sharp
-        under.SetResourceReference(Border.BackgroundProperty, "Bg");
-        folder = new Grid { Children = { under, folderFace }, LayoutTransform = zoom, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };
+        folder = Floating(folderScroll, 7);
         dropMark.SetResourceReference(Border.BackgroundProperty, "Mark");
-        stage.Children.Add(folder);
         stage.Children.Add(dropMark);
         Panel.SetZIndex(dropMark, 5); // above what's being dragged
         // A press anywhere else puts it away. The tile does that itself.
@@ -65,17 +59,21 @@ sealed partial class Launcher
     {
         var rest = Rest();
         var dot = new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Visibility = rest.Any(Running) ? Visibility.Visible : Visibility.Hidden };
-        dot.SetResourceReference(Border.BackgroundProperty, "Mut");
+        dot.SetResourceReference(Border.BackgroundProperty, "Text");
+        dot.Opacity = 0.8;
         var b = Flat(new Grid { Width = 32, Height = 44, Children = { FolderIcon(32), dot } }, $"{MorePins}, {rest.Count} apps", () => { if (folderOpen) CloseFolder(); else OpenFolder(); }, 40, 46);
         b.ToolTip = MorePins;
-        b.Tag = dot;
         return tile = b;
     }
+
+    readonly HashSet<FrameworkElement> pinButtons = [];
+    List<FrameworkElement> PinButtons() => pinIcons.Children.OfType<FrameworkElement>().Where(pinButtons.Contains).ToList();
 
     bool Running(AppEntry a) => windows.Any(w => OpenWindows.Belongs(w, a));
 
     void OpenFolder()
     {
+        HidePeek();
         folderOpen = true;
         folder.BeginAnimation(OpacityProperty, null);
         folder.Opacity = 0;
@@ -102,12 +100,8 @@ sealed partial class Launcher
         if (tile == null) return;
         // Under its tile, inside what's left of the window below the bar.
         stage.UpdateLayout();
-        var bar = shell.TranslatePoint(new Point(0, shell.ActualHeight), stage);
-        double top = bar.Y + 10, middle = tile.TranslatePoint(new Point(tile.ActualWidth / 2, 0), stage).X;
-        folderScroll.MaxHeight = Math.Max(74, (stage.ActualHeight - top - 34) / cfg.Zoom() - 16);
-        folder.Margin = default;
-        folder.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        folder.Margin = new Thickness(Math.Clamp(middle - folder.DesiredSize.Width / 2, 0, Math.Max(0, stage.ActualWidth - folder.DesiredSize.Width)), top, 0, 0);
+        folderScroll.MaxHeight = Math.Max(74, (stage.ActualHeight - shell.TranslatePoint(new Point(0, shell.ActualHeight), stage).Y - 44) / cfg.Zoom() - 16);
+        Under(folder, tile);
     }
 
     Button FolderApp(AppEntry a)
@@ -172,12 +166,12 @@ sealed partial class Launcher
         drifting.Margin = new Thickness(p.X - 17, p.Y - 17, -60, -60);
         landing = null;
         Rect Where(FrameworkElement e) => new(e.TranslatePoint(new Point(0, 0), stage), e.TranslatePoint(new Point(e.ActualWidth, e.ActualHeight), stage));
-        var icons = pinIcons.Children.OfType<FrameworkElement>().Where(i => i != tile).ToList();
+        var icons = PinButtons();
         if (icons.Count > 0 && Where(dock) is var row && row.Contains(p))
         {
             double wide = Where(icons[0]).Width, left = Where(icons[0]).Left;
             int i = Math.Clamp((int)Math.Round((p.X - left) / wide), 0, icons.Count);
-            landing = Math.Min(i, icons.Count - 1); // the last one makes room by moving into the folder
+            landing = Index(Front()[Math.Min(i, icons.Count - 1)]); // the last one makes room by moving into the folder
             Mark(left + i * wide, Where(icons[0]));
             return;
         }
@@ -187,7 +181,7 @@ sealed partial class Launcher
             {
                 bool after = p.X > cell.Left + cell.Width / 2;
                 int from = cells.IndexOf(lifted!), to = n + (after ? 1 : 0);
-                landing = Front().Count + (to > from ? to - 1 : to);
+                landing = Index(Rest()[to > from ? to - 1 : to]);
                 Mark(after ? cell.Right : cell.Left, cell);
                 return;
             }
@@ -241,16 +235,15 @@ sealed partial class Launcher
     /// Among the ones on show: in the bar, in the list, or on the page with the rest.
     void DropPin(int from, int to)
     {
-        int skip = view == MorePins ? Front().Count : 0;
-        var all = Pinned();
-        if (from + skip < all.Count) Place(all[from + skip].Id, to + skip);
+        var shown = view == MorePins ? Rest() : Front();
+        if (from < shown.Count && to < shown.Count) Place(shown[from].Id, Index(shown[to]));
     }
 
     /// Dropped on the folder. It goes first in there, where you'll see it.
     void IntoFolder(int from)
     {
-        var front = Front();
-        if (from < front.Count) Place(front[from].Id, front.Count);
+        var (front, rest) = Split();
+        if (from < front.Count && rest.Count > 0) Place(front[from].Id, Index(cfg.AsTaskbar ? rest[^1] : rest[0]));
     }
 
     void MovePin(string id, int by)
@@ -279,10 +272,10 @@ sealed partial class Launcher
         var (front, rest) = (Front(), Rest());
         int place = front.FindIndex(p => p.Id == id), inside = rest.FindIndex(p => p.Id == id);
         bool shown = Query == "" && view is Home or MorePins;
-        if (shown && inside >= 0) e.Add((cfg.OneLine ? "Move to the top" : "Move to the bar", false, () => { Place(id, front.Count - 1); Render(false); }));
+        if (shown && inside >= 0) e.Add((cfg.OneLine ? "Move to the top" : "Move to the bar", false, () => { Place(id, Index(front[^1])); Render(false); }));
         if (shown && (place > 0 || view == MorePins && inside > 0)) e.Add((BarOnly ? "Move left" : "Move up", false, () => MovePin(id, -1)));
         if (shown && (place >= 0 && place < front.Count - 1 || view == MorePins && inside >= 0 && inside < rest.Count - 1)) e.Add((BarOnly ? "Move right" : "Move down", false, () => MovePin(id, 1)));
-        if (shown && place >= 0 && rest.Count > 0) e.Add(("Move to More pins", false, () => { Place(id, front.Count); Render(false); }));
+        if (shown && place >= 0 && rest.Count > 0) e.Add(("Move to More pins", false, () => { IntoFolder(place); Render(false); }));
         e.Add(("Unpin", false, () => { pins.Remove(id); cfg.Save(); Render(false); Say("Unpinned " + name); }));
     }
 }

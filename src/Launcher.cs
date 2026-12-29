@@ -71,6 +71,7 @@ sealed partial class Launcher : Window
     readonly TextBlock barNote;
     readonly Button barTimer, barUpdate;
     readonly Border barLowText;
+    readonly TextBlock clock = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
     readonly StackPanel barLow, barMusic = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 0, 0) }, barTime = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 0, 6, 0) };
     readonly UniformGrid rail = new() { Columns = 1, Width = 24, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 12, 8), Visibility = Visibility.Collapsed };
     Panel into; // where new rows go
@@ -196,7 +197,11 @@ sealed partial class Launcher : Window
             barTime.Children.Add(t);
         }
         noteGone.Tick += (_, _) => { noteGone.Stop(); if (BarOnly) { notice = ""; ShowBar(); } };
-        var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, inside, barTools, new Grid { Children = { hint, box } } } };
+        DockPanel.SetDock(clock, Dock.Right);
+        clock.Margin = new Thickness(12, 0, 0, 0);
+        clock.FontWeight = FontWeights.Medium;
+        clock.SetResourceReference(TextBlock.ForegroundProperty, "Text");
+        var top = new DockPanel { Height = 54, Margin = new Thickness(18, 0, 18, 0), Children = { back, inside, clock, barTools, new Grid { Children = { hint, box } } } };
 
         // music row parts, kept alive so they update in place
         artNote = Draw(Glyphs.Note, 16, "Mut");
@@ -249,6 +254,7 @@ sealed partial class Launcher : Window
         stage.Children.Add(shell);
         stage.Children.Add(seekTip);
         BuildFolder();
+        BuildPeek();
         Content = stage;
         ApplyLayout();
 
@@ -258,7 +264,7 @@ sealed partial class Launcher : Window
         PreviewKeyDown += OnKey;
         Deactivated += (_, _) => { if (!menuOpen) Dismiss(false); };
         Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
-        tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); if (BarOnly) ShowBar(); };
+        tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); };
         typing.Tick += (_, _) => { typing.Stop(); FindFiles(); };
         settle.Tick += (_, _) => Settle();
         dim.Tick += (_, _) =>
@@ -460,6 +466,7 @@ sealed partial class Launcher : Window
         if (!open) return;
         Reorder.Cancel();
         CloseFolder();
+        HidePeek();
         open = false;
         ClosedAt = Environment.TickCount64;
         if (cfg.Welcomed != true) { cfg.Welcomed = true; cfg.Save(); }
@@ -710,6 +717,8 @@ sealed partial class Launcher : Window
     void ShowBar()
     {
         bool on = BarOnly;
+        clock.Text = DateTime.Now.ToShortTimeString();
+        clock.Visibility = cfg.AsTaskbar && view == Home && box.Text == "" && !(on && cfg.OneLine) ? Visibility.Visible : Visibility.Collapsed;
         barTools.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         if (!on) { noteGone.Stop(); return; }
         string line = notice != "" ? notice : cfg.Welcomed != true ? "Press Win to open this. Ctrl+Esc still opens Start." : "";
@@ -1079,8 +1088,17 @@ sealed partial class Launcher : Window
         {
             if (media != null && cfg.ShowMusic) res.Add(new() { Key = "media", Title = media.Title, By = media.Artist, IsMedia = true, Verb = "Open app", Run = () => { OpenPlaying(); return false; } });
             foreach (var t in cfg.Timers) res.Add(TimerItem(t));
-            res.AddRange(Front().Select(AppItem));
-            if (Rest() is { Count: > 0 } rest) res.Add(new() { Key = MorePins, Title = MorePins, Folder = true, Right = rest.Count.ToString(), Verb = "Show", Run = () => { Go(MorePins); return false; } });
+            var (front, rest) = Split();
+            if (cfg.AsTaskbar)
+            {
+                int first = res.Count;
+                res.AddRange(OpenRows());
+                if (res.Count > first) res[first].Heading = "Open";
+            }
+            int pin = res.Count;
+            res.AddRange(front.Select(AppItem));
+            if (cfg.AsTaskbar && res.Count > pin) res[pin].Heading = "Pinned";
+            if (rest.Count > 0) res.Add(new() { Key = MorePins, Title = MorePins, Folder = true, Right = rest.Count.ToString(), Verb = "Show", Run = () => { Go(MorePins); return false; } });
             if (cfg.ShowRecent) foreach (var f in recent) { var i = FileItem(f); i.Gap = f == recent[0]; res.Add(i); }
             var pages = Pages();
             Item[] strip = [.. new (bool, Item)[] { (cfg.ShowAllApps, AllPage()), (cfg.ShowSound, pages[0]), (cfg.ShowDisplay, pages[1]), (cfg.ShowDevices, pages[2]), (cfg.ShowScenes, Page(Scenes, Glyphs.Spark, "")), (cfg.ShowLinks, Page(Links, Glyphs.Link, "")) }.Where(p => p.Item1).Select(p => p.Item2)];
@@ -1344,13 +1362,19 @@ sealed partial class Launcher : Window
         if (BarOnly)
         {
             tile = null;
+            pinButtons.Clear();
+            appButtons.Clear();
             if (!cfg.OneLine)
             {
-                foreach (var a in Front()) pinIcons.Children.Add(PinIcon(a));
-                if (Rest().Count > 0) pinIcons.Children.Add(FolderTile());
+                var (front, rest) = Split();
+                var others = Opened();
+                foreach (var a in front) pinIcons.Children.Add(PinIcon(a));
+                if (rest.Count > 0) pinIcons.Children.Add(FolderTile());
+                if (others.Count > 0 && pinIcons.Children.Count > 0) pinIcons.Children.Add(Divider());
+                foreach (var g in others) pinIcons.Children.Add(OpenIcon(g));
             }
             // Titles get what the pins leave free.
-            miniTitle.MaxWidth = cfg.OneLine ? 220 : Math.Min(400, W - 40 * Math.Max(4, pinIcons.Children.Count) - 100);
+            miniTitle.MaxWidth = cfg.OneLine ? 220 : Math.Clamp(W - 40 * pinIcons.Children.Count - 100, 175, 400);
             if (media != null && cfg.ShowMusic)
             {
                 miniTitle.Text = media.Title;
@@ -1364,9 +1388,11 @@ sealed partial class Launcher : Window
             ShowGlow();
             Fit();
             if (folderOpen) { if (tile != null) FillFolder(); else CloseFolder(); }
+            if (peekOn != "") { stage.UpdateLayout(); ShowPeek(peekOn); }
             return;
         }
         CloseFolder();
+        HidePeek();
         ShowGlow();
         into = list;
         if (view == AllApps) list.Children.Add(into = new StackPanel { Margin = new Thickness(0, 0, Filter == "" ? 32 : 0, 0) }); // room for the letters
@@ -1592,7 +1618,7 @@ sealed partial class Launcher : Window
         letter.HorizontalAlignment = HorizontalAlignment.Center;
         var blank = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(6), Child = letter };
         blank.SetResourceReference(Border.BackgroundProperty, "Line");
-        void Fill(BitmapSource s) { img.Source = s; blank.Visibility = Visibility.Collapsed; }
+        void Fill(BitmapSource s) { ShowIcon(img, s); blank.Visibility = Visibility.Collapsed; }
         if (icons.Cached(item.IconPath!) is { } ready) Fill(ready);
         else icons.Load(item.IconPath!, item.AppId != null || item.Level != null ? item.Title : null, s => Dispatcher.BeginInvoke(() => Fill(s)));
         return new Grid { Width = size, VerticalAlignment = VerticalAlignment.Center, Children = { blank, img } };
@@ -1636,15 +1662,9 @@ sealed partial class Launcher : Window
 
     Button PinIcon(AppEntry a)
     {
-        bool running = windows.Any(w => OpenWindows.Belongs(w, a));
-        var dot = new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Visibility = running ? Visibility.Visible : Visibility.Hidden };
-        dot.SetResourceReference(Border.BackgroundProperty, "Mut");
-        var item = AppItem(a);
-        var b = Flat(new Grid { Width = 28, Height = 44, Children = { FileIcon(item, 28), dot } }, a.Name + (running ? ", open" : ""), () => OpenPin(a), 40, 46);
-        b.ToolTip = a.Name;
-        b.Tag = dot;
-        b.MouseRightButtonUp += (_, e) => { ItemMenu(b, item); e.Handled = true; };
-        Reorder.Attach(b, pinIcons, () => pinIcons.Children.OfType<FrameworkElement>().Where(i => i != tile).ToList(), false, () => cfg.Animate, DropPin, () => Render(false), () => tile, IntoFolder);
+        var b = AppButton(AppItem(a), a.Id, Of(a), () => OpenPin(a));
+        pinButtons.Add(b);
+        Reorder.Attach(b, pinIcons, PinButtons, false, () => cfg.Animate, DropPin, () => Render(false), () => tile, IntoFolder);
         return b;
     }
 
@@ -1672,7 +1692,7 @@ sealed partial class Launcher : Window
         foreach (var line in new[] { dock, listArea })
             if (on) line.BorderBrush = new SolidColorBrush(painted.dark ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(28, 0, 0, 0));
             else line.SetResourceReference(Border.BorderBrushProperty, "Line");
-        foreach (var d in pinIcons.Children.OfType<Button>().Select(b => b.Tag).OfType<Border>()) d.SetResourceReference(Border.BackgroundProperty, on ? "Text" : "Mut");
+        SetTone(((SolidColorBrush)Application.Current.Resources["Bg"]).Color.R < 128);
         var mark = on && cover!.Accent(painted.dark) is { } accent ? new SolidColorBrush(accent) : (SolidColorBrush)Application.Current.Resources["Text"];
         if ((Application.Current.Resources["Mark"] as SolidColorBrush)?.Color != mark.Color) Application.Current.Resources["Mark"] = mark;
         progress.SetResourceReference(Border.BackgroundProperty, on ? "Mark" : "Mut");

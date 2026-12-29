@@ -1,0 +1,245 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace Winnow;
+
+/// Standing in for the taskbar: what's open sits beside the pins, and nothing that's open is ever left out.
+sealed partial class Launcher
+{
+    /// Everything open that belongs together: the windows of one app.
+    sealed record Group(string Key, AppEntry? App, List<OpenWindow> Windows);
+
+    readonly List<string> openOrder = []; // apps stay where they first showed up, instead of moving with every switch
+
+    List<OpenWindow> Of(AppEntry a) => windows.Where(w => OpenWindows.Belongs(w, a)).ToList();
+
+    /// What's open without being pinned.
+    List<Group> Opened()
+    {
+        if (!cfg.AsTaskbar) return [];
+        var pins = Pinned();
+        var res = new List<Group>();
+        foreach (var w in windows)
+        {
+            if (pins.Any(a => OpenWindows.Belongs(w, a))) continue;
+            var app = apps.FirstOrDefault(a => OpenWindows.Belongs(w, a));
+            string key = app?.Id ?? (w.Path != "" ? w.Path : w.Handle.ToString());
+            if (res.FirstOrDefault(g => g.Key == key) is { } g) g.Windows.Add(w); else res.Add(new(key, app, [w]));
+        }
+        openOrder.RemoveAll(k => res.All(g => g.Key != k));
+        foreach (var g in res) if (!openOrder.Contains(g.Key)) openOrder.Add(g.Key);
+        return res.OrderBy(g => openOrder.IndexOf(g.Key)).ToList();
+    }
+
+    /// How many icons fit in the bar beside the music.
+    int Room => (int)((W - 26 - 17 - (media != null && cfg.ShowMusic ? 226 : 0)) / 40);
+
+    /// Which pins show and which go in the folder.
+    (List<AppEntry> front, List<AppEntry> rest) Split()
+    {
+        var all = Pinned();
+        if (cfg.AsTaskbar && BarOnly)
+        {
+            // What's open always shows. The last ones that aren't make room.
+            int room = Room - Opened().Count;
+            if (all.Count <= room) return (all, []);
+            var away = new HashSet<string>();
+            for (int i = all.Count - 1; i >= 0 && all.Count - away.Count > room - 1; i--) if (!Running(all[i])) away.Add(all[i].Id);
+            return (all.Where(a => !away.Contains(a.Id)).ToList(), all.Where(a => away.Contains(a.Id)).ToList());
+        }
+        if (cfg.AsTaskbar) all = all.Where(a => !Running(a)).ToList(); // the open ones are listed as windows
+        return all.Count <= Places ? (all, []) : (all[..(Places - 1)], all[(Places - 1)..]);
+    }
+
+    Button AppButton(Item item, string key, List<OpenWindow> mine, Action press)
+    {
+        var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Opacity = 0.8 };
+        for (int i = 0; i < Math.Min(mine.Count, cfg.AsTaskbar ? 2 : 1); i++)
+        {
+            var dot = new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), Margin = new Thickness(1.5, 0, 1.5, 0) };
+            dot.SetResourceReference(Border.BackgroundProperty, "Text");
+            dots.Children.Add(dot);
+        }
+        string says = mine.Count == 0 ? "" : mine.Count == 1 ? ", open" : $", {mine.Count} windows";
+        var b = Flat(new Grid { Width = 28, Height = 44, Children = { FileIcon(item, 28), dots } }, item.Title + says, press, 40, 46);
+        b.ToolTip = item.Title;
+        if (cfg.AsTaskbar && mine.Any(w => w.Handle == before)) b.SetResourceReference(BackgroundProperty, "Pick"); // where you came from
+        b.MouseRightButtonUp += (_, e) => { HidePeek(); ItemMenu(b, item); e.Handled = true; };
+        if (cfg.AsTaskbar && mine.Count > 1)
+        {
+            b.ToolTip = null; // the list of windows says it
+            b.MouseEnter += (_, _) => PeekSoon(key);
+            b.MouseLeave += (_, _) => PeekAway();
+        }
+        appButtons[key] = b;
+        return b;
+    }
+
+    Button OpenIcon(Group g)
+    {
+        var item = g.App is { } a ? AppItem(a) : WindowItem(g.Windows[0]);
+        if (g.App == null) item.Title = g.Windows[0].App is { Length: > 0 } n ? n : g.Windows[0].Title;
+        return AppButton(item, g.Key, g.Windows, () => Run(item));
+    }
+
+    static FrameworkElement Divider()
+    {
+        var line = new Border { Width = 1, Height = 22, Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Opacity = 0.22 };
+        line.SetResourceReference(Border.BackgroundProperty, "Text");
+        return line;
+    }
+
+    /// For the full list: the window you were in before this one comes first, so Win, Down, Enter goes back and forth. The one you're in is last.
+    IEnumerable<Item> OpenRows()
+    {
+        var order = windows.OrderBy(w => w.Handle == before).ToList();
+        const int most = 9;
+        foreach (var w in order.Count <= most ? order : order.Take(most - 1))
+        {
+            var i = WindowItem(w);
+            var app = apps.FirstOrDefault(a => OpenWindows.Belongs(w, a));
+            string name = app?.Name ?? (w.App != "" ? w.App : w.Title);
+            i.Title = name;
+            i.By = Short(w, name);
+            i.Right = w.Handle == before ? "You're here" : "";
+            yield return i;
+        }
+        if (order.Count > most) yield return Page(Switcher, Glyphs.Windows, order.Count.ToString());
+    }
+
+    /// A window's title without the app's name at the end, since that's already there.
+    static string Short(OpenWindow w, string name)
+    {
+        string t = w.Title;
+        foreach (var n in new[] { name, w.App })
+            foreach (var dash in new[] { " - ", " – ", " — ", " | " })
+                if (n != "" && t.EndsWith(dash + n, StringComparison.OrdinalIgnoreCase)) t = t[..^(dash.Length + n.Length)];
+        return t == name || t == w.App ? "" : t;
+    }
+
+    // ---------- the windows of one app ----------
+    readonly Dictionary<string, Button> appButtons = [];
+    readonly StackPanel peekRows = new() { Width = 260 };
+    readonly DispatcherTimer peekIn = new() { Interval = TimeSpan.FromMilliseconds(170) }, peekOut = new() { Interval = TimeSpan.FromMilliseconds(260) };
+    Grid peek = null!;
+    string peekWant = "", peekOn = "";
+
+    /// Something that floats just outside the launcher, with its own shadow.
+    Grid Floating(UIElement inside, double pad)
+    {
+        var face = new Border { CornerRadius = new CornerRadius(11), BorderThickness = new Thickness(1), Padding = new Thickness(pad), Child = inside };
+        face.SetResourceReference(Border.BackgroundProperty, "Bg");
+        face.SetResourceReference(Border.BorderBrushProperty, "Edge");
+        var under = new Border { CornerRadius = new CornerRadius(11), Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 7, Direction = 270, Opacity = 0.36 } }; // on its own, so the icons stay sharp
+        under.SetResourceReference(Border.BackgroundProperty, "Bg");
+        var g = new Grid { Children = { under, face }, LayoutTransform = zoom, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };
+        stage.Children.Add(g);
+        return g;
+    }
+
+    /// Puts it under one of the bar's icons, inside the window.
+    void Under(FrameworkElement what, FrameworkElement icon)
+    {
+        var bar = shell.TranslatePoint(new Point(0, shell.ActualHeight), stage);
+        double middle = icon.TranslatePoint(new Point(icon.ActualWidth / 2, 0), stage).X;
+        what.Margin = default;
+        what.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        what.Margin = new Thickness(Math.Clamp(middle - what.DesiredSize.Width / 2, 0, Math.Max(0, stage.ActualWidth - what.DesiredSize.Width)), bar.Y + 9, 0, 0);
+    }
+
+    void BuildPeek()
+    {
+        peek = Floating(peekRows, 5);
+        peekIn.Tick += (_, _) => { peekIn.Stop(); if (BarOnly && !folderOpen && !Reorder.Busy && !menuOpen) ShowPeek(peekWant); };
+        peekOut.Tick += (_, _) => { peekOut.Stop(); if (!peek.IsMouseOver) HidePeek(); };
+        peek.MouseEnter += (_, _) => peekOut.Stop();
+        peek.MouseLeave += (_, _) => PeekAway();
+    }
+
+    void PeekSoon(string key) { peekOut.Stop(); peekWant = key; if (peekOn != "" && peekOn != key) ShowPeek(key); else { peekIn.Stop(); peekIn.Start(); } }
+    void PeekAway() { peekIn.Stop(); peekOut.Stop(); peekOut.Start(); }
+
+    void ShowPeek(string key)
+    {
+        var mine = Pinned().FirstOrDefault(a => a.Id == key) is { } pin ? Of(pin) : Opened().FirstOrDefault(g => g.Key == key)?.Windows ?? [];
+        if (mine.Count < 2 || !appButtons.TryGetValue(key, out var icon)) { HidePeek(); return; }
+        bool fresh = peekOn == "";
+        peekOn = key;
+        peekRows.Children.Clear();
+        foreach (var w in mine.Take(7)) peekRows.Children.Add(PeekRow(w));
+        peek.BeginAnimation(OpacityProperty, null);
+        peek.Opacity = fresh ? 0 : 1;
+        peek.Visibility = Visibility.Visible;
+        Under(peek, icon);
+        if (fresh) Ease(peek, OpacityProperty, 1, 110);
+    }
+
+    void HidePeek()
+    {
+        peekIn.Stop();
+        peekOut.Stop();
+        if (peekOn == "") return;
+        peekOn = "";
+        peek.Visibility = Visibility.Collapsed;
+        peekRows.Children.Clear();
+    }
+
+    UIElement PeekRow(OpenWindow w)
+    {
+        var item = WindowItem(w);
+        var title = Text(Short(w, w.App) is { Length: > 0 } t ? t : w.Title, 13, "Text");
+        title.TextTrimming = TextTrimming.CharacterEllipsis;
+        title.Margin = new Thickness(10, 0, 6, 0);
+        title.Width = 178;
+        var icon = item.IconPath != null ? FileIcon(item, 18) : new Grid { Width = 18 };
+        var go = Flat(new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(9, 0, 0, 0), Children = { icon, title } }, w.Title, () => { HidePeek(); Run(item); }, 224, 34);
+        go.HorizontalContentAlignment = HorizontalAlignment.Left;
+        if (w.Handle == before) go.SetResourceReference(BackgroundProperty, "Sel");
+        var close = Flat(Draw(Glyphs.Cross, 13, "Mut"), "Close " + w.Title, () => { OpenWindows.Close(w.Handle); Motion.Soon(LoadState, 350); }, 34, 34);
+        return new StackPanel { Orientation = Orientation.Horizontal, Children = { go, close } };
+    }
+
+    // ---------- icons in one color ----------
+    IconTone? tone;
+    readonly List<WeakReference<Image>> toned = [];
+
+    /// 0: the cover's color, or gray while nothing plays. 1: light. 2: dark. 3: as they are.
+    void SetTone(bool dark)
+    {
+        var accent = cfg.AppIcons == 0 && media != null && cfg.ShowMusic ? cover?.Accent(true) : null;
+        var want = cfg.AppIcons switch { 1 => IconTone.Light(dark), 2 => IconTone.Dark(dark), 3 => null, _ => accent is { } c ? IconTone.Of(c) : IconTone.Gray(dark) };
+        if (want?.Key == tone?.Key) return;
+        tone = want;
+        foreach (var r in toned) if (r.TryGetTarget(out var img) && img.Tag is BitmapSource own) img.Source = tone?.Paint(own) ?? own;
+    }
+
+    void ShowIcon(Image img, BitmapSource own)
+    {
+        img.Tag = own;
+        img.Source = tone?.Paint(own) ?? own;
+        if (toned.Count > 400) toned.RemoveAll(r => !r.TryGetTarget(out _));
+        toned.Add(new(img));
+    }
+}
+
+/// Windows' own setting for tucking the taskbar away.
+static class Taskbar
+{
+    [StructLayout(LayoutKind.Sequential)] struct Data { public int size; public IntPtr window; public uint message, edge; public Native.Rc rect; public IntPtr param; }
+    [DllImport("shell32")] static extern UIntPtr SHAppBarMessage(uint what, ref Data d);
+
+    public static bool Hides
+    {
+        get { var d = new Data { size = Marshal.SizeOf<Data>() }; return ((uint)SHAppBarMessage(4, ref d) & 1) != 0; }
+        set { var d = new Data { size = Marshal.SizeOf<Data>(), param = value ? 1 : 2 }; SHAppBarMessage(10, ref d); }
+    }
+}

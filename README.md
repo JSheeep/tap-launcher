@@ -96,6 +96,19 @@ Point at the music for shuffle, back, play, next and repeat, as far as the playe
 
 While something plays, the cover's colors wash down from the top. Turn that off with **Cover colors**.
 
+**App icons** can match the cover's color (gray while nothing plays), be light or dark, or stay normal.
+
+## Without a taskbar
+
+Turn on **Replace the taskbar** in Settings, and Windows' own taskbar tucks itself away. Push the mouse against the edge of the screen to see it, for the tray and notifications.
+
+- Open apps sit beside your pins, after a thin line. What's open always shows: when it gets full, pins that aren't open go into the folder first.
+- The app you were just in is highlighted. Two dots mean it has several windows. Point at it to pick one, or to close one.
+- Press Down for every open window. The one you used before this one is first, so Win, Down, Enter goes back and forth.
+- The time is at the top right.
+
+Turning it off brings the taskbar back. Do that before you uninstall Winnow, or turn off **Automatically hide the taskbar** in Windows' settings afterwards.
+
 ## Good to know
 
 - In full-screen games the Windows key is left to Windows, unless you change that in Settings.

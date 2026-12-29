@@ -53,6 +53,9 @@ sealed class Config
     static string FilePath => Path.Combine(Folder, "config.json");
 
     public string Theme { get; set; } = "windows"; // windows, light or dark
+    public bool AsTaskbar { get; set; }              // open windows beside the pins, and Windows' taskbar tucked away
+    public bool TaskbarHid { get; set; }             // it already did that by itself, so leave it like that afterwards
+    public int AppIcons { get; set; }                // 0 in the cover's color, 1 light, 2 dark, 3 as they are
     public bool OneLine { get; set; }                // the bar without its second row
     public bool OpensDown { get; set; }              // the search box stays put, instead of opening from the middle
     public int Size { get; set; } = 1;               // 0 small, 1 normal, 2 large
