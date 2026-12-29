@@ -42,7 +42,8 @@ sealed partial class Launcher
     }
 
     /// How many icons fit in the bar beside the music.
-    int Room => (int)((W - 26 - 17 - (media != null && cfg.ShowMusic ? 226 : 0)) / 40);
+    int RoomBeside(double music) => (int)((W - 26 - 17 - (media != null && cfg.ShowMusic ? music : 0)) / 40);
+    const double Music = 226, MusicTight = 156;
 
     /// Which pins show and which go in the folder.
     (List<AppEntry> front, List<AppEntry> rest) Split()
@@ -51,7 +52,8 @@ sealed partial class Launcher
         if (cfg.AsTaskbar && BarOnly)
         {
             // What's open always shows. The last ones that aren't make room.
-            int room = Room - Opened().Count;
+            int others = Opened().Count, room = RoomBeside(Music) - others;
+            if (all.Count > room) room = RoomBeside(MusicTight) - others; // before a pin has to move, the music gives up some room
             if (all.Count <= room) return (all, []);
             var away = new HashSet<string>();
             for (int i = all.Count - 1; i >= 0 && all.Count - away.Count > room - 1; i--) if (!Running(all[i])) away.Add(all[i].Id);
@@ -109,7 +111,8 @@ sealed partial class Launcher
     /// For the full list: the window you were in before this one comes first, so Win, Down, Enter goes back and forth. The one you're in is last.
     IEnumerable<Item> OpenRows()
     {
-        var order = windows.OrderBy(w => w.Handle == before).ToList();
+        // Which one was in front last. Going by how they're stacked would put every window that stays on top first.
+        var order = windows.OrderBy(w => w.Handle == before).ThenByDescending(w => OpenWindows.LastInFront(w.Handle)).ToList();
         const int most = 9;
         foreach (var w in order.Count <= most ? order : order.Take(most - 1))
         {

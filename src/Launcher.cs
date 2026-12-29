@@ -263,9 +263,10 @@ sealed partial class Launcher : Window
         PreviewKeyDown += OnKey;
         Deactivated += (_, _) => { if (!menuOpen && open) { Dismiss(false); lostAt = ClosedAt; } };
         Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
-        tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); };
+        tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); if (view == Switcher || view == Home && !BarOnly && Query == "") LoadWindows(); };
         typing.Tick += (_, _) => { typing.Stop(); FindFiles(); };
         settle.Tick += (_, _) => Settle();
+        guard.Tick += (_, _) => Guard();
         dim.Tick += (_, _) =>
         {
             dim.Stop();
@@ -302,7 +303,7 @@ sealed partial class Launcher : Window
         Width = W * cfg.Zoom();
         FontFamily = Look.Font;
         WinKey.InGames = cfg.InGames;
-        StartMenu.On = cfg.TakeStart;
+        StartMenu.On = cfg.TakeStart || cfg.AsTaskbar; // without a taskbar, Start only ever comes up by accident
         StartIcon.On = cfg.TakeStart && cfg.StartIcon;
         if (open) { Place(); FloatAbove(); }
     }
@@ -412,6 +413,9 @@ sealed partial class Launcher : Window
             if (apps.Count == 0 || DateTime.Now - appsAt > TimeSpan.FromSeconds(20)) LoadApps();
             Show();
             tick.Start();
+            (wasFront, away, openedAt) = (false, 0, Environment.TickCount64);
+            PressedElsewhere(); // forget earlier clicks
+            guard.Start();
             FloatAbove();
             bool animate = cfg.Animate;
             backdrop.Appear(animate);
@@ -422,6 +426,43 @@ sealed partial class Launcher : Window
         Native.Focus(hwnd);
         box.Focus();
         Keyboard.Focus(box);
+        Motion.Soon(() => Insist(4), 60);
+    }
+
+    /// Windows only lets whoever had the last key press come to the front, so press one that means nothing. Without the front, typing would go elsewhere.
+    void Insist(int tries)
+    {
+        if (!open || InFront || menuOpen) return;
+        Native.Send(Native.Key(WinKey.Unassigned, false), Native.Key(WinKey.Unassigned, true));
+        Activate();
+        Native.Focus(hwnd);
+        box.Focus();
+        if (tries > 0) Motion.Soon(() => Insist(tries - 1), 60);
+    }
+
+    readonly DispatcherTimer guard = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    bool wasFront;
+    int away;
+    long openedAt;
+
+    /// Closes it once something else is in front. Normally Windows says so, but not when Winnow never got the front to begin with.
+    void Guard()
+    {
+        if (!open) { guard.Stop(); return; }
+        var front = Native.GetForegroundWindow();
+        Native.GetWindowThreadProcessId(front, out uint pid);
+        if (front == 0 || pid == Environment.ProcessId) { wasFront |= pid == Environment.ProcessId; away = 0; return; }
+        if (menuOpen || Reorder.Busy) return;
+        bool gone = wasFront ? ++away > 2 : Environment.TickCount64 - openedAt is var since and > 400 && (since > 800 && front != before || PressedElsewhere()); // the click that opened it doesn't count
+        if (!gone) return;
+        Dismiss(false);
+        lostAt = ClosedAt;
+    }
+
+    bool PressedElsewhere()
+    {
+        bool pressed = ((Native.GetAsyncKeyState(1) | Native.GetAsyncKeyState(2)) & 0x8001) != 0; // down now, or since the last time it was asked
+        return pressed && Native.GetCursorPos(out var p) && !Covers(new() { L = p.X, T = p.Y, R = p.X + 1, B = p.Y + 1 });
     }
 
     /// First open after starting; says so when an update has just been installed.
@@ -442,7 +483,7 @@ sealed partial class Launcher : Window
     /// The list's height while searching, whatever is found. Results come and go with every letter, and the window shouldn't.
     double SearchHeight => Math.Min(MaxRows * Config.RowHeight + 17, roof + 1);
 
-    void CapList() => scroll.MaxHeight = view is Switcher or Clipboards or AllApps ? Math.Min(roof, 12.5 * Config.RowHeight + 8)
+    void CapList() => scroll.MaxHeight = view is Switcher or Clipboards or AllApps || view == Home && TrayAsked(Query.ToLowerInvariant()) ? Math.Min(roof, 12.5 * Config.RowHeight + 8)
         : view == Options && cfg.OpensDown ? SearchHeight - 1 : roof; // as tall as the results, so it's in the middle like them
 
     void Place()
@@ -542,7 +583,7 @@ sealed partial class Launcher : Window
     void Go(string to)
     {
         view = to;
-        expanded = true; // coming back from a page shows the list again
+        expanded = wasList; // back to where you came from, the bar or the list
         notice = "";
         if (box.Text != "") { box.Text = ""; view = to; }
         Render(true);
@@ -825,14 +866,8 @@ sealed partial class Launcher : Window
     /// Current sound, display and Bluetooth state, for the page being shown.
     void LoadState()
     {
+        LoadWindows();
         var mon = monitor;
-        InBackground(OpenWindows.All, w =>
-        {
-            if (quitting.Count > 0) w = w.Where(o => !quitting.Contains(o.Handle)).ToList();
-            if (w.SequenceEqual(windows)) return;
-            windows = w;
-            Refresh(view is Switcher or Home);
-        });
         if (view is Home or Sound or Scenes) InBackground(() => (Audio.Outputs(), view == Sound ? Audio.AppVolumes() : volumes), r =>
         {
             bool same = r.Item1.SequenceEqual(outputs) && r.Item2.Select(v => v.Path).SequenceEqual(volumes.Select(v => v.Path));
@@ -859,6 +894,17 @@ sealed partial class Launcher : Window
             Refresh(view == Home && Query == "");
         });
         if (view is Home or Devices) LoadDevices(TimeSpan.FromSeconds(view == Devices ? 15 : 60));
+    }
+
+    void LoadWindows()
+    {
+        InBackground(OpenWindows.All, w =>
+        {
+            if (quitting.Count > 0) w = w.Where(o => !quitting.Contains(o.Handle)).ToList();
+            if (w.SequenceEqual(windows)) return;
+            windows = w;
+            Refresh(view is Switcher or Home);
+        });
     }
 
     /// Receivers can take a few seconds to answer, so what's paired shows without waiting for them.
@@ -908,7 +954,14 @@ sealed partial class Launcher : Window
         Motion.Soon(Look, 2000);
     }
 
-    void Refresh(bool relevant) { if (relevant && !Reorder.Busy && awaitingConfirm == null) Render(!moved); }
+    /// Shows what changed, without moving the list under you.
+    void Refresh(bool relevant)
+    {
+        if (!relevant || Reorder.Busy || awaitingConfirm != null) return;
+        double at = scroll.VerticalOffset;
+        Render(!moved);
+        if (at > 0) scroll.ScrollToVerticalOffset(at);
+    }
 
     void FindFiles()
     {
@@ -970,6 +1023,7 @@ sealed partial class Launcher : Window
 
     readonly HashSet<IntPtr> quitting = [];
 
+    bool wasList; // whether Home was showing the list or only the bar
     const string ShowTaskbar = "Show the taskbar";
     bool lent; // the taskbar is back until the next time Winnow opens
 
@@ -1290,6 +1344,8 @@ sealed partial class Launcher : Window
             res.Add(new() { Key = "unit", Title = unit.answer, By = unit.from, Right = "Conversion", Glyph = Glyphs.Swap, Verb = "Copy", Run = () => Copy(unit.answer) });
         else if (Search.Calculate(text) is { } answer)
             res.Add(new() { Key = "calc", Title = answer, Right = "Answer", Glyph = Glyphs.Calc, Verb = "Copy", Run = () => Copy(answer.Replace(",", "")) });
+        if (Timers.Read(text) == null && Timers.Short(text) is { } quick)
+            res.Add(new() { Key = "timer", Title = $"Start a timer for {Timers.Words(quick.length)}", By = quick.name, Glyph = Glyphs.Clock, Verb = "Start", Run = () => { timers.Add(quick.name, quick.length); return true; } });
         string path = Environment.ExpandEnvironmentVariables(text.Trim('"'));
         if (path.Length > 2 && path[1] == ':' && (Directory.Exists(path) || File.Exists(path)))
             res.Add(FileItem(new(path, path, Directory.Exists(path))));
@@ -1392,6 +1448,7 @@ sealed partial class Launcher : Window
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
         status.Text = notice != "" ? notice : update != null && view == Home ? $"Update {update.Version} is {(ready ? "ready" : "available")} in settings" : view == Home && Query == "" && LowBattery is { } low ? LowText(low) : Welcoming ? "Press Win to open this. Ctrl+Esc still opens Start." : "";
+        if (view == Home) wasList = expanded;
         list.Children.Clear();
         rows.Clear();
         CapList();
@@ -1420,7 +1477,9 @@ sealed partial class Launcher : Window
                 foreach (var g in others) pinIcons.Children.Add(OpenIcon(g));
             }
             // Titles get what the pins leave free.
-            miniTitle.MaxWidth = cfg.OneLine ? 220 : Math.Clamp(W - 40 * icons - 100, 175, 400);
+            crowded = !cfg.OneLine && icons > RoomBeside(Music);
+            musicBox.MinWidth = crowded ? 105 : 175;
+            miniTitle.MaxWidth = cfg.OneLine ? 220 : Math.Clamp(W - 40 * icons - 100, musicBox.MinWidth, 400);
             if (media != null && cfg.ShowMusic)
             {
                 miniTitle.Text = media.Title;
@@ -1451,7 +1510,7 @@ sealed partial class Launcher : Window
             list.Children.Add(t);
         }
         int at = keep == "" ? -1 : rows.FindIndex(r => r.Item.Key == keep);
-        if (at < 0 && view is PickIcon or Rates) at = rows.FindIndex(r => r.Item.Tick);
+        if (at < 0 && view is PickIcon or Rates or Sound) at = rows.FindIndex(r => r.Item.Tick);
         // Start on the first app, past the music and timers.
         if (view == Rates && trial != null && !moved) at = 0;
         Select(at >= 0 ? at : view == Home && Query == "" ? Math.Max(0, rows.FindIndex(r => !r.Item.IsMedia && r.Item.Confirm == null)) : 0);
@@ -1522,7 +1581,7 @@ sealed partial class Launcher : Window
         by.TextTrimming = TextTrimming.CharacterEllipsis;
         by.Margin = new Thickness(10, 0, 10, 0);
         var right = Text(item.Right, 13, "Mut");
-        right.MaxWidth = 200;
+        right.MaxWidth = item.TogglePin != null ? 330 : 200;
         right.TextTrimming = TextTrimming.CharacterEllipsis;
         DockPanel.SetDock(icon, Dock.Left);
         DockPanel.SetDock(name, Dock.Left);

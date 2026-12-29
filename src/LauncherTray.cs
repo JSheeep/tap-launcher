@@ -53,8 +53,42 @@ sealed partial class Launcher
         if (trayOpen && (!on || trayArrow.Visibility != Visibility.Visible)) ShowTray(false, true);
     }
 
-    /// The ones you use come first, then the rest by name. They don't trade places every time you click one.
-    List<TrayIcon> TrayRest() => Tray.Icons.Except(TrayPinned()).OrderByDescending(i => cfg.Uses.GetValueOrDefault(i.Key) > 1).ThenBy(i => i.Words().name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    readonly Dictionary<(string, string), (string name, string says)> trayWords = [];
+
+    /// What the app is called and what its icon says. The name is the one from your list of apps when it's in there, since a program's own can be
+    /// something like "AutoDarkModeSvc".
+    (string name, string says) TrayWords(TrayIcon i)
+    {
+        if (trayWords.TryGetValue((i.Path, i.Tip), out var had)) return had;
+        var (name, rest) = TrayName(i.Tip, i.Path, i.Words().name, i.Window, apps);
+        if (trayWords.Count > 300) trayWords.Clear();
+        return apps.Count == 0 ? (name, rest) : trayWords[(i.Path, i.Tip)] = (name, rest);
+    }
+
+    internal static (string name, string says) TrayName(string text, string path, string own, IntPtr window, List<AppEntry> apps)
+    {
+        string tip = string.Join(", ", text.Split('\n', '\r').Select(l => l.Trim()).Where(l => l != ""));
+        string says = OpenWindows.Plain(tip), exe = OpenWindows.Plain(System.IO.Path.GetFileNameWithoutExtension(path)), name = own;
+        if (exe != "explorer")
+        {
+            var w = new OpenWindow(window, tip, OpenWindows.AppName(path), path);
+            var app = apps.Where(a => OpenWindows.Plain(a.Name) is { Length: > 4 } n && (says.StartsWith(n) || exe.StartsWith(n))).MaxBy(a => a.Name.Length) ?? apps.FirstOrDefault(a => OpenWindows.Belongs(w, a));
+            if (app != null) name = app.Name;
+            else if (!own.Contains(' ') && own.Skip(1).Any(char.IsUpper) && tip.Contains(' ')) name = System.Text.RegularExpressions.Regex.Split(tip, @"\s+[-–—|·]\s+|[,:]\s+|\s+v?\d")[0]; // a name only its maker would use
+        }
+        // Without the name in front, which is there already.
+        string rest = tip, plain = OpenWindows.Plain(name);
+        if (plain != "" && says.StartsWith(plain))
+        {
+            int n = 0, at = 0;
+            while (at < tip.Length && n < plain.Length) if (char.IsLetterOrDigit(tip[at++])) n++;
+            rest = tip[at..].TrimStart(' ', '-', '–', '—', ':', '·', ',', '|');
+        }
+        return (name, rest);
+    }
+
+    /// By name. The ones you always want to see can be pinned.
+    List<TrayIcon> TrayRest() => Tray.Icons.Except(TrayPinned()).OrderBy(i => TrayWords(i).name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     /// What the arrow shows: pinned ones that don't fit beside the time, then the rest.
     List<TrayIcon> TrayBehind() => [.. TrayPinned().Skip(MostPinned), .. TrayRest()];
@@ -215,7 +249,7 @@ sealed partial class Launcher
 
     Button TrayButton(TrayIcon i)
     {
-        var (name, says) = i.Words();
+        var (name, says) = TrayWords(i);
         bool twice = false;
         Native.Pt Here() { Native.GetCursorPos(out var p); return p; }
         var b = Flat(TrayPicture(i, 17), says == "" ? name : $"{name}, {says}", () => { Count(i.Key); Reach(twice ? Tray.DoubleClick(i, Here()) : Tray.Click(i, Here()), name); twice = false; }, TrayStep, 32);
@@ -287,10 +321,10 @@ sealed partial class Launcher
 
     Item TrayItem(TrayIcon i, int place)
     {
-        var (name, says) = i.Words();
+        var (name, says) = TrayWords(i);
         return new Item
         {
-            Key = $"{i.Key}:{i.Window}:{i.Id}", Title = name, Right = says.Length > 46 ? says[..45].TrimEnd() + "…" : says, Picture = () => TrayPicture(i, 19),
+            Key = $"{i.Key}:{i.Window}:{i.Id}", Title = name, Right = says, Picture = () => TrayPicture(i, 19),
             Menu = (row, mouse) => { Count(i.Key); Reach(Tray.Menu(i, Beside(row, mouse, true)), name); },
             Run = () => { Count(i.Key); Press(i, name); return false; },
             Pinned = place >= 0, TogglePin = () => { moved = true; PinTray(i, place >= 0 ? null : TrayPinned().Count); }

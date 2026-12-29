@@ -57,6 +57,7 @@ static class Program
         app.DispatcherUnhandledException += (_, e) => { Log.Write("ui", e.Exception); e.Handled = true; };
         app.Resources = (System.Windows.ResourceDictionary)System.Windows.Markup.XamlReader.Parse(Look.Xaml);
         var w = new Launcher();
+        OpenWindows.Watch();
         var key = new WinKey(() => app.Dispatcher.BeginInvoke(w.Toggle));
         var start = new StartMenu(w);
         var button = new StartButton(() => app.Dispatcher.BeginInvoke(w.Toggle));

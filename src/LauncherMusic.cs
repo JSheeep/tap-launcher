@@ -18,6 +18,8 @@ sealed partial class Launcher
 
     readonly DockPanel music = new() { Background = Brushes.Transparent, Height = 46 };
     readonly Grid artSpot = new() { Width = 28, Height = 28, Margin = new Thickness(11, 0, 4, 0), Cursor = Cursors.Hand, Background = Brushes.Transparent };
+    readonly Grid musicBox = new() { MinWidth = 175 };
+    bool crowded; // so many icons that the music makes do with three buttons
     readonly StackPanel musicKeys = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Opacity = 0, IsHitTestVisible = false };
     readonly Border lane = new() { Height = 2, VerticalAlignment = VerticalAlignment.Bottom, Opacity = 0 }, ghost = new() { Height = 2, Width = 0, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0 };
     readonly Grid seek = new() { Height = 10, VerticalAlignment = VerticalAlignment.Bottom, Background = Brushes.Transparent, Cursor = Cursors.Hand, Visibility = Visibility.Collapsed };
@@ -49,7 +51,9 @@ sealed partial class Launcher
         DockPanel.SetDock(artSpot, Dock.Right);
         artSpot.MouseLeftButtonUp += (_, e) => { if (!BarOnly) return; OpenPlaying(); e.Handled = true; };
         music.Children.Add(artSpot);
-        music.Children.Add(new Grid { MinWidth = 175, Children = { miniTitle, musicKeys } });
+        musicBox.Children.Add(miniTitle);
+        musicBox.Children.Add(musicKeys);
+        music.Children.Add(musicBox);
         music.MouseEnter += (_, _) => Point(Spot.Music);
         music.MouseLeave += (_, _) => Unpoint(Spot.Music);
         barLow.MouseEnter += (_, _) => Point(Spot.Battery);
@@ -107,8 +111,8 @@ sealed partial class Launcher
         if (media is not { } m) return;
         barPlay.Data = Geometry.Parse(m.Playing ? Glyphs.Pause : Glyphs.Play);
         miniTitle.Paint = m.Playing ? "Text" : "Mut"; // there's no button to tell by until you point at it
-        shuffleKey.Visibility = m.Shuffle != null ? Visibility.Visible : Visibility.Collapsed;
-        repeatKey.Visibility = m.Repeat != null ? Visibility.Visible : Visibility.Collapsed;
+        shuffleKey.Visibility = m.Shuffle != null && !crowded ? Visibility.Visible : Visibility.Collapsed;
+        repeatKey.Visibility = m.Repeat != null && !crowded ? Visibility.Visible : Visibility.Collapsed;
         ShowToggle(shuffleKey, Glyphs.Shuffle, m.Shuffle == true, m.Shuffle == true ? "Shuffle is on" : "Shuffle");
         ShowToggle(repeatKey, m.Repeat == 1 ? Glyphs.RepeatOne : Glyphs.Repeat, m.Repeat > 0, m.Repeat switch { 1 => "Repeating this song", 2 => "Repeating everything", _ => "Repeat" });
         seek.Visibility = BarOnly && cfg.ShowMusic && m.CanSeek && !cantSeek.Contains(m.Source) ? Visibility.Visible : Visibility.Collapsed;

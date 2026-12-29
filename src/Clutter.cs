@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 
 namespace Winnow;
 
@@ -9,7 +11,7 @@ static class Clutter
     static readonly HashSet<string> folders = new(StringComparer.OrdinalIgnoreCase)
     {
         "node_modules", "bower_components", ".git", ".svn", ".hg", "__pycache__", ".venv", "venv", "site-packages", ".tox", ".mypy_cache", ".pytest_cache",
-        ".npm", ".pnpm-store", ".yarn", ".nuget", ".cargo", ".rustup", ".gradle", ".m2", ".cache", ".next", ".nuxt", ".svelte-kit", ".turbo", ".parcel-cache", "$Recycle.Bin"
+        ".npm", ".pnpm-store", ".yarn", ".nuget", ".cargo", ".rustup", ".gradle", ".m2", ".cache", ".next", ".nuxt", ".svelte-kit", ".turbo", ".parcel-cache", "$Recycle.Bin", ".godot", ".vs", ".idea", "steamapps", "WindowsApps", "WinSxS", "assembly"
     };
 
     /// True for things inside one of them. The folder itself can still be found.
@@ -18,5 +20,47 @@ static class Clutter
         var parts = path.Split('\\');
         for (int i = 0; i < parts.Length - 1; i++) if (folders.Contains(parts[i])) return true;
         return false;
+    }
+
+    /// What programs keep for themselves.
+    static readonly HashSet<string> theirs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".vdf", ".acf", ".meta", ".uid", ".import", ".res", ".tres", ".tscn", ".cache", ".tmp", ".log", ".lock", ".dll", ".sys", ".pdb", ".obj", ".o", ".lib", ".map", ".tgz", ".pak", ".manifest", ".mui", ".cat", ".etl", ".db-wal", ".db-shm", ".bak", ".d", ".pyc", ".resx", ".ini", ".dat", ".bin"
+    };
+    static readonly HashSet<string> code = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".c", ".h", ".cpp", ".hpp", ".cs", ".gd", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".py", ".rs", ".go", ".java", ".kt", ".lua", ".rb", ".php", ".css", ".scss", ".json", ".xml", ".yml", ".yaml", ".toml", ".sh", ".shader", ".shadergraph", ".hlsl", ".glsl", ".csproj", ".sln"
+    };
+    static readonly HashSet<string> papers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".pdf", ".docx", ".doc", ".xlsx", ".xls", ".csv", ".pptx", ".ppt", ".txt", ".md", ".rtf", ".odt", ".png", ".jpg", ".jpeg", ".heic", ".gif", ".webp", ".svg", ".psd", ".mp4", ".mov", ".mkv", ".mp3", ".wav", ".flac", ".m4a", ".zip", ".exe", ".msi", ".lnk", ".url"
+    };
+    static readonly HashSet<string> workings = new(StringComparer.OrdinalIgnoreCase) { "obj", "bin", "build", "dist", "out", "target", "Library", "Temp", "tmp", "cache", "captures", "imported", "vendor", "third_party", "addons", "Plugins", "tests", "test", "fixtures", "samples", "references" };
+
+    static readonly string[] yours = Yours().Where(p => p.Length > 3).Select(p => p.TrimEnd('\\') + "\\").Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    static IEnumerable<string> Yours()
+    {
+        foreach (var f in new[] { Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyVideos, Environment.SpecialFolder.MyMusic }) yield return Environment.GetFolderPath(f);
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        foreach (var f in new[] { "Downloads", "Documents", "Desktop", "Pictures", "Videos", "Music", "iCloudDrive", "OneDrive", "Dropbox", "Google Drive" }) yield return home + "\\" + f;
+    }
+    static readonly string[] system = new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.CommonApplicationData, Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.LocalApplicationData }
+        .Select(Environment.GetFolderPath).Where(p => p.Length > 3).Select(p => p + "\\").ToArray();
+
+    /// How likely it is that this is the file someone means, or 0 when it isn't worth showing. Newest: how many newer ones there were.
+    public static double Worth(FileEntry f, string q, string[] words, int newest)
+    {
+        const StringComparison any = StringComparison.OrdinalIgnoreCase;
+        string ext = f.Folder ? "" : Path.GetExtension(f.Name), bare = f.Folder ? f.Name : Path.GetFileNameWithoutExtension(f.Name);
+        bool asked = ext.Length > 1 && q.Contains(ext, any); // typed the ending, so it's meant
+        if (!asked && (theirs.Contains(ext) || Holds(f.Path) || system.Any(s => f.Path.StartsWith(s, any)))) return 0;
+
+        var parts = System.Text.RegularExpressions.Regex.Split(bare.ToLowerInvariant(), @"[^\p{L}\p{N}]+");
+        double score = bare.Equals(q, any) || f.Name.Equals(q, any) ? 100 : bare.StartsWith(q, any) ? 60 : words.All(w => parts.Contains(w)) ? 45 : 20;
+        if (yours.Where(y => f.Path.StartsWith(y, any)).MaxBy(y => y.Length) is { } home) score += 40 - 5 * Math.Min(5, f.Path[home.Length..].Count(c => c == '\\'));
+        else score -= 15;
+        score += f.Folder ? 10 : papers.Contains(ext) ? 15 : asked ? 40 : code.Contains(ext) ? -40 : -15;
+        if (f.Path.Split('\\')[..^1].Any(workings.Contains)) score -= 60;
+        return score + 20 * Math.Exp(-newest / 20.0) - 40;
     }
 }

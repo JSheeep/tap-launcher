@@ -152,13 +152,17 @@ static class Shell
             if (type == null) return res;
             con = Activator.CreateInstance(type)!;
             con.Open("Provider=Search.CollatorDSO;Extended Properties='Application=Windows';");
-            rs = con.Execute($"SELECT TOP 1000 System.ItemPathDisplay, System.ItemType FROM SystemIndex WHERE SCOPE='file:' AND CONTAINS(System.FileName, '{match}') ORDER BY System.DateModified DESC");
-            // Newest first, so this usually stops after a few. Asking for more leaves room to skip what tools put there.
-            while (res.Count < max && !(bool)rs.EOF)
-            {
-                if (rs.Fields[0].Value is string p && !Clutter.Holds(p) && !p.Contains(@"\Microsoft\Windows\Start Menu\", StringComparison.OrdinalIgnoreCase)) res.Add(new(Path.GetFileName(p), p, rs.Fields[1].Value as string == "Directory"));
-                rs.MoveNext();
-            }
+            rs = con.Execute($"SELECT TOP 400 System.ItemPathDisplay, System.ItemType FROM SystemIndex WHERE SCOPE='file:' AND CONTAINS(System.FileName, '{match}') ORDER BY System.DateModified DESC");
+            // Newest first. The index knows nothing about which of them a person would look for, so that's worked out here.
+            var found = new List<(double score, FileEntry file)>();
+            for (int i = 0; i < 400 && !(bool)rs.EOF; i++, rs.MoveNext())
+                if (rs.Fields[0].Value is string p && !p.Contains(@"\Microsoft\Windows\Start Menu\", StringComparison.OrdinalIgnoreCase))
+                {
+                    var f = new FileEntry(Path.GetFileName(p), p, rs.Fields[1].Value as string == "Directory");
+                    if (Clutter.Worth(f, q, words, i) is > 0 and var score) found.Add((score, f));
+                }
+            // The same name over and over is a tool at work, but two can be yours.
+            res.AddRange(found.OrderByDescending(x => x.score).GroupBy(x => x.file.Name.ToLowerInvariant()).SelectMany(g => g.Take(2)).OrderByDescending(x => x.score).Take(max).Select(x => x.file));
             indexFailures = 0;
         }
         catch (Exception ex) { if (++indexFailures is 1 or 5) Log.Write("file search", ex); }

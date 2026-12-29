@@ -42,7 +42,7 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 
 ## Type these
 
-- **Timers:** `timer 10m`, `timer 1h 30m laundry`, `20 min timer`
+- **Timers:** `timer 10m`, or just `10m`,, `timer 1h 30m laundry`, `20 min timer`
 - **Conversions:** `180 lb in kg`, `72 f`, `5'10 in cm`
 - **Math:** `64 * 18%`, `(12+8)*3`
 - **Actions:** `volume 30`, `mute`, `hdr on`, `120 hz`, `dark mode off`
@@ -107,7 +107,7 @@ Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away 
 - Press Down for every open window. The one you used before this one is first, so Win, Down, Enter goes back and forth.
 - The date and time are at the top right.
 - The arrow beside them shows the tray's icons. Click and right-click them like you're used to. Drag the ones you always want to see to the right of the arrow, and drag them there to sort them. Drag one back over the arrow to unpin it.
-- Behind the arrow, the ones you use come first. When there are many, **+12** or so at the end lists all of them by name. Typing `tray` does that too, and there you can pin with Ctrl+P and sort by dragging or with Ctrl+Up and Ctrl+Down.
+- When there are many behind the arrow, **+12** or so at the end lists all of them by name. Typing `tray` does that too, and there you can pin with Ctrl+P and sort by dragging or with Ctrl+Up and Ctrl+Down.
 - Sound, network and battery belong to the taskbar itself, so they aren't there. If you need it for a moment, type `taskbar` and choose **Show the taskbar**. It stays until the next time you open Winnow.
 
 - Right-click an app in the bar to pin, move or quit it. Search for the app to do more, like uninstall it. To quit one that runs as administrator, Windows asks you first.

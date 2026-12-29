@@ -37,6 +37,16 @@ static class OpenWindows
     [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IProps { [PreserveSig] int GetCount(out uint n); [PreserveSig] int GetAt(uint i, out PropKey k); [PreserveSig] int GetValue(ref PropKey k, out PropVar v); }
 
+    delegate void WinEvent(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time);
+    [DllImport("user32")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEvent fn, uint pid, uint tid, uint flags);
+    static readonly Dictionary<IntPtr, long> seen = [];
+    static long turn;
+    static readonly WinEvent heard = (_, _, h, _, _, _, _) => { if (seen.Count > 500) seen.Clear(); seen[h] = ++turn; }; // kept, or .NET would clean it up
+
+    /// From here on, keeps track of which window was used when. On the interface's thread, like the question itself.
+    public static void Watch() => SetWinEventHook(3, 3, 0, heard, 0, 0, 2);
+    public static long LastInFront(IntPtr h) => seen.GetValueOrDefault(h);
+
     static readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
 
     static string Text(IntPtr h) { var s = new StringBuilder(512); GetWindowTextW(h, s, s.Capacity); return s.ToString().Trim(); }
@@ -96,7 +106,7 @@ static class OpenWindows
 
     static readonly HashSet<string> browsers = new(StringComparer.OrdinalIgnoreCase) { "chrome", "msedge", "brave", "vivaldi" };
 
-    static string Plain(string s) => new(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+    public static string Plain(string s) => new(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
 
     /// Whether this is a window of that app.
     public static bool Belongs(OpenWindow w, AppEntry a)

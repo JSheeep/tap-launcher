@@ -95,6 +95,13 @@ sealed class Timers
         return (TimeSpan.FromSeconds(seconds), name.Length > 0 ? char.ToUpper(name[0]) + name[1..] : "");
     }
 
+    /// "10m tea" and "1h 30m", without the word timer. Needs a unit, or every number would be one.
+    public static (TimeSpan length, string name)? Short(string q)
+    {
+        if (!Regex.IsMatch(q, @"^\s*\d+(?:\.\d+)?\s*(hours|hour|hrs|hr|h|minutes|minute|mins|min|m|seconds|second|secs|sec|s)(?![a-z])(?!\s*(in|to|as|per)\b)(?!\s*[-+*/^=:.\\])", RegexOptions.IgnoreCase)) return null;
+        return Read("timer " + q) is { } t && t.length > TimeSpan.Zero ? t : null;
+    }
+
     public static string Words(TimeSpan t)
     {
         var parts = new List<string>();
