@@ -129,6 +129,7 @@ sealed class StartIcon
         launcher.Dispatcher.BeginInvoke(() => DestroyWindow(c.Window));
     }
     [DllImport("user32")] static extern bool DestroyWindow(IntPtr h);
+    [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
 
     static IEnumerable<IntPtr> Bars()
     {
@@ -145,7 +146,7 @@ sealed class StartIcon
         {
             covers.TryGetValue(bar, out var c);
             // Something may be over the taskbar, like a game, or it's tucked away. Then the picture would float over that.
-            if (StartSpot.Of(bar) is not { } r || !Visible(bar, r)) { if (c != null) Hide(c); continue; }
+            if (!IsWindowVisible(bar) || StartSpot.Of(bar) is not { } r || !Visible(bar, r)) { if (c != null) Hide(c); continue; }
             int w = r.R - r.L, h = r.B - r.T;
             if (c == null || c.Width != w || c.Height != h)
             {

@@ -262,7 +262,7 @@ sealed partial class Launcher : Window
         PreviewMouseDown += (_, _) => closedByPress = menuOpen || Environment.TickCount64 - menuClosed < 200 ? menuAt : null;
         PreviewKeyDown += (_, _) => closedByPress = null;
         PreviewKeyDown += OnKey;
-        Deactivated += (_, _) => { if (!menuOpen) Dismiss(false); };
+        Deactivated += (_, _) => { if (!menuOpen && open) { Dismiss(false); lostAt = ClosedAt; } };
         Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
         tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); };
         typing.Tick += (_, _) => { typing.Stop(); FindFiles(); };
@@ -272,7 +272,7 @@ sealed partial class Launcher : Window
             dim.Stop();
             if (wantedBrightness is { } v) { var m = monitor; InBackground(() => Display.Brightness(m, v), _ => { }); }
         };
-        lookOut.Tick += (_, _) => { KeepUpToDate(); if (cfg.BatteryAlerts && !open) LoadDevices(TimeSpan.FromMinutes(4)); };
+        lookOut.Tick += (_, _) => { if (cfg.AsTaskbar && !lent) Taskbar.Remove(); KeepUpToDate(); if (cfg.BatteryAlerts && !open) LoadDevices(TimeSpan.FromMinutes(4)); };
         lookOut.Start();
         link.Media += m => Dispatcher.BeginInvoke(() => ShowMedia(m));
 
@@ -281,10 +281,12 @@ sealed partial class Launcher : Window
         {
             if (msg == 0x47) FloatAbove(); // moved or resized
             if (msg == 0x31D && cfg.KeepClips) TakeClip(4); // something was copied
+            if (msg == Taskbar.Made && cfg.AsTaskbar && !lent) Taskbar.Remove(); // Explorer started again, with a new one
             return IntPtr.Zero;
         });
         if (cfg.KeepClips) Clips.AddClipboardFormatListener(hwnd);
         Native.SetWindowLongPtr(hwnd, -20, Native.GetWindowLongPtr(hwnd, -20) | 0x80); // keep it out of Alt+Tab
+        if (cfg.AsTaskbar) Taskbar.Remove();
         ApplyTheme();
         Render(true);
         LoadApps();
@@ -387,6 +389,7 @@ sealed partial class Launcher : Window
     /// Whether the launcher is over any of this.
     public bool Covers(Native.Rc r) => open && backdrop.Panel is var p && r.L < p.R && r.R > p.L && r.T < p.B && r.B > p.T;
     public bool InFront => open && Native.GetForegroundWindow() == hwnd;
+    long lostAt; // when it closed because something else came to the front
     public long ClosedAt { get; private set; } = -10_000;
 
     /// Under: the window to go back to, when it isn't simply the one in front.
@@ -397,6 +400,8 @@ sealed partial class Launcher : Window
         {
             before = under != IntPtr.Zero ? under : Native.GetForegroundWindow();
             open = true;
+            lent = false;
+            if (cfg.AsTaskbar) Taskbar.Remove(); // also after you asked to see it for a moment
             ApplyTheme();
             Place();
             Fit(); Place(); // this monitor may be shorter than the last
@@ -424,6 +429,9 @@ sealed partial class Launcher : Window
     public void Start(bool updated)
     {
         Open();
+        // Another window can come to the front just then, like the one it was started from. That isn't you clicking away.
+        long began = Environment.TickCount64;
+        Motion.Soon(() => { if (!open && lostAt == ClosedAt && ClosedAt - began is >= 0 and < 700) Open(); }, 900);
         if (!updated) return;
         Say(Config.WasTap ? "Tap Launcher is now Winnow" : "Updated to " + Updates.Current);
         Task.Delay(15000).ContinueWith(_ => Updates.CleanUp());
@@ -742,13 +750,13 @@ sealed partial class Launcher : Window
         }
         // One line has room for one thing in words: what's playing, then a timer, then a low battery. The rest shrinks to what it can say without them.
         if (next != null && song) ((TextBlock)barTimer.Content).Text = $"  {next.Left()}  ";
-        barTimer.ToolTip = next is { Name: not "" } ? next.Name : "Timer";
+        AutomationProperties.SetName(barTimer, next is { Name: not "" } ? next.Name : "Timer");
         barTime.Visibility = cfg.OneLine && line == "" && !song && next == null && LowBattery == null ? Visibility.Visible : Visibility.Collapsed;
         ShowLow();
         ((TextBlock)barTime.Children[0]).Text = DateTime.Now.ToShortTimeString();
         ((TextBlock)barTime.Children[1]).Text = DateTime.Now.ToString("ddd, MMM d");
         barUpdate.Visibility = update != null ? Visibility.Visible : Visibility.Collapsed;
-        if (update != null) barUpdate.ToolTip = ready ? $"Restart Winnow to update to {update.Version}" : $"Update {update.Version} is available";
+        if (update != null) AutomationProperties.SetName(barUpdate, ready ? $"Restart Winnow to update to {update.Version}" : $"Update {update.Version} is available");
         Hover(shell.IsMouseOver);
     }
 
@@ -809,6 +817,7 @@ sealed partial class Launcher : Window
         var mon = monitor;
         InBackground(OpenWindows.All, w =>
         {
+            if (quitting.Count > 0) w = w.Where(o => !quitting.Contains(o.Handle)).ToList();
             if (w.SequenceEqual(windows)) return;
             windows = w;
             Refresh(view is Switcher or Home);
@@ -948,13 +957,26 @@ sealed partial class Launcher : Window
             : app == null ? [("Close window", () => OpenWindows.Close(w.Handle))] : [("Open another", () => Another(app)), ("Close window", () => OpenWindows.Close(w.Handle))]
     };
 
+    readonly HashSet<IntPtr> quitting = [];
+
+    const string ShowTaskbar = "Show the taskbar";
+    bool lent; // the taskbar is back until the next time Winnow opens
+
     void QuitApp(string name, List<OpenWindow> mine)
     {
-        Say("Closing " + name);
-        InBackground(() => OpenWindows.Quit(mine, h => Dispatcher.BeginInvoke(() => { Dismiss(false); OpenWindows.Focus(h); })), end =>
+        var handles = mine.Select(w => w.Handle).ToList();
+        // It's gone from here right away. When it has a question first, or doesn't want to go, it comes back.
+        quitting.UnionWith(handles);
+        windows = windows.Where(w => !quitting.Contains(w.Handle)).ToList();
+        Refresh(view is Switcher or Home);
+        InBackground(() => OpenWindows.Quit(mine, h => Dispatcher.BeginInvoke(() => { quitting.ExceptWith(handles); Dismiss(false); OpenWindows.Focus(h); })), end =>
         {
-            Say(end switch { Ending.Gone => name + " is closed", Ending.Admin => name + " runs as administrator, so only it can close itself", _ => name + " is still open" });
+            quitting.ExceptWith(handles);
+            // Windows doesn't let an ordinary app close one that runs as administrator, so ask for that once, for this.
+            if (end == Ending.Admin && !Shell.Open(Environment.ProcessPath!, true, "--end " + string.Join(',', OpenWindows.Programs(mine)))) Say("Couldn't quit " + name);
+            else if (end == Ending.Open) Say(name + " is still open");
             LoadState();
+            if (end == Ending.Admin) Motion.Soon(LoadState, 1500);
         });
     }
 
@@ -1149,7 +1171,7 @@ sealed partial class Launcher : Window
             foreach (var c in Clips.All.Where(c => q == "" || c.Text.Contains(q, StringComparison.OrdinalIgnoreCase)))
                 res.Add(new()
                 {
-                    Key = "clip:" + c.Text, Title = Clips.Line(c.Text), Glyph = Glyphs.Clip, Right = Clips.Ago(c.At), Verb = "Paste", Tip = c.Text.Length > 800 ? c.Text[..800] + "…" : c.Text,
+                    Key = "clip:" + c.Text, Title = Clips.Line(c.Text), Glyph = Glyphs.Clip, Right = Clips.Ago(c.At), Verb = "Paste",
                     Run = () => { Paste(c.Text); return false; },
                     More = [("Copy", () => { if (Copy(c.Text)) Say("Copied"); }), ("Remove", () => { Clips.All.Remove(c); Render(false); }), ("Clear all", () => { Clips.All.Clear(); Render(true); })]
                 });
@@ -1226,6 +1248,7 @@ sealed partial class Launcher : Window
         static Item C(string name, string? confirm, Action run) => new() { Key = "c:" + name, Title = name, Right = "Command", Glyph = EntryGlyph(name) ?? Glyphs.Power, Confirm = confirm, Verb = "Run", Run = () => { run(); return true; } };
         if (update is { } u)
             yield return new() { Key = "c:update", Title = $"Update Winnow to {u.Version}", Right = "Command", Glyph = Glyphs.Down, Verb = ready ? "Restart" : "Install and restart", Run = () => { if (!ready) Go(Options); InstallUpdate(u); return false; } };
+        if (cfg.AsTaskbar) yield return C(ShowTaskbar, null, () => { lent = true; Taskbar.Return(false); });
         yield return C("Lock", null, () => Native.LockWorkStation());
         yield return C("Sleep", null, () => Task.Run(() => { Thread.Sleep(400); Native.SetSuspendState(false, false, false); }));
         yield return C("Restart", "Press Enter again to restart", () => Shell.Open("shutdown.exe", false, "/r /t 0"));
@@ -1307,6 +1330,7 @@ sealed partial class Launcher : Window
         foreach (var c in Commands())
         {
             int s = Search.Score(c.Title, q);
+            if (c.Title == ShowTaskbar) s = Math.Max(s, Words(c.Title, "tray hidden icons notifications"));
             if (s > 0) scored.Add((s, c));
         }
 
@@ -1425,7 +1449,6 @@ sealed partial class Launcher : Window
             t.FontWeight = FontWeights.Medium;
             t.HorizontalAlignment = HorizontalAlignment.Center;
             var b = Flat(t, "Jump to " + lead, () => { scroll.ScrollToVerticalOffset(rows[i].Box.TranslatePoint(new Point(0, 0), list).Y - 8); Pick(i, true); }, 24, double.NaN);
-            b.ToolTip = null;
             rail.Children.Add(b);
         }
     }
@@ -1442,7 +1465,7 @@ sealed partial class Launcher : Window
             name.FontWeight = FontWeights.Medium;
             name.Margin = new Thickness(8, 0, 0, 0);
             name.TextTrimming = TextTrimming.CharacterEllipsis;
-            var c = new Button { Style = Res("Row"), Height = Config.RowHeight, HorizontalContentAlignment = HorizontalAlignment.Center, Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { Draw(page.Glyph!, 17, "Mut"), name } }, ToolTip = page.Right == "" ? null : page.Right };
+            var c = new Button { Style = Res("Row"), Height = Config.RowHeight, HorizontalContentAlignment = HorizontalAlignment.Center, Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { Draw(page.Glyph!, 17, "Mut"), name } } };
             AutomationProperties.SetName(c, Say(page));
             c.Click += (_, _) => { item.At = this.cell = i; Run(item); };
             Point? last = null;
@@ -1523,7 +1546,6 @@ sealed partial class Launcher : Window
         var press = new Button { Style = Res("Row"), Height = Config.RowHeight, HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = line };
         string spokenAs = string.Join(", ", new[] { item.Title, item.By, item.Battery is { } left ? left + "% battery" : "", item.Level is { } at ? at + "%" : "", item.Right, item.Switch is { } sets ? sets ? "on" : "off" : "", item.Tick ? "selected" : "", item.Check is { } ck ? ck ? "included" : "left out" : "", item.Chips ? string.Join(", ", item.SceneOf!.Parts().Select(p => p.text)) : "" }.Where(s => s != ""));
         AutomationProperties.SetName(press, spokenAs);
-        if ((item.Tip ?? item.FilePath) is { } tip) press.ToolTip = tip;
         var whole = new DockPanel();
         // The fill alone is faint by design, so a small bar at the edge makes the selected row plain to see.
         var mark = new Border { Width = 3, Height = 16, CornerRadius = new CornerRadius(1.5), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Hidden, IsHitTestVisible = false };
@@ -1540,7 +1562,6 @@ sealed partial class Launcher : Window
             right.Margin = new Thickness(8, 0, 6, 0);
             var pick = Flat(new StackPanel { Orientation = Orientation.Horizontal, Children = { right, Draw(Glyphs.More, 13, "Mut") } }, $"Change {item.Title}, {item.Right}", () => { Pick(rows.IndexOf(row), true); OptionMenu(row); }, double.NaN, 28);
             row.Pick = pick;
-            pick.ToolTip = null;
             pick.Margin = new Thickness(0, 0, 4, 0);
             DockPanel.SetDock(pick, Dock.Right);
             whole.Children.Add(pick);
@@ -1734,7 +1755,7 @@ sealed partial class Launcher : Window
     static string? EntryGlyph(string text) => text switch
     {
         "Lock" => Glyphs.Lock, "Sleep" => Glyphs.Moon, "Restart" => Glyphs.Again, "Shut down" => Glyphs.Power, "Sign out" => Glyphs.Leave,
-        "Open" or "Switch to it" or "Show" or "Use this output" or "Start" => Glyphs.Check, "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Letter, "Open another" => Glyphs.Plus, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
+        "Open" or "Switch to it" or "Show" or "Use this output" or "Start" => Glyphs.Check, "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Letter, "Open another" => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
         "Move up" or "Move down" or "Move left" or "Move right" or "Move to the bar" or "Move to the top" => Glyphs.Swap, "Move to More pins" => Glyphs.Folder, "Open file location" or "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
         "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") ? Glyphs.Back : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" ? Glyphs.Trash : null
     };
@@ -1971,7 +1992,7 @@ sealed partial class Launcher : Window
 
     static Button Flat(UIElement content, string name, Action click, double w = 36, double h = 36)
     {
-        var b = new Button { Style = Res("Flat"), Content = content, Width = w, Height = h, ToolTip = name };
+        var b = new Button { Style = Res("Flat"), Content = content, Width = w, Height = h };
         AutomationProperties.SetName(b, name);
         b.Click += (_, _) => click();
         return b;

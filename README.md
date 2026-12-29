@@ -100,14 +100,16 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 
 ## Without a taskbar
 
-Turn on **Replace the taskbar** in Settings, and Windows' own taskbar tucks itself away. Push the mouse against the edge of the screen to see it, for the tray and notifications.
+Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away completely. For the tray, type `taskbar` or `tray` and choose **Show the taskbar**. It stays until the next time you open Winnow.
 
 - Open apps sit beside your pins, after a thin line. What's open always shows: when it gets full, pins that aren't open go into the folder first.
 - The app you were just in is highlighted. Two dots mean it has several windows. Point at it to pick one, or to close one.
 - Press Down for every open window. The one you used before this one is first, so Win, Down, Enter goes back and forth.
 - The time is at the top right.
 
-Turning it off brings the taskbar back. Do that before you uninstall Winnow, or turn off **Automatically hide the taskbar** in Windows' settings afterwards.
+- Right-click an app in the bar to pin, move or quit it. Search for the app to do more, like uninstall it. To quit one that runs as administrator, Windows asks you first.
+
+Turning it off brings the taskbar back. So does quitting Winnow, though it's then tucked away until you push the mouse against the edge of the screen. To undo that too, turn this setting off before you uninstall Winnow, or turn off **Automatically hide the taskbar** in Windows' settings afterwards. If Winnow is ever ended from Task Manager, start it again to get the taskbar back.
 
 ## Good to know
 

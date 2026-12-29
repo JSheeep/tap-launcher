@@ -44,7 +44,8 @@ sealed partial class Launcher
     FrameworkElement FolderIcon(double size)
     {
         double each = Math.Round(size * 0.37);
-        var four = new UniformGrid { Columns = 2, Rows = 2, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        int some = Rest().Count;
+        var four = new UniformGrid { Columns = Math.Min(some, 2), Rows = some > 2 ? 2 : 1, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         foreach (var a in Rest().Take(4))
         {
             var small = new Border { Width = each, Height = each, Margin = new Thickness(1), Child = new Viewbox { Child = FileIcon(AppItem(a)) } };
@@ -62,7 +63,6 @@ sealed partial class Launcher
         dot.SetResourceReference(Border.BackgroundProperty, "Text");
         dot.Opacity = 0.8;
         var b = Flat(new Grid { Width = 32, Height = 44, Children = { FolderIcon(32), dot } }, $"{MorePins}, {rest.Count} apps", () => { if (folderOpen) CloseFolder(); else OpenFolder(); }, 40, 46);
-        b.ToolTip = MorePins;
         return tile = b;
     }
 
@@ -118,8 +118,7 @@ sealed partial class Launcher
         var icon = FileIcon(item, 32);
         icon.HorizontalAlignment = HorizontalAlignment.Center;
         var b = Flat(new StackPanel { Children = { icon, name, dot } }, a.Name + (open ? ", open" : ""), () => OpenPin(a), 76, 74);
-        b.ToolTip = a.Name;
-        b.MouseRightButtonUp += (_, e) => { ItemMenu(b, item); e.Handled = true; };
+        b.MouseRightButtonUp += (_, e) => { BarMenu(b, item, Of(a)); e.Handled = true; };
         Point? press = null;
         b.PreviewMouseLeftButtonDown += (_, e) => press = e.GetPosition(stage);
         b.PreviewMouseLeftButtonUp += (_, _) => press = null;

@@ -99,9 +99,7 @@ sealed partial class Launcher
         icon.SetResourceReference(Shape.StrokeProperty, on ? "Mark" : "Text");
         icon.Opacity = on ? 1 : 0.66;
         g.Children[1].Visibility = on ? Visibility.Visible : Visibility.Hidden;
-        if ((string)b.ToolTip == name) return;
-        b.ToolTip = name;
-        AutomationProperties.SetName(b, name);
+        if (AutomationProperties.GetName(b) != name) AutomationProperties.SetName(b, name);
     }
 
     void ShowKeys()
@@ -113,7 +111,6 @@ sealed partial class Launcher
         repeatKey.Visibility = m.Repeat != null ? Visibility.Visible : Visibility.Collapsed;
         ShowToggle(shuffleKey, Glyphs.Shuffle, m.Shuffle == true, m.Shuffle == true ? "Shuffle is on" : "Shuffle");
         ShowToggle(repeatKey, m.Repeat == 1 ? Glyphs.RepeatOne : Glyphs.Repeat, m.Repeat > 0, m.Repeat switch { 1 => "Repeating this song", 2 => "Repeating everything", _ => "Repeat" });
-        artSpot.ToolTip = m.Artist == "" ? m.Title : m.Title + "\n" + m.Artist;
         seek.Visibility = BarOnly && cfg.ShowMusic && m.CanSeek && !cantSeek.Contains(m.Source) ? Visibility.Visible : Visibility.Collapsed;
         if (seek.Visibility != Visibility.Visible) Unpoint(Spot.Line);
     }

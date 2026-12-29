@@ -142,7 +142,7 @@ static class OpenWindows
             long now = Environment.TickCount64;
             if (at.Any(w => Showing(w.Handle)))
             {
-                hidden = 0;
+                if (hidden != 0) return Ending.Gone; // you opened it again in the meantime
                 // A window that can't be used has a question in front of it.
                 if (!asked && at.FirstOrDefault(w => Showing(w.Handle) && !IsWindowEnabled(w.Handle)) is { Handle: not 0 } busy) { asked = true; asks(GetLastActivePopup(busy.Handle)); }
                 if (now - start > (steam ? 20000 : 6000)) return Ending.Open;
@@ -151,7 +151,7 @@ static class OpenWindows
             var left = at.Where(w => Native.IsWindow(w.Handle) && !w.frame).ToList();
             if (steam || left.Count == 0) return Ending.Gone;
             if (hidden == 0) hidden = now;
-            if (now - hidden < 5000) continue;
+            if (now - hidden < 5000) continue; // nobody waits for this, so there's no hurry
             var busyOnes = new HashSet<uint>(All().Select(w => Owner(w.Handle))); // the same program can have other windows, like a browser and its web apps
             foreach (var (_, pid, path, _) in left.DistinctBy(w => w.pid))
             {
@@ -161,6 +161,10 @@ static class OpenWindows
             return Ending.Gone;
         }
     }
+
+    /// The programs these windows belong to, and the other way around. For Program.End, which gets them on its command line.
+    public static IEnumerable<uint> Programs(List<OpenWindow> mine) => mine.Select(w => Owner(w.Handle)).Where(p => p != 0).Distinct();
+    public static List<OpenWindow> Of(HashSet<uint> programs) => All().Where(w => programs.Contains(Owner(w.Handle))).ToList();
 
     /// Finds the window something is playing in. Apps identify themselves in several ways, so this tries each in turn.
     public static IntPtr Playing(string source, string title, List<AppEntry> apps)

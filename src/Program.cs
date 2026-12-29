@@ -13,6 +13,7 @@ static class Program
     {
         try { Native.SetProcessDpiAwarenessContext(-4); } catch { } // sharp on every monitor
         if (args.Contains("--quit")) { StopRunning(); return 0; }
+        if (args is ["--end", var programs]) { End(programs); return 0; }
         using var one = new Mutex(true, "Winnow.Single", out bool first);
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Winnow.Show");
         if (!first)
@@ -25,11 +26,19 @@ static class Program
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
             Log.Write("crash", e.ExceptionObject as Exception);
+            Taskbar.Return(true);
             // Come back by itself, unless it failed right away (that would loop).
             if ((DateTime.Now - Process.GetCurrentProcess().StartTime).TotalSeconds > 20)
                 try { Process.Start(Environment.ProcessPath!, "--quiet --restarted"); } catch { }
         };
         return Run(args.Contains("--quiet"), args.Contains("--updated"), show);
+    }
+
+    /// Quits a program that runs as administrator. Winnow starts itself for this, after Windows has asked you, and it's over when the program is gone.
+    static void End(string programs)
+    {
+        var ids = programs.Split(',').Select(p => uint.TryParse(p, out uint id) ? id : 0).Where(id => id != 0).ToHashSet();
+        if (OpenWindows.Of(ids) is { Count: > 0 } mine) OpenWindows.Quit(mine, OpenWindows.Focus);
     }
 
     /// Used by the installer: asks a running copy to close and waits for it.
@@ -57,6 +66,7 @@ static class Program
         try { Config.RepairStartup(); } catch (Exception ex) { Log.Write("startup entry", ex); }
         new Thread(() => { while (show.WaitOne()) app.Dispatcher.BeginInvoke(() => w.Open()); }) { IsBackground = true }.Start();
         if (!quiet) app.Dispatcher.BeginInvoke(() => w.Start(updated), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        app.Exit += (_, _) => Taskbar.Return(true);
         int code = app.Run();
         GC.KeepAlive(key);
         GC.KeepAlive(start);

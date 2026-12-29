@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
@@ -71,17 +72,24 @@ sealed partial class Launcher
         }
         string says = mine.Count == 0 ? "" : mine.Count == 1 ? ", open" : $", {mine.Count} windows";
         var b = Flat(new Grid { Width = 28, Height = 44, Children = { FileIcon(item, 28), dots } }, item.Title + says, press, 40, 46);
-        b.ToolTip = item.Title;
         if (cfg.AsTaskbar && mine.Any(w => w.Handle == before)) b.SetResourceReference(BackgroundProperty, "Pick"); // where you came from
-        b.MouseRightButtonUp += (_, e) => { HidePeek(); ItemMenu(b, item); e.Handled = true; };
+        b.MouseRightButtonUp += (_, e) => { HidePeek(); BarMenu(b, item, mine); e.Handled = true; };
         if (cfg.AsTaskbar && mine.Count > 1)
         {
-            b.ToolTip = null; // the list of windows says it
             b.MouseEnter += (_, _) => PeekSoon(key);
             b.MouseLeave += (_, _) => PeekAway();
         }
         appButtons[key] = b;
         return b;
+    }
+
+    /// Only what the bar itself is for. Everything else about an app is in its menu when you search for it.
+    void BarMenu(FrameworkElement at, Item item, List<OpenWindow> mine)
+    {
+        var e = new List<Entry>();
+        if ((item.AppId ?? item.AppOf?.Invoke()?.Id) is { } id) PinEntries(e, id, item.Title);
+        if (mine.Count > 0) e.Add(("Quit", false, () => QuitApp(item.Title, mine)));
+        if (e.Count > 0) ShowMenu(at, e, PlacementMode.Bottom);
     }
 
     Button OpenIcon(Group g)
@@ -231,15 +239,69 @@ sealed partial class Launcher
     }
 }
 
-/// Windows' own setting for tucking the taskbar away.
+/// Windows' own taskbar, for taking it away and bringing it back.
 static class Taskbar
 {
+    delegate void WinEvent(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time);
     [StructLayout(LayoutKind.Sequential)] struct Data { public int size; public IntPtr window; public uint message, edge; public Native.Rc rect; public IntPtr param; }
     [DllImport("shell32")] static extern UIntPtr SHAppBarMessage(uint what, ref Data d);
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string cls, string? name);
+    [DllImport("user32")] static extern bool ShowWindowAsync(IntPtr h, int how);
+    [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEvent fn, uint pid, uint tid, uint flags);
+    [DllImport("user32")] static extern bool UnhookWinEvent(IntPtr hook);
 
-    public static bool Hides
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern int RegisterWindowMessageW(string name);
+
+    /// What Windows sends to every window when there's a new taskbar.
+    public static readonly int Made = RegisterWindowMessageW("TaskbarCreated");
+    static readonly WinEvent heard = (_, _, h, obj, _, _, _) => { if (gone && obj == 0 && Bars().Contains(h)) ShowWindowAsync(h, 0); }; // kept, or .NET would clean it up
+    static IntPtr hook;
+    static uint explorer;
+    static bool gone;
+
+    /// Windows' own setting: tucked away until the mouse is at the edge.
+    static bool Hides
     {
         get { var d = new Data { size = Marshal.SizeOf<Data>() }; return ((uint)SHAppBarMessage(4, ref d) & 1) != 0; }
         set { var d = new Data { size = Marshal.SizeOf<Data>(), param = value ? 1 : 2 }; SHAppBarMessage(10, ref d); }
     }
+
+    /// One on every screen.
+    static IEnumerable<IntPtr> Bars()
+    {
+        foreach (var cls in new[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" })
+            for (IntPtr h = 0; (h = FindWindowExW(0, h, cls, null)) != 0;) yield return h;
+    }
+
+    /// Takes the taskbar away. Tucking it in gives its space back to other windows, and hiding it as well keeps it from coming up at the edge.
+    /// Windows shows it again now and then, so this also listens for that. Fine to call when it's already away.
+    public static void Remove()
+    {
+        if (!Hides) Hides = true;
+        gone = true;
+        foreach (var h in Bars())
+        {
+            Native.GetWindowThreadProcessId(h, out uint pid);
+            if (pid != explorer) // the first time, or Explorer has started again
+            {
+                if (hook != 0) UnhookWinEvent(hook);
+                hook = SetWinEventHook(0x8002, 0x8002, 0, heard, explorer = pid, 0, 0);
+            }
+            if (IsWindowVisible(h)) ShowWindowAsync(h, 0);
+        }
+    }
+
+    /// Brings it back. Quitting leaves it tucked in, so it's there at the edge and other windows don't move when Winnow only restarts.
+    public static void Return(bool tucked)
+    {
+        if (!gone) return;
+        gone = false;
+        if (hook != 0) UnhookWinEvent(hook);
+        (hook, explorer) = (0, 0);
+        foreach (var h in Bars()) ShowWindowAsync(h, 8);
+        if (!tucked) Hides = false;
+    }
+
+    public static bool Tucked => Hides;
 }

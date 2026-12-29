@@ -36,7 +36,7 @@ sealed partial class Launcher
         Add(Flip("Replace the taskbar", Glyphs.Windows, cfg.AsTaskbar, v =>
         {
             cfg.AsTaskbar = v;
-            if (v) { cfg.TaskbarHid = Taskbar.Hides; Taskbar.Hides = true; } else if (!cfg.TaskbarHid) Taskbar.Hides = false;
+            if (v) { cfg.TaskbarHid = Taskbar.Tucked; Taskbar.Remove(); } else Taskbar.Return(cfg.TaskbarHid);
         }), "hide auto-hide open windows tabs dock");
         Add(Choice("Start button", Glyphs.Tiles, ["Opens Start", "Opens Winnow", "Opens Winnow, with its icon"], cfg.TakeStart ? cfg.StartIcon ? 2 : 1 : 0, i => (cfg.TakeStart, cfg.StartIcon) = (i > 0, i == 2)), "taskbar icon logo menu admin");
         Add(Choice("Win key in full-screen games", Glyphs.Pad, ["Left to Windows", "Opens Winnow"], cfg.InGames ? 1 : 0, i => cfg.InGames = i == 1), "windows gaming fullscreen");
