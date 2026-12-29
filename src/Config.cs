@@ -65,12 +65,6 @@ sealed class Config
     public bool BatteryAlerts { get; set; } = true;
     public bool ShowMusic { get; set; } = true;
     public bool ShowRecent { get; set; }
-    public bool ShowSound { get; set; } = true;
-    public bool ShowDisplay { get; set; } = true;
-    public bool ShowAllApps { get; set; } = true;
-    public bool ShowDevices { get; set; } = true;
-    public bool ShowScenes { get; set; } = true;
-    public bool ShowLinks { get; set; } = true;
     public bool KeepClips { get; set; } = true;
     public int CoverColors { get; set; } // 2 is off. 0 and 1 used to be different looks
     public List<Countdown> Timers { get; set; } = new();

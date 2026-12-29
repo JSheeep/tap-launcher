@@ -8,7 +8,6 @@ namespace Winnow;
 sealed class Item
 {
     public required string Title;
-    public Item[] Strip = [];     // several pages side by side in one row
     public bool? Switch;          // on or off, drawn as a switch at the right
     public string Key = "";       // keeps the selection on the same row when the list refreshes
     public string By = "";        // quiet text after the title
@@ -38,8 +37,6 @@ sealed class Item
     public Func<int?>? ReadLevel;
     public string[] Options = []; // its choices, listed when the value at the right is clicked
     public int At;
-    public bool Many;             // any number of them at once, as Ticks says
-    public bool[] Ticks = [];
     public Action<int>? Take;
     public Func<string>? ReadRight; // text at the right that keeps changing, like a countdown
     public (string text, Action run)[]? More; // extra actions behind Ctrl K

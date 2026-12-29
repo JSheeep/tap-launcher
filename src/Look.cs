@@ -23,6 +23,7 @@ static class Look
             b.Freeze();
             r[Names[i]] = b;
         }
+        r[SystemParameters.MenuPopupAnimationKey] = global::System.Windows.Controls.Primitives.PopupAnimation.None; // Windows fades menus, and for a moment what's under them shows through
     }
 
     public const string Xaml = """

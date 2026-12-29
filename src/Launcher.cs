@@ -42,7 +42,6 @@ sealed partial class Launcher : Window
         public TextBlock? Number;
         public FrameworkElement? Pick; // opens its choices
         public FrameworkElement? Pin;  // pins or unpins it. On the selected row, and always on pinned ones
-        public Border[] Cells = [];    // the pages in a strip
     }
 
     readonly Config cfg = Config.Load();
@@ -56,7 +55,7 @@ sealed partial class Launcher : Window
 
     readonly TextBox box = new();
     readonly TextBlock hint, status, keyHints;
-    readonly Button back, gear, power;
+    readonly Button back;
     readonly StackPanel list = new() { Margin = new Thickness(8) };
     readonly Border art;
     readonly Path artNote, playIcon;
@@ -219,22 +218,29 @@ sealed partial class Launcher : Window
         };
 
         // footer
-        gear = Flat(Draw(Glyphs.Gear, 15, "Mut"), "Settings", () => Go(Options), 30, 28);
-        gear.Margin = new Thickness(-7, 0, 0, 0);
-        DockPanel.SetDock(gear, Dock.Left);
-        power = Flat(Draw(Glyphs.Power, 15, "Mut"), "Power", () => PowerMenu(power!, PlacementMode.Top), 30, 28);
-        power.Margin = new Thickness(0, 0, 6, 0);
-        DockPanel.SetDock(power, Dock.Left);
+        foreach (var (name, glyph, run) in new (string, string, Action)[]
+        {
+            (Options, Glyphs.Gear, () => Go(Options)), ("Power", Glyphs.Power, () => PowerMenu(feet[1].button, PlacementMode.Top)),
+            (AllApps, Glyphs.Tiles, () => Go(AllApps)), (Sound, Glyphs.Speaker, () => Go(Sound)), (Screen, Glyphs.Screen, () => Go(Screen)), (Devices, Glyphs.Bluetooth, () => Go(Devices))
+        }) feet = [.. feet, Foot(name, glyph, run)];
+        feet[0].button.Margin = new Thickness(-7, 0, 0, 0);
+        feet[^1].button.Margin = new Thickness(0, 0, 10, 0);
+        var between = new Border { Width = 1, Height = 14, Margin = new Thickness(7, 0, 7, 0) };
+        between.SetResourceReference(Border.BackgroundProperty, "Edge");
+        DockPanel.SetDock(between, Dock.Left);
         keyHints = Text("", 12, "Mut");
         DockPanel.SetDock(keyHints, Dock.Right);
         status = Text("", 12, "Text");
         status.TextTrimming = TextTrimming.CharacterEllipsis;
-        var foot = new DockPanel { Height = 36, Margin = new Thickness(18, 0, 18, 0), Children = { gear, power, keyHints, status } };
+        var footer = new DockPanel { Height = 36, Margin = new Thickness(18, 0, 18, 0) };
+        foreach (var (f, i) in feet.Select((f, i) => (f, i))) { if (i == FirstPage) footer.Children.Add(between); footer.Children.Add(f.button); }
+        footer.Children.Add(keyHints);
+        footer.Children.Add(status);
 
         scroll = new ScrollViewer { Content = list, Style = Res("Scroll"), VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         into = list;
         listArea = Lined(new Grid { Children = { scroll, rail } });
-        footArea = Lined(foot);
+        footArea = Lined(footer);
         footArea.RenderTransform = footSlide;
         shell = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Opacity = 0, RenderTransform = grow, RenderTransformOrigin = new Point(0.5, 0.5) };
         inner = new StackPanel { Children = { top, dock, listArea, footArea }, LayoutTransform = zoom, VerticalAlignment = VerticalAlignment.Top };
@@ -600,7 +606,7 @@ sealed partial class Launcher : Window
         Go(to);
         if (from is Rename or PickIcon) from = editing?.Id ?? "";
         int i = rows.FindIndex(r => r.Item.Key == from);
-        if (i < 0 && (i = rows.FindIndex(r => r.Item.Strip.Any(c => c.Key == from))) >= 0) { rows[i].Item.At = cell = Array.FindIndex(rows[i].Item.Strip, c => c.Key == from); ShowCell(rows[i]); }
+        if (i < 0 && footFrom >= 0 && feet[footFrom].name == from && view == Home && !BarOnly) { FootPick(footFrom); return; }
         if (i >= 0) Pick(i);
     }
 
@@ -608,7 +614,7 @@ sealed partial class Launcher : Window
     void OnKey(object sender, KeyEventArgs e)
     {
         bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
-        var cur = selected < rows.Count ? rows[selected] : null;
+        var cur = foot < 0 && selected < rows.Count ? rows[selected] : null;
         bool handled = true;
         if (e.Key == Key.Escape && (Reorder.Cancel() || DropGhost() || LetHeldGo())) { }
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.Pinned == true)
@@ -626,19 +632,15 @@ sealed partial class Launcher : Window
         }
         else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) GoBack();
         else if (e.Key == Key.Down && BarOnly) { expanded = true; Render(true); }
+        else if (foot >= 0 && e.Key is Key.Left or Key.Right) FootPick((foot + (e.Key == Key.Right ? 1 : feet.Length - 1)) % feet.Length);
+        else if (foot >= 0 && e.Key == Key.Enter) { if (!e.IsRepeat) { footFrom = foot; feet[foot].run(); } }
+        else if (foot >= 0 && e.Key is Key.Down or Key.Up) { if (rows.Count > 0) Pick(e.Key == Key.Down ? 0 : rows.Count - 1); }
+        else if (view == Home && Query == "" && !BarOnly && (rows.Count == 0 && e.Key is Key.Down or Key.Up || e.Key == Key.Down && selected == rows.Count - 1 || e.Key == Key.Up && selected == 0)) FootPick(FirstPage);
         else if (e.Key is Key.Down or Key.Up && rows.Count > 0) Pick((selected + (e.Key == Key.Down ? 1 : rows.Count - 1)) % rows.Count);
         else if (e.Key is Key.Left or Key.Right && cur?.Item.Options.Length > 1) // even with something typed: these rows are all about the value
         {
             var (i, n) = (cur.Item, cur.Item.Options.Length);
-            if (i.Many) OptionMenu(cur); else i.Take!((i.At + (e.Key == Key.Right ? 1 : n - 1)) % n);
-        }
-        else if (e.Key is Key.Left or Key.Right && cur?.Item.Strip.Length > 1)
-        {
-            int n = cur.Item.Strip.Length;
-            cur.Item.At = cell = (cur.Item.At + (e.Key == Key.Right ? 1 : n - 1)) % n;
-            moved = true;
-            ShowCell(cur);
-            Announce(Say(cur.Item.Strip[cell]));
+            i.Take!((i.At + (e.Key == Key.Right ? 1 : n - 1)) % n);
         }
         else if (e.Key is Key.Left or Key.Right && Query != "" && cur?.Slider != null) cur.Slider.Value = Math.Clamp(cur.Slider.Value + (e.Key == Key.Right ? 5 : -5), 0, 100);
         else if (e.Key is Key.Left or Key.Right && box.Text == "" && cur != null && (cur.Item.IsMedia || cur.Slider != null))
@@ -677,9 +679,10 @@ sealed partial class Launcher : Window
             awaitingConfirm = null;
         }
         selected = rows.Count == 0 ? 0 : Math.Clamp(i, 0, rows.Count - 1);
+        foot = -1;
+        ShowFoot();
         for (int n = 0; n < rows.Count; n++)
         {
-            if (rows[n].Cells.Length > 0) { ShowCell(rows[n], n == selected); continue; }
             rows[n].Mark.Visibility = n == selected ? Visibility.Visible : Visibility.Hidden;
             if (n == selected) rows[n].Box.SetResourceReference(Border.BackgroundProperty, "Pick");
             else rows[n].Box.Background = Brushes.Transparent;
@@ -689,21 +692,46 @@ sealed partial class Launcher : Window
         {
             if (selected == 0) scroll.ScrollToTop(); else if (selected == rows.Count - 1) scroll.ScrollToBottom(); else rows[selected].Box.BringIntoView();
         }
-        if (open && rows.Count > 0) Announce(rows[selected].Item.Strip is { Length: > 0 } strip ? Say(strip[rows[selected].Item.At]) : rows[selected].Spoken);
+        if (open && rows.Count > 0) Announce(rows[selected].Spoken);
         ShowHints();
     }
 
-    int cell; // the page selected in the strip, kept while the list redraws
-    static string Say(Item i) => i.Right == "" ? i.Title : i.Title + ", " + i.Right;
+    // The icons at the bottom left. Past the last row, the arrow keys go there too.
+    (string name, Button button, Action run)[] feet = [];
+    const int FirstPage = 2; // after settings and power
+    int foot = -1, footOver = -1, footFrom = -1; // the one selected with the keys, the one under the mouse, and the one last opened with the keys
 
-    /// Marks the selected page in a strip. Nothing is marked while another row is selected.
-    void ShowCell(Row r, bool here = true)
+    (string, Button, Action) Foot(string name, string glyph, Action run)
     {
-        for (int i = 0; i < r.Cells.Length; i++)
+        int i = feet.Length;
+        var b = Flat(Draw(glyph, 15, "Mut"), name, run, 30, 28);
+        b.MouseEnter += (_, _) => { footOver = i; ShowHints(); };
+        b.MouseLeave += (_, _) => { if (footOver == i) footOver = -1; ShowHints(); };
+        DockPanel.SetDock(b, Dock.Left);
+        return (name, b, run);
+    }
+
+    void FootPick(int i)
+    {
+        Select(selected, true);
+        moved = true;
+        if (selected < rows.Count)
         {
-            if (here && i == r.Item.At) r.Cells[i].SetResourceReference(Border.BackgroundProperty, "Pick");
-            else r.Cells[i].Background = Brushes.Transparent;
+            rows[selected].Mark.Visibility = Visibility.Hidden;
+            rows[selected].Box.Background = Brushes.Transparent;
         }
+        scroll.ScrollToBottom();
+        foot = i;
+        ShowFoot();
+        Announce(feet[i].name);
+        ShowHints();
+    }
+
+    void ShowFoot()
+    {
+        for (int i = 0; i < feet.Length; i++)
+            if (i == foot) feet[i].button.SetResourceReference(BackgroundProperty, "Pick");
+            else feet[i].button.Background = Brushes.Transparent;
     }
 
     /// Tells a screen reader what's selected. Focus itself stays in the search box, so nothing else would.
@@ -720,15 +748,28 @@ sealed partial class Launcher : Window
     void ShowHints()
     {
         keyHints.Inlines.Clear();
+        int named = footOver >= 0 ? footOver : foot; // the icons at the bottom say what they are over here
+        if (named >= 0)
+        {
+            Add(feet[named].name, footOver < 0 ? "Enter" : "");
+            return;
+        }
         if (Welcoming) return; // its line needs the room
+        Hints(Add);
+        if (status.Text != "") while (keyHints.Inlines.Count > 5) keyHints.Inlines.Remove(keyHints.Inlines.FirstInline); // the last two leave room for a message
+
         void Add(string what, string key)
         {
             if (keyHints.Inlines.Count > 0) keyHints.Inlines.Add("      ");
-            keyHints.Inlines.Add(what + "  ");
+            keyHints.Inlines.Add(what + (key == "" ? "" : "  "));
             var k = new System.Windows.Documents.Run(key);
             k.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Text");
             keyHints.Inlines.Add(k);
         }
+    }
+
+    void Hints(Action<string, string> Add)
+    {
         var cur = selected < rows.Count ? rows[selected].Item : null;
         if (view != Home) Add("Back", "Esc");
         if (cur == null) return;
@@ -736,8 +777,7 @@ sealed partial class Launcher : Window
         if (cur.TogglePin != null) Add(cur.Pinned ? "Unpin" : "Pin", "Ctrl P");
         if (cur.Menu != null) Add("Its menu", "Ctrl K");
         else if (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null) Add("More", "Ctrl K");
-        if (cur.Options.Length > 1 && !cur.Many) Add("Change", "Left or Right");
-        if (cur.Strip.Length > 1) Add("Move", "Left or Right");
+        if (cur.Options.Length > 1) Add("Change", "Left or Right");
         if (into != null) Add(into.Tab, "Tab");
         if (cur.IsMedia) { Add("Skip", "Left or Right"); Add(media?.Playing == true ? "Pause" : "Play", "Space"); }
         if (cur.Level != null) { Add("Adjust", "Left or Right"); if (cur.Run != null) Add(cur.Verb, "Enter"); }
@@ -770,6 +810,7 @@ sealed partial class Launcher : Window
     {
         notice = s;
         status.Text = s;
+        ShowHints();
         Announce(s);
         if (BarOnly) ShowBar();
     }
@@ -959,7 +1000,9 @@ sealed partial class Launcher : Window
     {
         if (!relevant || Reorder.Busy || awaitingConfirm != null) return;
         double at = scroll.VerticalOffset;
+        int below = foot;
         Render(!moved);
+        if (below >= 0 && view == Home && !BarOnly) FootPick(below);
         if (at > 0) scroll.ScrollToVerticalOffset(at);
     }
 
@@ -1187,14 +1230,6 @@ sealed partial class Launcher : Window
             if (cfg.AsTaskbar && res.Count > pin) res[pin].Heading = "Pinned";
             if (rest.Count > 0) res.Add(new() { Key = MorePins, Title = MorePins, Folder = true, Right = rest.Count.ToString(), Verb = "Show", Run = () => { Go(MorePins); return false; } });
             if (cfg.ShowRecent) foreach (var f in recent) { var i = FileItem(f); i.Gap = f == recent[0]; res.Add(i); }
-            var pages = Pages();
-            Item[] strip = [.. new (bool, Item)[] { (cfg.ShowAllApps, AllPage()), (cfg.ShowSound, pages[0]), (cfg.ShowDisplay, pages[1]), (cfg.ShowDevices, pages[2]), (cfg.ShowScenes, Page(Scenes, Glyphs.Spark, "")), (cfg.ShowLinks, Page(Links, Glyphs.Link, "")) }.Where(p => p.Item1).Select(p => p.Item2)];
-            if (strip.Length > 0)
-            {
-                Item? row = null;
-                row = new() { Key = "strip", Title = "Pages", Strip = strip, At = Math.Clamp(cell, 0, strip.Length - 1), Gap = res.Count > 0, Verb = "Show", Run = () => strip[row!.At].Run!() };
-                res.Add(row);
-            }
         }
         else if (view == MorePins) res.AddRange(Rest().Select(AppItem));
         else if (view == Sound)
@@ -1505,7 +1540,7 @@ sealed partial class Launcher : Window
         ShowRail();
         if (rows.Count == 0)
         {
-            var t = Text(apps.Count == 0 && view == Home ? "Finding your apps" : view == Clipboards && Clips.All.Count == 0 ? "Text you copy will show up here." : "Nothing here", 14, "Mut");
+            var t = Text(apps.Count == 0 && view == Home ? "Finding your apps" : view == Home && Query == "" ? "Apps you pin show up here. Type to find one." : view == Clipboards && Clips.All.Count == 0 ? "Text you copy will show up here." : "Nothing here", 14, "Mut");
             t.Margin = new Thickness(10, 12, 10, 12);
             list.Children.Add(t);
         }
@@ -1534,39 +1569,8 @@ sealed partial class Launcher : Window
         }
     }
 
-    /// Several pages in one row, each with its icon and name.
-    void AddStrip(Item item)
-    {
-        var cells = new UniformGrid { Rows = 1 };
-        var row = new Row { Item = item, Mark = new Border(), Spoken = item.Title, Title = Text("", 13, "Text"), By = Text("", 13, "Mut"), Right = Text("", 13, "Mut"), Box = new Border { Height = Config.RowHeight, Margin = new Thickness(0, item.Gap ? 9 : 0, 0, 0), Child = cells } };
-        int index = rows.Count;
-        row.Cells = item.Strip.Select((page, i) =>
-        {
-            var name = Text(page.Title, 13, "Text");
-            name.FontWeight = FontWeights.Medium;
-            name.Margin = new Thickness(8, 0, 0, 0);
-            name.TextTrimming = TextTrimming.CharacterEllipsis;
-            var c = new Button { Style = Res("Row"), Height = Config.RowHeight, HorizontalContentAlignment = HorizontalAlignment.Center, Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { Draw(page.Glyph!, 17, "Mut"), name } } };
-            AutomationProperties.SetName(c, Say(page));
-            c.Click += (_, _) => { item.At = this.cell = i; Run(item); };
-            Point? last = null;
-            c.MouseMove += (_, e) =>
-            {
-                var p = e.GetPosition(this);
-                if (last is { } l && l != p && (selected != index || item.At != i)) { item.At = this.cell = i; Pick(index, true); }
-                last = p;
-            };
-            var cell = new Border { CornerRadius = new CornerRadius(8), Child = c };
-            cells.Children.Add(cell);
-            return cell;
-        }).ToArray();
-        rows.Add(row);
-        into.Children.Add(row.Box);
-    }
-
     void AddRow(Item item)
     {
-        if (item.Strip.Length > 0) { AddStrip(item); return; }
         var icon = item.IsMedia ? Free(art) : item.Folder ? FolderIcon(24) : item.IconPath != null ? FileIcon(item) : new Grid { Width = 24, Children = { item.Picture != null ? item.Picture() : Draw(item.Glyph ?? Glyphs.File, 19, "Mut") } };
         ((FrameworkElement)icon).HorizontalAlignment = HorizontalAlignment.Left;
         var title = Text(item.Title, 14, "Text");
@@ -1844,7 +1848,7 @@ sealed partial class Launcher : Window
 
     // ---------- menus ----------
     /// Confirm: shown after a first press; only a second one runs it.
-    sealed record Entry(string Text, Action Run, bool Ticked = false, string? Confirm = null, bool Gap = false, string Key = "", bool Stays = false)
+    sealed record Entry(string Text, Action Run, bool Ticked = false, string? Confirm = null, bool Gap = false, string Key = "")
     {
         public static implicit operator Entry((string text, bool ticked, Action run) t) => new(t.text, t.run, t.ticked);
     }
@@ -1886,14 +1890,13 @@ sealed partial class Launcher : Window
             key.Margin = new Thickness(18, 0, 0, 0);
             DockPanel.SetDock(icon, Dock.Left);
             DockPanel.SetDock(key, Dock.Right);
-            var i = new MenuItem { Header = new DockPanel { Children = { icon, key, label } }, IsChecked = e.Ticked, StaysOpenOnClick = e.Confirm != null || e.Stays, Margin = new Thickness(0, e.Gap ? 7 : 0, 0, 0) };
+            var i = new MenuItem { Header = new DockPanel { Children = { icon, key, label } }, IsChecked = e.Ticked, StaysOpenOnClick = e.Confirm != null, Margin = new Thickness(0, e.Gap ? 7 : 0, 0, 0) };
             AutomationProperties.SetName(i, e.Text);
             DateTime? first = null;
             i.Click += (_, _) =>
             {
                 if (e.Confirm != null && first == null) { first = DateTime.Now; label.Text = e.Confirm; Announce(e.Confirm); return; }
                 if (first is { } f && DateTime.Now - f < TimeSpan.FromMilliseconds(350)) return; // a held key isn't a second press
-                if (e.Stays) { i.IsChecked = !i.IsChecked; e.Run(); return; }
                 m.IsOpen = false;
                 e.Run();
             };
@@ -1916,7 +1919,6 @@ sealed partial class Launcher : Window
     {
         if (item.Menu != null) { item.Menu(at, false); return; }
         if (item.Options.Length > 1 && rows.FirstOrDefault(r => r.Item == item) is { } chosen) { OptionMenu(chosen); return; }
-        if (item.Strip.Length > 0) return;
         if (item.SceneOf is { } scene) { SceneMenu(at, item, scene); return; }
         if (item.More is { } extra)
         {

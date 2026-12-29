@@ -31,7 +31,7 @@ Winnow used to be called Tap Launcher. Updating from it keeps your settings, pin
 | Tab | Go inside the selected app, when the footer offers it |
 | Enter | Open. On the music row, bring up the app that's playing |
 | Space | Play or pause, on the music row |
-| Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the bottom row |
+| Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
 | Esc | Clear, go back, then close |
 | Ctrl+1 to 8 | Open one of your first eight pinned apps, or switch to it if it's open |
 | Ctrl+Up / Down | Move a pinned app. You can also drag pins, in the list or the bar |
@@ -65,7 +65,7 @@ Type a few letters of an app and press Tab, or press Right on a pinned app in th
 
 It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call the dentist tomorrow`, `event lunch Friday 1pm`.
 
-**Shortcuts** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. Add your own under **Shortcuts**, in the row at the bottom of the list, with `%s` in the link where your words go.
+**Shortcuts** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. Add your own under **Shortcuts** (type `shortcuts`), with `%s` in the link where your words go.
 
 ## Scenes
 
@@ -83,7 +83,7 @@ In Settings, **Start button** can open Winnow instead of Start. Choose **Opens W
 
 ## The bar
 
-Winnow opens as a small bar in the middle of the screen. Start typing for results, or press Down for everything: your pinned apps, sound, display, devices, scenes and shortcuts. Point at the bar for a settings button.
+Winnow opens as a small bar in the middle of the screen. Start typing for results, or press Down for everything: your pinned apps, and icons at the bottom for settings, power, all apps, sound, display and devices. Point at one and its name shows on the right. The arrow keys reach them too, past the last row. Point at the bar for a settings button.
 
 **Bar layout**, in Settings, has two choices:
 

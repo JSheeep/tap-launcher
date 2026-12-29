@@ -28,7 +28,8 @@ sealed partial class Launcher
         Add(Choice("Theme", Glyphs.Moon, ["Match Windows", "Light", "Dark"], Math.Max(0, Array.IndexOf(Themes, cfg.Theme)), i => { cfg.Theme = Themes[i]; ApplyTheme(); }), "appearance colors dark light");
         Add(Choice("Size", Glyphs.Letter, ["Small", "Normal", "Large"], Math.Clamp(cfg.Size, 0, 2), i => cfg.Size = i), "text font scale zoom bigger smaller");
         Add(Choice("Bar opens", Glyphs.Swap, ["From the middle", "Below the search box"], cfg.OpensDown ? 1 : 0, i => cfg.OpensDown = i == 1), "position center middle down grow");
-        Add(Flip("Cover colors", Glyphs.Note, cfg.CoverColors < 2, v => cfg.CoverColors = v ? 0 : 2), "music album art background theme");
+        Add(Flip("Show music", Glyphs.Note, cfg.ShowMusic, v => cfg.ShowMusic = v), "media song playing controls bar home list hide");
+        if (cfg.ShowMusic) Add(Flip("Cover colors", Glyphs.Picture, cfg.CoverColors < 2, v => cfg.CoverColors = v ? 0 : 2), "music album art background theme");
 
         Add(Choice("App icons", Glyphs.Tiles, ["The cover's color", "Light", "Dark", "Normal"], Math.Clamp(cfg.AppIcons, 0, 3), i => cfg.AppIcons = i), "flat style theme monochrome gray tint logos colors");
 
@@ -42,17 +43,7 @@ sealed partial class Launcher
         Add(Choice("Win key in full-screen games", Glyphs.Pad, ["Left to Windows", "Opens Winnow"], cfg.InGames ? 1 : 0, i => cfg.InGames = i == 1), "windows gaming fullscreen");
         Add(Flip("Low battery alerts", Glyphs.Battery, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v), "headset mouse controller notifications");
 
-        (string name, Func<bool> on, Action<bool> set)[] home =
-        [
-            ("Music", () => cfg.ShowMusic, v => cfg.ShowMusic = v), ("Recent files", () => cfg.ShowRecent, v => cfg.ShowRecent = v), ("All apps", () => cfg.ShowAllApps, v => cfg.ShowAllApps = v), ("Sound", () => cfg.ShowSound, v => cfg.ShowSound = v),
-            ("Display", () => cfg.ShowDisplay, v => cfg.ShowDisplay = v), ("Devices", () => cfg.ShowDevices, v => cfg.ShowDevices = v), ("Scenes", () => cfg.ShowScenes, v => cfg.ShowScenes = v), ("Shortcuts", () => cfg.ShowLinks, v => cfg.ShowLinks = v)
-        ];
-        int shown = home.Count(h => h.on());
-        var many = Choice("What shows on Home", Glyphs.Rows, home.Select(h => h.name).ToArray(), -1, i => { home[i].set(!home[i].on()); });
-        many.Many = true;
-        many.Ticks = home.Select(h => h.on()).ToArray();
-        many.Right = shown == home.Length ? "Everything" : shown == 0 ? "Only pinned apps" : $"{shown} of {home.Length}";
-        Add(many, "list hide music recent files", "Home and search");
+        Add(Flip("Show recent files", Glyphs.File, cfg.ShowRecent, v => cfg.ShowRecent = v), "documents home list hide", "Search");
         Add(Choice("Web search", Glyphs.Web, Engines.Select(e => e.name).ToArray(), Array.FindIndex(Engines, e => e.url == cfg.WebSearch), i => cfg.WebSearch = Engines[i].url), "engine google duckduckgo bing brave startpage");
         Add(Flip("Keep clipboard history", Glyphs.Clip, cfg.KeepClips, v =>
         {
@@ -97,7 +88,7 @@ sealed partial class Launcher
                 cfg.Save();
                 ApplyLayout();
                 moved = true;
-                if (!me!.Many) Render(false);
+                Render(false);
             },
             Run = () => { if (rows.FirstOrDefault(r => r.Item == me) is { } row) OptionMenu(row); return false; }
         };
@@ -122,7 +113,7 @@ sealed partial class Launcher
     void OptionMenu(Row row)
     {
         var item = row.Item;
-        ShowMenu(row.Pick ?? row.Box, item.Options.Select((o, i) => new Entry(o, () => item.Take!(i), item.Many ? item.Ticks[i] : i == item.At, Stays: item.Many)), row.Pick != null ? PlacementMode.Custom : PlacementMode.Bottom, item.Many ? () => Render(false) : null);
+        ShowMenu(row.Pick ?? row.Box, item.Options.Select((o, i) => new Entry(o, () => item.Take!(i), i == item.At)), row.Pick != null ? PlacementMode.Custom : PlacementMode.Bottom);
     }
 
     static Border SwitchFor(bool on)
