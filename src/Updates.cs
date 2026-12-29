@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -11,7 +12,7 @@ namespace Winnow;
 
 record Release(Version Version, string Url, string? Sha256, long Size);
 
-/// Looks for newer releases on GitHub, and installs one when asked.
+/// Looks for newer releases on GitHub, downloads them, and installs one when asked.
 static class Updates
 {
     // The project's name on GitHub, newest first. GitHub sends the old one on to the new one once it's renamed.
@@ -61,42 +62,93 @@ static class Updates
     }
 
     static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Winnow", "update");
+    static string FileOf(Release r) => Path.Combine(Folder, $"WinnowSetup-{r.Version}.exe");
 
-    /// Removes the installer that was downloaded for the last update.
+    /// Removes installers that are of no more use. One for a newer version stays.
     public static void CleanUp()
     {
-        try { if (Directory.Exists(Folder)) File.Delete(Path.Combine(Folder, Installer)); } catch (Exception ex) { Log.Write("clean up", ex); }
+        try
+        {
+            if (Directory.Exists(Folder))
+                foreach (var f in Directory.GetFiles(Folder))
+                    if (!Version.TryParse(Path.GetFileNameWithoutExtension(f).Replace("WinnowSetup-", ""), out var v) || v <= Current) File.Delete(f);
+        }
+        catch (Exception ex) { Log.Write("clean up", ex); }
         // The update that changed the name was downloaded by Tap Launcher.
         string old = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tap");
         try { if (Directory.Exists(old)) Directory.Delete(old, true); } catch (Exception ex) { Log.Write("clean up", ex); }
     }
 
-    /// Downloads and checks the installer, then starts it. The app should close right after.
-    public static async Task Install(Release r, Action<int> progress)
+    /// Told how far the download is, in percent, from another thread.
+    public static volatile Action<int>? Progress;
+    static Task? fetching;
+    static Version? fetched;
+
+    /// Downloads the installer and checks it, unless that's been done. Asking again while it's busy waits for the same download. Only for the interface's thread.
+    public static Task Fetch(Release r)
     {
+        if (fetching is { IsCompleted: false } && fetched == r.Version) return fetching;
+        fetched = r.Version;
+        return fetching = Task.Run(() => Download(r));
+    }
+
+    public static Task<bool> Have(Release r) => Task.Run(() =>
+    {
+        try { using var s = File.OpenRead(FileOf(r)); return Wrong(s, r) == null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    });
+
+    static async Task Download(Release r)
+    {
+        if (await Have(r)) return;
+        CleanUp();
         Directory.CreateDirectory(Folder);
-        string file = Path.Combine(Folder, Installer);
+        string file = FileOf(r), part = file + ".part";
         using (var c = Client())
         using (var res = await c.GetAsync(r.Url, HttpCompletionOption.ResponseHeadersRead))
         {
             res.EnsureSuccessStatusCode();
             await using var from = await res.Content.ReadAsStreamAsync();
-            await using var to = File.Create(file);
+            await using var to = File.Create(part);
             var buf = new byte[1 << 16];
             long done = 0;
             for (int n; (n = await from.ReadAsync(buf)) > 0;)
             {
                 await to.WriteAsync(buf.AsMemory(0, n));
                 done += n;
-                if (r.Size > 0) progress((int)Math.Min(100, done * 100 / r.Size));
+                if (r.Size > 0) Progress?.Invoke((int)Math.Min(100, done * 100 / r.Size));
             }
         }
-        if (new FileInfo(file).Length != r.Size) throw new IOException("The download was incomplete.");
-        if (r.Sha256 != null)
-        {
-            await using var s = File.OpenRead(file);
-            if (!Convert.ToHexString(await SHA256.HashDataAsync(s)).Equals(r.Sha256, StringComparison.OrdinalIgnoreCase)) throw new IOException("The download didn't match the release.");
-        }
+        string? wrong;
+        using (var s = File.OpenRead(part)) wrong = Wrong(s, r);
+        if (wrong != null) { File.Delete(part); throw new IOException(wrong); }
+        File.Move(part, file, true);
+    }
+
+    static string? Wrong(Stream s, Release r) =>
+        s.Length != r.Size ? "The download was incomplete."
+        : r.Sha256 != null && !Convert.ToHexString(SHA256.HashData(s)).Equals(r.Sha256, StringComparison.OrdinalIgnoreCase) ? "The download didn't match the release." : null;
+
+    /// Starts the installer. The app should close right after. It may have been sitting there for days, so it's checked once more.
+    public static void Launch(Release r)
+    {
+        string file = FileOf(r);
+        using var s = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read); // nothing can change it from here on
+        if (Wrong(s, r) is { } wrong) throw new IOException(wrong);
         Process.Start(new ProcessStartInfo(file, "/S /UPDATE") { UseShellExecute = false })?.Dispose();
+    }
+
+    [ComImport, Guid("DCB00008-570F-4A9B-8D69-199FDBA5723B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface INetworkCostManager { void GetCost(out uint cost, IntPtr destination); }
+
+    /// Whether Windows says this connection costs money by the amount, like a phone's hotspot.
+    public static bool Metered()
+    {
+        try
+        {
+            ((INetworkCostManager)Activator.CreateInstance(Type.GetTypeFromCLSID(new("DCB00C01-570F-4A9B-8D69-199FDBA5723B"))!)!).GetCost(out uint cost, IntPtr.Zero);
+            return (cost & 0x50006) != 0; // a fixed amount, paid by the amount, over the limit, or roaming
+        }
+        catch { return false; }
     }
 }

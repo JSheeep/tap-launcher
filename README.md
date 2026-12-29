@@ -18,7 +18,7 @@ Download **WinnowSetup.exe** from the [latest release](../../releases/latest) an
 
 Windows may warn that it doesn't recognize the app, because the installer isn't signed. If you trust it, choose **More info**, then **Run anyway**.
 
-Updates are in the app: open Settings with the sliders icon at the bottom left, then **Check for updates**.
+Updates arrive by themselves, and nothing is installed until you say so. When one is ready, press the download icon in the slim bar, or **Update to** in Settings, and Winnow restarts with it. You can also **Check for updates** there yourself.
 
 Winnow used to be called Tap Launcher. Updating from it keeps your settings, pins, scenes and shortcuts.
 
@@ -99,7 +99,7 @@ Turn on **Slim mode** in settings for a small bar in the middle of the screen: s
 - It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it in Settings, under **More**.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
 - Clipboard history holds the last 60 pieces of text you copied. It stays in memory, is never saved to disk, clears when the app quits, and skips what password managers mark as private. You can turn it off in Settings.
-- It goes online for two things: checking this page for a new version once a day, and adding a task to Todoist when you ask it to. Everything else opens in your browser or the app itself. Your Todoist key is kept encrypted for your Windows account.
+- It goes online for two things: looking for a new version here every four hours and downloading it (not during full-screen games, or on connections Windows marks as metered), and adding a task to Todoist when you ask it to. Everything else opens in your browser or the app itself. Your Todoist key is kept encrypted for your Windows account.
 - Settings and a log are in `%APPDATA%\Winnow`.
 
 ## Build

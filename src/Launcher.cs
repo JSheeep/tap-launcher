@@ -116,7 +116,8 @@ sealed partial class Launcher : Window
     Native.Rc screen;
     Release? update;
     string updateState = "";
-    bool updating;
+    bool updating, ready, quiet; // ready: the update is downloaded. quiet: looking for one by itself
+    DateTime nextLook;
 
     public Launcher()
     {
@@ -180,7 +181,7 @@ sealed partial class Launcher : Window
         barNote = Text("", 13, "Text");
         barNote.Margin = new Thickness(10, 0, 4, 0);
         barTimer = Flat(Text("", 13, "Text"), "Timer", () => { expanded = true; Render(true); }, double.NaN, 32);
-        barUpdate = Flat(Draw(Glyphs.Down, 16, "Text", 2.2), "Update", () => Go(Options), 32, 32);
+        barUpdate = Flat(Draw(Glyphs.Down, 16, "Text", 2.2), "Update", () => { if (update is { } u && ready) InstallUpdate(u); else Go(Options); }, 32, 32);
         onHover.Children.Add(Flat(Draw(Glyphs.More, 16, "Text", 2.2), "Show everything (Down)", () => { expanded = true; Render(true); }, 32, 32));
         onHover.Children.Add(Flat(Draw(Glyphs.Gear, 16, "Text"), "Settings", () => Go(Options), 32, 32));
         onHover.Children.Add(Flat(Draw(Glyphs.Power, 16, "Text"), "Power", () => PowerMenu(onHover, PlacementMode.Bottom), 32, 32));
@@ -253,7 +254,7 @@ sealed partial class Launcher : Window
             dim.Stop();
             if (wantedBrightness is { } v) { var m = monitor; InBackground(() => Display.Brightness(m, v), _ => { }); }
         };
-        lookOut.Tick += (_, _) => { if (cfg.BatteryAlerts && !open) LoadDevices(TimeSpan.FromMinutes(4)); };
+        lookOut.Tick += (_, _) => { KeepUpToDate(); if (cfg.BatteryAlerts && !open) LoadDevices(TimeSpan.FromMinutes(4)); };
         lookOut.Start();
         link.Media += m => Dispatcher.BeginInvoke(() => ShowMedia(m));
 
@@ -392,7 +393,7 @@ sealed partial class Launcher : Window
             bool animate = cfg.Animate;
             backdrop.Appear(animate);
             if (animate) Motion.Play(shell, grow); else Motion.Set(shell, grow, 1);
-            CheckForUpdate(false);
+            KeepUpToDate();
         }
         Activate();
         Native.Focus(hwnd);
@@ -719,7 +720,7 @@ sealed partial class Launcher : Window
             ((TextBlock)barLow.Children[1]).Text = LowText(d);
         }
         barUpdate.Visibility = update != null ? Visibility.Visible : Visibility.Collapsed;
-        if (update != null) barUpdate.ToolTip = $"Update {update.Version} is ready";
+        if (update != null) barUpdate.ToolTip = ready ? $"Restart Winnow to update to {update.Version}" : $"Update {update.Version} is available";
         Hover(shell.IsMouseOver);
     }
 
@@ -1173,6 +1174,8 @@ sealed partial class Launcher : Window
     IEnumerable<Item> Commands()
     {
         static Item C(string name, string? confirm, Action run) => new() { Key = "c:" + name, Title = name, Right = "Command", Glyph = EntryGlyph(name) ?? Glyphs.Power, Confirm = confirm, Verb = "Run", Run = () => { run(); return true; } };
+        if (update is { } u)
+            yield return new() { Key = "c:update", Title = $"Update Winnow to {u.Version}", Right = "Command", Glyph = Glyphs.Down, Verb = ready ? "Restart" : "Install and restart", Run = () => { if (!ready) Go(Options); InstallUpdate(u); return false; } };
         yield return C("Lock", null, () => Native.LockWorkStation());
         yield return C("Sleep", null, () => Task.Run(() => { Thread.Sleep(400); Native.SetSuspendState(false, false, false); }));
         yield return C("Restart", "Press Enter again to restart", () => Shell.Open("shutdown.exe", false, "/r /t 0"));
@@ -1295,7 +1298,7 @@ sealed partial class Launcher : Window
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
-        status.Text = notice != "" ? notice : update != null && view == Home ? $"Update {update.Version} is ready in settings" : view == Home && Query == "" && LowBattery is { } low ? LowText(low) : Welcoming ? "Press Win to open this. Ctrl+Esc still opens Start." : "";
+        status.Text = notice != "" ? notice : update != null && view == Home ? $"Update {update.Version} is {(ready ? "ready" : "available")} in settings" : view == Home && Query == "" && LowBattery is { } low ? LowText(low) : Welcoming ? "Press Win to open this. Ctrl+Esc still opens Start." : "";
         list.Children.Clear();
         rows.Clear();
         CapList();
@@ -1829,24 +1832,53 @@ sealed partial class Launcher : Window
     }
 
     // ---------- updates ----------
-    /// Looks once a day by itself, or right away when asked. Never installs without being told to.
-    async void CheckForUpdate(bool asked)
+    /// When you ask, only looks.
+    async void CheckForUpdate()
     {
-        if (updating || !asked && DateTime.Now - cfg.UpdateCheck < TimeSpan.FromDays(1)) return;
-        if (asked) { updateState = "Checking"; Refresh(view == Options); }
+        if (updating) return;
+        updateState = "Checking";
+        Refresh(view == Options);
         try
         {
-            update = await Updates.Check();
-            cfg.UpdateCheck = DateTime.Now;
-            cfg.Save();
-            updateState = update != null || !asked ? "" : $"{Updates.Current} is the newest";
+            var found = await Updates.Check();
+            if (updating) return;
+            ready = found != null && await Updates.Have(found);
+            update = found;
+            updateState = found != null ? "" : $"{Updates.Current} is the newest";
         }
         catch (Exception ex)
         {
             Log.Write("update check", ex);
-            if (asked) updateState = "Couldn't reach GitHub";
+            updateState = "Couldn't reach GitHub";
         }
-        Refresh(view == Options || update != null && view == Home && Query == "");
+        Refresh(view == Options);
+    }
+
+    /// By itself: looks every four hours and downloads what it finds, but never during a full-screen game. Installing is always up to you.
+    async void KeepUpToDate()
+    {
+        if (updating || quiet || DateTime.Now < nextLook || WinKey.GameIsFullScreen()) return;
+        quiet = true;
+        nextLook = DateTime.Now.AddMinutes(30); // sooner than usual when it doesn't work
+        try
+        {
+            var found = await Updates.Check();
+            bool got = false;
+            if (found == null) await Task.Run(Updates.CleanUp);
+            else if (await Updates.Have(found)) got = true;
+            else if (!await Task.Run(Updates.Metered))
+                try { await Updates.Fetch(found); got = true; }
+                catch (Exception ex) { Log.Write("update download", ex); }
+            if (found == null || got) nextLook = DateTime.Now.AddHours(4);
+            if (updating) return;
+            bool news = update?.Version != found?.Version || ready != got;
+            (update, ready) = (found, got);
+            if (!news) return;
+            updateState = "";
+            Refresh(view == Options || view == Home && Query == "");
+        }
+        catch (Exception ex) { Log.Write("update check", ex); }
+        finally { quiet = false; }
     }
 
     async void InstallUpdate(Release r)
@@ -1859,20 +1891,23 @@ sealed partial class Launcher : Window
             if (view == Options && rows.FirstOrDefault(x => x.Item.Key == "update") is { } row) row.Right.Text = s;
         }
         Render(false);
-        Tell("Downloading");
+        Tell(ready ? "Restarting" : "Downloading");
         try
         {
-            var progress = new Progress<int>(p => { if (updating) Tell($"Downloading, {p}%"); });
-            await Task.Run(() => Updates.Install(r, ((IProgress<int>)progress).Report));
+            IProgress<int> progress = new Progress<int>(p => { if (updating) Tell($"Downloading, {p}%"); });
+            Updates.Progress = progress.Report;
+            await Updates.Fetch(r);
+            await Task.Run(() => Updates.Launch(r));
             Application.Current.Shutdown(); // the installer opens the new version when it's done
         }
         catch (Exception ex)
         {
             Log.Write("update", ex);
-            updating = false;
+            updating = ready = false;
             updateState = "Didn't work. Try again";
             Refresh(view == Options);
         }
+        finally { Updates.Progress = null; }
     }
 
     void ApplyTheme()

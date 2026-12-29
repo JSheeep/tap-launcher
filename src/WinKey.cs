@@ -99,5 +99,5 @@ sealed class WinKey
         return false;
     }
 
-    static bool GameIsFullScreen() => Native.SHQueryUserNotificationState(out int s) == 0 && s == 3;
+    public static bool GameIsFullScreen() => Native.SHQueryUserNotificationState(out int s) == 0 && s == 3;
 }
