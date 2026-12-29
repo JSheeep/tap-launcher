@@ -25,15 +25,21 @@ sealed partial class Launcher
 
     FrameworkElement SignFace(Sign s)
     {
-        if (!s.Symbol)
+        if (s.Symbol) return Plain();
+        int size = (int)Math.Ceiling(24 * System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX * cfg.Zoom());
+        var face = new Border { Width = 24, Height = 24 };
+        void Fill() => face.Child = Emoji.Picture(s.Text, size) is { } p ? new Image { Source = p } : Plain();
+        // Drawing one takes a moment, so a list of them shows first and fills in right after.
+        if (Emoji.Drawn(s.Text, size)) Fill(); else Dispatcher.BeginInvoke(Fill, System.Windows.Threading.DispatcherPriority.Background);
+        return face;
+
+        FrameworkElement Plain()
         {
-            double scale = System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX * cfg.Zoom();
-            if (Emoji.Picture(s.Text, (int)Math.Ceiling(24 * scale)) is { } p) return new Image { Source = p, Width = 24, Height = 24 };
+            var t = Text(s.Text, 18, "Text");
+            t.HorizontalAlignment = HorizontalAlignment.Center;
+            t.VerticalAlignment = VerticalAlignment.Center;
+            return t;
         }
-        var t = Text(s.Text, 18, "Text");
-        t.HorizontalAlignment = HorizontalAlignment.Center;
-        t.VerticalAlignment = VerticalAlignment.Center;
-        return t;
     }
 
     IEnumerable<Item> EmojiRows()

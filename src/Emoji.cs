@@ -168,6 +168,8 @@ static class Emoji
     static int surface;
     static bool off;
 
+    public static bool Drawn(string text, int size) => off || drawn.ContainsKey((text, size));
+
     /// In color, or null when that doesn't work here.
     public static BitmapSource? Picture(string text, int size)
     {
