@@ -28,7 +28,7 @@ sealed class Item
     public int? Battery;
     public string? Learn;         // remembered as the pick for what was typed
     public string? Confirm;       // shown until Enter is pressed a second time
-    public bool Tick, Gap, IsMedia;
+    public bool Tick, Gap, IsMedia, Folder;
     public int? Level;            // shows a slider
     public Action<int>? SetLevel;
     public Func<int?>? ReadLevel;

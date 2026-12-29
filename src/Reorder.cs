@@ -15,6 +15,8 @@ sealed class Reorder
 {
     /// One drag at a time. While it's going on, nothing should redraw the things being dragged.
     public static bool Busy { get; private set; }
+    /// For another kind of drag that needs the same.
+    public static void Hold(bool on) => Busy = on;
     static Reorder? current;
     public static bool Cancel() { if (current == null) return false; current.End(false); return true; }
 
@@ -23,13 +25,16 @@ sealed class Reorder
     readonly bool down, animate;
     readonly Action<int, int> moved;
     readonly Action ended;
+    readonly FrameworkElement? folder; // right after the last one. Dropping something there puts it in
+    readonly Action<int>? into;
+    bool inside;
     readonly Point from;
     readonly double step;
     readonly int start;
     int at;
 
     /// peers: every item that can trade places with this one, in order, asked for when a drag starts.
-    public static void Attach(FrameworkElement item, FrameworkElement area, Func<List<FrameworkElement>> peers, bool down, Func<bool> animate, Action<int, int> moved, Action ended)
+    public static void Attach(FrameworkElement item, FrameworkElement area, Func<List<FrameworkElement>> peers, bool down, Func<bool> animate, Action<int, int> moved, Action ended, Func<FrameworkElement?>? folder = null, Action<int>? into = null)
     {
         Point? press = null;
         item.PreviewMouseLeftButtonDown += (_, e) => press = e.GetPosition(area);
@@ -43,13 +48,14 @@ sealed class Reorder
             press = null;
             var all = peers();
             if (all.Count < 2 || !all.Contains(item)) return;
-            current = new Reorder(item, area, all, down, animate(), p, moved, ended);
+            current = new Reorder(item, area, all, down, animate(), p, moved, ended, folder?.Invoke(), into);
             e.Handled = true;
         };
     }
 
-    Reorder(FrameworkElement item, FrameworkElement area, List<FrameworkElement> all, bool down, bool animate, Point from, Action<int, int> moved, Action ended)
+    Reorder(FrameworkElement item, FrameworkElement area, List<FrameworkElement> all, bool down, bool animate, Point from, Action<int, int> moved, Action ended, FrameworkElement? folder, Action<int>? into)
     {
+        (this.folder, this.into) = (folder, into);
         (this.item, this.area, this.all, this.down, this.animate, this.from, this.moved, this.ended) = (item, area, all, down, animate, from, moved, ended);
         start = at = all.IndexOf(item);
         step = down ? item.ActualHeight : item.ActualWidth;
@@ -65,8 +71,16 @@ sealed class Reorder
     void Move(object s, MouseEventArgs e)
     {
         var p = e.GetPosition(area);
-        double by = Math.Clamp(down ? p.Y - from.Y : p.X - from.X, -start * step, (all.Count - 1 - start) * step);
+        double by = Math.Clamp(down ? p.Y - from.Y : p.X - from.X, -start * step, (all.Count - 1 - start + (folder != null ? 1 : 0)) * step);
         Shift(item, by, false);
+        bool over = folder != null && by > (all.Count - 1 - start + 0.5) * step;
+        if (over != inside)
+        {
+            inside = over;
+            folder!.RenderTransformOrigin = new Point(0.5, 0.5);
+            folder.RenderTransform = over ? new ScaleTransform(1.16, 1.16) : Transform.Identity;
+            item.Opacity = over ? 0.75 : 1;
+        }
         int to = Math.Clamp(start + (int)Math.Round(by / step), 0, all.Count - 1);
         if (to == at) return;
         at = to;
@@ -96,7 +110,10 @@ sealed class Reorder
         if (area.IsMouseCaptured) area.ReleaseMouseCapture();
         Panel.SetZIndex(item, 0);
         foreach (var e in all) e.RenderTransform = Transform.Identity;
-        if (keep && at != start) moved(start, at);
+        item.Opacity = 1;
+        if (folder != null) folder.RenderTransform = Transform.Identity;
+        if (keep && inside) into?.Invoke(start);
+        else if (keep && at != start) moved(start, at);
         ended();
     }
 }

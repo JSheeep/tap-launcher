@@ -22,6 +22,8 @@ sealed class Ticker : Panel
 
     /// Set from the app's own settings. Windows' "Animation effects" is often off on gaming PCs, and shouldn't quietly undo it.
     public static bool Scrolls = true;
+    /// This one stays put, and ends in dots when it doesn't fit.
+    public bool Still { get; init; }
 
     public Ticker(Func<TextBlock> make)
     {
@@ -44,14 +46,16 @@ sealed class Ticker : Panel
 
     protected override Size MeasureOverride(Size room)
     {
+        if (Still) { text.TextTrimming = TextTrimming.CharacterEllipsis; text.Measure(room); return text.DesiredSize; }
         text.Measure(new Size(double.PositiveInfinity, room.Height));
         return new(Math.Min(text.DesiredSize.Width, room.Width), text.DesiredSize.Height);
     }
 
     protected override Size ArrangeOverride(Size size)
     {
+        if (Still) { text.Arrange(new(0, (size.Height - text.DesiredSize.Height) / 2, size.Width, text.DesiredSize.Height)); return size; }
         double w = text.DesiredSize.Width, h = text.DesiredSize.Height, y = (size.Height - h) / 2, extra = w - size.Width;
-        bool scrolls = extra > 0.5 && size.Width > 0, moves = scrolls && IsVisible && Scrolls;
+        bool scrolls = extra > 0.5 && size.Width > 0, moves = scrolls && IsVisible && Scrolls && !Still;
         text.TextTrimming = scrolls && !moves ? TextTrimming.CharacterEllipsis : TextTrimming.None;
         text.Arrange(new(0, y, scrolls && !moves ? size.Width : w, h));
         if (!moves) { running = 0; slide.BeginAnimation(TranslateTransform.XProperty, null); OpacityMask = null; }

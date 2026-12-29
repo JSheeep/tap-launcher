@@ -170,7 +170,7 @@ sealed partial class Launcher : Window
             if (Query != "") typing.Start();
         };
         // two rows: one under the search bar, with pinned apps on the left and what's playing on the right
-        miniTitle = new Ticker(() => Text("", 13, "Mut"));
+        miniTitle = new Ticker(() => Text("", 13, "Mut")) { Still = true };
         mini = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 0, 0) };
         DockPanel.SetDock(mini, Dock.Right);
         dock = Lined(new DockPanel { Height = 56, Margin = new Thickness(12, 0, 9, 0), LastChildFill = false, Children = { mini, pinIcons } });
@@ -248,6 +248,7 @@ sealed partial class Launcher : Window
         shell.MouseLeave += (_, _) => Hover(false);
         stage.Children.Add(shell);
         stage.Children.Add(seekTip);
+        BuildFolder();
         Content = stage;
         ApplyLayout();
 
@@ -458,6 +459,7 @@ sealed partial class Launcher : Window
     {
         if (!open) return;
         Reorder.Cancel();
+        CloseFolder();
         open = false;
         ClosedAt = Environment.TickCount64;
         if (cfg.Welcomed != true) { cfg.Welcomed = true; cfg.Save(); }
@@ -551,8 +553,9 @@ sealed partial class Launcher : Window
         bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
         var cur = selected < rows.Count ? rows[selected] : null;
         bool handled = true;
-        if (e.Key == Key.Escape && Reorder.Cancel()) { }
-        else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view == Home) MovePin(pin, e.Key == Key.Down ? 1 : -1);
+        if (e.Key == Key.Escape && (Reorder.Cancel() || DropGhost())) { }
+        else if (e.Key == Key.Escape && folderOpen) CloseFolder();
+        else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view is Home or MorePins) MovePin(pin, e.Key == Key.Down ? 1 : -1);
         else if (e.Key == Key.Escape)
         {
             if (view is Rename or SaveScene) GoBack(); else if (box.Text != "") box.Text = ""; else if (view != Home) GoBack(); else if (expanded) { expanded = false; Render(true); } else Dismiss(true);
@@ -902,8 +905,6 @@ sealed partial class Launcher : Window
                      .Concat(apps).DistinctBy(a => a.Id).Take(6).Select(a => a.Id).ToList();
     }
 
-    List<AppEntry> Pinned() => (cfg.Pins ?? []).Select(id => apps.FirstOrDefault(a => a.Id == id)).OfType<AppEntry>().Take(8).ToList();
-
     // ---------- what goes in the list ----------
     /// An app that's open is switched to, like on the taskbar. "Open another" is behind Ctrl K.
     Item AppItem(AppEntry a)
@@ -1078,7 +1079,8 @@ sealed partial class Launcher : Window
         {
             if (media != null && cfg.ShowMusic) res.Add(new() { Key = "media", Title = media.Title, By = media.Artist, IsMedia = true, Verb = "Open app", Run = () => { OpenPlaying(); return false; } });
             foreach (var t in cfg.Timers) res.Add(TimerItem(t));
-            res.AddRange(Pinned().Select(AppItem));
+            res.AddRange(Front().Select(AppItem));
+            if (Rest() is { Count: > 0 } rest) res.Add(new() { Key = MorePins, Title = MorePins, Folder = true, Right = rest.Count.ToString(), Verb = "Show", Run = () => { Go(MorePins); return false; } });
             if (cfg.ShowRecent) foreach (var f in recent) { var i = FileItem(f); i.Gap = f == recent[0]; res.Add(i); }
             var pages = Pages();
             Item[] strip = [.. new (bool, Item)[] { (cfg.ShowAllApps, AllPage()), (cfg.ShowSound, pages[0]), (cfg.ShowDisplay, pages[1]), (cfg.ShowDevices, pages[2]), (cfg.ShowScenes, Page(Scenes, Glyphs.Spark, "")), (cfg.ShowLinks, Page(Links, Glyphs.Link, "")) }.Where(p => p.Item1).Select(p => p.Item2)];
@@ -1089,6 +1091,7 @@ sealed partial class Launcher : Window
                 res.Add(row);
             }
         }
+        else if (view == MorePins) res.AddRange(Rest().Select(AppItem));
         else if (view == Sound)
         {
             foreach (var o in outputs)
@@ -1340,7 +1343,14 @@ sealed partial class Launcher : Window
         art.Width = art.Height = BarOnly ? 28 : 24;
         if (BarOnly)
         {
-            if (!cfg.OneLine) foreach (var a in Pinned()) pinIcons.Children.Add(PinIcon(a));
+            tile = null;
+            if (!cfg.OneLine)
+            {
+                foreach (var a in Front()) pinIcons.Children.Add(PinIcon(a));
+                if (Rest().Count > 0) pinIcons.Children.Add(FolderTile());
+            }
+            // Titles get what the pins leave free.
+            miniTitle.MaxWidth = cfg.OneLine ? 220 : Math.Min(400, W - 40 * Math.Max(4, pinIcons.Children.Count) - 100);
             if (media != null && cfg.ShowMusic)
             {
                 miniTitle.Text = media.Title;
@@ -1353,8 +1363,10 @@ sealed partial class Launcher : Window
             Select(0);
             ShowGlow();
             Fit();
+            if (folderOpen) { if (tile != null) FillFolder(); else CloseFolder(); }
             return;
         }
+        CloseFolder();
         ShowGlow();
         into = list;
         if (view == AllApps) list.Children.Add(into = new StackPanel { Margin = new Thickness(0, 0, Filter == "" ? 32 : 0, 0) }); // room for the letters
@@ -1425,7 +1437,7 @@ sealed partial class Launcher : Window
     void AddRow(Item item)
     {
         if (item.Strip.Length > 0) { AddStrip(item); return; }
-        var icon = item.IsMedia ? Free(art) : item.IconPath != null ? FileIcon(item) : new Grid { Width = 24, Children = { Draw(item.Glyph ?? Glyphs.File, 19, "Mut") } };
+        var icon = item.IsMedia ? Free(art) : item.Folder ? FolderIcon(24) : item.IconPath != null ? FileIcon(item) : new Grid { Width = 24, Children = { Draw(item.Glyph ?? Glyphs.File, 19, "Mut") } };
         ((FrameworkElement)icon).HorizontalAlignment = HorizontalAlignment.Left;
         var title = Text(item.Title, 14, "Text");
         title.FontWeight = FontWeights.Medium;
@@ -1559,7 +1571,7 @@ sealed partial class Launcher : Window
         };
         press.Click += (_, _) => { Pick(index, true); Run(item); };
         row.Box.MouseRightButtonUp += (_, e) => { Pick(index, true); ItemMenu(row.Box, item); e.Handled = true; };
-        if (view == Home && Query == "" && item.AppId != null)
+        if (view is Home or MorePins && Query == "" && item.AppId != null)
             Reorder.Attach(row.Box, list, () => rows.Where(r => r.Item.AppId != null).Select(r => (FrameworkElement)r.Box).ToList(), true, () => cfg.Animate, DropPin, () => Render(false));
         rows.Add(row);
         into.Children.Add(row.Box);
@@ -1622,28 +1634,6 @@ sealed partial class Launcher : Window
 
     void OpenPin(AppEntry a) => Run(AppItem(a));
 
-    /// Moves a pin among the ones on show. Pins for apps that aren't installed right now keep their place at the end.
-    void DropPin(int from, int to)
-    {
-        var shown = Pinned().Select(a => a.Id).ToList();
-        if (cfg.Pins == null || from >= shown.Count || to >= shown.Count) return;
-        var rest = cfg.Pins.Where(p => !shown.Contains(p)).ToList();
-        string id = shown[from];
-        shown.RemoveAt(from);
-        shown.Insert(to, id);
-        cfg.Pins = [.. shown, .. rest];
-        cfg.Save();
-    }
-
-    void MovePin(string id, int by)
-    {
-        int i = Pinned().FindIndex(a => a.Id == id), to = i + by;
-        if (i < 0 || to < 0 || to >= Pinned().Count) return;
-        moved = true;
-        DropPin(i, to);
-        Render(false);
-    }
-
     Button PinIcon(AppEntry a)
     {
         bool running = windows.Any(w => OpenWindows.Belongs(w, a));
@@ -1654,7 +1644,7 @@ sealed partial class Launcher : Window
         b.ToolTip = a.Name;
         b.Tag = dot;
         b.MouseRightButtonUp += (_, e) => { ItemMenu(b, item); e.Handled = true; };
-        Reorder.Attach(b, pinIcons, () => pinIcons.Children.OfType<FrameworkElement>().ToList(), false, () => cfg.Animate, DropPin, () => Render(false));
+        Reorder.Attach(b, pinIcons, () => pinIcons.Children.OfType<FrameworkElement>().Where(i => i != tile).ToList(), false, () => cfg.Animate, DropPin, () => Render(false), () => tile, IntoFolder);
         return b;
     }
 
@@ -1725,7 +1715,7 @@ sealed partial class Launcher : Window
     {
         "Lock" => Glyphs.Lock, "Sleep" => Glyphs.Moon, "Restart" => Glyphs.Again, "Shut down" => Glyphs.Power, "Sign out" => Glyphs.Leave,
         "Open" or "Switch to it" or "Show" or "Use this output" or "Start" => Glyphs.Check, "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Letter, "Open another" => Glyphs.Plus, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
-        "Move up" or "Move down" or "Move left" or "Move right" => Glyphs.Swap, "Open file location" or "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
+        "Move up" or "Move down" or "Move left" or "Move right" or "Move to the bar" or "Move to the top" => Glyphs.Swap, "Move to More pins" => Glyphs.Folder, "Open file location" or "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
         "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") ? Glyphs.Back : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" ? Glyphs.Trash : null
     };
 
@@ -1833,22 +1823,7 @@ sealed partial class Launcher : Window
         bool game = id.StartsWith(Steam.Run);
         if (apps.FirstOrDefault(a => a.Id == id) is { } self && windows.Where(w => OpenWindows.Belongs(w, self)).ToList() is { Count: > 0 } mine) e.Add(("Quit", false, () => QuitApp(name, mine)));
         if (!game && path != null) e.Add(("Run as administrator", false, () => { Count(id); if (Shell.Open(path, true)) Dismiss(false); else Say("Couldn't open " + name); }));
-        var pins = cfg.Pins ??= [];
-        if (!pins.Contains(id)) e.Add(("Pin", false, () =>
-        {
-            pins.RemoveAll(p => apps.All(a => a.Id != p)); // forget pins for apps that were removed
-            if (pins.Count >= 8) { Say("All 8 pins are used. Unpin one first."); return; }
-            pins.Add(id);
-            cfg.Save();
-            Say("Pinned " + name);
-        }));
-        else
-        {
-            int place = Pinned().FindIndex(p => p.Id == id);
-            if (view == Home && Query == "" && place > 0) e.Add((BarOnly ? "Move left" : "Move up", false, () => MovePin(id, -1)));
-            if (view == Home && Query == "" && place >= 0 && place < Pinned().Count - 1) e.Add((BarOnly ? "Move right" : "Move down", false, () => MovePin(id, 1)));
-            e.Add(("Unpin", false, () => { pins.Remove(id); cfg.Save(); Render(false); Say("Unpinned " + name); }));
-        }
+        PinEntries(e, id, name);
         if (path == null) return;
         string exe = game ? Steam.Folder(id) : Shell.Program(path, name);
         if (exe != "") e.Add(new("Open file location", () => { if (game) Shell.Open(exe); else Shell.Reveal(exe); Dismiss(false); }, Gap: true));

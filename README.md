@@ -33,7 +33,7 @@ Winnow used to be called Tap Launcher. Updating from it keeps your settings, pin
 | Space | Play or pause, on the music row |
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the bottom row |
 | Esc | Clear, go back, then close |
-| Ctrl+1 to 8 | Open a pinned app, or switch to it if it's open |
+| Ctrl+1 to 8 | Open one of your first eight pinned apps, or switch to it if it's open |
 | Ctrl+Up / Down | Move a pinned app. You can also drag pins, in the list or the bar |
 | Ctrl+K, or right-click | More for the selected row: quit an open app, pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
 | Ctrl+Esc | The regular Start menu, always |
@@ -87,7 +87,7 @@ Winnow opens as a small bar in the middle of the screen. Start typing for result
 
 **Bar layout**, in Settings, has two choices:
 
-- **Two rows:** search, then your pinned apps (a dot means it's open) and what's playing.
+- **Two rows:** search, then your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: from nine on, the last place is a folder with the rest. Drag apps onto it, or out of it.
 - **One line:** only search, and whatever matters right now: what's playing, a running timer, a low battery, or else the time.
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **Bar opens** to **Below the search box**.

@@ -16,7 +16,6 @@ sealed partial class Launcher
     enum Spot { None, Music, Line, Battery }
     Spot pointed;
 
-    const double MusicWide = 190;
     readonly DockPanel music = new() { Background = Brushes.Transparent, Height = 46 };
     readonly Grid artSpot = new() { Width = 28, Height = 28, Margin = new Thickness(11, 0, 4, 0), Cursor = Cursors.Hand, Background = Brushes.Transparent };
     readonly StackPanel musicKeys = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Opacity = 0, IsHitTestVisible = false };
@@ -35,7 +34,6 @@ sealed partial class Launcher
 
     void BuildMusic()
     {
-        miniTitle.MaxWidth = MusicWide;
         miniTitle.HorizontalAlignment = HorizontalAlignment.Right;
         miniTitle.VerticalAlignment = VerticalAlignment.Center;
         miniTitle.IsHitTestVisible = false;
@@ -51,7 +49,7 @@ sealed partial class Launcher
         DockPanel.SetDock(artSpot, Dock.Right);
         artSpot.MouseLeftButtonUp += (_, e) => { if (!BarOnly) return; OpenPlaying(); e.Handled = true; };
         music.Children.Add(artSpot);
-        music.Children.Add(new Grid { Width = MusicWide, Children = { miniTitle, musicKeys } });
+        music.Children.Add(new Grid { MinWidth = 175, Children = { miniTitle, musicKeys } });
         music.MouseEnter += (_, _) => Point(Spot.Music);
         music.MouseLeave += (_, _) => Unpoint(Spot.Music);
         barLow.MouseEnter += (_, _) => Point(Spot.Battery);
@@ -115,7 +113,7 @@ sealed partial class Launcher
         repeatKey.Visibility = m.Repeat != null ? Visibility.Visible : Visibility.Collapsed;
         ShowToggle(shuffleKey, Glyphs.Shuffle, m.Shuffle == true, m.Shuffle == true ? "Shuffle is on" : "Shuffle");
         ShowToggle(repeatKey, m.Repeat == 1 ? Glyphs.RepeatOne : Glyphs.Repeat, m.Repeat > 0, m.Repeat switch { 1 => "Repeating this song", 2 => "Repeating everything", _ => "Repeat" });
-        artSpot.ToolTip = "Open the app it's playing in";
+        artSpot.ToolTip = m.Artist == "" ? m.Title : m.Title + "\n" + m.Artist;
         seek.Visibility = BarOnly && cfg.ShowMusic && m.CanSeek && !cantSeek.Contains(m.Source) ? Visibility.Visible : Visibility.Collapsed;
         if (seek.Visibility != Visibility.Visible) Unpoint(Spot.Line);
     }
