@@ -77,7 +77,7 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 
 Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away completely.
 
-- Open apps sit beside your pins, after a thin line. What's open always shows: when it gets full, pins that aren't open go into the folder first.
+- Open apps sit beside your pins, after a thin line. What's open always shows: when it gets full, pins that aren't open go into the folder first. With more open than fit, **+3** or so at the end opens the full list.
 - The app you were just in is highlighted. Two dots mean it has several windows. Point at it to pick one, or to close one.
 - Press Down for every open window. The one you used before this one is first, so Win, Down, Enter goes back and forth.
 - The date and time are at the top right.

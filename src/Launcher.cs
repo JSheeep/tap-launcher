@@ -304,7 +304,7 @@ sealed partial class Launcher : Window
         FontFamily = Look.Font;
         WinKey.InGames = cfg.InGames;
         StartMenu.On = cfg.TakeStart || cfg.AsTaskbar; // without a taskbar, Start only ever comes up by accident
-        StartIcon.On = cfg.TakeStart && cfg.StartIcon;
+        StartIcon.On = cfg.TakeStart && cfg.StartIcon && !cfg.AsTaskbar;
         if (open) { Place(); FloatAbove(); }
     }
 
@@ -403,6 +403,7 @@ sealed partial class Launcher : Window
             lent = false;
             if (cfg.AsTaskbar) Taskbar.Remove(); // also after you asked to see it for a moment
             ApplyTheme();
+            ShowGlow(); // the icons and lines go by the theme too, and it may have changed since
             Place();
             Fit(); Place(); // this monitor may be shorter than the last
             monitor = Display.Monitor(hwnd);
@@ -528,6 +529,7 @@ sealed partial class Launcher : Window
         view = Home;
         guest = null;
         expanded = false;
+        footOver = footFrom = -1;
         notice = "";
         box.Text = "";
         Render(true);
@@ -885,6 +887,7 @@ sealed partial class Launcher : Window
         {
             if (found.Count == 0 || found.SequenceEqual(apps)) return;
             apps = found;
+            trayWords.Clear(); // they go by these names
             if (cfg.Pins == null) { cfg.Pins = FirstPins(); cfg.Save(); }
             foreach (var a in Pinned()) if (icons.Cached(a.Path) == null) icons.Load(a.Path, a.Name, _ => { });
             Refresh(view is Home or AllApps);
@@ -982,10 +985,19 @@ sealed partial class Launcher : Window
         Motion.Soon(Look, 2000);
     }
 
+    bool waiting;
     /// Shows what changed, without moving the list under you.
     void Refresh(bool relevant)
     {
         if (!relevant || Reorder.Busy || awaitingConfirm != null) return;
+        // Not under an open menu or a finger on the button: the menu would lose its place, and the click would miss.
+        if (open && (menuOpen || Mouse.LeftButton == MouseButtonState.Pressed || Mouse.RightButton == MouseButtonState.Pressed))
+        {
+            if (waiting) return;
+            waiting = true;
+            Motion.Soon(() => { waiting = false; Refresh(open); }, 150);
+            return;
+        }
         double at = scroll.VerticalOffset;
         int below = foot;
         Render(!moved);
@@ -999,7 +1011,7 @@ sealed partial class Launcher : Window
         if (q.Length < 2) return;
         int id = ++searchId;
         looking = true;
-        InBackground(() => Shell.Files(q, 5), f =>
+        InBackground(() => Shell.Files(q, 5, () => id != Volatile.Read(ref searchId)), f =>
         {
             if (id != searchId || q != Query.ToLowerInvariant()) return;
             looking = false;
@@ -1492,7 +1504,15 @@ sealed partial class Launcher : Window
             int icons = front.Count + others.Count + (rest.Count > 0 ? 1 : 0);
             if (rest.Count > 0) pinIcons.Children.Add(FolderTile());
             if (others.Count > 0 && pinIcons.Children.Count > 0) pinIcons.Children.Add(Divider());
-            foreach (var g in others) pinIcons.Children.Add(OpenIcon(g));
+            // More than fits? The rest is one press away, in the list.
+            int space = Math.Max(1, RoomBeside(MusicTight) - front.Count - (rest.Count > 0 ? 1 : 0)), some = others.Count <= space ? others.Count : space - 1;
+            foreach (var g in others.Take(some)) pinIcons.Children.Add(OpenIcon(g));
+            if (some < others.Count)
+            {
+                var more = Text("+" + (others.Count - some), 13, "Text");
+                more.FontWeight = FontWeights.Medium;
+                pinIcons.Children.Add(Flat(more, $"{others.Count - some} more open", () => { expanded = true; Render(true); }, 40, 46));
+            }
             // Titles get what the pins leave free.
             crowded = icons > RoomBeside(Music);
             musicBox.MinWidth = crowded ? 105 : 175;

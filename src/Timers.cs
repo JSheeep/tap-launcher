@@ -75,7 +75,7 @@ sealed class Timers
             rest = m.Groups[1].Value + " " + m.Groups[2].Value;
         }
         double seconds = 0;
-        var clock = Regex.Match(rest, @"^(\d+):(\d\d)(?::(\d\d))?\b");
+        var clock = Regex.Match(rest, @"^(\d{1,4}):(\d\d)(?::(\d\d))?\b");
         if (clock.Success)
         {
             int a = int.Parse(clock.Groups[1].Value), b = int.Parse(clock.Groups[2].Value);

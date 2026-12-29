@@ -332,7 +332,9 @@ sealed partial class Launcher
 
     void MovePin(string id, int by)
     {
-        int i = Pinned().FindIndex(a => a.Id == id), to = i + by;
+        // Past the next one you can see. Pins in between that are elsewhere, like in the folder, would make it look as if nothing happened.
+        var shown = view == MorePins ? Rest() : Front();
+        int i = Pinned().FindIndex(a => a.Id == id), at = shown.FindIndex(a => a.Id == id), to = at >= 0 && at + by >= 0 && at + by < shown.Count ? Index(shown[at + by]) : i + by;
         if (i < 0 || to < 0 || to >= Pinned().Count) return;
         moved = true;
         Place(id, to);
@@ -346,9 +348,9 @@ sealed partial class Launcher
         {
             e.Add(("Pin", false, () =>
             {
-                pins.RemoveAll(p => apps.All(a => a.Id != p)); // forget pins for apps that were removed
-                pins.Add(id);
+                pins.Add(id); // ones for apps that can't be found right now stay, in case they come back
                 cfg.Save();
+                Render(false);
                 Say("Pinned " + name + (Pinned().Count > Places ? $", under {MorePins}" : ""));
             }));
             return;

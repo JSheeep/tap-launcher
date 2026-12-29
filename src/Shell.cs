@@ -137,9 +137,15 @@ static class Shell
     }
 
     static int indexFailures;
+    static readonly object indexGate = new(); // two searches at once get in each other's way inside Windows, and one of them fails
 
     /// File names from the index Windows already keeps.
-    public static List<FileEntry> Files(string q, int max)
+    public static List<FileEntry> Files(string q, int max, Func<bool> stale)
+    {
+        lock (indexGate) return stale() ? [] : Find(q, max); // typed on while it was waiting its turn
+    }
+
+    static List<FileEntry> Find(string q, int max)
     {
         var res = new List<FileEntry>();
         var words = new string(q.Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -166,7 +172,7 @@ static class Shell
             indexFailures = 0;
         }
         catch (Exception ex) { if (++indexFailures is 1 or 5) Log.Write("file search", ex); }
-        finally { try { rs?.Close(); con?.Close(); } catch { } }
+        finally { try { rs?.Close(); } catch { } try { con?.Close(); } catch { } }
         return res;
     }
 

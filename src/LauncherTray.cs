@@ -252,10 +252,10 @@ sealed partial class Launcher
         var (name, says) = TrayWords(i);
         bool twice = false;
         Native.Pt Here() { Native.GetCursorPos(out var p); return p; }
-        var b = Flat(TrayPicture(i, 17), says == "" ? name : $"{name}, {says}", () => { Count(i.Key); Reach(twice ? Tray.DoubleClick(i, Here()) : Tray.Click(i, Here()), name); twice = false; }, TrayStep, 32);
+        var b = Flat(TrayPicture(i, 17), says == "" ? name : $"{name}, {says}", () => { Reach(twice ? Tray.DoubleClick(i, Here()) : Tray.Click(i, Here()), name); twice = false; }, TrayStep, 32);
         b.PreviewMouseLeftButtonDown += (_, e) => twice = e.ClickCount == 2;
         Holdable(b, i);
-        b.MouseRightButtonUp += (_, e) => { Count(i.Key); Reach(Tray.Menu(i, Here()), name); e.Handled = true; };
+        b.MouseRightButtonUp += (_, e) => { Reach(Tray.Menu(i, Here()), name); e.Handled = true; };
         return b;
     }
 
@@ -325,8 +325,8 @@ sealed partial class Launcher
         return new Item
         {
             Key = $"{i.Key}:{i.Window}:{i.Id}", Title = name, Right = says, Picture = () => TrayPicture(i, 19),
-            Menu = (row, mouse) => { Count(i.Key); Reach(Tray.Menu(i, Beside(row, mouse, true)), name); },
-            Run = () => { Count(i.Key); Press(i, name); return false; },
+            Menu = (row, mouse) => { Reach(Tray.Menu(i, Beside(row, mouse, true)), name); },
+            Run = () => { Press(i, name); return false; },
             Pinned = place >= 0, TogglePin = () => { moved = true; PinTray(i, place >= 0 ? null : TrayPinned().Count); }
         };
     }
