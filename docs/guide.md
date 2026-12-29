@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md).
 
-**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Catch the screen](#catch-the-screen) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -16,6 +16,7 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
 | Esc | Clear, go back, then close |
 | Ctrl+1 to 8 | Open one of your first eight pinned apps, or switch to it if it's open |
+| Ctrl+Shift+T | Bring back what you closed last |
 | Ctrl+click | Two open apps in the bar, to put them side by side |
 | Ctrl+Up / Down | Move a pinned app. You can also drag pins, in the list or the bar |
 | Ctrl+K, or right-click | More for the selected row: quit an open app, pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
@@ -30,6 +31,8 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Math:** `64 * 18%`, `(12+8)*3`
 - **Actions:** `volume 30`, `mute`, `hdr on`, `120 hz`, `dark mode off`
 - **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `shortcuts`, `sound`, `display`, `devices`
+- **Catch the screen:** `screenshot`, `copy text`, `record`
+- **Bring back or unplug:** `reopen` for what you closed, `eject` for a USB drive or a card
 - **Any setting:** `theme`, `size` or `start button`, then change it right there
 
 ## Inside an app
@@ -49,6 +52,16 @@ Type a few letters of an app and press Tab, or press Right on a pinned app in th
 It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call the dentist tomorrow`, `event lunch Friday 1pm`.
 
 **Shortcuts** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. Add your own under **Shortcuts** (type `shortcuts`), with `%s` in the link where your words go.
+
+## Catch the screen
+
+Type `screenshot`, `copy text` or `record`. The screen freezes: click a window, or drag over any part. Press Enter for the whole screen, and Esc or right-click to leave. Press 1, 2 or 3, or Tab, to switch between the three.
+
+- **Picture:** copied, and saved in **Pictures\Screenshots**.
+- **Text:** read off the screen and copied, then put in the search box in case you want to do more with it. It's read on your PC, by Windows itself.
+- **Video:** saved in **Videos\Screen Recordings** as an MP4, with whatever the PC is playing unless you turn off **Record sound**. Your microphone isn't recorded. Press **Stop**, or the same shortcut again. The red line and the button aren't in the video. It records that part of the screen, so it doesn't follow a window you move.
+
+To start one from anywhere, give it a shortcut: in Settings, under **Capture**, choose one and press the keys you want.
 
 ## Scenes
 
@@ -80,6 +93,11 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 - **Recent files:** right-click an app in the bar for up to three things you last had open in it. Not every app keeps such a list.
 - **Dropping something in an app:** start dragging it, press Win while you hold on to it, and rest it on the app's icon for a moment. Winnow makes way, the app comes to the front, and you drop it there. Let go too soon and nothing happens to it.
 - **Side by side:** Ctrl+click two open apps, the left one first, then choose half and half, or which one is wider. Ctrl+click the first one again to change your mind.
+
+- **Who's making noise:** a small speaker sits on the icon of any app that's playing something. Click it to mute only that app.
+- **New downloads:** the newest file in Downloads, or the latest thing you caught, waits in the bar for a few minutes. Click it to open it, or drag it out. Drag it over an app's icon to bring that app forward first. **Show new downloads** turns it off.
+- **Keep on top:** right-click an app in the bar. Its window then stays above the others until you do it again, with a thin orange edge on Windows 11.
+- **Reopen:** type `reopen` for the apps and folders you closed since Winnow started, or press Ctrl+Shift+T for the last one. That list is never saved.
 
 ### With text you've selected
 

@@ -42,6 +42,7 @@ sealed unsafe class Recorder
     readonly Thread thread;
     public string Path { get; private set; }
     public TimeSpan Length => clock.Elapsed;
+    public int Frames { get; private set; }
 
     /// Done: on its own thread, with whether there's a video.
     public Recorder(Native.Rc from, bool sound, string path, Action<bool> done)
@@ -165,6 +166,7 @@ sealed unsafe class Recorder
             if (now < due) { Thread.Sleep((int)Math.Min(15, (due - now) / 10_000)); if (due - now < 10_000) Thread.Yield(); continue; }
             frame = now * Fps / 10_000_000 + 1; // behind? Then skip, and stay in step with the sound
             c.Take(true);
+            Frames++;
             Write(writer, stream, c.W * c.H * 3 / 2, now, 10_000_000 / Fps, p => ToNv12((byte*)c.Bits, p, c.W, c.H));
         }
     }

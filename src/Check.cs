@@ -33,7 +33,7 @@ static class Check
             Thread.Sleep(3000);
             r.Wait();
             long size = File.Exists(r.Path) ? new FileInfo(r.Path).Length : 0;
-            Say(sound ? "video with sound" : "video", made && size > 1000, $"{size} bytes, {r.Length.TotalSeconds:0.0} s, {System.IO.Path.GetFileName(r.Path)}");
+            Say(sound ? "video with sound" : "video", made && size > 1000, $"{size} bytes, {r.Length.TotalSeconds:0.0} s, {r.Frames} pictures, {System.IO.Path.GetFileName(r.Path)}");
         }
         var link = new SystemLink();
         var v = new DrawingVisual();
@@ -50,7 +50,7 @@ static class Check
         List<string>? lines = null;
         link.ReadText(pixels, 700, 160, l => { lines = l; done.Set(); });
         bool came = done.Wait(20000);
-        Say("reading text", came && (lines == null || string.Join(" ", lines).Contains("Harbor")), lines == null ? "no reader on this Windows" : string.Join(" / ", lines));
+        Say("reading text", came && lines != null && string.Join(" ", lines).Contains("Harbor"), lines == null ? "no reader on this Windows" : string.Join(" / ", lines));
         File.WriteAllLines(System.IO.Path.Combine(folder, "report.txt"), report);
         return bad;
     }
