@@ -60,6 +60,16 @@ sealed unsafe partial class SystemLink
     public void Watch() { Watched = true; work.Add(() => cover.Recheck(DateTime.UtcNow)); RefreshMedia(); }
 
     public void PlayPause() => Transport(20, 0xB3);
+    /// Only pauses: when nothing is playing, it stays that way.
+    public void Pause() => work.Add(() =>
+    {
+        var s = Session();
+        if (s == IntPtr.Zero) return;
+        try { var op = Get(s, 11); if (op != IntPtr.Zero) { Wait(op, 1500); Marshal.Release(op); } }
+        finally { Marshal.Release(s); }
+        Thread.Sleep(200);
+        Media?.Invoke(ReadMedia());
+    });
     public void Next() => Transport(16, 0xB0);
     public void Previous() => Transport(17, 0xB1);
 

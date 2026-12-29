@@ -1,0 +1,227 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace Winnow;
+
+/// What you type as a sentence: "shut down in 30m", "turn volume down", "mute discord". Every row says exactly what it will do, and nothing happens before Enter.
+sealed partial class Launcher
+{
+    static string First(string s) => s.Length > 0 ? char.ToUpper(s[0]) + s[1..] : s;
+
+    static Item Do(string title, string? glyph, Action run, string verb = "Do it") => new() { Key = "do:" + title, Title = title, Right = "Action", Glyph = glyph, Verb = verb, Run = () => { run(); return true; } };
+
+    /// Rows for a sentence. `whole` is when it can't mean anything else, so nothing else should be offered beside it.
+    (List<Item> rows, bool whole) Said(string text)
+    {
+        var res = new List<Item>();
+        if (text.Trim() == "" || text == taken) return (res, false); // selected text isn't an instruction
+        var now = DateTime.Now;
+        if (Phrases.Power(text, now) is { } p)
+        {
+            res.AddRange(cfg.Timers.Where(t => Phrases.Powers.Contains(t.Does)).Select(TimerItem));
+            var atOnce = Commands().First(c => c.Title == p.what);
+            if (res.Count > 0) atOnce.Title += " now"; // beside the one that's counting down
+            res.Add(p.when.Any ? Later(p.what, p.what, p.what == "Lock" ? Glyphs.Lock : EntryGlyph(p.what) ?? Glyphs.Power, p.when, now) : atOnce);
+            return (res, true);
+        }
+        if (Phrases.Remind(text, now) is { } r)
+        {
+            string about = r.about == "" ? "Reminder" : r.about;
+            if (r.when.At is { } at)
+                res.Add(new() { Key = "remind", Title = $"Remind me {Phrases.Say(at, now)}", By = r.about, Right = In(at - now), Glyph = Glyphs.Clock, Verb = "Remind me", Run = () => { timers.Add(about, at - DateTime.Now); return true; } });
+            else res.Add(new() { Key = "remind", Title = "Remind me", By = r.about == "" ? "Say what and when, like stretch in 20m" : r.about, Right = r.about == "" ? "" : "Add a time, like in 20m or at 5pm", Glyph = Glyphs.Clock, Verb = "" });
+            return (res, false);
+        }
+        if (Regex.Match(Phrases.Plain(text), @"^(?:cancel|stop|abort)(?:\s+(?:the|my))?(?:\s+(.*))?$", RegexOptions.IgnoreCase) is { Success: true } c && cfg.Timers.Count > 0)
+        {
+            string which = Regex.Replace(c.Groups[1].Value.ToLowerInvariant(), @"\s|timers?$", "");
+            res.AddRange(cfg.Timers.Where(t => (t.Name + t.Does).Replace(" ", "").ToLowerInvariant().Contains(which)).Select(TimerItem));
+            if (res.Count > 0) return (res, false);
+        }
+        var (rest, when) = Phrases.Split(text, now);
+        if (when.Any && rest != "")
+        {
+            if (Regex.IsMatch(rest, "^(dark mode|light mode|hdr)$", RegexOptions.IgnoreCase)) rest += " on"; // "dark mode at 8pm"
+            if (Orders(rest).FirstOrDefault(i => i.Run != null) is { } it) res.Add(Later(it.Title, rest, it.Glyph, when, now, it.IconPath));
+            return (res, false);
+        }
+        res.AddRange(Orders(text));
+        return (res, false);
+    }
+
+    static string In(TimeSpan t) => "In " + Timers.Words(t.TotalMinutes > 5 ? TimeSpan.FromMinutes(Math.Round(t.TotalMinutes)) : TimeSpan.FromSeconds(Math.Max(1, Math.Round(t.TotalSeconds))));
+
+    /// Something at a certain moment. Without one it only asks for it, since it was never meant to happen now.
+    Item Later(string title, string does, string? glyph, When when, DateTime now, string? icon = null)
+    {
+        var item = new Item { Key = "later", Title = title, Glyph = glyph, IconPath = icon, Verb = "" };
+        if (when.At is { } at)
+        {
+            (item.Title, item.Right, item.Verb) = ($"{title} {Phrases.Say(at, now)}", In(at - now), "Set");
+            item.Run = () => { timers.Plan(title, does, at); return true; };
+        }
+        else if (when.Steam)
+        {
+            LookAtSteam();
+            var busy = steamBusy;
+            item.Title = title + " when Steam is done";
+            if (busy == null) item.Right = "Looking at Steam";
+            else if (busy.Count == 0) item.Right = "Steam isn't downloading anything";
+            else
+            {
+                item.By = busy.Count == 1 ? busy[0].name : busy.Count + " downloads";
+                item.Right = busy.Count == 1 && busy[0].part is { } part ? part + "% done" : "";
+                (item.Verb, item.Run) = ("Set", () => { timers.Plan(title, does, null); return true; });
+            }
+        }
+        else item.Right = "Add a time, like in 30m or at 11pm";
+        return item;
+    }
+
+    List<(string name, int? part)>? steamBusy;
+    long steamAt = -10_000;
+
+    void LookAtSteam()
+    {
+        if (Environment.TickCount64 - steamAt < 3000) return;
+        steamAt = Environment.TickCount64;
+        InBackground(Steam.Downloading, r => { bool same = steamBusy != null && r != null && steamBusy.SequenceEqual(r); steamBusy = r ?? []; if (!same) Refresh(Query != ""); });
+    }
+
+    /// Things that are done right away: "volume 30", "mute", "turn off hdr", "120 hz", "quit chrome".
+    IEnumerable<Item> Orders(string text)
+    {
+        string q = Phrases.Plain(text).ToLowerInvariant();
+        if (Phrases.Level(q) is { } level)
+        {
+            int? has = level.what == "volume" ? Audio.Get()?.level : brightness;
+            if (level.what == "brightness" && has == null) { FindBrightness(); yield break; }
+            if (level.to == null && has == null) yield break;
+            int to = Math.Clamp(level.to ?? has!.Value + level.by, 0, 100);
+            string way = level.to != null ? "to" : level.by > 0 ? "up to" : "down to";
+            if (level.what == "volume") yield return Do($"{(level.to != null ? "Set volume" : "Volume")} {way} {to}%", Glyphs.Speaker, () => Audio.Set(level.to ?? Math.Clamp((Audio.Get()?.level ?? has!.Value) + level.by, 0, 100)), "Set");
+            else yield return Do($"{(level.to != null ? "Set brightness" : "Brightness")} {way} {to}%", Glyphs.Sun, () => { brightness = to; var m = monitor; InBackground(() => Display.Brightness(m, to), _ => { }); }, "Set");
+            yield break;
+        }
+        if (q is "mute" or "unmute" or "mut" or "unmut" or "mute sound" or "unmute sound" && Audio.Get() is { } v)
+        {
+            bool on = q.StartsWith("mut");
+            yield return Do(on ? "Mute" : "Unmute", on ? Glyphs.Muted : Glyphs.Speaker, () => Audio.Mute(on), on ? "Mute" : "Unmute");
+            yield break;
+        }
+        var m = Regex.Match(q, @"^(?:(?:switch|change|go) to |(?:set )?(?:the )?refresh rate (?:to )?)?(\d{2,3})\s*(hz)?$");
+        if (m.Success && (m.Groups[2].Success || q.Contains("refresh")) && int.Parse(m.Groups[1].Value) is var hz && rates.Contains(hz) && hz != rate) { yield return Do($"Switch to {hz} Hz", Glyphs.Screen, () => TryRate(hz), "Switch"); yield break; }
+        if (q is "pause" or "pause music" or "pause the music" or "stop music" or "stop the music") { yield return Do("Pause the music", Glyphs.Pause, link.Pause, "Pause"); yield break; }
+        if (media != null && q is "resume" or "resume music" or "play music" or "play the music") { yield return Do("Play the music", Glyphs.Play, () => { if (media is not { Playing: true }) link.PlayPause(); }, "Play"); yield break; }
+        if (media != null && q is "next song" or "skip" or "skip song" or "skip this song" or "next track") { yield return Do("Next track", Glyphs.Next, link.Next, "Skip"); yield break; }
+        if (media != null && q is "previous song" or "last song" or "previous track") { yield return Do("Previous track", Glyphs.Prev, link.Previous, "Go back"); yield break; }
+
+        if (Phrases.Switched(q) is { } s)
+        {
+            string says = s.on ? "Turn on " : "Turn off ", verb = s.on ? "Turn on" : "Turn off";
+            if (s.what == "hdr") { if (hdr != null) yield return Do(says + "HDR", Glyphs.Half, () => SetHdr(s.on), verb); yield break; }
+            if (s.what is "dark mode" or "light mode") { bool dark = s.on == (s.what == "dark mode"); yield return Do(dark ? "Turn on dark mode" : "Turn off dark mode", Glyphs.Moon, () => SetDark(dark), dark ? "Turn on" : "Turn off"); yield break; }
+            // The settings whose names have all these words, from the one it fits best. "alerts" can be two of them, and then both are here.
+            var words = s.what.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var all = AllSettings().Select(x => x.item).Where(i => i.Switch != null).ToList();
+            var fit = q.StartsWith("show ") && all.Any(i => i.Title.StartsWith(q, StringComparison.OrdinalIgnoreCase)) || words.All(w => w.Length < 3) ? [] // that's just its name
+                : all.Where(i => words.All(w => i.Title.ToLowerInvariant().Split(' ').Any(t => w.Length > 2 ? t.StartsWith(w) : t == w))).OrderBy(i => i.Title.Length).Take(3);
+            foreach (var i in fit)
+                yield return i.Switch == s.on ? Ours($"“{i.Title}” is {(s.on ? "on" : "off")}", i.Glyph, null, "") : Ours($"{says}“{i.Title}”", i.Glyph, i.Run, verb);
+        }
+        foreach (var i in Chosen(q)) yield return i;
+        foreach (var i in OnApp(q)) yield return i;
+    }
+
+    static Item Ours(string title, string? glyph, Func<bool>? run, string verb) => new() { Key = "set", Title = title, Right = "Winnow", Glyph = glyph, Run = run, Verb = verb };
+
+    void FindBrightness() { var m = monitor; InBackground(() => Display.Brightness(m), b => { if (b == null || b == brightness) return; brightness = b; Refresh(Query != ""); }); }
+
+    /// "theme light", "set size to small", "light theme"
+    IEnumerable<Item> Chosen(string q)
+    {
+        q = Regex.Replace(q, "^(?:set|change|make) (?:the )?", "");
+        if (Regex.Match(q, "^(light|dark) theme$") is { Success: true } t) q = "theme " + t.Groups[1].Value;
+        if (!q.Contains(' ')) yield break;
+        foreach (var i in AllSettings().Select(x => x.item).Append(Choice("Web search", Glyphs.Web, Engines.Select(e => e.name).ToArray(), Array.FindIndex(Engines, e => e.url == cfg.WebSearch), n => cfg.WebSearch = Engines[n].url)).Where(i => i.Take != null))
+        {
+            string name = i.Title.ToLowerInvariant() + " ";
+            if (!q.StartsWith(name)) continue;
+            string to = Regex.Replace(q[name.Length..], "^to ", "").Trim();
+            int n = to.Length < 2 ? -1 : Array.FindIndex(i.Options, o => o.StartsWith(to, StringComparison.OrdinalIgnoreCase));
+            if (n < 0) continue;
+            yield return n == i.At ? Ours($"“{i.Title}” is {i.Options[n]}", i.Glyph, null, "") : Ours($"Set “{i.Title}” to {i.Options[n]}", i.Glyph, () => { i.Take!(n); return false; }, "Set");
+        }
+    }
+
+    // ---------- something with an app ----------
+    IEnumerable<Item> OnApp(string q)
+    {
+        if (Phrases.WithApp(q) is not { } x || x.app.Length < 2) yield break;
+        var near = apps.Select(a => (a, s: Search.Score(a.Name, x.app), open: windows.Any(w => OpenWindows.Belongs(w, a)))).Where(a => a.s >= 450 && a.a.Name != "Winnow").ToList();
+        if (near.Count == 0) yield break;
+        // For these it's most likely about something that's running.
+        bool running = x.deed is "quit" or "mute" or "unmute" or "volume";
+        near = near.OrderByDescending(a => (running && a.open ? 2000 : 0) + a.s + Math.Min(150, cfg.Uses.GetValueOrDefault(a.a.Id) * 15)).ToList();
+        if (x.deed == "open") { foreach (var (a, _, _) in near.Take(3)) yield return windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault() is { } w ? WindowItem(w, a) : AppItem(a); yield break; }
+        var app = near[0].a;
+        var mine = windows.Where(w => OpenWindows.Belongs(w, app)).ToList();
+        var item = x.deed switch
+        {
+            "quit" when mine.Count == 0 => new() { Title = $"{app.Name} has no window open", Verb = "" },
+            "quit" => Do("Quit " + app.Name, null, () => QuitApp(app.Name, windows.Where(w => OpenWindows.Belongs(w, app)).ToList()), "Quit"),
+            "volume" => Hush($"Set {app.Name} to {x.level}%", "Set", null, x.level),
+            "mute" => Hush("Mute " + app.Name, "Mute", true, 0),
+            "unmute" => Hush("Unmute " + app.Name, "Unmute", false, 0),
+            "pin" when cfg.Pins?.Contains(app.Id) == true => new() { Title = app.Name + " is pinned", Verb = "" },
+            "pin" => new() { Title = "Pin " + app.Name, Verb = "Pin", Run = () => { (cfg.Pins ??= []).Add(app.Id); cfg.Save(); Render(false); Say("Pinned " + app.Name); return false; } },
+            _ when cfg.Pins?.Contains(app.Id) != true => new() { Title = app.Name + " isn't pinned", Verb = "" },
+            _ => new() { Title = "Unpin " + app.Name, Verb = "Unpin", Run = () => { cfg.Pins!.Remove(app.Id); cfg.Save(); Render(false); Say("Unpinned " + app.Name); return false; } }
+        };
+        (item.Key, item.IconPath, item.Right) = ("app:" + x.deed, app.Path, "Action");
+        yield return item;
+
+        Item Hush(string title, string verb, bool? mute, int level) => new()
+        {
+            Title = title, Verb = verb, Run = () =>
+            {
+                InBackground(() =>
+                {
+                    var paths = OpenWindows.All().Where(w => OpenWindows.Belongs(w, app)).Select(w => w.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    var heard = Audio.AppVolumes().Where(v => paths.Contains(v.Path) || v.Path.Equals(app.Path, StringComparison.OrdinalIgnoreCase) || Search.Score(app.Name, v.Name.ToLowerInvariant()) >= 600).Select(v => v.Path).ToList();
+                    if (mute is { } on) Audio.MuteApp(heard, on); else foreach (var path in heard) Audio.SetApp(path, level);
+                    return heard;
+                }, heard =>
+                {
+                    if (heard.Count == 0) { Say(app.Name + " isn't playing anything"); return; }
+                    foreach (var path in heard) if (mute == true) mutedApps.Add(path); else if (mute == false) { mutedApps.Remove(path); loudAt[path] = Environment.TickCount64; }
+                    Dismiss(true);
+                });
+                return false;
+            }
+        };
+    }
+
+    // ---------- when it's time ----------
+    void Due(Countdown t)
+    {
+        string what = t.Does;
+        if (what is "Shut down" or "Restart" or "Sleep" or "Sign out")
+        {
+            void Now() => Commands().First(c => c.Title == what).Run!();
+            string title = what switch { "Shut down" => "Shutting down", "Restart" => "Restarting", "Sleep" => "Going to sleep", _ => "Signing out" };
+            System.Media.SystemSounds.Exclamation.Play();
+            Notice.Ask(title + " soon", left => t.Steam ? $"Steam is done. In {left} s" : $"In {left} s", Math.Clamp((int)Math.Ceiling((t.End - DateTime.Now).TotalSeconds), 5, 60), Now, ("Cancel", null), ("Do it now", Now));
+            return;
+        }
+        if (what == "Lock") { Native.LockWorkStation(); return; }
+        // What's open may have changed since this was closed.
+        InBackground(OpenWindows.All, w =>
+        {
+            windows = w;
+            if (Orders(what).FirstOrDefault(i => i.Run != null) is { } it) it.Run!(); else Notice.Show("Couldn't do it", t.Name);
+        });
+    }
+}

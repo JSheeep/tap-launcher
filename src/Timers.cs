@@ -17,8 +17,11 @@ sealed class Countdown
 {
     public string Name { get; set; } = "";
     public DateTime End { get; set; }
+    public string Does { get; set; } = "";  // what happens then, instead of only saying that it's time
+    public bool Steam { get; set; }         // and that's when Steam has nothing left to download
     public string Left()
     {
+        if (Steam && End == DateTime.MaxValue) return "when Steam is done";
         var t = End - DateTime.Now;
         if (t < TimeSpan.Zero) t = TimeSpan.Zero;
         t = TimeSpan.FromSeconds(Math.Ceiling(t.TotalSeconds));
@@ -32,10 +35,15 @@ sealed class Timers
     readonly Config cfg;
     readonly DispatcherTimer watch = new() { Interval = TimeSpan.FromMilliseconds(400) };
     public event Action? Changed;
+    public event Action<Countdown>? Due;
+    int quiet;       // how often in a row Steam had nothing to do
+    long steamAt;
+    bool looking;
 
     public Timers(Config c)
     {
         cfg = c;
+        cfg.Timers.RemoveAll(t => t.Steam); // that was about the downloads of back then
         watch.Tick += (_, _) => Look();
         if (cfg.Timers.Count > 0) watch.Start();
     }
@@ -51,14 +59,50 @@ sealed class Timers
 
     public void Remove(Countdown t) { cfg.Timers.Remove(t); cfg.Save(); Changed?.Invoke(); }
 
+    /// Something to do at that time, or once Steam is done. There's one plan for the PC itself: a new one takes the place of the last.
+    public void Plan(string name, string does, DateTime? at)
+    {
+        if (Phrases.Powers.Contains(does)) cfg.Timers.RemoveAll(t => Phrases.Powers.Contains(t.Does));
+        cfg.Timers.Add(new() { Name = name, Does = does, End = at ?? DateTime.MaxValue, Steam = at == null });
+        cfg.Timers.Sort((a, b) => a.End.CompareTo(b.End));
+        cfg.Save();
+        quiet = 0;
+        steamAt = Environment.TickCount64;
+        watch.Start();
+        Changed?.Invoke();
+    }
+
+    /// These come with a minute to say no.
+    static TimeSpan Early(Countdown t) => t.Does is "Shut down" or "Restart" or "Sleep" or "Sign out" ? TimeSpan.FromMinutes(1) : TimeSpan.Zero;
+
     void Look()
     {
-        var done = cfg.Timers.Where(t => t.End <= DateTime.Now).ToList();
+        var now = DateTime.Now;
+        if (cfg.Timers.Any(t => t.Steam && t.End == DateTime.MaxValue)) LookAtSteam();
+        var done = cfg.Timers.Where(t => t.End != DateTime.MaxValue && t.End - Early(t) <= now).ToList();
         if (cfg.Timers.Count == done.Count) watch.Stop();
         if (done.Count == 0) return;
-        foreach (var t in done) { cfg.Timers.Remove(t); Notice.Show(t.Name == "" ? "Time's up" : t.Name, t.Name == "" ? "Your timer finished" : "Time's up"); }
-        cfg.Save();
+        foreach (var t in done) cfg.Timers.Remove(t);
+        cfg.Save(); // before anything else, or it would happen again after a restart
         Changed?.Invoke();
+        foreach (var t in done)
+            if (t.Does == "") Notice.Show(t.Name == "" ? "Time's up" : t.Name, t.Name == "" ? "Your timer finished" : "Time's up");
+            else if (now - t.End < TimeSpan.FromSeconds(90)) Due?.Invoke(t); // not when the PC was off or asleep then, and that's long past
+    }
+
+    /// Between two games, or while one is being put in place, Steam can look done for a moment. So it has to be quiet three times in a row.
+    void LookAtSteam()
+    {
+        if (looking || Environment.TickCount64 - steamAt < 15_000) return;
+        looking = true;
+        steamAt = Environment.TickCount64;
+        System.Threading.Tasks.Task.Run(Steam.Downloading).ContinueWith(r => watch.Dispatcher.BeginInvoke(() =>
+        {
+            looking = false;
+            quiet = r.IsCompletedSuccessfully && r.Result is { Count: 0 } ? quiet + 1 : 0;
+            if (quiet < 3) return;
+            foreach (var t in cfg.Timers.Where(t => t.Steam && t.End == DateTime.MaxValue)) t.End = DateTime.Now + Early(t);
+        }));
     }
 
     /// "timer 10m", "timer 1h 30m tea", "20 min timer". Null when it isn't about a timer, zero length when no time was given yet.

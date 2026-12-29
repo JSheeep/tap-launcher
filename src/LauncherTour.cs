@@ -37,19 +37,15 @@ sealed partial class Launcher
         return w;
     }
 
+    Opening? opening;
+
     void Hello()
     {
+        if (opening != null) { opening.Activate(); return; }
         if (page != null) { page.Activate(); return; }
-        ApplyTheme();
-        var w = Page(620);
-        bool chose = false;
-        void Leave(Action then) { chose = true; w.Close(); then(); }
-        w.Body.Children.Add(TourWindow.Line("Welcome to Winnow", 27, "Text", true));
-        var says = TourWindow.Line("One box for your apps, files and settings. Try three things and you know it. It takes a minute.", 15, "Mut");
-        says.Margin = new Thickness(0, 8, 60, 24);
-        w.Body.Children.Add(says);
-        w.Body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { TourWindow.Press("Show me", 0, () => Leave(StartTour)), TourWindow.Press("I'll find my way", 1, () => Leave(Alone)) } });
-        w.Closed += (_, _) => { if (!chose) Welcomed(); };
+        if (open) { Dismiss(false); Motion.Soon(Hello, 260); return; } // so it isn't in the picture this starts with
+        var w = opening = new Opening(cfg.Zoom(), cfg.Animate, "One box for your apps, files and settings. Try three things and you know it. It takes a minute.", ("Show me", StartTour), ("I'll find my way", Alone));
+        w.Closed += (_, _) => { opening = null; if (!w.Chose) Welcomed(); };
         w.Show();
         void Alone() { Welcomed(); Open(); Say("Type tips to see what it can do"); }
     }
@@ -191,6 +187,8 @@ sealed partial class Launcher
     // ---------- tips ----------
     const string Tips = "Tips";
 
+    Item TourRow(bool gap = false) => new() { Key = "tip:tour", Title = "Take the tour", Glyph = Glyphs.Play, Gap = gap, Verb = "Start", Run = () => { Hello(); return false; } };
+
     IEnumerable<Item> TipRows()
     {
         Item Type(string what, string glyph, string typed, string? shown = null) => new() { Key = "tip:" + what, Title = what, Glyph = glyph, Right = shown ?? typed, Verb = "Try it", Run = () => { view = Home; box.Text = typed; box.CaretIndex = typed.Length; return false; } };
@@ -202,13 +200,14 @@ sealed partial class Launcher
         yield return Type("Take a screenshot, copy text or record", Glyphs.Camera, "screenshot", Or("screenshot", cfg.PictureKeys));
         if (cfg.SelectKeys != 0) yield return Know("Do something with text you've selected", Glyphs.Letter, KeyName(cfg.SelectKeys));
         yield return Type("Set a timer", Glyphs.Clock, "10m tea");
+        yield return Type("Shut down later", Glyphs.Power, "shut down in 30m");
         yield return Type("Work something out", Glyphs.Calc, "15% of 240");
         yield return Type("Bring back what you closed", Glyphs.Again, "reopen");
         yield return Type("Set up for a game in one go", Glyphs.Spark, "scene");
         yield return Know("Put two windows side by side", Glyphs.Screen, "Ctrl+click both in the bar");
         yield return Know("Mute one noisy app", Glyphs.Speaker, "The speaker on its icon");
         yield return Know("Drop a file in another app", Glyphs.File, "Drag it, press Win, hold it there");
-        yield return new() { Key = "tip:tour", Title = "Take the tour", Glyph = Glyphs.Play, Gap = true, Verb = "Start", Run = () => { StartTour(); return false; } };
+        yield return TourRow(true);
         yield return new() { Key = "tip:guide", Title = "Read the whole guide", Glyph = Glyphs.Web, Right = "On GitHub", Run = () => Shell.Open("https://github.com/JSheeep/winnow/blob/main/docs/guide.md") };
     }
 
@@ -221,7 +220,7 @@ sealed partial class Launcher
     void UseSelected()
     {
         if (open) { Dismiss(true); Motion.Soon(UseSelected, 200); return; } // what's selected is in the window behind this
-        if (grabbing || page != null || CaptureView.Showing) return;
+        if (grabbing || page != null || opening != null || CaptureView.Showing) return;
         grabbing = true;
         var from = Native.GetForegroundWindow();
         var part = Others.Focused(from);

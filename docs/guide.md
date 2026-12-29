@@ -28,16 +28,29 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 
 ## Type these
 
-- **Timers:** `timer 10m` or just `10m tea`, `timer 1h 30m laundry`, `20 min timer`
+- **Timers:** `timer 10m` or just `10m tea`, `timer 1h 30m laundry`, `20 min timer`, `timer until 5pm`
+- **Reminders:** `remind me to stretch in 20 min`, `remind me to call mom at 5pm`, `alarm 7am`
 - **Conversions:** `180 lb in kg`, `72 f`, `5'10 in cm`
 - **Math:** `64 * 18%`, `(12+8)*3`
-- **Actions:** `volume 30`, `mute`, `hdr on`, `120 hz`, `dark mode off`
+- **Actions:** `volume 30`, `turn volume down`, `mute`, `turn off hdr`, `120 hz`, `dark mode off`, `pause music`
+- **With an app:** `quit chrome`, `mute discord`, `spotify volume 40`, `pin figma`, `open steam`
 - **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `site searches`, `sound`, `display`, `devices`
-- **Tips:** `tips` for a short list of what Winnow can do, and to take the tour again
+- **Tips:** `tips` for a short list of what Winnow can do, and `tour` to see the welcome again
 - **Capture:** `screenshot`, `copy text`, `record`
 - **Bring back or unplug:** `reopen` for what you closed, `eject` for a USB drive or a card
 - **Settings:** `winnow settings`. Plain `settings` finds Windows' own first, until you've picked Winnow's twice
-- **Any setting:** `theme`, `size` or `start button`, then change it right there
+- **Any setting:** `theme`, `size` or `start button`, then change it right there. Or say it: `theme light`, `turn off show music`
+
+### Later, instead of now
+
+Add a time to shut down, restart, sleep, sign out or lock: `shut down in 90 min`, `turn off my computer at 11pm`, `restart tomorrow at 7am`. Actions take one too: `pause in 30 min`, `dark mode at 8pm`.
+
+- `shut down when steam is done` waits for Steam's downloads. Other downloads aren't followed.
+- The countdown is in the bar. To stop it, type `cancel` or `shut down`, and pick it.
+- A minute before the PC shuts down, restarts, sleeps or signs out, a notice lets you cancel.
+- Without a time, like `shut down in`, nothing happens: it asks for one.
+- An app with unsaved work can still hold up a shutdown, like it always can in Windows. Nothing is forced closed.
+- `11` without am or pm is whichever comes first. The row always says the time it understood.
 
 ### When nothing is found
 

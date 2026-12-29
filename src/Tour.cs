@@ -50,7 +50,7 @@ sealed class TourWindow : Window
         else
         {
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            ContentRendered += (_, _) => Front(5);
+            ContentRendered += (_, _) => Front(this, () => !ending, 5);
         }
         Closing += (_, _) => ending = true;
     }
@@ -69,18 +69,19 @@ sealed class TourWindow : Window
         Native.SetWindowPos(new WindowInteropHelper(this).Handle, -1, (panel.L + panel.R - w) / 2, y, 0, 0, 0x11);
     }
 
-    void Front(int tries)
+    /// Windows doesn't always let a new window have the keyboard the first time.
+    public static void Front(Window w, Func<bool> still, int tries)
     {
-        if (ending || !IsVisible) return;
-        var h = new WindowInteropHelper(this).Handle;
+        if (!still() || !w.IsVisible) return;
+        var h = new WindowInteropHelper(w).Handle;
         if (Native.GetForegroundWindow() != h)
         {
             Native.Send(Native.Key(WinKey.Unassigned, false), Native.Key(WinKey.Unassigned, true));
             Native.Focus(h);
-            Activate();
+            w.Activate();
         }
-        if (Keyboard.FocusedElement == null) Keyboard.Focus(this);
-        if (tries > 0) Motion.Soon(() => Front(tries - 1), 60);
+        if (Keyboard.FocusedElement == null) Keyboard.Focus(w);
+        if (tries > 0) Motion.Soon(() => Front(w, still, tries - 1), 60);
     }
 
     /// Text with [keys] in it.

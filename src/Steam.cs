@@ -34,6 +34,42 @@ static class Steam
 
     static string Value(string text, string key) => Regex.Match(text, $"\"{key}\"\\s+\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.IgnoreCase) is { Success: true } m ? Regex.Unescape(m.Groups[1].Value) : "";
 
+    static IEnumerable<string> Libraries(string root)
+    {
+        var all = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { root };
+        string list = Path.Combine(root, "steamapps", "libraryfolders.vdf");
+        if (File.Exists(list))
+            foreach (Match m in Regex.Matches(File.ReadAllText(list), "\"path\"\\s+\"([^\"]+)\"")) all.Add(m.Groups[1].Value.Replace(@"\\", @"\"));
+        return all.Select(l => Path.Combine(l, "steamapps")).Where(Directory.Exists);
+    }
+
+    /// What Steam is downloading or putting in place, with how far it is. A paused one counts, since it isn't done. Null when that can't be read.
+    public static List<(string name, int? part)>? Downloading()
+    {
+        try
+        {
+            var res = new List<(string, int?)>();
+            string root = Root();
+            if (root == "") return res;
+            foreach (var apps in Libraries(root))
+                foreach (var f in Directory.EnumerateFiles(apps, "appmanifest_*.acf"))
+                {
+                    string t;
+                    using (var r = new StreamReader(new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))) t = r.ReadToEnd();
+                    if (!int.TryParse(Value(t, "StateFlags"), out int state)) return null; // being written just now
+                    string id = Value(t, "appid");
+                    using var k = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam\Apps\" + id);
+                    // An installed game with an update for later has neither of these. Started, downloading, checking and the like do.
+                    bool busy = (state & 4) == 0 && (state & 2) != 0 || (state & 0x7F0700) != 0 || k?.GetValue("Updating") is 1;
+                    if (!busy) continue;
+                    double all = double.TryParse(Value(t, "BytesToDownload"), out var a) ? a : 0, have = double.TryParse(Value(t, "BytesDownloaded"), out var h) ? h : 0;
+                    res.Add((Value(t, "name") is { Length: > 0 } name ? name : "A game", all > 0 && have > 0 ? (int)Math.Clamp(Math.Floor(have / all * 100), 0, 100) : null));
+                }
+            return res;
+        }
+        catch (Exception ex) { Log.Write("steam downloads", ex); return null; }
+    }
+
     public static List<AppEntry> Games()
     {
         var res = new List<AppEntry>();
@@ -41,14 +77,8 @@ static class Steam
         {
             string root = Root();
             if (root == "") return res;
-            var libraries = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { root };
-            string list = Path.Combine(root, "steamapps", "libraryfolders.vdf");
-            if (File.Exists(list))
-                foreach (Match m in Regex.Matches(File.ReadAllText(list), "\"path\"\\s+\"([^\"]+)\"")) libraries.Add(m.Groups[1].Value.Replace(@"\\", @"\"));
-            foreach (var lib in libraries)
+            foreach (var apps in Libraries(root))
             {
-                string apps = Path.Combine(lib, "steamapps");
-                if (!Directory.Exists(apps)) continue;
                 foreach (var f in Directory.EnumerateFiles(apps, "appmanifest_*.acf"))
                     try
                     {

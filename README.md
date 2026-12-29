@@ -27,6 +27,7 @@ Windows may warn that it doesn't recognize the app, because the installer isn't 
 | Down | Your pinned and open apps, with sound, display and devices at the bottom |
 | `claude` then Tab | Whatever you type next goes to Claude |
 | `15% of 240`, `180 lb in kg`, `10m tea` | Math, conversions and timers |
+| `shut down in 90 min`, `mute discord` | Plain sentences, now or later. The row says exactly what will happen |
 | Alt+Shift+1 | Screenshot a window or an area, copy its text, or record it |
 | Alt+Shift+4 | Use the text you've selected, anywhere |
 | `tips` | What else it can do |

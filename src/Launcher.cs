@@ -130,6 +130,7 @@ sealed partial class Launcher : Window
         AllowsTransparency = true; // needed for the opening fade; the rounded corners are drawn here too
         Ticker.Scrolls = cfg.Animate;
         timers = new Timers(cfg);
+        timers.Due += Due;
         timers.Changed += () => Refresh(view == Home && Query == "");
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
@@ -1163,7 +1164,7 @@ sealed partial class Launcher : Window
 
     Item TimerItem(Countdown t) => new()
     {
-        Key = "t:" + t.End.Ticks, Title = t.Name == "" ? "Timer" : t.Name, Glyph = Glyphs.Clock, Right = t.Left(), ReadRight = t.Left, Verb = "Cancel", Confirm = "Press Enter again to cancel",
+        Key = "t:" + t.End.Ticks, Title = t.Name == "" ? "Timer" : t.Name, By = t.Does == "" || t.Steam ? "" : Phrases.Say(t.End, DateTime.Now), Glyph = Glyphs.Clock, Right = t.Left(), ReadRight = t.Left, Verb = "Cancel", Confirm = "Press Enter again to cancel",
         Run = () => { timers.Remove(t); return false; }
     };
 
@@ -1260,26 +1261,6 @@ sealed partial class Launcher : Window
     void KeepRate() { if (trial is { } t) Display.SetRate(t.dev, t.now, true); trial = null; LoadState(); Refresh(view == Rates); }
 
     void UndoRate() { if (trial is { } t) { Display.SetRate(t.dev, t.was, false); rate = t.was; } trial = null; LoadState(); Refresh(view == Rates); }
-
-    /// Things typed as an instruction: "volume 30", "mute", "hdr on", "120 hz".
-    IEnumerable<Item> Orders(string q)
-    {
-        static Item Do(string title, string glyph, Action run, string verb = "Do it") => new() { Key = "do:" + title, Title = title, Right = "Action", Glyph = glyph, Verb = verb, Run = () => { run(); return true; } };
-        var m = Regex.Match(q, @"^(?:volume|vol)(?:\s+to)?\s+(\d{1,3})\s*%?$");
-        if (m.Success && int.Parse(m.Groups[1].Value) is var level && level <= 100) yield return Do($"Set volume to {level}%", Glyphs.Speaker, () => Audio.Set(level), "Set");
-        if (q is "mute" or "unmute" or "mut" or "unmut" && Audio.Get() is { } v) yield return Do(v.mute ? "Unmute" : "Mute", v.mute ? Glyphs.Speaker : Glyphs.Muted, () => Audio.Mute(!v.mute), v.mute ? "Unmute" : "Mute");
-        m = Regex.Match(q, @"^(\d{2,3})\s*hz$");
-        if (m.Success && int.Parse(m.Groups[1].Value) is var hz && rates.Contains(hz) && hz != rate) yield return Do($"Switch to {hz} Hz", Glyphs.Screen, () => TryRate(hz), "Switch");
-        m = Regex.Match(q, @"^(?:turn\s+)?(hdr|dark mode)\s+(on|off)$");
-        if (!m.Success) m = Regex.Match(q, @"^turn\s+(?<b>on|off)\s+(?<a>hdr|dark mode)$");
-        if (m.Success)
-        {
-            string what = m.Groups["a"].Success ? m.Groups["a"].Value : m.Groups[1].Value;
-            bool on = (m.Groups["b"].Success ? m.Groups["b"].Value : m.Groups[2].Value) == "on";
-            if (what == "hdr" && hdr != null) yield return Do(on ? "Turn on HDR" : "Turn off HDR", Glyphs.Screen, () => SetHdr(on), on ? "Turn on" : "Turn off");
-            if (what == "dark mode") yield return Do(on ? "Turn on dark mode" : "Turn off dark mode", Glyphs.Moon, () => SetDark(on), on ? "Turn on" : "Turn off");
-        }
-    }
 
     List<Item> Items()
     {
@@ -1435,7 +1416,9 @@ sealed partial class Launcher : Window
     {
         var res = new List<Item>();
         string q = text.ToLowerInvariant();
-        if (Timers.Read(text) is { } timer)
+        string asked = text;
+        text = Phrases.Timer(text);
+        if (Timers.Read(text) is { } timer && !Regex.IsMatch(text, @"^timer (until|till|til|at)\b", RegexOptions.IgnoreCase))
             res.Add(timer.length > TimeSpan.Zero
                 ? new() { Key = "timer", Title = $"Start a timer for {Timers.Words(timer.length)}", By = timer.name, Glyph = Glyphs.Clock, Verb = "Start", Run = () => { timers.Add(timer.name, timer.length); return true; } }
                 : new() { Key = "timer", Title = "Timer", By = "Add a time, like 10m or 1h 30m laundry", Glyph = Glyphs.Clock });
@@ -1446,7 +1429,9 @@ sealed partial class Launcher : Window
             res.Add(Commands().First(c => c.Title == ShowTaskbar));
             return res;
         }
-        res.AddRange(Orders(q));
+        var (said, whole) = Said(text);
+        res.AddRange(said);
+        if (whole) { res.AddRange(FallbackRows(text, false).Take(1)); return res; }
         if (q.Length > 2 && "volume".StartsWith(q) && VolumeItem() is { } loud) res.Add(loud);
         if (q.Length > 3 && "brightness".StartsWith(q) && BrightnessItem() is { } bright) res.Add(bright);
         if (Units.Convert(text) is { } unit)
@@ -1509,6 +1494,7 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && Words("Eject", "unplug usb drive safely remove disk stick") is > 0 and var ej) { FindDrives(); scored.AddRange(drives.Select(d => (ej + 100, DriveItem(d)))); }
         scored.AddRange(Shortcuts(text));
         if (Words(Tips, "help how what can guide tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(Tips, Glyphs.Spark, "What Winnow can do")));
+        if (q.Length > 2 && Words("Take the tour", "welcome opening intro") is > 0 and var tr) scored.Add((tr + 50, TourRow()));
         if (Words(Links, "shortcuts links quicklinks keywords websites") is > 0 and var lk) scored.Add((lk + 60 + ours, Page(Links, Glyphs.Link, "")));
         foreach (var s in cfg.Scenes)
             if (Search.Score(s.Name, q) is > 0 and var fit) scored.Add((fit + 260, SceneItem(s)));
@@ -1545,7 +1531,8 @@ sealed partial class Launcher : Window
         // Files take a moment longer. Until then, keep the ones already found that still fit.
         var found = filesFor == q ? files : filesFor != "" && q.StartsWith(filesFor) ? files.Where(f => f.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList() : [];
         var best = scored.OrderByDescending(x => x.score).Select(x => x.item).ToList();
-        var last = FallbackRows(text, res.Count + best.Count + found.Count == 0);
+        var last = FallbackRows(asked, res.Count + best.Count + found.Count == 0);
+        if (said.Count > 0 || res.Count > 0 && res[0].Key == "timer") last = last.Take(1).ToList(); // it was understood
         int room = MaxRows - Math.Max(1, last.Count) - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
         res.AddRange(best.Take(room - res.Count - Math.Min(3, found.Count)));
         res.AddRange(found.Take(room - res.Count).Select(FileItem));
