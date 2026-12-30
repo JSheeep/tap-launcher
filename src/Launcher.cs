@@ -1427,8 +1427,6 @@ sealed partial class Launcher : Window
     IEnumerable<Item> Commands()
     {
         static Item C(string name, string? confirm, Action run) => new() { Key = "c:" + name, Title = name, Right = "Command", Glyph = EntryGlyph(name) ?? Glyphs.Power, Confirm = confirm, Verb = "Run", Run = () => { run(); return true; } };
-        if (update is { } u)
-            yield return new() { Key = "c:update", Title = $"Update Winnow to {u.Version}", Right = "Command", Glyph = Glyphs.Down, Verb = ready ? "Restart" : "Install and restart", Run = () => { if (!ready) Go(Options); InstallUpdate(u); return false; } };
         if (cfg.AsTaskbar) yield return C(ShowTaskbar, null, () => { lent = true; Taskbar.Return(false); });
         yield return C("Lock", null, () => Native.LockWorkStation());
         yield return C("Sleep", null, () => Task.Run(() => { Thread.Sleep(400); Native.SetSuspendState(false, false, false); }));
@@ -1523,6 +1521,12 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && Words("Reopen", "closed undo quit bring back last") is > 0 and var ro) scored.AddRange(ClosedRows().Select((it, n) => (ro + 120 - n, it)));
         if (q.Length > 2 && Words("Eject", "unplug usb drive safely remove disk stick") is > 0 and var ej) { FindDrives(); scored.AddRange(drives.Select(d => (ej + 100, DriveItem(d)))); }
         scored.AddRange(Shortcuts(text));
+        if (q.Length > 2 && Words("Check for updates", "update updating upgrade newer version winnow install restart") is > 0 and var up)
+        {
+            var it = UpdateItem();
+            (it.Gap, it.By) = (false, "Winnow");
+            scored.Add((up + 60, it));
+        }
         if (q.Length > 4 && Words(WhatsNew, "changelog changes version versions updated release notes news update whats") is > 0 and var nw) scored.Add((nw + 40, NewsPage()));
         if (q.Length > 2 && Words(ReportPage, "bug issue feedback broken error contact support log") is > 0 and var rp) scored.Add((rp + 40, Page(ReportPage, Glyphs.Info, "")));
         if (Words(Tips, "help how what can guide tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(Tips, Glyphs.Spark, "What Winnow can do")));
@@ -2100,7 +2104,7 @@ sealed partial class Launcher : Window
     {
         if (updating) return;
         updateState = "Checking";
-        Refresh(InSettings);
+        Refresh(InSettings || Query != "");
         try
         {
             var found = await Updates.Check(cfg.TestVersions);
@@ -2114,7 +2118,7 @@ sealed partial class Launcher : Window
             Log.Write("update check", ex);
             updateState = "Couldn't reach GitHub";
         }
-        Refresh(InSettings);
+        Refresh(InSettings || Query != "");
     }
 
     /// By itself: looks every four hours and downloads what it finds, but never during a full-screen game. Installing is always up to you.
@@ -2151,7 +2155,7 @@ sealed partial class Launcher : Window
         void Tell(string s)
         {
             updateState = s;
-            if (view == Options && rows.FirstOrDefault(x => x.Item.Key == "update") is { } row) row.Right.Text = s;
+            if (rows.FirstOrDefault(x => x.Item.Key == "update") is { } row) row.Right.Text = s;
         }
         Render(false);
         Tell(ready ? "Restarting" : "Downloading");
@@ -2168,7 +2172,7 @@ sealed partial class Launcher : Window
             Log.Write("update", ex);
             updating = ready = false;
             updateState = "Didn't work. Try again";
-            Refresh(InSettings);
+            Refresh(InSettings || Query != "");
         }
         finally { Updates.Progress = null; }
     }

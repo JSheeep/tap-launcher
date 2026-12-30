@@ -156,9 +156,11 @@ Text you paste into Winnow gets the same choices. Nothing goes to Claude or Goog
 
 ### Browser tabs
 
-Turn on **Find browser tabs** in Settings, and from three letters on, open tabs are in the results too. It's off by default, because browsers do some extra work once another app reads their windows.
+From three letters on, the tabs you have open in Zen, Firefox, LibreWolf, Waterfox and Floorp are in the results too: pinned ones, Essentials, ones that aren't loaded, and ones in folders and in other Zen spaces. Search by title, by a name you gave the tab, by site or by folder. Enter goes there. For that, Winnow types the tab's address in the browser's address bar for a moment, so don't type during that second or two.
 
-In Firefox, Zen, LibreWolf, Waterfox and Floorp that includes tabs in a closed folder or group, tabs you renamed, tabs in another Zen space, and finding a tab by its site or its folder. For that, Winnow reads the list of open tabs those browsers keep on your PC. A new tab can take up to 15 seconds to get in it. To go to a tab that's out of sight, Winnow types its address in the browser's address bar for a moment, so don't type during that second or two.
+Winnow gets them from the list of open tabs those browsers keep on your PC, so the browser itself doesn't notice. A new tab can take up to 15 seconds to get in that list, and tabs in private windows aren't in it. **Find tabs in Zen and Firefox** in Settings turns this off.
+
+For Chrome, Edge, Brave, Vivaldi, Opera and Arc, turn on **Find tabs in Chrome and Edge**. That's off by default, because they do some extra work once another app reads their windows.
 
 ### Bookmarks
 
@@ -187,7 +189,7 @@ In Settings, **Start button** can open Winnow instead of Start. Choose **Opens W
 
 ## Updates
 
-They arrive by themselves, and nothing is installed until you say so. When one is ready, press the download icon in the bar, or **Update to** in Settings, and Winnow restarts with it. You can also **Check for updates** there yourself.
+They arrive by themselves, and nothing is installed until you say so. When one is ready, press the download icon in the bar, or **Update to** in Settings, and Winnow restarts with it. To look for one yourself, type `updates` and choose **Check for updates**.
 
 Each new version is a test version first, and comes to everyone once it has proven itself. To be among the first, turn on **Get test versions** in Settings, under **More**. If one misbehaves, type `report a problem`.
 
