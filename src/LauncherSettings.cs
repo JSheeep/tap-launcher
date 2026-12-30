@@ -31,7 +31,7 @@ sealed partial class Launcher
         // What nearly everyone wants to decide. The rest is one step further, so it's not in the way.
         Add(Choice("Theme", Glyphs.Moon, ["Match Windows", "Light", "Dark"], Math.Max(0, Array.IndexOf(Themes, cfg.Theme)), i => { cfg.Theme = Themes[i]; ApplyTheme(); }), "appearance colors dark light");
         Add(Choice("Size", Glyphs.Letter, ["Small", "Normal", "Large"], Math.Clamp(cfg.Size, 0, 2), i => cfg.Size = i), "text font scale zoom bigger smaller");
-        Add(Flip("Show music", Glyphs.Note, cfg.ShowMusic, v => cfg.ShowMusic = v), "media song playing controls bar home list hide");
+        Add(Flip("Show music", Glyphs.Note, cfg.ShowMusic, v => cfg.ShowMusic = v), "media song playing player controls bar home list hide spotify");
         Add(Flip("Start with Windows", Glyphs.Power, Config.StartsWithWindows, v => Config.StartsWithWindows = v), "startup autostart boot login launch");
         Add(Flip("Replace the taskbar", Glyphs.Windows, cfg.AsTaskbar, SetTaskbar), "hide auto-hide open windows tabs dock");
 
@@ -46,8 +46,8 @@ sealed partial class Launcher
         page = WindowsPage;
         if (!cfg.AsTaskbar) Add(Choice("Start button", Glyphs.Tiles, ["Opens Start", "Opens Winnow", "Opens Winnow, with its icon"], cfg.TakeStart ? cfg.StartIcon ? 2 : 1 : 0, i => (cfg.TakeStart, cfg.StartIcon) = (i > 0, i == 2)), "taskbar icon logo menu admin");
         Add(Choice("Win key in full-screen games", Glyphs.Pad, ["Left to Windows", "Opens Winnow"], cfg.InGames ? 1 : 0, i => cfg.InGames = i == 1), "windows gaming fullscreen");
-        Add(Flip("Alert when an app needs you", Glyphs.Chat, cfg.Alerts, v => cfg.Alerts = v), "flash attention message notification popup bottom orange tab wants");
-        Add(Flip("Low battery alerts", Glyphs.Battery, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v), "headset mouse controller notifications");
+        Add(Flip("Alert when an app needs you", Glyphs.Chat, cfg.Alerts, v => cfg.Alerts = v), "flash attention message notification notify popup bottom orange tab wants bother warnings");
+        Add(Flip("Low battery alerts", Glyphs.Battery, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v), "headset mouse controller notifications warnings notify low");
 
         page = SearchPage;
         Add(new() { Key = Fallbacks, Title = Fallbacks, Glyph = Glyphs.Search, Right = string.Join(", ", ChosenFallbacks().Select(f => f.name)), Verb = "Change", Opens = true, Run = () => { Go(Fallbacks); return false; } }, "web search engine google duckduckgo bing brave startpage fallback commands ask claude chatgpt gpt perplexity gemini grok copilot ai question else");
@@ -58,12 +58,14 @@ sealed partial class Launcher
         {
             cfg.KeepClips = v;
             if (v) Clips.AddClipboardFormatListener(hwnd); else { Clips.RemoveClipboardFormatListener(hwnd); Clips.All.Clear(); }
-        }), "copy paste remember");
+        }), "copy paste copied remember save");
         Add(Flip("Find bookmarks", Glyphs.Link, cfg.FindBookmarks, v => { cfg.FindBookmarks = v; bookmarksAt = -10_000_000; FindBookmarks(); }), "browser favorites chrome edge firefox zen search");
         Add(Flip("Find tabs in Zen and Firefox", Glyphs.Web, cfg.FoxTabs, v => (cfg.FoxTabs, tabsAsked, tabs) = (v, false, [])), "browser librewolf waterfox floorp search open");
         Add(Flip("Find tabs in Chrome and Edge", Glyphs.Web, cfg.FindTabs, v => (cfg.FindTabs, tabsAsked, tabs) = (v, false, [])), "browser brave vivaldi opera arc search open");
 
         Add(OfflineItem(), "translate translation spanish english language download español");
+
+        Add(Flip("Keep a list of what isn't understood", Glyphs.File, cfg.KeepMisses, v => { cfg.KeepMisses = v; Say(v ? "Only on this PC. Type “not understood” to see it" : "Nothing new is added. The list stays until you clear it"); }), "misses missed unknown improve learn sentences private");
 
         page = CapturePage;
         Add(KeyRow(0, Glyphs.Camera), "capture hotkey keys snip print screen");

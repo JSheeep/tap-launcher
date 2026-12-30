@@ -15,6 +15,13 @@ sealed partial class Launcher
     /// Rows for a sentence. `whole` is when it can't mean anything else, so nothing else should be offered beside it.
     (List<Item> rows, bool whole) Said(string text)
     {
+        var said = Exactly(text);
+        // Not understood as it was? Then the same thing in other words.
+        return said.rows.Count == 0 && text != taken && Wishes.Whole(text) is { } other && Exactly(other) is { rows.Count: > 0 } again ? again : said;
+    }
+
+    (List<Item> rows, bool whole) Exactly(string text)
+    {
         var res = new List<Item>();
         if (text.Trim() == "" || text == taken) return (res, false); // selected text isn't an instruction
         var now = DateTime.Now;
@@ -44,11 +51,26 @@ sealed partial class Launcher
         if (when.Any && rest != "")
         {
             if (Regex.IsMatch(rest, "^(dark mode|light mode|hdr)$", RegexOptions.IgnoreCase)) rest += " on"; // "dark mode at 8pm"
-            if (Orders(rest).FirstOrDefault(i => i.Run != null) is { } it) res.Add(Later(it.Title, rest, it.Glyph, when, now, it.IconPath));
+            if (when.Unfinished && Asked(text) is { Count: > 0 } all) return (all, false); // "when an app needs me" isn't a time
+            if (Asked(rest).FirstOrDefault(i => i.Run != null) is { } it) res.Add(Later(it.Title, rest, it.Glyph, when, now, it.IconPath));
             return (res, false);
         }
-        res.AddRange(Orders(text));
+        res.AddRange(Asked(text));
         return (res, false);
+    }
+
+    /// An instruction, said exactly or loosely. What was understood before always goes first, so it never changes meaning.
+    List<Item> Asked(string text)
+    {
+        // The PC's own sound, not the setting that has "sound" in its name.
+        if (Regex.Match(Wishes.Loosen(text), @"^(?:turn|switch) (?:(?<w>on|off) )?(?:the |my |all )?(?:sound|audio|volume)(?: (?:back )?(?<w>on|off))?$", RegexOptions.IgnoreCase) is { Success: true } s && s.Groups["w"].Success)
+            return Orders(s.Groups["w"].Value.Equals("off", StringComparison.OrdinalIgnoreCase) ? "mute" : "unmute").ToList();
+        // The song itself, not the setting that shows it.
+        if (media != null && Regex.IsMatch(Wishes.Loosen(text), @"^(?:turn|switch|shut) (?:off (?:the |my )?(?:music|song)|(?:the |my )?(?:music|song) off)$", RegexOptions.IgnoreCase)) return Orders("pause").ToList();
+        var rows = Orders(text).ToList();
+        if (rows.Count > 0) return rows;
+        foreach (var wish in Wishes.Of(text)) if ((rows = Orders(wish, true).ToList()).Count > 0) break;
+        return rows;
     }
 
     static readonly bool dayFirst = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern.StartsWith("d", StringComparison.OrdinalIgnoreCase);
@@ -112,7 +134,7 @@ sealed partial class Launcher
     }
 
     /// Things that are done right away: "volume 30", "mute", "turn off hdr", "120 hz", "quit chrome".
-    IEnumerable<Item> Orders(string text)
+    IEnumerable<Item> Orders(string text, bool loosely = false)
     {
         string q = Phrases.Plain(text).ToLowerInvariant();
         if (Phrases.Level(q) is { } level)
@@ -135,6 +157,7 @@ sealed partial class Launcher
         var m = Regex.Match(q, @"^(?:(?:switch|change|go) to |(?:set )?(?:the )?refresh rate (?:to )?)?(\d{2,3})\s*(hz)?$");
         if (m.Success && (m.Groups[2].Success || q.Contains("refresh")) && int.Parse(m.Groups[1].Value) is var hz && rates.Contains(hz) && hz != rate) { yield return Do($"Switch to {hz} Hz", Glyphs.Screen, () => TryRate(hz), "Switch"); yield break; }
         if (q is "pause" or "pause music" or "pause the music" or "stop music" or "stop the music") { yield return Do("Pause the music", Glyphs.Pause, link.Pause, "Pause"); yield break; }
+        if (media is { } from && Regex.Match(q, @"^(pause|stop playing|resume|play|unpause) ([a-z]{4,})$") is { Success: true } pl && from.Source.Contains(pl.Groups[2].Value, StringComparison.OrdinalIgnoreCase)) { foreach (var i in Orders(pl.Groups[1].Value is "pause" or "stop playing" ? "pause" : "resume")) yield return i; yield break; }
         if (media != null && q is "resume" or "resume music" or "play music" or "play the music") { yield return Do("Play the music", Glyphs.Play, () => { if (media is not { Playing: true }) link.PlayPause(); }, "Play"); yield break; }
         if (media != null && q is "next song" or "skip" or "skip song" or "skip this song" or "next track") { yield return Do("Next track", Glyphs.Next, link.Next, "Skip"); yield break; }
         if (media != null && q is "previous song" or "last song" or "previous track") { yield return Do("Previous track", Glyphs.Prev, link.Previous, "Go back"); yield break; }
@@ -149,7 +172,14 @@ sealed partial class Launcher
             var all = AllSettings().Select(x => x.item).Where(i => i.Switch != null).ToList();
             var fit = q.StartsWith("show ") && all.Any(i => i.Title.StartsWith(q, StringComparison.OrdinalIgnoreCase)) || words.All(w => w.Length < 3) ? [] // that's just its name
                 : all.Where(i => words.All(w => i.Title.ToLowerInvariant().Split(' ').Any(t => w.Length > 2 ? t.StartsWith(w) : t == w))).OrderBy(i => i.Title.Length).Take(3);
-            foreach (var i in fit)
+            var found = fit.ToList();
+            if (found.Count == 0 && loosely)
+            {
+                // By its other words too, unless it's an app you named: "turn off chrome" isn't about bookmarks.
+                bool app = apps.Any(a => Search.Score(a.Name, s.what) >= 500);
+                found = Wishes.Fits(s.what, AllSettings().Where(x => x.item.Switch != null).Select(x => (x.item.Title, app || q.StartsWith("show ") ? "" : x.words)).ToList()).Take(3).Select(n => all[n]).ToList();
+            }
+            foreach (var i in found)
                 yield return i.Switch == s.on ? Ours($"“{i.Title}” is {(s.on ? "on" : "off")}", i.Glyph, null, "") : Ours($"{says}“{i.Title}”", i.Glyph, i.Run, verb);
         }
         foreach (var i in Chosen(q)) yield return i;
@@ -163,6 +193,13 @@ sealed partial class Launcher
     /// "theme light", "set size to small", "light theme"
     IEnumerable<Item> Chosen(string q)
     {
+        if (q is "size bigger" or "size smaller")
+        {
+            var size = AllSettings().Select(x => x.item).First(i => i.Title == "Size");
+            int next = size.At + (q == "size bigger" ? 1 : -1);
+            yield return next < 0 || next >= size.Options.Length ? Ours($"“Size” is {size.Options[size.At]} already", size.Glyph, null, "") : Ours($"Set “Size” to {size.Options[next]}", size.Glyph, () => { size.Take!(next); return false; }, "Set");
+            yield break;
+        }
         q = Regex.Replace(q, "^(?:set|change|make) (?:the )?", "");
         if (Regex.Match(q, "^(light|dark) theme$") is { Success: true } t) q = "theme " + t.Groups[1].Value;
         if (!q.Contains(' ')) yield break;
@@ -181,10 +218,18 @@ sealed partial class Launcher
     IEnumerable<Item> OnApp(string q)
     {
         if (Phrases.WithApp(q) is not { } x || x.app.Length < 2) yield break;
-        var near = apps.Select(a => (a, s: Search.Score(a.Name, x.app), open: windows.Any(w => OpenWindows.Belongs(w, a)))).Where(a => a.s >= 450 && a.a.Name != "Winnow").ToList();
+        string name = x.app;
+        if (name == "music" && x.deed is "volume" or "shift" or "mute" or "unmute")
+        {
+            // Whatever plays it. When that can't be told, it's the PC's own volume.
+            string exe = media is { } playing ? System.IO.Path.GetFileNameWithoutExtension(playing.Source) : "";
+            if ((apps.FirstOrDefault(a => media is { } m && a.Id.Equals(m.Source, StringComparison.OrdinalIgnoreCase)) ?? apps.FirstOrDefault(a => a.Name.Equals(exe, StringComparison.OrdinalIgnoreCase))) is { } player) name = player.Name.ToLowerInvariant();
+            else { foreach (var i in Orders(x.deed switch { "volume" => "volume " + x.level, "shift" => $"volume {(x.level > 0 ? "up" : "down")} {Math.Abs(x.level)}", var d => d })) yield return i; yield break; }
+        }
+        var near = apps.Select(a => (a, s: Search.Score(a.Name, name), open: windows.Any(w => OpenWindows.Belongs(w, a)))).Where(a => a.s >= 450 && a.a.Name != "Winnow").ToList();
         if (near.Count == 0) yield break;
         // For these it's most likely about something that's running.
-        bool running = x.deed is "quit" or "mute" or "unmute" or "volume";
+        bool running = x.deed is "quit" or "mute" or "unmute" or "volume" or "shift";
         near = near.OrderByDescending(a => (running && a.open ? 2000 : 0) + a.s + Math.Min(150, cfg.Uses.GetValueOrDefault(a.a.Id) * 15)).ToList();
         if (x.deed == "open") { foreach (var (a, _, _) in near.Take(3)) yield return windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault() is { } w ? WindowItem(w, a) : AppItem(a); yield break; }
         var app = near[0].a;
@@ -194,6 +239,7 @@ sealed partial class Launcher
             "quit" when mine.Count == 0 => new() { Title = $"{app.Name} has no window open", Verb = "" },
             "quit" => Do("Quit " + app.Name, null, () => QuitApp(app.Name, windows.Where(w => OpenWindows.Belongs(w, app)).ToList()), "Quit"),
             "volume" => Hush($"Set {app.Name} to {x.level}%", "Set", null, x.level),
+            "shift" => Hush($"Turn {app.Name} {(x.level > 0 ? "up" : "down")} by {Math.Abs(x.level)}%", "Set", null, 0, x.level),
             "mute" => Hush("Mute " + app.Name, "Mute", true, 0),
             "unmute" => Hush("Unmute " + app.Name, "Unmute", false, 0),
             "pin" when cfg.Pins?.Contains(app.Id) == true => new() { Title = app.Name + " is pinned", Verb = "" },
@@ -204,15 +250,16 @@ sealed partial class Launcher
         (item.Key, item.IconPath, item.Right) = ("app:" + x.deed, app.Path, "Action");
         yield return item;
 
-        Item Hush(string title, string verb, bool? mute, int level) => new()
+        Item Hush(string title, string verb, bool? mute, int level, int by = 0) => new()
         {
             Title = title, Verb = verb, Run = () =>
             {
                 InBackground(() =>
                 {
                     var paths = OpenWindows.All().Where(w => OpenWindows.Belongs(w, app)).Select(w => w.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
-                    var heard = Audio.AppVolumes().Where(v => paths.Contains(v.Path) || v.Path.Equals(app.Path, StringComparison.OrdinalIgnoreCase) || Search.Score(app.Name, v.Name.ToLowerInvariant()) >= 600).Select(v => v.Path).ToList();
-                    if (mute is { } on) Audio.MuteApp(heard, on); else foreach (var path in heard) Audio.SetApp(path, level);
+                    var all = Audio.AppVolumes();
+                    var heard = all.Where(v => paths.Contains(v.Path) || v.Path.Equals(app.Path, StringComparison.OrdinalIgnoreCase) || Search.Score(app.Name, v.Name.ToLowerInvariant()) >= 600).Select(v => v.Path).ToList();
+                    if (mute is { } on) Audio.MuteApp(heard, on); else foreach (var path in heard) Audio.SetApp(path, by == 0 ? level : all.First(v => v.Path == path).Level + by);
                     return heard;
                 }, heard =>
                 {
@@ -242,7 +289,7 @@ sealed partial class Launcher
         InBackground(OpenWindows.All, w =>
         {
             windows = w;
-            if (Orders(what).FirstOrDefault(i => i.Run != null) is { } it) it.Run!(); else Notice.Show("Couldn't do it", t.Name);
+            if (Asked(what).FirstOrDefault(i => i.Run != null) is { } it) it.Run!(); else Notice.Show("Couldn't do it", t.Name);
         });
     }
 }

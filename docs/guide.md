@@ -42,6 +42,9 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Clean up:** `clean up` empties the Recycle Bin, or deletes temporary files no app has touched for a week. It says how much that frees, and asks once more
 - **Actions:** `volume 30`, `turn volume down`, `mute`, `turn off hdr`, `120 hz`, `dark mode off`, `pause music`
 - **With an app:** `quit chrome`, `mute discord`, `spotify volume 40`, `pin figma`, `open steam`
+- **In your own words:** `make spotify a bit quieter`, `it's too loud`, `skip this song`, `stop showing recent files`, `bigger text`, `don't let me forget to call mom at 5`
+- **About your PC:** `how much space is left`, `what's using my memory`, `how much battery does my mouse have`, `how long has my pc been on`, `what song is this`
+- **Finding a setting:** `how do i change my wallpaper`, `where are my bluetooth settings`
 - **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `site searches`, `sound`, `display`, `devices`
 - **Tips:** `tips` for a short list of what Winnow can do, and `tour` to see the welcome again
 - **What's new:** `what's new` for what changed in every version, also in Settings
@@ -84,6 +87,12 @@ Type a few letters of an app and press Tab, or press Right on a pinned app in th
 It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call the dentist tomorrow`, `event lunch Friday 1pm`.
 
 **Site searches** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. Add your own under **Site searches** (type `sites`), with `%s` in the link where your words go.
+
+### When it doesn't understand
+
+Winnow reads sentences with fixed rules, not with AI, so it's quick, and nothing you type leaves your PC for it. That also means some wording won't work.
+
+To help with that, turn on **Keep a list of what isn't understood** in Settings, under **Search**. It's off unless you turn it on. Then type `not understood` to see the list, try something again, or copy it to share. The list is a plain text file on your PC, `%APPDATA%\Winnow\missed.txt`. Single words, anything over 80 characters, and what looks like an email address, a link, a long number or a code are left out. Names aren't, so look through it before you share it.
 
 ## Capture
 

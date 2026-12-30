@@ -164,7 +164,7 @@ static class Phrases
         if (m.Success) return (The(m.Groups[2].Value), m.Groups[1].Value == "on");
         m = M(s, @"^(?:(?:turn|switch) )?(.+) (on|off)$");
         if (m.Success && m.Groups[1].Value is not ("turn" or "switch")) return (The(m.Groups[1].Value), m.Groups[2].Value == "on");
-        m = M(s, @"^(enable|disable|show|hide|stop showing) (.+)$");
+        m = M(s, @"^(enable|disable|show(?! me )|hide|stop showing) (.+)$");
         return m.Success ? (The(m.Groups[2].Value), m.Groups[1].Value is "enable" or "show") : null;
     }
 
@@ -192,12 +192,14 @@ static class Phrases
     }
 
     // ---------- something with an app ----------
-    /// "quit chrome", "mute discord", "spotify volume 40"
+    /// "quit chrome", "mute discord", "spotify volume 40", "spotify volume down"
     public static (string deed, string app, int level)? WithApp(string s)
     {
         s = Plain(s).ToLowerInvariant();
         var m = M(s, @"^(?:set |turn )?(.+?)(?:'s)? (?:volume|vol)(?: to)? (\d{1,3})\s*%?$");
         if (m.Success && int.Parse(m.Groups[2].Value) is <= 100 and var level && The(m.Groups[1].Value) is not ("the" or "set" or "turn")) return ("volume", The(m.Groups[1].Value), level);
+        m = M(s, @"^(?:set |turn )?(.+?)(?:'s)? (?:volume|vol) (up|down)(?: (?:by )?(\d{1,2})\s*%?)?$");
+        if (m.Success && The(m.Groups[1].Value) is not ("the" or "set" or "turn")) return ("shift", The(m.Groups[1].Value), (m.Groups[2].Value == "up" ? 1 : -1) * (m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 10));
         m = M(s, @"^(quit|close|exit|kill|mute|unmute|pin|unpin|open|launch|start|run|switch to|go to) (.+)$");
         if (!m.Success) return null;
         string deed = m.Groups[1].Value switch { "close" or "exit" or "kill" => "quit", "launch" or "start" or "run" or "switch to" or "go to" => "open", var d => d };

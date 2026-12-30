@@ -601,6 +601,7 @@ sealed partial class Launcher : Window
         ClosedAt = Environment.TickCount64;
         closedFor.Stop(); closedFor.Start();
         bool found = Query.Length > 1;
+        if (view == Home) KeepMissed();
         link.Watched = false;
         Motion.Set(shell, grow, 0);
         backdrop.Clear();
@@ -726,7 +727,7 @@ sealed partial class Launcher : Window
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view == Home) MovePin(pin, e.Key == Key.Down ? 1 : -1);
         else if (e.Key == Key.Escape)
         {
-            if (view is Rename or SaveScene) GoBack(); else if (box.Text != "") box.Text = ""; else if (view != Home) GoBack(); else if (expanded) { expanded = false; Render(true); } else Dismiss(true);
+            if (view is Rename or SaveScene) GoBack(); else if (box.Text != "") { if (view == Home) KeepMissed(); box.Text = ""; } else if (view != Home) GoBack(); else if (expanded) { expanded = false; Render(true); } else Dismiss(true);
         }
         else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) GoBack();
         else if (e.Key == Key.Down && BarOnly) { expanded = true; Render(true); }
@@ -1425,6 +1426,7 @@ sealed partial class Launcher : Window
         else if (view == CleanUp) res.AddRange(CleanRows());
         else if (view == WhatsNew) res.AddRange(News());
         else if (view == ReportPage) res.AddRange(ReportRows());
+        else if (view == MissedPage) res.AddRange(MissedRows());
         else
         {
             res.AddRange((devices ?? []).Select(DeviceItem));
@@ -1447,6 +1449,8 @@ sealed partial class Launcher : Window
         yield return C("Quit Winnow", null, () => Application.Current.Shutdown());
     }
 
+    bool seeking; // looking again, for only a part of what was typed
+
     List<Item> Results(string text)
     {
         var res = new List<Item>();
@@ -1466,6 +1470,7 @@ sealed partial class Launcher : Window
         }
         var (said, whole) = Said(text);
         res.AddRange(said);
+        if (!seeking) missed = "";
         if (whole) { res.AddRange(FallbackRows(text, false).Take(1)); return res; }
         if (q.Length > 2 && "volume".StartsWith(q) && VolumeItem() is { } loud) res.Add(loud);
         if (q.Length > 3 && "brightness".StartsWith(q) && BrightnessItem() is { } bright) res.Add(bright);
@@ -1480,6 +1485,7 @@ sealed partial class Launcher : Window
         if (path.Length > 2 && path[1] == ':' && (Directory.Exists(path) || File.Exists(path)))
             res.Add(FileItem(new(path, path, Directory.Exists(path))));
 
+        if (said.Count == 0) res.AddRange(Answers(asked));
         var daily = Daily(asked).ToList();
         res.AddRange(daily);
         res.AddRange(WithTaken(text));
@@ -1496,6 +1502,8 @@ sealed partial class Launcher : Window
             if (mine.Count == 0) scored.Add((s, AppItem(a)));
         }
         int Words(string name, string words) => Search.Words(name, words, q);
+        // Your own folders, without waiting for the file search.
+        if (q.Length > 3) foreach (var (name, folder) in OwnFolders()) if (Search.Score(name, q.EndsWith(" folder") ? q[..^7] : q) is >= 700 and var fs) scored.Add((fs + 40, FileItem(new(name, folder, true))));
         int ours = q.Length > 3 ? 200 : 0; // once it's clear what's meant, Winnow's own page beats the Windows one with the same name
         string[] about = ["volume audio mixer headphones headset speakers output", "monitor screen refresh rate hz hdr brightness", "bluetooth headphones headset controller battery"];
         foreach (var (p, words) in Pages().Zip(about))
@@ -1540,6 +1548,7 @@ sealed partial class Launcher : Window
         }
         if (q.Length > 4 && Words(WhatsNew, "changelog changes version versions updated release notes news update whats") is > 0 and var nw) scored.Add((nw + 40, NewsPage()));
         if (q.Length > 2 && Words(ReportPage, "bug issue feedback broken error contact support log") is > 0 and var rp) scored.Add((rp + 40, Page(ReportPage, Glyphs.Info, "")));
+        if (q.Length > 2 && (cfg.KeepMisses || q.Length > 5) && Words(MissedPage, "misses missed unknown list winnow") is > 0 and var ms && Misses.All().Count is > 0 and var many) scored.Add((ms + 60, Page(MissedPage, Glyphs.File, many.ToString())));
         if (Words(Tips, "help how what can guide tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(Tips, Glyphs.Spark, "What Winnow can do")));
         if (q.Length > 2 && Words("Take the tour", "welcome opening intro") is > 0 and var tr) scored.Add((tr + 50, TourRow()));
         if (Words(Links, "shortcuts links quicklinks keywords websites") is > 0 and var lk) scored.Add((lk + 60 + ours, Page(Links, Glyphs.Link, "")));
@@ -1573,8 +1582,22 @@ sealed partial class Launcher : Window
         if (cfg.Usual(q) is { } usual)
             for (int i = 0; i < scored.Count; i++) if (scored[i].item.Learn == usual) scored[i] = (scored[i].score + 3000, scored[i].item);
 
+        // "open my downloads folder" is about "downloads".
+        if (scored.Count == 0 && res.Count == 0 && !seeking && Wishes.Sought(asked) is { } sought)
+        {
+            seeking = true;
+            List<Item> inner;
+            try { inner = Results(sought); } finally { seeking = false; }
+            inner.RemoveAll(i => i.Key == "web" || i.Key.StartsWith("fall:"));
+            if (inner.Count > 0)
+            {
+                var others = FallbackRows(asked, false);
+                return [.. inner.Take(MaxRows - Math.Max(1, others.Count)), .. others];
+            }
+        }
+
         // Nothing at all? Then it's probably a typo.
-        if (scored.Count == 0 && res.Count == 0)
+        if (scored.Count == 0 && res.Count == 0 && !seeking)
         {
             void Maybe(string name, int more, Func<Item> make) { if (Search.Near(name, q) is > 0 and var s) scored.Add((s + more, make())); }
             foreach (var a in apps) Maybe(a.Name, 20, () => AppItem(a));
@@ -1589,8 +1612,10 @@ sealed partial class Launcher : Window
         // Files take a moment longer. Until then, keep the ones already found that still fit.
         var found = filesFor == q ? files : filesFor != "" && q.StartsWith(filesFor) ? files.Where(f => f.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList() : [];
         var best = scored.OrderByDescending(x => x.score).Select(x => x.item).ToList();
+        found = found.Where(f => best.All(b => b.Key != f.Path)).ToList();
+        if (!seeking && res.Count + best.Count + found.Count == 0) missed = asked.Trim();
         var last = FallbackRows(asked, res.Count + best.Count + found.Count == 0);
-        if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && res[0].Key is "timer" or "unit" or "calc") last = last.Take(1).ToList(); // it was understood
+        if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && (res[0].Key is "timer" or "unit" or "calc" || res[0].Key.StartsWith("pc"))) last = last.Take(1).ToList(); // it was understood
         int room = MaxRows - Math.Max(1, last.Count) - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
         res.AddRange(best.Take(room - res.Count - Math.Min(3, found.Count)));
         res.AddRange(found.Take(room - res.Count).Select(FileItem));

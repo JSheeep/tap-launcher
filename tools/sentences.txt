@@ -1,0 +1,143 @@
+# What Winnow has to make of a sentence. Every build checks this, so making one work can't quietly break another.
+#   said loosely = the exact sentence it's read as
+#   said loosely ? what to look for
+#   said loosely -     nothing about sound, light, music, size or the PC: it's a search
+make spotify quieter = spotify volume down
+turn down spotify = spotify volume down
+turn spotify down a bit = spotify volume down 5
+spotify is too loud = spotify volume down
+can you make spotify a lot louder please = spotify volume up 25
+put spotify at 40% = spotify volume 40
+set spotify to half = spotify volume 50
+lower the volume of spotify = spotify volume down
+lower spotify's volume to 20 = spotify volume 20
+discord is way too quiet = discord volume up 25
+i can't hear discord = discord volume up 25
+turn the music down = music volume down
+turn the music down to 20 = music volume 20
+i want the music at 30% = music volume 30
+this song is too loud = music volume down
+it's too loud = volume down
+turn it down a little = volume down 5
+bring it down a notch = volume down 5
+crank up the volume = volume up
+bump the volume up = volume up
+put the volume back up = volume up
+increase the sound a bit = volume up 5
+bring the volume up to 60 = volume 60
+volume at half = volume 50
+max out the volume = volume 100
+volume all the way up = volume 100
+turn it all the way down = volume 0
+not loud enough = volume up
+shut up = mute
+silence = mute
+quiet please = mute
+no sound = mute
+stop making noise = mute
+silence spotify = mute spotify
+shut spotify up = mute spotify
+turn off spotify's sound = mute spotify
+let me hear spotify again = unmute spotify
+stop playing = pause
+stop the music = pause
+unpause = resume
+keep playing = resume
+skip this one = next song
+skip ahead = next song
+play the next song = next song
+go back a song = previous song
+play that again = previous song
+make the screen brighter = brightness up
+the screen is too bright = brightness down
+it's too dark = brightness up
+turn the brightness down to 30 = brightness 30
+dim the screen = brightness down
+make the display dimmer = brightness down
+make it dark = dark mode on
+switch to light mode = light mode on
+make everything light = light mode on
+night mode = dark mode on
+set my monitor to 144hz = 144 hz
+switch my screen to 60 hz = 60 hz
+i need 144 hz = 144 hz
+make the text bigger = size bigger
+text is too small = size bigger
+make winnow smaller = size smaller
+change the text size to large = size large
+use duckduckgo = web search duckduckgo
+search with bing = web search bing
+stop showing recent files = turn off recent files
+don't show recent files = turn off recent files
+i don't want to see recent files = turn off recent files
+no more battery alerts = turn off battery alerts
+never alert me about batteries = turn off batteries
+get rid of cover colors = turn off cover colors
+start winnow with windows = turn on winnow with windows
+get rid of discord = quit discord
+i'm done with discord = quit discord
+force close steam = quit steam
+shut down discord = quit discord
+close out of excel = quit excel
+open up spotify = open spotify
+pull up discord = open discord
+bring spotify up = open spotify
+take me to steam = open steam
+switch over to discord = open discord
+launch excel for me = open excel
+log me out = log out
+lock my screen = lock
+turn everything off = shut down
+turn this thing off = shut down
+turn off my computer in 30 minutes please = shut down in 30 minutes
+shut it down at 11pm = shut down at 11pm
+restart my pc for me = restart
+turn it off and on again = restart
+put the computer to sleep = sleep
+in 20 minutes remind me to stretch = remind me to stretch in 20 minutes
+at 5pm tell me to call the dentist = remind me to call the dentist at 5pm
+don't let me forget to take out the trash at 8pm = remind me to take out the trash at 8pm
+nudge me to drink water in an hour = remind me to drink water in an hour
+let me know when it's 5 = remind me to at 5
+open my downloads folder ? downloads
+where are my bluetooth settings ? bluetooth
+how do i change my wallpaper ? wallpaper
+where do i change the refresh rate ? refresh rate
+turn on bluetooth ? bluetooth
+add a printer ? printer
+next -
+play -
+quiet -
+what does bigger mean -
+how to turn off a car -
+is it too loud to sleep -
+how do i make bread -
+weather tomorrow -
+meeting at 5 -
+max verstappen -
+half life -
+louder than bombs -
+the dark knight -
+light bulb wattage -
+dark chocolate recipe -
+next flight to miami -
+play store -
+play some jazz -
+skip the dishes -
+stop sign -
+stop motion animation -
+sound of music -
+mute swan -
+bigger fish to fry -
+size 10 shoes -
+boost your credit score -
+turn right in 200 feet -
+turn based games -
+maximum security prison -
+up in the air -
+back up my files -
+get up stand up -
+screen protector -
+monitor arm -
+raise vs increase -
+lower back pain -

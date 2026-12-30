@@ -14,6 +14,32 @@ namespace Winnow;
 /// 0 when both work. The report and the video are left in the folder.
 static class Check
 {
+    public static (int right, List<string> wrong) Sentences(string[] lines)
+    {
+        int right = 0;
+        var wrong = new List<string>();
+        foreach (var l in lines.Where(l => l.Trim() != "" && l[0] != '#'))
+        {
+            bool ok;
+            string got;
+            if (l.EndsWith(" -"))
+            {
+                got = string.Join(", ", Wishes.Of(l[..^2]).Skip(1).Append(Wishes.Whole(l[..^2]) ?? "").Where(w => System.Text.RegularExpressions.Regex.IsMatch(w, @"^(volume|brightness|mute$|unmute$|pause|resume|next song|previous song|dark mode|light mode|size |shut down|restart|sleep|lock|remind|\d+ hz)")));
+                ok = got == "";
+            }
+            else if (l.Split(" ? ") is [var asked, var sought]) { got = Wishes.Sought(asked) ?? "nothing"; ok = got == sought; }
+            else if (l.Split(" = ") is [var said, var meant])
+            {
+                var all = Wishes.Of(said).Append(Wishes.Whole(said) ?? "").ToList();
+                got = string.Join(", ", all);
+                ok = all.Contains(meant);
+            }
+            else (ok, got) = (false, "can't read this line");
+            if (ok) right++; else wrong.Add($"{l} (got {got})");
+        }
+        return (right, wrong);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static int Run(string folder)
     {
@@ -34,6 +60,11 @@ static class Check
             r.Wait();
             long size = File.Exists(r.Path) ? new FileInfo(r.Path).Length : 0;
             Say(sound ? "video with sound" : "video", made && size > 1000, $"{size} bytes, {r.Length.TotalSeconds:0.0} s, {r.Frames} pictures, {System.IO.Path.GetFileName(r.Path)}");
+        }
+        if (File.Exists(@"tools\sentences.txt"))
+        {
+            var (right, wrong) = Sentences(File.ReadAllLines(@"tools\sentences.txt"));
+            Say("sentences", wrong.Count == 0 && right > 100, $"{right} right{(wrong.Count > 0 ? ", wrong: " + string.Join(" / ", wrong.Take(20)) : "")}");
         }
         Say("what's new", Changes.All.Count > 0 && Changes.All[0].Version == Updates.Current && Changes.All[0].Lines.Count > 0, $"{Changes.All.Count} versions, newest {Changes.All.FirstOrDefault()?.Version}");
         foreach (bool tests in new[] { false, true })
