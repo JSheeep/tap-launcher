@@ -280,7 +280,11 @@ sealed partial class Launcher : Window
             box.CaretIndex = s.Length;
         });
         hold.Tick += (_, _) => { hold.Stop(); if (open && holding != null && ButtonDown) held500?.Invoke(); };
-        Deactivated += (_, _) => { if (!menuOpen && open && !carrying) { Dismiss(false); lostAt = ClosedAt; } };
+        Deactivated += (_, _) =>
+        {
+            if (open && card != null && Native.GetForegroundWindow() == new System.Windows.Interop.WindowInteropHelper(card).Handle) { Motion.Soon(() => { if (open) { Native.Focus(hwnd); Keyboard.Focus(box); } }); return; } // the tour's own card isn't somewhere else
+            if (!menuOpen && open && !carrying) { Dismiss(false); lostAt = ClosedAt; }
+        };
         Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
         tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); if (view == Switcher || view == Home && !BarOnly && Query == "") LoadWindows(); Hear(); };
         typing.Tick += (_, _) => { typing.Stop(); FindFiles(); FindTabs(); FindBookmarks(); };
