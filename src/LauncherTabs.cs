@@ -23,11 +23,14 @@ sealed partial class Launcher
 
     List<OpenWindow> Of(AppEntry a) => windows.Where(w => OpenWindows.Belongs(w, a)).ToList();
 
-    /// What's open without being pinned.
+    /// The pins that always have their own place in the bar. The rest is in the folder, or beside the other open apps while it's open.
+    List<AppEntry> InBar() { var all = Pinned(); return all.Count <= Places ? all : all[..(Places - 1)]; }
+
+    /// What's open without such a place.
     List<Group> Opened()
     {
         if (!cfg.AsTaskbar) return [];
-        var pins = Pinned();
+        var pins = BarOnly ? InBar() : Pinned();
         var res = new List<Group>();
         foreach (var w in windows)
         {
@@ -51,15 +54,13 @@ sealed partial class Launcher
         var all = Pinned();
         if (cfg.AsTaskbar && BarOnly)
         {
-            // What's open always shows. The last ones that aren't make room.
+            // What's open always shows, after the line. Of the pins, the last ones that aren't open make room when there isn't enough.
+            var front = InBar();
+            var rest = all.Except(front).Where(a => !Running(a)).ToList();
             int others = Opened().Count, room = RoomBeside(Music) - others;
-            var away = all.Count <= Places ? [] : all.Skip(Places - 1).Where(a => !Running(a)).Select(a => a.Id).ToHashSet(); // the first few stay put, so they're always where you left them
-            if (away.Count == 1 && all.Count <= room) away.Clear(); // a folder for one is no use
-            int shown = all.Count - away.Count + (away.Count > 0 ? 1 : 0);
-            if (shown > room) room = RoomBeside(MusicTight) - others; // before another has to move, the music gives up some room
-            if (shown <= room) return (all.Where(a => !away.Contains(a.Id)).ToList(), all.Where(a => away.Contains(a.Id)).ToList());
-            for (int i = all.Count - 1; i >= 0 && all.Count - away.Count > room - 1; i--) if (!Running(all[i]) && !away.Contains(all[i].Id)) away.Add(all[i].Id);
-            return (all.Where(a => !away.Contains(a.Id)).ToList(), all.Where(a => away.Contains(a.Id)).ToList());
+            if (front.Count + (rest.Count > 0 ? 1 : 0) > room) room = RoomBeside(MusicTight) - others; // first the music gives up some room
+            for (int i = front.Count - 1; i >= 0 && front.Count + (rest.Count > 0 ? 1 : 0) > room; i--) if (!Running(front[i])) { rest.Insert(0, front[i]); front.RemoveAt(i); }
+            return (front, rest);
         }
         if (cfg.AsTaskbar) all = all.Where(a => !Running(a)).ToList(); // the open ones are listed as windows
         int most = BarOnly ? Places : ListPlaces;

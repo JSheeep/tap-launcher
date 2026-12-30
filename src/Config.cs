@@ -73,6 +73,8 @@ sealed class Config
     public bool KeysGiven { get; set; }              // the ones it comes with have been set, so an empty one is empty on purpose
     public bool RecordSound { get; set; } = true;
     public bool ShowNew { get; set; } = true;        // the newest download, in the bar
+    public string PictureFolder { get; set; } = "";  // where screenshots and recordings go, when it isn't the usual place
+    public string VideoFolder { get; set; } = "";
     public bool FoxTabs { get; set; } = true;        // Firefox, Zen and the like: from a file they keep, so it costs them nothing
     public bool FindTabs { get; set; }               // Chrome, Edge and the like: off, since they do more work once something reads their windows
     public bool TestVersions { get; set; }           // the ones that not everyone gets yet

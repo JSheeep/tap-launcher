@@ -427,7 +427,7 @@ sealed partial class Launcher : Window
     bool BarOnly => !expanded && view == Home && box.Text == "";
 
     // ---------- opening and closing ----------
-    public void Toggle() { if (open) Dismiss(true); else Open(); }
+    public void Toggle() { var from = WinKey.From(); if (open) Dismiss(true); else Open(from); }
 
     public bool IsOpen => open;
     public bool Is(IntPtr window) => window != 0 && window == hwnd;
@@ -2089,6 +2089,12 @@ sealed partial class Launcher : Window
         if (apps.FirstOrDefault(a => a.Id == id) is { } self && windows.Where(w => OpenWindows.Belongs(w, self)).ToList() is { Count: > 0 } mine) e.Add(("Quit", false, () => QuitApp(name, mine)));
         if (!game && path != null) e.Add(("Run as administrator", false, () => { Count(id); if (Shell.Open(path, true)) Dismiss(false); else Say("Couldn't open " + name); }));
         PinEntries(e, id, name);
+        // A pin for the app and one for its icon in the tray are two things, so both can be found here.
+        if (cfg.AsTaskbar && Tray.Icons.FirstOrDefault(i => TrayWords(i).name == name) is { } small)
+        {
+            bool there = TrayPinned().Contains(small);
+            e.Add((there ? "Hide its icon by the clock" : "Keep its icon by the clock", false, () => { PinTray(small, there ? null : TrayPinned().Count); Say(there ? "It's behind the arrow now" : "It's by the clock now"); }));
+        }
         if (path == null) return;
         string exe = game ? Steam.Folder(id) : Shell.Program(path, name);
         if (exe != "") e.Add(new("Open file location", () => { if (game) Shell.Open(exe); else Shell.Reveal(exe); Dismiss(false); }, Gap: true));
