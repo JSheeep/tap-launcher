@@ -45,6 +45,8 @@ sealed class TourWindow : Window
         {
             var h = new WindowInteropHelper(this).Handle;
             Native.SetWindowLongPtr(h, -20, Native.GetWindowLongPtr(h, -20) | (card ? 0x08000080 : 0x80)); // a card never takes the keyboard
+            // Windows forgets that when Winnow is in front already, so refuse it here too. Winnow would think you went elsewhere, and close.
+            if (card) HwndSource.FromHwnd(h).AddHook((IntPtr _, int message, IntPtr _, IntPtr _, ref bool handled) => { if (message != 0x21) return IntPtr.Zero; handled = true; return 3; });
         };
         if (card) { (Left, Top) = (-4000, -4000); SizeChanged += (_, _) => Under(under); }
         else
