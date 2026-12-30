@@ -146,10 +146,11 @@ sealed partial class Launcher
         InBackground(() =>
         {
             var png = Shot.Png(picture);
-            string path = "";
-            try { path = Shot.Name(Environment.SpecialFolder.MyPictures, "Screenshots", "Screenshot", ".png"); File.WriteAllBytes(path, png); }
-            catch (Exception ex) { Log.Write("saving a screenshot", ex); path = ""; }
-            return (png, path);
+            var (path, elsewhere) = ("", false);
+            foreach (string to in cfg.PictureFolder == "" ? [""] : new[] { cfg.PictureFolder, "" }) // the second time in the usual place
+                try { (path, elsewhere) = Shot.Name(false, to); File.WriteAllBytes(path, png); elsewhere |= to != cfg.PictureFolder; break; }
+                catch (Exception ex) { Log.Write("saving a screenshot", ex); path = ""; }
+            return (png, path, elsewhere);
         }, x =>
         {
             var d = new DataObject();
@@ -158,7 +159,7 @@ sealed partial class Launcher
             bool copied = false;
             for (int i = 0; i < 6 && !copied; i++) try { Clipboard.SetDataObject(d, true); copied = true; } catch (COMException) { Thread.Sleep(40); }
             if (x.path != "") NewFile(x.path, "Screenshot");
-            CaughtTab.Show(copied && x.path != "" ? "Copied and saved" : copied ? "Copied, but it couldn't be saved" : x.path != "" ? "Saved, but it couldn't be copied" : "That didn't work", picture, x.path != "" ? () => Shell.Open(x.path) : null);
+            CaughtTab.Show(copied && x.path != "" ? x.elsewhere ? "Copied, and saved in Pictures: your folder can't be reached" : "Copied and saved" : copied ? "Copied, but it couldn't be saved" : x.path != "" ? "Saved, but it couldn't be copied" : "That didn't work", picture, x.path != "" ? () => Shell.Open(x.path) : null);
         });
     }
 
@@ -204,7 +205,8 @@ sealed partial class Launcher
     void Record(Native.Rc r)
     {
         string path;
-        try { path = Shot.Name(Environment.SpecialFolder.MyVideos, "Screen Recordings", "Recording", ".mp4"); }
+        bool elsewhere;
+        try { (path, elsewhere) = Shot.Name(true, cfg.VideoFolder); }
         catch (Exception ex) { Log.Write("recording folder", ex); CaughtTab.Show("Couldn't make a file for it", null, null); return; }
         Recorder? mine = null;
         mine = recorder = new Recorder(r, cfg.RecordSound, path, ok => Dispatcher.BeginInvoke(() =>
@@ -213,7 +215,7 @@ sealed partial class Launcher
             (recorder, recording) = (null, null);
             path = mine!.Path;
             if (ok) NewFile(path, "Recording");
-            CaughtTab.Show(ok ? "Recording saved" : "That couldn't be recorded", null, ok ? () => Shell.Open(path) : null);
+            CaughtTab.Show(ok ? elsewhere ? "Saved in Videos: your folder can't be reached" : "Recording saved" : "That couldn't be recorded", null, ok ? () => Shell.Open(path) : null);
         }));
         recording = new RecordingTab(r, () => mine.Length, mine.Stop);
         recording.Go();
@@ -221,6 +223,40 @@ sealed partial class Launcher
 
     /// Winnow is quitting: finish the video first.
     public void FinishRecording() => recorder?.Wait();
+
+    // ---------- where they go ----------
+    Item FolderRow(bool video)
+    {
+        string chosen = video ? cfg.VideoFolder : cfg.PictureFolder, dir = chosen != "" ? chosen : Shot.Usual(video), home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\";
+        void Set(string to) { if (video) cfg.VideoFolder = to; else cfg.PictureFolder = to; cfg.Save(); }
+        List<(string, Action)> more = [("Open the folder", () => { try { Directory.CreateDirectory(dir); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Say("That folder can't be reached"); return; } if (Shell.Open(dir)) Dismiss(false); })];
+        if (chosen != "") more.Add(($"Back to {(video ? "Videos" : "Pictures")}", () => { Set(""); Render(false); }));
+        return new()
+        {
+            Key = video ? "folder:video" : "folder:picture", Title = video ? "Save recordings in" : "Save screenshots in", Glyph = Glyphs.Folder, Verb = "Change", More = [.. more],
+            Right = dir.StartsWith(home, StringComparison.OrdinalIgnoreCase) ? dir[home.Length..] : dir,
+            Run = () =>
+            {
+                var d = new Microsoft.Win32.OpenFolderDialog { Title = video ? "Where recordings go" : "Where screenshots go", InitialDirectory = Directory.Exists(dir) ? dir : "" };
+                menuOpen = true; // the dialog comes to the front, which isn't you clicking away
+                bool? ok;
+                try { ok = d.ShowDialog(this); } finally { menuOpen = false; }
+                Activate();
+                box.Focus();
+                if (ok != true) return false;
+                try
+                {
+                    string test = System.IO.Path.Combine(d.FolderName, $"winnow {Guid.NewGuid():N}.tmp");
+                    using (File.Create(test, 1, FileOptions.DeleteOnClose)) { }
+                    Set(d.FolderName.Equals(Shot.Usual(video), StringComparison.OrdinalIgnoreCase) ? "" : d.FolderName);
+                    Say("New ones go there");
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Say("Winnow isn't allowed to save there"); }
+                Render(false);
+                return false;
+            }
+        };
+    }
 
     // ---------- what just came in ----------
     string freshPath = "";

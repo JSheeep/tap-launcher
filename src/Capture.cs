@@ -89,9 +89,21 @@ static class Shot
         return b;
     }
 
-    public static string Name(Environment.SpecialFolder home, string folder, string what, string ending)
+    /// Where they go unless you chose another folder.
+    public static string Usual(bool video) => System.IO.Path.Combine(Environment.GetFolderPath(video ? Environment.SpecialFolder.MyVideos : Environment.SpecialFolder.MyPictures), video ? "Screen Recordings" : "Screenshots");
+
+    /// A name for a new one. When the chosen folder can't be reached, like on a drive that isn't there, it goes to the usual one.
+    public static (string path, bool elsewhere) Name(bool video, string chosen)
     {
-        string dir = System.IO.Path.Combine(Environment.GetFolderPath(home), folder), stem = System.IO.Path.Combine(dir, $"{what} {DateTime.Now:yyyy-MM-dd HH.mm.ss}");
+        if (chosen != "")
+            try { return (In(chosen, video), false); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { Log.Write("the chosen folder", ex); }
+        return (In(Usual(video), video), chosen != "");
+    }
+
+    static string In(string dir, bool video)
+    {
+        string ending = video ? ".mp4" : ".png", stem = System.IO.Path.Combine(dir, $"{(video ? "Recording" : "Screenshot")} {DateTime.Now:yyyy-MM-dd HH.mm.ss}");
         Directory.CreateDirectory(dir);
         string path = stem + ending;
         for (int n = 2; File.Exists(path); n++) path = $"{stem} ({n}){ending}";
