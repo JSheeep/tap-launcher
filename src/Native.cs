@@ -56,7 +56,7 @@ static class Native
     [DllImport("powrprof")] public static extern bool SetSuspendState(bool hibernate, bool force, bool noWake);
     [DllImport("user32", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, string l, uint flags, uint ms, out IntPtr res);
 
-    [DllImport("kernel32")] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("kernel32", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
     [DllImport("kernel32")] static extern bool CloseHandle(IntPtr h);
     [DllImport("kernel32", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(IntPtr h, uint flags, StringBuilder s, ref int size);
     public static string ProcessPath(uint pid)
@@ -92,4 +92,45 @@ static class Native
         try { SetForegroundWindow(h); }
         finally { AttachThreadInput(me, other, false); }
     }
+
+    [DllImport("user32")] static extern IntPtr GetShellWindow();
+    [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32")] static extern bool IsIconic(IntPtr h);
+    [DllImport("dwmapi")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
+    [DllImport("advapi32", SetLastError = true)] static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+
+    /// Whether there's really something to see there. A window can hold the keyboard while it's hidden or minimized.
+    public static bool Seen(IntPtr h) => IsWindow(h) && IsWindowVisible(h) && !IsIconic(h) && !(DwmGetWindowAttribute(h, 14, out int cloaked, 4) == 0 && cloaked != 0);
+
+    [DllImport("advapi32")] static extern bool GetTokenInformation(IntPtr token, int what, IntPtr to, int size, out int needed);
+    [DllImport("advapi32")] static extern IntPtr GetSidSubAuthority(IntPtr sid, uint n);
+    [DllImport("kernel32")] static extern IntPtr GetCurrentProcess();
+
+    /// How much a program is trusted with: 8192 for an ordinary one, 12288 for an administrator's.
+    static int Rights(IntPtr process)
+    {
+        if (!OpenProcessToken(process, 8, out var token)) return Marshal.GetLastWin32Error() == 5 ? int.MaxValue : 0;
+        var to = Marshal.AllocHGlobal(256);
+        try { return GetTokenInformation(token, 25, to, 256, out _) ? Marshal.ReadInt32(GetSidSubAuthority(Marshal.ReadIntPtr(to), 0)) : 0; }
+        finally { Marshal.FreeHGlobal(to); CloseHandle(token); }
+    }
+    static readonly Lazy<int> mine = new(() => Rights(GetCurrentProcess()));
+
+    /// Whether it belongs to a program with more rights than Winnow, so one that runs as administrator. Windows keeps those to itself,
+    /// and the keys pressed in them too.
+    public static bool Admins(IntPtr h)
+    {
+        GetWindowThreadProcessId(h, out uint pid);
+        if (pid == 0) return false;
+        var p = OpenProcess(0x1000, false, pid);
+        if (p == IntPtr.Zero) return Marshal.GetLastWin32Error() == 5;
+        try { return Rights(p) > mine.Value; }
+        finally { CloseHandle(p); }
+    }
+
+    public static IntPtr Desktop => GetShellWindow();
+
+    /// Back to where you were. If that isn't on screen, then to the desktop: otherwise the keyboard could stay with something hidden that
+    /// runs as administrator, like a tool that starts with Windows, and the Windows key would keep opening Start.
+    public static void GoBack(IntPtr h) => SetForegroundWindow(Seen(h) ? h : GetShellWindow());
 }

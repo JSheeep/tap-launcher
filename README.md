@@ -32,6 +32,7 @@ Windows may warn that it doesn't recognize the app, because the installer isn't 
 | `claude` then Tab | Whatever you type next goes to Claude |
 | `15% of 240`, `180 lb in kg`, `10m tea` | Math, conversions and timers |
 | `emoji fire`, `note call the supplier` | Pastes an emoji where you were typing, or saves a note |
+| `translate see you tomorrow` | English and Spanish, translated on your PC |
 | `shut down in 90 min`, `mute discord` | Plain sentences, now or later. The row says exactly what will happen |
 | Alt+Shift+1 | Screenshot a window or an area, copy its text, or record it |
 | Alt+Shift+4 | Use the text you've selected, anywhere |
@@ -45,7 +46,7 @@ It can also take the taskbar's place, tray icons included: turn on **Replace the
 ## What it does on your PC
 
 - **No account, no tracking.** Settings, and what it learns from your picks, stay on your PC.
-- **It goes online for three things:** to look for updates on GitHub, to get exchange rates once you type a currency, and to add a task to Todoist if you connected that. Rates come as a whole list, at most once a day, so the amount you typed is never sent. Searching the web or asking Claude opens your browser or the app, with what you typed.
+- **It goes online for four things:** to look for updates on GitHub, to download English and Spanish if you want it to translate those, to get exchange rates once you type a currency, and to add a task to Todoist if you connected that. Rates come as a whole list, at most once a day, so the amount you typed is never sent. Searching the web or asking Claude opens your browser or the app, with what you typed.
 - **Updates download by themselves,** except on a connection you pay for by the amount. Nothing is installed until you press the button. Each download is checked against what GitHub says it should be.
 - **It listens to the keyboard** to notice the Windows key, which Windows offers no other way for. What you type in other apps isn't kept or sent.
 - **It remembers the last 60 texts you copied** until you quit, in memory only, and leaves out what password managers mark as private. Turn off **Keep clipboard history** in Settings to stop that.
@@ -62,5 +63,7 @@ Type `report a problem` in Winnow, or [open the form here](../../issues/new/choo
 How each receiver reports its battery was worked out by [Battery Hub](https://github.com/DORON177/Battery-Hub) (MIT License, Battery Hub contributors) and the projects it credits.
 
 The names and search words of the emoji come from [Emojibase](https://github.com/milesj/emojibase) (MIT License, Miles Johnson).
+
+English and Spanish are translated with [Mozilla's models for Firefox](https://github.com/mozilla/translations) (Mozilla Public License 2.0). They're a separate download, unchanged.
 
 The [Geist](https://vercel.com/font) font is included under the SIL Open Font License. Winnow is under the [MIT License](LICENSE).

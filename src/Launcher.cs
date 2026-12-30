@@ -270,11 +270,12 @@ sealed partial class Launcher : Window
         DataObject.AddPastingHandler(box, (_, e) =>
         {
             if (box.Text != "" || view != Home || e.DataObject.GetData(DataFormats.UnicodeText) is not string s) return;
+            string whole = s;
             s = string.Join(" ", s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)); // the box would stop at the end of the first line
             if (!s.Contains(' ')) return;
             if (s.Length > 2000) s = s[..2000];
             e.CancelCommand();
-            Take(s);
+            Take(s, whole);
             box.Text = s;
             box.CaretIndex = s.Length;
         });
@@ -292,7 +293,7 @@ sealed partial class Launcher : Window
         };
         lookOut.Tick += (_, _) => { if (cfg.AsTaskbar && !lent) Taskbar.Remove(); KeepUpToDate(); if (cfg.BatteryAlerts && !open) LoadDevices(TimeSpan.FromMinutes(4)); };
         lookOut.Start();
-        closedFor.Tick += (_, _) => { closedFor.Stop(); GiveBack(); };
+        closedFor.Tick += (_, _) => { closedFor.Stop(); Translation.LetGo(); GiveBack(); };
         closedFor.Start();
         link.Media += m => Dispatcher.BeginInvoke(() => ShowMedia(m));
 
@@ -598,7 +599,7 @@ sealed partial class Launcher : Window
         Render(true);
         UpdateLayout();
         TourClosed(found);
-        if (giveFocusBack && Native.IsWindow(before)) Native.SetForegroundWindow(before);
+        if (giveFocusBack) Native.GoBack(before);
         Motion.Soon(() => { if (!open) Hide(); }); // once the clear frame is on screen
     }
 
@@ -1685,6 +1686,7 @@ sealed partial class Launcher : Window
         if (item.IsMedia) song = new Ticker(() => { var t = Text("", 14, "Text"); t.FontWeight = FontWeights.Medium; return t; }) { Text = item.Title, VerticalAlignment = VerticalAlignment.Center };
         FrameworkElement name = song != null ? song : title;
         name.MaxWidth = item.IsMedia ? 300 : 460;
+        if (item.Wraps) (title.TextWrapping, title.MaxWidth, title.MaxHeight, title.LineHeight) = (TextWrapping.Wrap, 530, 8 * 20, 20);
         name.Margin = new Thickness(12, 0, 0, 0);
         var by = Text(item.By, 14, "Mut");
         by.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -1744,14 +1746,15 @@ sealed partial class Launcher : Window
         }
         line.Children.Add(by);
 
-        var press = new Button { Style = Res("Row"), Height = Config.RowHeight, HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = line };
+        if (item.Wraps) line.Margin = new Thickness(0, 11, 0, 11);
+        var press = new Button { Style = Res("Row"), Height = item.Wraps ? double.NaN : Config.RowHeight, MinHeight = Config.RowHeight, HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = line };
         string spokenAs = string.Join(", ", new[] { item.Title, item.By, item.Battery is { } left ? left + "% battery" : "", item.Level is { } at ? at + "%" : "", item.Right, item.Switch is { } sets ? sets ? "on" : "off" : "", item.Tick ? "selected" : "", item.Check is { } ck ? ck ? "included" : "left out" : "", item.Chips ? string.Join(", ", item.SceneOf!.Parts().Select(p => p.text)) : "" }.Where(s => s != ""));
         AutomationProperties.SetName(press, spokenAs);
         var whole = new DockPanel();
         // The fill alone is faint by design, so a small bar at the edge makes the selected row plain to see.
         var mark = new Border { Width = 3, Height = 16, CornerRadius = new CornerRadius(1.5), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Hidden, IsHitTestVisible = false };
         mark.SetResourceReference(Border.BackgroundProperty, "Mark");
-        var row = new Row { Item = item, Mark = mark, Spoken = spokenAs, Box = new Border { CornerRadius = new CornerRadius(8), Height = Config.RowHeight, Margin = new Thickness(0, item.Gap ? 9 : 0, 0, 0), Child = new Grid { Children = { whole, mark } } }, Title = title, Song = song, By = by, Right = right };
+        var row = new Row { Item = item, Mark = mark, Spoken = spokenAs, Box = new Border { CornerRadius = new CornerRadius(8), Height = item.Wraps ? double.NaN : Config.RowHeight, MinHeight = Config.RowHeight, Margin = new Thickness(0, item.Gap ? 9 : 0, 0, 0), Child = new Grid { Children = { whole, mark } } }, Title = title, Song = song, By = by, Right = right };
         if (item.IsMedia)
         {
             Free(transport);

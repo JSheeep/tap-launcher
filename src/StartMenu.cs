@@ -55,12 +55,14 @@ sealed class StartMenu
     readonly Ear? ear;
     IVisibility? visibility;
     bool busy; // closing Start right now
+    IntPtr front; // the last window with the keyboard that wasn't Start
     int told; // lines written about why it did or didn't, so the log stays short
 
     public StartMenu(Launcher launcher)
     {
         this.launcher = launcher;
-        heard = (_, _, h, _, _, _, _) => { if (On) Came(h, false); };
+        heard = (_, _, h, _, _, _, _) => { if (On) Came(h, false); if (h != IntPtr.Zero && !IsStart(Who(h))) front = h; };
+        front = Native.GetForegroundWindow();
         if (SetWinEventHook(3, 3, IntPtr.Zero, heard, 0, 0, 2) == IntPtr.Zero) Log.Write("start: can't watch the front window"); // whenever another program's window comes to the front
         // Two ways to notice, because which window Start comes up with differs between versions of Windows.
         try
@@ -79,6 +81,12 @@ sealed class StartMenu
         Native.GetWindowThreadProcessId(h, out uint pid);
         return Path.GetFileName(Native.ProcessPath(pid));
     }
+    string Holder()
+    {
+        string who = Who(front);
+        return (who == "" ? "nothing" : who) + (Native.Admins(front) ? ", as administrator" : "") + (Native.Seen(front) ? "" : ", out of sight");
+    }
+
     static bool IsStart(string who) => who.Equals("StartMenuExperienceHost.exe", StringComparison.OrdinalIgnoreCase) || who.Equals("SearchHost.exe", StringComparison.OrdinalIgnoreCase);
 
     bool Showing => visibility != null && visibility.IsLauncherVisible(out int seen) == 0 && seen != 0;
@@ -106,8 +114,8 @@ sealed class StartMenu
             if (now - WinKey.StartWanted < 1500) return; // asked for
             if (now - launcher.ClosedAt < 700) { Shut(() => { }); return; } // pressed while Winnow was open, so this was to close it
             var under = Under();
-            if (!WinKey.InGames && !OnTaskbar() && Covers(under)) { Tell($"left alone, {Who(under)} fills the screen"); return; }
-            Tell($"opened as {(who == "" ? "an unknown window" : who)}{(sure ? ", Windows said so" : "")}. Taking over");
+            if (!WinKey.InGames && !OnTaskbar() && under != Native.Desktop && Covers(under)) { Tell($"left alone, {Who(under)} fills the screen"); return; }
+            Tell($"opened as {(who == "" ? "an unknown window" : who)}{(sure ? ", Windows said so" : "")}. Taking over from {Holder()}");
             Shut(() => Take(under, 6, true));
         }
         catch (Exception ex) { Log.Write("start", ex); }
@@ -138,22 +146,31 @@ sealed class StartMenu
         else Tell($"kept the focus, {Who(Native.GetForegroundWindow())} is in front");
     }
 
-    /// The window that was in front before Start, to go back to afterwards.
-    static IntPtr Under()
+    /// The window that was in front before Start, to go back to afterwards. When that isn't on screen, it's the highest one that is.
+    IntPtr Under()
     {
-        IntPtr res = IntPtr.Zero;
-        var name = new StringBuilder(80);
+        if (Native.Seen(front) && !Aside(front)) return OnDesktop(front) ? Native.Desktop : front;
+        bool hidden = Native.IsWindow(front) && !Native.Seen(front) && Native.Admins(front);
+        IntPtr res = Native.Desktop;
         EnumWindows((h, _) =>
         {
-            if (!IsWindowVisible(h) || IsIconic(h) || DwmGetWindowAttribute(h, 14, out int hidden, 4) == 0 && hidden != 0) return true;
-            if (((long)Native.GetWindowLongPtr(h, -20) & 0x08000080) != 0) return true; // tool windows, and ones that can't take the keyboard
-            Native.GetWindowThreadProcessId(h, out uint pid);
-            GetClassNameW(h, name, name.Capacity);
-            if (pid == Environment.ProcessId || name.ToString() is "Windows.UI.Core.CoreWindow" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "XamlExplorerHostIslandWindow" || IsStart(Who(h))) return true;
-            if (name.ToString() is not ("Progman" or "WorkerW")) res = h;
+            if (!Native.Seen(h) || Aside(h)) return true;
+            // Going from one administrator's window to another would have the Windows key open Start again next time.
+            if (!OnDesktop(h) && !(hidden && Native.Admins(h))) res = h;
             return false;
         }, IntPtr.Zero);
         return res;
+    }
+
+    static string Kind(IntPtr h) { var name = new StringBuilder(80); GetClassNameW(h, name, name.Capacity); return name.ToString(); }
+    static bool OnDesktop(IntPtr h) => Kind(h) is "Progman" or "WorkerW";
+
+    /// Winnow's own windows, the taskbar, Start, and tool windows or ones that can't take the keyboard.
+    static bool Aside(IntPtr h)
+    {
+        if (OnDesktop(h)) return false;
+        Native.GetWindowThreadProcessId(h, out uint pid);
+        return ((long)Native.GetWindowLongPtr(h, -20) & 0x08000080) != 0 || pid == Environment.ProcessId || Kind(h) is "Windows.UI.Core.CoreWindow" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "XamlExplorerHostIslandWindow" || IsStart(Who(h));
     }
 
     /// Whether it fills its monitor without a title bar, the way games do.

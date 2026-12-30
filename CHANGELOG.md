@@ -3,6 +3,13 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.34.0 (Dec 29, 2026)
+- English to Spanish and back, on your own PC: `translate see you tomorrow`
+- Ask it like a person: `how do you say thank you in spanish`
+- Text you selected too, with Alt+Shift+4
+- Other languages open in Google Translate: `translate hello to french`
+- After a restart, the Windows key no longer keeps opening Start too
+
 ## 0.33.1 (Dec 29, 2026)
 - Tabs in closed folders, pinned ones too, in Zen and Firefox
 - Tabs in another Zen space open, and the space with them
