@@ -856,8 +856,7 @@ sealed partial class Launcher : Window
         var into = view == Home ? GuestOf(cur) : null;
         if (cur.Sorted) Add("Move", "Ctrl Up or Down");
         if (cur.TogglePin != null) Add(cur.Key.StartsWith("tray:") ? cur.Pinned ? "Hide from the clock" : "Keep by the clock" : cur.Pinned ? "Unpin" : "Pin", "Ctrl P");
-        if (cur.Menu != null) Add("Its menu", "Ctrl K");
-        else if (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null) Add("More", "Ctrl K");
+        if (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null) Add("More", "Ctrl K");
         if (cur.Options.Length > 1) Add("Change", "Left or Right");
         if (into != null) Add(into.Tab, "Tab");
         if (cur.IsMedia) { Add("Skip", "Left or Right"); Add(media?.Playing == true ? "Pause" : "Play", "Space"); }
@@ -1843,7 +1842,7 @@ sealed partial class Launcher : Window
             last = p;
         };
         press.Click += (_, _) => { Pick(index, true); Run(item); };
-        row.Box.MouseRightButtonUp += (_, e) => { Pick(index, true); if (item.Menu != null) item.Menu(row.Box, true); else ItemMenu(row.Box, item); e.Handled = true; };
+        row.Box.MouseRightButtonUp += (_, e) => { Pick(index, true); ItemMenu(row.Box, item); e.Handled = true; };
         if (view is Home or MorePins && Query == "" && item.AppId != null)
             Reorder.Attach(row.Box, list, () => rows.Where(r => r.Item.AppId != null).Select(r => (FrameworkElement)r.Box).ToList(), true, () => cfg.Animate, DropPin, () => Render(false));
         if (item.Pinned)
@@ -1991,7 +1990,7 @@ sealed partial class Launcher : Window
         "Lock" => Glyphs.Lock, "Sleep" => Glyphs.Moon, "Restart" => Glyphs.Again, "Shut down" => Glyphs.Power, "Sign out" => Glyphs.Leave,
         "Open" or "Switch to it" or "Show" or "Use this output" or "Start" => Glyphs.Check, "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Letter, "Open another" => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
         "Move up" or "Move down" or "Move left" or "Move right" or "Move to the bar" or "Move to the top" => Glyphs.Swap, "Move to More pins" => Glyphs.Folder, "Open file location" or "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
-        "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") ? Glyphs.Back : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" ? Glyphs.Trash : null
+        "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Hide from the clock" or "Keep by the clock" => Glyphs.Pin, "Show the app's own menu" => Glyphs.More, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") ? Glyphs.Back : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" ? Glyphs.Trash : null
     };
 
     void PowerMenu(FrameworkElement at, PlacementMode where)
@@ -2050,7 +2049,6 @@ sealed partial class Launcher : Window
 
     void ItemMenu(FrameworkElement at, Item item)
     {
-        if (item.Menu != null) { item.Menu(at, false); return; }
         if (item.Options.Length > 1 && rows.FirstOrDefault(r => r.Item == item) is { } chosen) { OptionMenu(chosen); return; }
         if (item.SceneOf is { } scene) { SceneMenu(at, item, scene); return; }
         if (item.More is { } extra)
