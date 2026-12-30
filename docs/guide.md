@@ -150,6 +150,7 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 - **Side by side:** Ctrl+click two open apps, the left one first, then choose half and half, or which one is wider. Ctrl+click the first one again to change your mind.
 
 - **Who's making noise:** right-click an app in the bar while it's playing something, and choose **Mute** for only that app. A muted app has a small speaker on its icon, so you know why it's quiet. Click that to hear it again.
+- **How loud each app is:** right-click the song's cover for a slider for everything that's making sound, like music under a game. Right-clicking an app that's playing has the same under **Volume**. Drag a slider, or scroll over it. A muted app can be heard again as soon as you move its slider.
 - **New downloads:** the newest file in Downloads, or your latest screenshot or recording, is in the bar the next time you open Winnow, if that's within a minute. After that it's gone from there, and the file itself stays where it is. Point at it for its name. Click it to open it, or drag it out. Drag it over an app's icon to bring that app forward first. **Show new downloads** turns it off.
 - **Keep on top:** right-click an app in the bar. Its window then stays above the others until you do it again, with a thin orange edge on Windows 11.
 - **Reopen:** type `reopen` for the apps and folders you closed since Winnow started, or press Ctrl+Shift+T for the last one. That list is never saved.

@@ -124,7 +124,12 @@ sealed partial class Launcher
         string? id = item.AppId ?? item.AppOf?.Invoke()?.Id;
         if (id != null) PinEntries(e, id, item.Title);
         if (mine.Count > 0) e.Add(new("Keep on top", () => KeepOnTop(mine), mine.Any(w => OnTop(w.Handle)), Glyph: Glyphs.Up));
-        if (NoiseEntry(item.Title, mine) is { } noise) e.Add(noise);
+        if (NoiseEntry(item.Title, mine) is { } noise)
+        {
+            e.Add(noise);
+            var paths = Paths(mine);
+            e.Add(new("Volume", () => Motion.Soon(() => OpenMix(at.IsLoaded ? at : appButtons.GetValueOrDefault(key) ?? at, a => paths.Contains(a.Path, StringComparer.OrdinalIgnoreCase)), 70), Glyph: Glyphs.Gear));
+        }
         if (mine.Count > 0) e.Add(("Quit", false, () => QuitApp(item.Title, mine)));
         if (item.AppId != null || item.More != null || item.AppOf?.Invoke() != null) e.Add(new("More…", () => Motion.Soon(() => { if (open) ItemMenu(at.IsLoaded ? at : appButtons.GetValueOrDefault(key) ?? at, item); }, 70), Gap: true, Glyph: Glyphs.More));
         MenuWithRecents(key, at, e, apps.FirstOrDefault(a => a.Id == id), mine);
@@ -195,16 +200,17 @@ sealed partial class Launcher
     {
         peek = Floating(peekRows, 5);
         peekIn.Tick += (_, _) => { peekIn.Stop(); if (BarOnly && !Reorder.Busy && !menuOpen) ShowPeek(peekWant); };
-        peekOut.Tick += (_, _) => { peekOut.Stop(); if (!peek.IsMouseOver) HidePeek(); };
-        peek.MouseEnter += (_, _) => peekOut.Stop();
+        peekOut.Tick += (_, _) => { peekOut.Stop(); if (!peek.IsMouseOver && (peekOn != MixPeek || mixTouched)) HidePeek(); };
+        peek.MouseEnter += (_, _) => { peekOut.Stop(); mixTouched = true; };
         peek.MouseLeave += (_, _) => PeekAway();
     }
 
-    void PeekSoon(string key) { peekOut.Stop(); peekWant = key; if (peekOn != "" && peekOn != key) ShowPeek(key); else { peekIn.Stop(); peekIn.Start(); } }
-    void PeekAway() { peekIn.Stop(); peekOut.Stop(); peekOut.Start(); }
+    void PeekSoon(string key) { if (peekOn == MixPeek) return; peekOut.Stop(); peekWant = key; if (peekOn != "" && peekOn != key) ShowPeek(key); else { peekIn.Stop(); peekIn.Start(); } }
+    void PeekAway() { peekIn.Stop(); peekOut.Stop(); peekOut.Interval = TimeSpan.FromMilliseconds(peekOn == MixPeek ? 700 : 260); peekOut.Start(); }
 
     void ShowPeek(string key)
     {
+        if (key == MixPeek) return; // stays as it is, maybe with a slider in your hand
         if (key == MusicPeek) { PeekMusic(); return; }
         var mine = Pinned().FirstOrDefault(a => a.Id == key) is { } pin ? Of(pin) : Opened().FirstOrDefault(g => g.Key == key)?.Windows ?? [];
         if (mine.Count < 2 || !appButtons.TryGetValue(key, out var icon)) { HidePeek(); return; }
@@ -215,6 +221,7 @@ sealed partial class Launcher
     {
         bool fresh = peekOn == "";
         peekOn = key;
+        peekRows.Width = key == MixPeek ? 310 : 260;
         peekRows.Children.Clear();
         foreach (var e in what) peekRows.Children.Add(e);
         peek.BeginAnimation(OpacityProperty, null);

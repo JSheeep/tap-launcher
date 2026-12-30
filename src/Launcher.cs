@@ -259,6 +259,7 @@ sealed partial class Launcher : Window
         stage.Children.Add(seekTip);
         BuildDropMark();
         BuildPeek();
+        BuildMix();
         PreviewKeyUp += (_, e) => { if (e.Key == Key.Snapshot || e.SystemKey == Key.Snapshot) Bind(e); }; // that key only shows itself when it's let go
         Content = stage;
         ApplyLayout();
@@ -709,6 +710,7 @@ sealed partial class Launcher : Window
         var cur = foot < 0 && selected < rows.Count ? rows[selected] : null;
         bool handled = true;
         if (e.Key == Key.Escape && (Reorder.Cancel() || LetHeldGo())) { }
+        else if (e.Key == Key.Escape && peekOn == MixPeek) HidePeek();
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.Sorted == true)
         {
             int at = rows.Where(r => r.Item.Sorted).ToList().IndexOf(cur);

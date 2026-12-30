@@ -3,6 +3,10 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.36.0 (Dec 30, 2026)
+- Right-click the song's cover to set how loud each app is
+- Or right-click an app that's playing and choose Volume
+
 ## 0.35.1 (Dec 30, 2026)
 - Next in the welcome tour goes to the next step again
 
