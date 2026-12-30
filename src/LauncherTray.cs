@@ -236,8 +236,9 @@ sealed partial class Launcher
     void FillTray()
     {
         var all = TrayBehind();
-        // Beside the word "Search", whatever fits.
-        int fit = Math.Clamp((int)((W - 390) / TrayStep) - trayPins.Children.Count, 2, 12), show = all.Count <= fit ? all.Count : fit - 1;
+        // Beside the word "Search", whatever fits. A message or a timer in the same row takes some of that.
+        double said = barTools.Children.OfType<FrameworkElement>().Where(e => e.Visibility == Visibility.Visible).Sum(e => e.ActualWidth);
+        int fit = Math.Clamp((int)((W - 390 - Math.Max(0, said - 100)) / TrayStep) - trayPins.Children.Count, 2, 12), show = all.Count <= fit ? all.Count : fit - 1;
         trayIcons.Children.Clear();
         if (all.Count > show)
         {
@@ -325,12 +326,20 @@ sealed partial class Launcher
     Item TrayItem(TrayIcon i, int place)
     {
         var (name, says) = TrayWords(i);
+        string key = $"{i.Key}:{i.Window}:{i.Id}";
+        void Pin() { moved = true; PinTray(i, place >= 0 ? null : TrayPinned().Count); }
+        // The app's own menu opens at the mouse. Chosen with the keyboard, it belongs at the row.
+        void Own()
+        {
+            bool mouse = InputManager.Current.MostRecentInputDevice is not KeyboardDevice;
+            Motion.Soon(() => { if (open) Reach(Tray.Menu(i, Beside(rows.FirstOrDefault(r => r.Item.Key == key)?.Box, mouse, true)), name); }, 70);
+        }
         return new Item
         {
-            Key = $"{i.Key}:{i.Window}:{i.Id}", Title = name, Right = says, Picture = () => TrayPicture(i, 19),
-            Menu = (row, mouse) => { Reach(Tray.Menu(i, Beside(row, mouse, true)), name); },
+            Key = key, Title = name, Right = says, Picture = () => TrayPicture(i, 19),
             Run = () => { Press(i, name); return false; },
-            Pinned = place >= 0, TogglePin = () => { moved = true; PinTray(i, place >= 0 ? null : TrayPinned().Count); }
+            Pinned = place >= 0, TogglePin = Pin,
+            More = [(place >= 0 ? "Hide from the clock" : "Keep by the clock", Pin), ("Show the app's own menu", Own)]
         };
     }
 

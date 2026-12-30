@@ -199,7 +199,7 @@ sealed partial class Launcher
             "pin" when cfg.Pins?.Contains(app.Id) == true => new() { Title = app.Name + " is pinned", Verb = "" },
             "pin" => new() { Title = "Pin " + app.Name, Verb = "Pin", Run = () => { PinApp(app.Id, app.Name); return false; } },
             _ when cfg.Pins?.Contains(app.Id) != true => new() { Title = app.Name + " isn't pinned", Verb = "" },
-            _ => new() { Title = "Unpin " + app.Name, Verb = "Unpin", Run = () => { cfg.Pins!.Remove(app.Id); cfg.Save(); Render(false); Say("Unpinned " + app.Name); return false; } }
+            _ => new() { Title = "Unpin " + app.Name, Verb = "Unpin", Run = () => { Unpin(app.Id); Render(false); Say("Unpinned " + app.Name); return false; } }
         };
         (item.Key, item.IconPath, item.Right) = ("app:" + x.deed, app.Path, "Action");
         yield return item;

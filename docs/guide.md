@@ -128,9 +128,9 @@ Ctrl+K on a scene edits, updates or deletes it. While editing, click a value, or
 
 Winnow opens as a small bar in the middle of the screen. Start typing for results, or press Down, or scroll down over the bar, for everything: your pinned apps, and icons at the bottom for settings, power, all apps, sound, display and devices. Point at one and its name shows on the right. The arrow keys reach them too, past the last row.
 
-The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: with more than six, the bar keeps your first five and puts the rest in a folder after them. They stay there when they're open too, and a dot under the folder tells you one is. Click it and they slide into the row, and scroll if there are more. Drag apps onto the folder, or anywhere along the row while it's open.
+The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: with more than six, the bar keeps five and puts the rest in a folder after them. To choose what goes in, drag a pin onto the folder, or right-click it and choose **Move to More pins**, which also starts a folder when there isn't one. **Move to the bar** takes it out again. Apps in the folder stay there when they're open too, and a dot under the folder tells you one is. Click it and they slide into the row, and scroll if there are more. While it's open, you can drag apps anywhere along the row.
 
-After the line come the open apps you haven't pinned. Pin one and it moves in with your pins right away, or drag it there to choose its place.
+After the line come the open apps you haven't pinned. Pin one and it moves in with your pins right away, or drag it there to choose its place, or onto the folder.
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **When the list opens** to **Grow downward**.
 
@@ -142,7 +142,7 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 
 ### With your open apps
 
-- **An app needs you:** the dot under its icon turns into an orange line, for the same reasons its taskbar button would flash. It goes away once you've looked. A small tab also slides up from the bottom of the screen for a few seconds. Click an icon in it to go there. It waits until you leave a full-screen game or video, and stays away during Do not disturb. To never see it, turn off **Alert when an app needs you** in Settings.
+- **An app needs you:** the dot under its icon turns orange and pulses, for the same reasons its taskbar button would flash. It goes away once you've looked. A small tab also slides up from the bottom of the screen for a few seconds. Click an icon in it to go there. It waits until you leave a full-screen game or video, and stays away during Do not disturb. To never see it, turn off **Alert when an app needs you** in Settings.
 - **Recent files:** right-click an app in the bar for up to three things you last had open in it. Not every app keeps such a list.
 - **Dropping something in an app:** start dragging it, press Win while you hold on to it, and rest it on the app's icon for a moment. Winnow makes way, the app comes to the front, and you drop it there. Let go too soon and nothing happens to it.
 - **Side by side:** Ctrl+click two open apps, the left one first, then choose half and half, or which one is wider. Ctrl+click the first one again to change your mind.
@@ -178,7 +178,7 @@ Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away 
 - The app you were just in is highlighted. Two dots mean it has several windows. Point at it to pick one, or to close one.
 - Press Down for every open window. The one you used before this one is first, so Win, Down, Enter goes back and forth.
 - The date and time are at the top right.
-- Point at the bar, and the arrow beside them shows the tray's icons. Click and right-click them like you're used to. Drag the ones you always want to see to the right of the arrow, and drag them there to sort them. Drag one back over the arrow to unpin it. Or search for the app: its tray icon is in the results too, and Ctrl+P hides it from the clock or keeps it there. That's apart from pinning the app.
+- Point at the bar, and the arrow beside them shows the tray's icons. Click and right-click them like you're used to. Drag the ones you always want to see to the right of the arrow, and drag them there to sort them. Drag one back over the arrow to unpin it. Or search for the app: its tray icon is in the results too, and Ctrl+P or a right-click hides it from the clock or keeps it there. That's apart from pinning the app.
 - When there are many behind the arrow, **+12** or so at the end lists all of them by name. Typing `tray` does that too, and there you can pin with Ctrl+P and sort by dragging or with Ctrl+Up and Ctrl+Down.
 - Sound, network and battery belong to the taskbar itself, so they aren't there. If you need it for a moment, type `taskbar` and choose **Show the taskbar**. It stays until the next time you open Winnow.
 - Right-click an app in the bar to pin, move or quit it. **More…** has the rest, like uninstalling it. To quit one that runs as administrator, Windows asks you first.

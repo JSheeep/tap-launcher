@@ -3,6 +3,15 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.34.4 (Dec 29, 2026)
+- Put a pinned app in the folder without another taking its place
+- Right-click a pin and choose Move to More pins to start a folder
+- The app you're in isn't highlighted anymore
+- An app that needs you has a small, pulsing orange dot
+- That dot was sometimes missing until something else changed
+- Right-click a tray icon in a search for Winnow's own menu
+- Search stays readable when tray icons and a message share its row
+
 ## 0.34.3 (Dec 29, 2026)
 - Search for an app to find its tray icon too, and hide or keep it
 - Pinning an open app moves it in with your pins right away

@@ -12,11 +12,11 @@ using System.Windows.Threading;
 
 namespace Winnow;
 
-/// Pins: as many as you like. The bar shows the first five, and what's open. The rest is in a folder after them.
+/// Pins: as many as you like. The bar shows up to five, and what's open. The rest is in a folder after them, and you decide which.
 sealed partial class Launcher
 {
     const string MorePins = "More pins";
-    const int Places = 6, ListPlaces = 8; // five and the folder, so there's room for what's open. The list has more
+    const int Places = 6; // five and the folder, so there's room for what's open
 
     List<AppEntry> Pinned() => (cfg.Pins ?? []).Select(id => apps.FirstOrDefault(a => a.Id == id)).OfType<AppEntry>().ToList();
     List<AppEntry> Front() => Split().front;
@@ -26,6 +26,7 @@ sealed partial class Launcher
     readonly Border dropMark = new() { Width = 3, CornerRadius = new CornerRadius(1.5), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
     /// Where the pins are. It's as wide as the ones on show, and with the folder open the rest follows them in, from the right.
     readonly Canvas runway = new() { Height = 46, Background = Brushes.Transparent };
+    int iconsInBar;
     List<AppEntry> strip = []; // the apps in it, in order
     const double Step = 40;
     int fronts, slid; // how many are on show when it's closed, and how many have gone out on the left
@@ -128,8 +129,10 @@ sealed partial class Launcher
         slides++;
         if (rest.Count == 0) folderOpen = false;
         fronts = front.Count;
+        if (folderOpen) fronts = Math.Max(fronts, Math.Min(Math.Min(rest.Count, Places - 1), RoomBeside(MusicTight) - 1 - Opened().Count)); // with few pins before it, the folder takes some room of its own
         strip = folderOpen ? [.. front, .. rest] : front;
-        slid = folderOpen ? Math.Clamp(slid, 0, rest.Count) : 0;
+        slid = folderOpen ? Math.Clamp(slid, 0, strip.Count - fronts) : 0;
+        miniTitle.MaxWidth = Math.Clamp(W - 40 * (iconsInBar + fronts - front.Count) - 100, musicBox.MinWidth, 400);
         runway.Children.Clear();
         pinButtons.Clear();
         for (int i = 0; i < strip.Count; i++)
@@ -181,7 +184,7 @@ sealed partial class Launcher
         if (tile == null || rest.Count == 0) return;
         (folderOpen, slid) = (true, 0);
         FillRunway(front, rest);
-        Slide(Math.Min(rest.Count, Math.Max(1, front.Count)), 360, 7);
+        Slide(Math.Min(strip.Count - fronts, Math.Max(1, front.Count)), 360, 7);
         ShowSign(true);
     }
 
@@ -219,6 +222,7 @@ sealed partial class Launcher
     FrameworkElement? drifting, lifted;
     string carried = "";
     int? landing; // its new place among all pins
+    const int InFolder = -1; // or in the folder
 
     void PickUp(AppEntry a, FrameworkElement from, Item item, Point at)
     {
@@ -256,12 +260,13 @@ sealed partial class Launcher
         double wide = row.Width / fronts, x = (p.X - row.Left) / wide;
         if (strip.All(a => a.Id != carried))
         {
-            // An open app from after the line. Anywhere before the line will do, and it always ends up where the mark is.
-            if (p.X > row.Right + (tile != null ? wide : 0) + 4) return;
-            bool full = Pinned().Count(a => a.Id != carried) >= Places;
-            int spot = Math.Clamp((int)Math.Round(x), 0, fronts), place = spot < fronts ? Index(strip[spot]) : Index(strip[^1]) + 1;
-            if (full && place > Places - 2) (spot, place) = (Math.Max(0, spot - 1), Places - 2);
-            landing = place;
+            // An open app from after the line. Onto the folder puts it in there, anywhere else before the line pins it at the mark.
+            bool on = tile != null && Where(tile).Contains(p);
+            if (tile != null) (tile.RenderTransformOrigin, tile.RenderTransform) = (new Point(0.5, 0.5), on ? new ScaleTransform(1.16, 1.16) : Transform.Identity);
+            if (on) { landing = InFolder; return; }
+            if (p.X > row.Right + 8) return;
+            int spot = Math.Clamp((int)Math.Round(x), 0, fronts);
+            landing = spot < fronts ? Index(strip[spot]) : Index(strip[^1]) + 1;
             Mark(row.Left + spot * wide, row);
             return;
         }
@@ -312,6 +317,7 @@ sealed partial class Launcher
         nudge.Stop();
         stage.Children.Remove(drifting);
         drifting = null;
+        if (tile != null) tile.RenderTransform = Transform.Identity;
         if (lifted != null) lifted.Opacity = 1;
         lifted = null;
         dropMark.Visibility = Visibility.Collapsed;
@@ -321,13 +327,32 @@ sealed partial class Launcher
     }
 
     // ---------- order ----------
-    /// Moves a pin to another place among them all. Pins for apps that aren't installed right now keep their place at the end.
-    void Place(string id, int to)
+    /// Moves a pin to another place among them all, which can take it into the folder or out of it. Going in leaves the bar one shorter.
+    /// Coming out, the last one in the bar makes way when there are five already.
+    /// Pins for apps that aren't installed right now keep their place at the end.
+    void Place(string id, int to, bool? bar = null)
     {
         var known = Pinned().Select(a => a.Id).ToList();
-        if (cfg.Pins == null || !known.Remove(id)) return;
-        known.Insert(Math.Clamp(to, 0, known.Count), id);
+        if (cfg.Pins == null || !known.Contains(id)) return;
+        var front = InBar();
+        int n = front.Count, total = known.Count;
+        bool was = front.Any(a => a.Id == id), will = bar ?? to < n;
+        if (was && !will) { if (n < 2) { Say("The bar keeps at least one pin"); return; } n--; }
+        else if (!was && will) n = total <= Places && total - n == 1 ? total : Math.Min(n + 1, Places - 1);
+        known.Remove(id);
+        known.Insert(will ? Math.Clamp(to, 0, n - 1) : Math.Clamp(to, n, total - 1), id);
         cfg.Pins = [.. known, .. cfg.Pins.Where(p => !known.Contains(p))];
+        cfg.BarPins = n < total ? n : null;
+        cfg.Save();
+    }
+
+    /// The folder stays as it is, so one fewer in the bar.
+    void Unpin(string id)
+    {
+        var front = InBar();
+        int total = Pinned().Count, n = front.Any(a => a.Id == id) ? front.Count - 1 : front.Count;
+        if (cfg.Pins?.Remove(id) != true) return;
+        if (front.Count < total) cfg.BarPins = Math.Max(1, n) < Pinned().Count ? Math.Max(1, n) : null;
         cfg.Save();
     }
 
@@ -339,11 +364,7 @@ sealed partial class Launcher
     }
 
     /// Dropped on the folder. It goes first in there, where you'll see it.
-    void IntoFolder(int from)
-    {
-        var (front, rest) = Split();
-        if (from < front.Count && rest.Count > 0) Place(front[from].Id, Index(cfg.AsTaskbar ? rest[^1] : rest[0]));
-    }
+    void IntoFolder(int from) { var front = Front(); if (from < front.Count) Place(front[from].Id, 0, false); }
 
     void MovePin(string id, int by)
     {
@@ -356,19 +377,19 @@ sealed partial class Launcher
         Render(false);
     }
 
-    /// A new pin goes last. One that's open is already in the bar, so that joins the first five right away instead of staying after the line.
+    /// A new pin joins the bar while there's room, and so does one that's open, since that's where you see it. Otherwise it's last in the folder.
     void PinApp(string id, string name, int? to = null)
     {
-        var pins = cfg.Pins ??= [];
         var before = InBar();
-        if (!pins.Contains(id)) pins.Add(id); // ones for apps that can't be found right now stay, in case they come back
+        bool folder = Pinned().Count > before.Count;
+        if (!(cfg.Pins ??= []).Contains(id)) cfg.Pins.Add(id); // ones for apps that can't be found right now stay, in case they come back
         cfg.Save();
-        bool joins = to != null || cfg.AsTaskbar && Pinned().Any(a => a.Id == id && Running(a));
-        if (joins) Place(id, Math.Min(to ?? int.MaxValue, Pinned().Count > Places ? Places - 2 : Places));
+        if (to == InFolder) Place(id, 0, false);
+        else if (to != null || cfg.AsTaskbar && Pinned().Any(a => a.Id == id && Running(a)) || folder && before.Count < Places - 1) Place(id, to ?? Places, true);
         var now = InBar();
         var gone = before.Where(a => a.Id != id && !now.Contains(a)).ToList();
         Render(false);
-        Say("Pinned " + name + (joins && gone.Count > 0 ? $", {string.Join(" and ", gone.Select(a => a.Name))} {(gone.Count > 1 ? "are" : "is")} under {MorePins}" : !joins && Pinned().Count > Places ? $", under {MorePins}" : ""));
+        Say("Pinned " + name + (now.All(a => a.Id != id) ? $", under {MorePins}" : gone.Count > 0 ? $", {string.Join(" and ", gone.Select(a => a.Name))} {(gone.Count > 1 ? "are" : "is")} under {MorePins}" : ""));
     }
 
     void PinEntries(List<Entry> e, string id, string name)
@@ -382,10 +403,10 @@ sealed partial class Launcher
         var (front, rest) = (Front(), Rest());
         int place = front.FindIndex(p => p.Id == id), inside = rest.FindIndex(p => p.Id == id);
         bool shown = Query == "" && view is Home or MorePins;
-        if (shown && inside >= 0) e.Add(("Move to the bar", false, () => { Place(id, Index(front[^1])); Render(false); }));
+        if (shown && inside >= 0) e.Add(("Move to the bar", false, () => { Place(id, Places, true); Render(false); }));
         if (shown && (place > 0 || view == MorePins && inside > 0)) e.Add((BarOnly ? "Move left" : "Move up", false, () => MovePin(id, -1)));
         if (shown && (place >= 0 && place < front.Count - 1 || view == MorePins && inside >= 0 && inside < rest.Count - 1)) e.Add((BarOnly ? "Move right" : "Move down", false, () => MovePin(id, 1)));
-        if (shown && place >= 0 && rest.Count > 0) e.Add(("Move to More pins", false, () => { IntoFolder(place); Render(false); }));
-        e.Add(("Unpin", false, () => { pins.Remove(id); cfg.Save(); Render(false); Say("Unpinned " + name); }));
+        if (shown && place >= 0 && front.Count > 1) e.Add(("Move to More pins", false, () => { IntoFolder(place); Render(false); }));
+        e.Add(("Unpin", false, () => { Unpin(id); Render(false); Say("Unpinned " + name); }));
     }
 }
