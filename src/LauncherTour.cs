@@ -87,6 +87,7 @@ sealed partial class Launcher
             says.Margin = new Thickness(0, 4, 0, 12);
             card.Body.Children.Add(says);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { TourWindow.Press("Skip the tour", 2, () => { EndTour(); Say("Type tips to see what it can do"); }), TourWindow.Press("Next", 0, () => { if (step < 3) StepTo(step + 1); else { Dismiss(false); Yours(); } }) } };
+            foreach (Button b in buttons.Children) b.Focusable = false; // or a press gives the card the keyboard, and Winnow closes before it counts
             DockPanel.SetDock(buttons, Dock.Right);
             card.Body.Children.Add(new DockPanel { Children = { buttons, TourWindow.Dots(step - 1, 3) } });
             card.Show();

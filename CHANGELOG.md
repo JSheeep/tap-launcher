@@ -3,6 +3,9 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.35.1 (Dec 30, 2026)
+- Next in the welcome tour goes to the next step again
+
 ## 0.35.0 (Dec 30, 2026)
 - One row for your pins and open apps: no folder, no line
 - Pins keep their place, open or not, and a dot means open
