@@ -24,7 +24,7 @@ sealed partial class Launcher
     List<OpenWindow> Of(AppEntry a) => windows.Where(w => OpenWindows.Belongs(w, a)).ToList();
 
     /// The pins with their own place in the bar. The rest is in the folder, open or not.
-    List<AppEntry> InBar() { var all = Pinned(); return all.Count <= Places ? all : all[..(Places - 1)]; }
+    List<AppEntry> InBar() { var all = Pinned(); return all[..(cfg.BarPins is { } n ? Math.Clamp(n, Math.Min(1, all.Count), all.Count) : all.Count <= Places ? all.Count : Places - 1)]; }
 
     /// What's open and isn't pinned.
     List<Group> Opened()
@@ -62,9 +62,9 @@ sealed partial class Launcher
             for (int i = front.Count - 1; i >= 0 && front.Count + (rest.Count > 0 ? 1 : 0) > room; i--) if (!Running(front[i])) { rest.Insert(0, front[i]); front.RemoveAt(i); }
             return (front, rest);
         }
-        if (cfg.AsTaskbar) all = all.Where(a => !Running(a)).ToList(); // the open ones are listed as windows
-        int most = BarOnly ? Places : ListPlaces;
-        return all.Count <= most ? (all, []) : (all[..(most - 1)], all[(most - 1)..]);
+        var bar = InBar();
+        var inside = all.Except(bar).ToList();
+        return cfg.AsTaskbar ? (bar.Where(a => !Running(a)).ToList(), inside.Where(a => !Running(a)).ToList()) : (bar, inside); // the open ones are listed as windows
     }
 
     Button AppButton(Item item, string key, List<OpenWindow> mine, Action press)
@@ -82,7 +82,6 @@ sealed partial class Launcher
         if (PairBadge(key) is { } badge) ((Grid)b.Content).Children.Add(badge);
         else if (MutedBadge(item.Title, mine) is { } noise) { ((Grid)b.Content).Children.Add(noise); NoiseClick(b, noise, item.Title, mine); }
         HoldOver(b, "Hold to " + (mine.Count > 0 ? "bring " + item.Title + " forward" : "open " + item.Title), () => BringForward(item, mine));
-        if (cfg.AsTaskbar && mine.Any(w => w.Handle == before)) b.SetResourceReference(BackgroundProperty, "Pick"); // where you came from
         b.MouseRightButtonUp += (_, e) => { HidePeek(); BarMenu(key, b, item, mine); e.Handled = true; };
         if (cfg.AsTaskbar && mine.Count > 1)
         {

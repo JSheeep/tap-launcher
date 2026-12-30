@@ -128,9 +128,9 @@ Ctrl+K on a scene edits, updates or deletes it. While editing, click a value, or
 
 Winnow opens as a small bar in the middle of the screen. Start typing for results, or press Down, or scroll down over the bar, for everything: your pinned apps, and icons at the bottom for settings, power, all apps, sound, display and devices. Point at one and its name shows on the right. The arrow keys reach them too, past the last row.
 
-The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: with more than six, the bar keeps your first five and puts the rest in a folder after them. They stay there when they're open too, and a dot under the folder tells you one is. Click it and they slide into the row, and scroll if there are more. Drag apps onto the folder, or anywhere along the row while it's open.
+The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: with more than six, the bar keeps five and puts the rest in a folder after them. To choose what goes in, drag a pin onto the folder, or right-click it and choose **Move to More pins**, which also starts a folder when there isn't one. **Move to the bar** takes it out again. Apps in the folder stay there when they're open too, and a dot under the folder tells you one is. Click it and they slide into the row, and scroll if there are more. While it's open, you can drag apps anywhere along the row.
 
-After the line come the open apps you haven't pinned. Pin one and it moves in with your pins right away, or drag it there to choose its place.
+After the line come the open apps you haven't pinned. Pin one and it moves in with your pins right away, or drag it there to choose its place, or onto the folder.
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **When the list opens** to **Grow downward**.
 

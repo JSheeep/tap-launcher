@@ -1069,7 +1069,7 @@ sealed partial class Launcher : Window
         {
             if (!gone) { if (DateTime.Now < until) Motion.Soon(Look, 2000); return; }
             apps = apps.Where(a => a.Id != id).ToList();
-            if (cfg.Pins?.Remove(id) == true) cfg.Save();
+            Unpin(id);
             Refresh(open && view is Home or AllApps);
             Motion.Soon(LoadApps, 3000); // and anything else that went with it
         });
@@ -1615,6 +1615,7 @@ sealed partial class Launcher : Window
             appButtons.Clear();
             var (front, rest) = Split();
             var others = Opened();
+            iconsInBar = front.Count + others.Count + (rest.Count > 0 ? 1 : 0);
             FillRunway(front, rest);
             if (front.Count > 0 || rest.Count > 0) pinIcons.Children.Add(runway);
             int icons = front.Count + others.Count + (rest.Count > 0 ? 1 : 0);
