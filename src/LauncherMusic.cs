@@ -20,6 +20,8 @@ sealed partial class Launcher
     readonly Grid artSpot = new() { Width = 28, Height = 28, Margin = new Thickness(11, 0, 4, 0), Cursor = Cursors.Hand, Background = Brushes.Transparent };
     readonly Grid musicBox = new() { MinWidth = 175 };
     bool crowded; // so many icons that the music makes do with three buttons
+    bool coverOnly; // or even with only its cover. Pointing at that shows the rest beside the bar
+    const string MusicPeek = "music:";
     readonly StackPanel musicKeys = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Opacity = 0, IsHitTestVisible = false };
     readonly Border lane = new() { Height = 2, VerticalAlignment = VerticalAlignment.Bottom, Opacity = 0 }, ghost = new() { Height = 2, Width = 0, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0 };
     readonly Grid seek = new() { Height = 10, VerticalAlignment = VerticalAlignment.Bottom, Background = Brushes.Transparent, Cursor = Cursors.Hand, Visibility = Visibility.Collapsed };
@@ -50,6 +52,8 @@ sealed partial class Launcher
 
         DockPanel.SetDock(artSpot, Dock.Right);
         artSpot.MouseLeftButtonUp += (_, e) => { if (!BarOnly) return; OpenPlaying(); e.Handled = true; };
+        artSpot.MouseEnter += (_, _) => { if (coverOnly && BarOnly) PeekSoon(MusicPeek); };
+        artSpot.MouseLeave += (_, _) => { if (coverOnly) PeekAway(); };
         music.Children.Add(artSpot);
         musicBox.Children.Add(miniTitle);
         musicBox.Children.Add(musicKeys);
@@ -84,6 +88,34 @@ sealed partial class Launcher
             e.Handled = true;
         };
         seek.LostMouseCapture += (_, _) => { if (dragged == null) return; dragged = null; ShowProgress(); if (!seek.IsMouseOver) Unpoint(Spot.Line); };
+    }
+
+    /// The title gets what the icons leave free. It's the first thing to go when they need the room.
+    void FitMusic(int icons)
+    {
+        coverOnly = icons > RoomBeside(MusicTight);
+        crowded = !coverOnly && icons > RoomBeside(Music);
+        musicBox.Visibility = coverOnly ? Visibility.Collapsed : Visibility.Visible;
+        musicBox.MinWidth = crowded ? 105 : 175;
+        miniTitle.MaxWidth = Math.Clamp(W - 40 * icons - 100, musicBox.MinWidth, 400);
+        if (coverOnly || musicKeys.Parent == musicBox) return;
+        (musicKeys.Parent as Panel)?.Children.Remove(musicKeys);
+        musicKeys.Margin = default;
+        musicKeys.HorizontalAlignment = HorizontalAlignment.Right;
+        musicBox.Children.Add(musicKeys);
+        ShowPointed();
+    }
+
+    /// The title, the artist and the buttons, for when the bar only has room for the cover.
+    void PeekMusic()
+    {
+        if (!coverOnly || !cfg.ShowMusic || media is not { } m) { HidePeek(); return; }
+        TextBlock Line(string s, string color, double top) { var t = Text(s, 13, color); (t.TextTrimming, t.TextAlignment, t.Margin) = (TextTrimming.CharacterEllipsis, TextAlignment.Center, new Thickness(12, top, 12, 0)); return t; }
+        (musicKeys.Parent as Panel)?.Children.Remove(musicKeys);
+        musicKeys.BeginAnimation(OpacityProperty, null);
+        (musicKeys.Opacity, musicKeys.IsHitTestVisible, musicKeys.HorizontalAlignment, musicKeys.Margin) = (1, true, HorizontalAlignment.Center, new Thickness(0, 4, 0, 2));
+        ShowKeys();
+        PeekWith(MusicPeek, artSpot, m.Artist == "" ? [Line(m.Title, "Text", 8), musicKeys] : [Line(m.Title, "Text", 8), Line(m.Artist, "Mut", 1), musicKeys]);
     }
 
     Button Toggle(string glyph, string name, Action click)
@@ -149,8 +181,7 @@ sealed partial class Launcher
     {
         bool keys = pointed == Spot.Music, line = pointed == Spot.Line;
         Ease(miniTitle, OpacityProperty, keys ? 0 : 1);
-        Ease(musicKeys, OpacityProperty, keys ? 1 : 0);
-        musicKeys.IsHitTestVisible = keys;
+        if (!coverOnly) { Ease(musicKeys, OpacityProperty, keys ? 1 : 0); musicKeys.IsHitTestVisible = keys; }
         foreach (var b in new[] { progress, lane, ghost }) Ease(b, HeightProperty, line ? 5 : 2, 110);
         Ease(lane, OpacityProperty, line ? 1 : 0, 110);
         Ease(ghost, OpacityProperty, line ? 0.45 : 0, 110);

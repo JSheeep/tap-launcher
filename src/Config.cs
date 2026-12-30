@@ -107,7 +107,6 @@ sealed class Config
     public Scene? SceneBack { get; set; }            // how things were before it
     public DateTime SceneAt { get; set; }
     public List<string>? Pins { get; set; }
-    public int? BarPins { get; set; }                // how many of them come before the folder. Empty until there is one: then the first five
     public List<string> TrayPins { get; set; } = new(); // tray icons that are always beside the time, in order
     public Dictionary<string, int> Uses { get; set; } = new();
 
