@@ -197,7 +197,7 @@ sealed partial class Launcher
             "mute" => Hush("Mute " + app.Name, "Mute", true, 0),
             "unmute" => Hush("Unmute " + app.Name, "Unmute", false, 0),
             "pin" when cfg.Pins?.Contains(app.Id) == true => new() { Title = app.Name + " is pinned", Verb = "" },
-            "pin" => new() { Title = "Pin " + app.Name, Verb = "Pin", Run = () => { (cfg.Pins ??= []).Add(app.Id); cfg.Save(); Render(false); Say("Pinned " + app.Name); return false; } },
+            "pin" => new() { Title = "Pin " + app.Name, Verb = "Pin", Run = () => { PinApp(app.Id, app.Name); return false; } },
             _ when cfg.Pins?.Contains(app.Id) != true => new() { Title = app.Name + " isn't pinned", Verb = "" },
             _ => new() { Title = "Unpin " + app.Name, Verb = "Unpin", Run = () => { cfg.Pins!.Remove(app.Id); cfg.Save(); Render(false); Say("Unpinned " + app.Name); return false; } }
         };

@@ -109,7 +109,9 @@ sealed partial class Launcher
     {
         var item = g.App is { } a ? AppItem(a) : WindowItem(g.Windows[0]);
         if (g.App == null) item.Title = g.Windows[0].App is { Length: > 0 } n ? n : g.Windows[0].Title;
-        return AppButton(item, g.Key, g.Windows, () => Run(item));
+        var b = AppButton(item, g.Key, g.Windows, () => Run(item));
+        if (g.App is { } app) Carriable(b, app, item);
+        return b;
     }
 
     static FrameworkElement Divider()

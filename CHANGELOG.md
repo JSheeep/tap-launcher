@@ -5,6 +5,8 @@ Newest first. Winnow shows this too: type `what's new`.
 
 ## 0.34.3 (Dec 29, 2026)
 - Search for an app to find its tray icon too, and hide or keep it
+- Pinning an open app moves it in with your pins right away
+- Drag an open app in among your pins to pin it there
 
 ## 0.34.2 (Dec 29, 2026)
 - The Windows key opens only Winnow over apps that run as administrator

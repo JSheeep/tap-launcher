@@ -197,7 +197,7 @@ sealed partial class Launcher
         Motion.Soon(() => { if (slides == mine && BarOnly) { var (front, rest) = Split(); FillRunway(front, rest); } }, 400);
     }
 
-    /// With the folder open, any of them can be picked up and put down anywhere in the row.
+    /// With the folder open, any of them can be picked up and put down anywhere in the row. An open app can be picked up to pin it.
     void Carriable(Button b, AppEntry a, Item item)
     {
         Point? press = null;
@@ -222,6 +222,7 @@ sealed partial class Launcher
 
     void PickUp(AppEntry a, FrameworkElement from, Item item, Point at)
     {
+        HidePeek();
         (carried, lifted, landing, hovering) = (a.Id, from, null, 0);
         from.Opacity = 0.3;
         drifting = FileIcon(item, 34);
@@ -253,6 +254,17 @@ sealed partial class Launcher
         var row = Where(runway);
         if (!Where(dock).Contains(p) || fronts == 0) return;
         double wide = row.Width / fronts, x = (p.X - row.Left) / wide;
+        if (strip.All(a => a.Id != carried))
+        {
+            // An open app from after the line. Anywhere before the line will do, and it always ends up where the mark is.
+            if (p.X > row.Right + (tile != null ? wide : 0) + 4) return;
+            bool full = Pinned().Count(a => a.Id != carried) >= Places;
+            int spot = Math.Clamp((int)Math.Round(x), 0, fronts), place = spot < fronts ? Index(strip[spot]) : Index(strip[^1]) + 1;
+            if (full && place > Places - 2) (spot, place) = (Math.Max(0, spot - 1), Places - 2);
+            landing = place;
+            Mark(row.Left + spot * wide, row);
+            return;
+        }
         // Near either end the row moves along, one at a time.
         int go = x < 0.4 ? -1 : x > fronts - 0.4 && x < fronts + 1 ? 1 : 0;
         if (go != 0 && slid + go >= 0 && slid + go <= strip.Count - fronts)
@@ -284,7 +296,9 @@ sealed partial class Launcher
         e.Handled = true;
         var (id, to) = (carried, landing);
         DropGhost();
-        if (to is { } place) { Place(id, place); Render(false); }
+        if (to is not { } place) return;
+        if (strip.Any(a => a.Id == id)) { Place(id, place); Render(false); }
+        else if (apps.FirstOrDefault(a => a.Id == id) is { } app) PinApp(id, app.Name, place);
     }
 
     void LetGo(object s, MouseEventArgs e) { if (e.OriginalSource == stage) DropGhost(); }
@@ -342,24 +356,34 @@ sealed partial class Launcher
         Render(false);
     }
 
+    /// A new pin goes last. One that's open is already in the bar, so that joins the first five right away instead of staying after the line.
+    void PinApp(string id, string name, int? to = null)
+    {
+        var pins = cfg.Pins ??= [];
+        var before = InBar();
+        if (!pins.Contains(id)) pins.Add(id); // ones for apps that can't be found right now stay, in case they come back
+        cfg.Save();
+        bool joins = to != null || cfg.AsTaskbar && Pinned().Any(a => a.Id == id && Running(a));
+        if (joins) Place(id, Math.Min(to ?? int.MaxValue, Pinned().Count > Places ? Places - 2 : Places));
+        var now = InBar();
+        var gone = before.Where(a => a.Id != id && !now.Contains(a) && !Running(a)).ToList();
+        Render(false);
+        Say("Pinned " + name + (joins && gone.Count > 0 ? $", {string.Join(" and ", gone.Select(a => a.Name))} {(gone.Count > 1 ? "are" : "is")} under {MorePins}" : !joins && Pinned().Count > Places ? $", under {MorePins}" : ""));
+    }
+
     void PinEntries(List<Entry> e, string id, string name)
     {
         var pins = cfg.Pins ??= [];
         if (!pins.Contains(id))
         {
-            e.Add(("Pin", false, () =>
-            {
-                pins.Add(id); // ones for apps that can't be found right now stay, in case they come back
-                cfg.Save();
-                Render(false);
-                Say("Pinned " + name + (Pinned().Count > Places ? $", under {MorePins}" : ""));
-            }));
+            e.Add(("Pin", false, () => PinApp(id, name)));
             return;
         }
         var (front, rest) = (Front(), Rest());
         int place = front.FindIndex(p => p.Id == id), inside = rest.FindIndex(p => p.Id == id);
         bool shown = Query == "" && view is Home or MorePins;
         if (shown && inside >= 0) e.Add(("Move to the bar", false, () => { Place(id, Index(front[^1])); Render(false); }));
+        if (shown && BarOnly && place < 0 && inside < 0 && cfg.AsTaskbar) e.Add(("Move to the first five", false, () => PinApp(id, name)));
         if (shown && (place > 0 || view == MorePins && inside > 0)) e.Add((BarOnly ? "Move left" : "Move up", false, () => MovePin(id, -1)));
         if (shown && (place >= 0 && place < front.Count - 1 || view == MorePins && inside >= 0 && inside < rest.Count - 1)) e.Add((BarOnly ? "Move right" : "Move down", false, () => MovePin(id, 1)));
         if (shown && place >= 0 && rest.Count > 0) e.Add(("Move to More pins", false, () => { IntoFolder(place); Render(false); }));
