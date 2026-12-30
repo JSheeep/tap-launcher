@@ -76,6 +76,7 @@ static class Check
         var east = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
         string lost = string.Join(", ", Dates.Places.Where(p => Dates.Elsewhere("time in " + p, noon, east) == null));
         Say("time zones", lost == "" && Dates.Elsewhere("3pm pst in est", noon, east)?.answer == "6:00 PM", lost == "" ? "all places known" : "unknown: " + lost);
+        try { Tones(folder, Say); } catch (Exception ex) { Say("app icons in one color", false, ex.Message); }
         try { Everyday(folder, Say); } catch (Exception ex) { Say("everyday things", false, ex.Message); }
         // Not a reason to stop: the build's Windows may not have search turned on.
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -107,6 +108,47 @@ static class Check
     [System.Runtime.InteropServices.DllImport("winsqlite3")] static extern int sqlite3_close(IntPtr db);
 
     /// Emoji in color, bookmarks from a Firefox database, and cleaning up only what's old.
+    /// Icons in one color, on both themes and side by side in icons.png. Two are in loose parts, one of them light, and only get a tile where that part would vanish.
+    static void Tones(string folder, Action<string, bool, string> say)
+    {
+        static BitmapSource Draw(Action<DrawingContext> how)
+        {
+            var v = new DrawingVisual();
+            using (var d = v.RenderOpen()) { d.PushTransform(new ScaleTransform(1.28, 1.28)); how(d); }
+            var r = new RenderTargetBitmap(128, 128, 96, 96, PixelFormats.Pbgra32);
+            r.Render(v);
+            r.Freeze();
+            return r;
+        }
+        static Brush Of(byte r, byte g, byte b) => new SolidColorBrush(Color.FromRgb(r, g, b));
+        void Loose(DrawingContext d, Brush bar)
+        {
+            d.DrawRoundedRectangle(bar, null, new Rect(15, 10, 23, 80), 5, 5);
+            d.DrawGeometry(Of(255, 91, 36), null, Geometry.Parse("M50 10A40 40 0 0 1 50 90A4 4 0 0 1 46 86V14A4 4 0 0 1 50 10Z"));
+        }
+        var white = Draw(d => Loose(d, Of(244, 244, 245)));
+        var black = Draw(d => Loose(d, Of(20, 20, 22)));
+        var round = Draw(d => { d.DrawEllipse(Of(88, 101, 242), null, new Point(50, 50), 46, 46); d.DrawRoundedRectangle(Brushes.White, null, new Rect(28, 38, 44, 26), 10, 10); });
+        var strip = Draw(d => { d.DrawRectangle(Of(52, 90, 160), null, new Rect(5, 5, 90, 90)); d.DrawRectangle(Of(225, 235, 250), null, new Rect(5, 5, 90, 24)); });
+        var icons = new[] { white, black, round, strip };
+        var cover = Color.FromRgb(63, 193, 228);
+        var rows = new (IconTone tone, Color ground)[] { (IconTone.Of(cover, false), Color.FromRgb(250, 243, 243)), (IconTone.Of(cover, true), Color.FromRgb(38, 34, 35)), (IconTone.Light, Color.FromRgb(250, 250, 251)), (IconTone.Dark, Color.FromRgb(28, 28, 30)) };
+        var all = new DrawingVisual();
+        using (var d = all.RenderOpen())
+            for (int y = 0; y < rows.Length; y++)
+            {
+                d.DrawRectangle(new SolidColorBrush(rows[y].ground), null, new Rect(0, y * 160, 640, 160));
+                for (int x = 0; x < icons.Length; x++) d.DrawImage(rows[y].tone.Paint(icons[x]), new Rect(16 + x * 156, y * 160 + 16, 128, 128));
+            }
+        var sheet = new RenderTargetBitmap(640, 640, 96, 96, PixelFormats.Pbgra32);
+        sheet.Render(all);
+        File.WriteAllBytes(System.IO.Path.Combine(folder, "icons.png"), Shot.Png(sheet));
+        // A tile fills more of the space than the loose parts do.
+        string got = "";
+        foreach (var (tone, _) in rows) foreach (var icon in new[] { white, black }) got += Pixels(tone.Paint(icon)).Count(p => p.a > 200) > 13000 ? "tile " : "plain ";
+        say("app icons in one color", got == "tile tile plain plain tile tile plain plain ", got);
+    }
+
     static void Everyday(string folder, Action<string, bool, string> say)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();

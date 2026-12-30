@@ -149,7 +149,7 @@ Point at the music for shuffle, back, play, next and repeat, as far as the playe
 
 While something plays, the cover's colors wash down from the top. Turn that off with **Cover colors**.
 
-**App icons** has two choices. **Match the cover** redraws them in the cover's color, or light or dark like your theme while nothing plays. With **Cover colors** off it's called **Match the theme**, and they're always light or dark. **Original** leaves them as they are.
+**App icons** has two choices. **Match the cover** redraws them in the cover's color, or light or dark like your theme while nothing plays. With **Cover colors** off it's called **Match the theme**, and they're always light or dark. On the light theme, an icon with a loose white part gets a tile behind it, so you can see all of it. **Original** leaves them as they are.
 
 ### With your open apps
 

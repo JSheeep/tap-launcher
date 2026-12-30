@@ -15,18 +15,19 @@ sealed class IconTone
     public string Key { get; }
 
     readonly double mid; // where between dark and light the biggest part of every icon goes
+    bool bright;         // for the light theme, where a loose light part of an icon can't be seen
 
     IconTone(string key, double mid, params (double, double, double)[] steps) => (Key, this.mid, this.steps) = (key, mid, steps);
 
     /// For the light theme, with enough gray left in them to stand out on it.
-    public static readonly IconTone Light = new("light", 0.42, (112, 112, 119), (160, 160, 167), (230, 230, 234));
+    public static readonly IconTone Light = new("light", 0.42, (112, 112, 119), (160, 160, 167), (230, 230, 234)) { bright = true };
     /// For the dark theme, the same way around.
     public static readonly IconTone Dark = new("dark", 0.42, (42, 42, 47), (86, 86, 92), (190, 190, 195));
 
-    public static IconTone Of(Color c)
+    public static IconTone Of(Color c, bool dark)
     {
         (double, double, double) To(double k, double white) => (c.R * k + (255 - c.R * k) * white, c.G * k + (255 - c.G * k) * white, c.B * k + (255 - c.B * k) * white);
-        return new($"{c.R} {c.G} {c.B}", 0.25, To(0.28, 0.02), To(0.86, 0), To(1, 0.82));
+        return new($"{c.R} {c.G} {c.B} {dark}", 0.25, To(0.28, 0.02), To(0.86, 0), To(1, 0.82)) { bright = !dark };
     }
 
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BitmapSource, BitmapSource>[] quiet = [new(), new(), new(), new()];
@@ -85,17 +86,26 @@ sealed class IconTone
         {
             double t = Place(part[i]);
             t = (flip ? 1 - t : t) - body;
-            t = Math.Clamp(mid + t * (t < 0 ? down : up), 0, 1) * 2;
-            var (a, b) = t < 1 ? (steps[0], steps[1]) : (steps[1], steps[2]);
-            if (t >= 1) t = Math.Min(1, t - 1);
-            px[i * 4] = (byte)(a.b + (b.b - a.b) * t);
-            px[i * 4 + 1] = (byte)(a.g + (b.g - a.g) * t);
-            px[i * 4 + 2] = (byte)(a.r + (b.r - a.r) * t);
+            part[i] = Math.Clamp(mid + t * (t < 0 ? down : up), 0, 1) * 2;
         }
-        Round(px, w, h);
+        bool tile = bright && IconTile.Needed(px, part, w, h);
+        for (int i = 0; i < n; i++)
+        {
+            var c = Shade(tile ? 1.2 + part[i] * 0.4 : part[i]); // on a tile everything is lighter than the tile
+            (px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) = ((byte)c.b, (byte)c.g, (byte)c.r);
+        }
+        if (tile) px = IconTile.On(px, w, h, Shade(mid * 2)); else Round(px, w, h);
         var res = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, px, w * 4);
         res.Freeze();
         return done[icon] = res;
+    }
+
+    /// From 0, the darkest, over 1 in the middle to 2, the lightest.
+    (double r, double g, double b) Shade(double t)
+    {
+        var (a, b) = t < 1 ? (steps[0], steps[1]) : (steps[1], steps[2]);
+        if (t >= 1) t = Math.Min(1, t - 1);
+        return (a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
     }
 
     /// Square tiles get the round corners the others already have.

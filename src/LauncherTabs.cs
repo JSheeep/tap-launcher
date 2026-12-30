@@ -264,7 +264,7 @@ sealed partial class Launcher
     void SetTone(bool dark)
     {
         var accent = media != null && cfg.ShowMusic && cfg.CoverColors < 2 ? cover?.Accent(true) : null;
-        var want = cfg.OwnIcons ? null : accent is { } c ? IconTone.Of(c) : dark ? IconTone.Dark : IconTone.Light;
+        var want = cfg.OwnIcons ? null : accent is { } c ? IconTone.Of(c, dark) : dark ? IconTone.Dark : IconTone.Light;
         if (want?.Key == tone?.Key) return;
         tone = want;
         foreach (var r in toned) if (r.TryGetTarget(out var img) && img.Tag is BitmapSource own) img.Source = tone?.Paint(own) ?? own;
