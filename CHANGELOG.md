@@ -4,6 +4,8 @@ Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
 ## 0.37.0 (Dec 30, 2026)
+- Switch sound from search: type `speakers`, or your headset
+- Menus under the bar sit neatly below it, like the volumes
 - Say it your way: `make spotify a bit quieter`
 - Options too: `stop showing recent files`, `bigger text`
 - Finds what you're after in `how do i change my wallpaper`

@@ -1259,6 +1259,35 @@ sealed partial class Launcher : Window
 
     Item? BrightnessItem() => brightness is not { } b ? null : new() { Key = "brightness", Title = "Brightness", Glyph = Glyphs.Sun, Level = b, ReadLevel = () => brightness, SetLevel = l => { brightness = wantedBrightness = l; dim.Stop(); dim.Start(); } };
 
+    /// A speaker or headset. Choosing it sends the sound there, and the list stays so you see the check move.
+    Item OutputItem(AudioDevice o) => new()
+    {
+        Key = o.Id, Learn = o.Id, Title = NameOf(o), Glyph = Glyphs.Outputs.FirstOrDefault(g => g.name == IconOf(o)).path ?? Glyphs.Output, OutputId = o.Id, Tick = o.Current, Verb = "Use this output",
+        Run = () =>
+        {
+            if (!Audio.SetOutput(o.Id)) Say("Windows didn't allow that change");
+            LoadState();
+            return false;
+        }
+    };
+
+    /// Speakers and headsets by their own name, the one you gave them, or what they are: "speakers", "headset", "switch to my a50".
+    IEnumerable<(int, Item)> OutputRows(string q)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(q, "^(?:(?:switch|change|go|move|put|play|send)(?: (?:the |my )?(?:sound|audio|output|music|it))?(?: over| back)? (?:to|on|through) |use )(?:the |my )?(.+)$");
+        string name = m.Success ? m.Groups[1].Value : q;
+        if (name.Length < 3) yield break;
+        foreach (var o in outputs)
+        {
+            string kind = IconOf(o) switch { "Speaker" => "speakers", "Headphones" or "Headset" or "Earbuds" => "headphones headset earbuds", _ => "" };
+            int s = Math.Max(Search.Words(NameOf(o), kind, name), Search.Score(o.Name, name));
+            if (s < 300) continue;
+            var it = OutputItem(o);
+            it.Right = o.Current ? "In use" : "Sound output";
+            yield return (s + 320, it); // ahead of the page it's on
+        }
+    }
+
     Item? RateItem() => rate <= 1 ? null : new() { Opens = true, Key = Rates, Title = Rates, Glyph = Glyphs.Pulse, Right = rate + " Hz", Verb = "Change", Learn = Rates, Run = () => { Go(Rates); return false; } };
 
     Item? HdrItem() => hdr is not { } h ? null : new() { Key = "hdr", Title = "HDR", Glyph = Glyphs.Half, Switch = h, Verb = h ? "Turn off" : "Turn on", Learn = "hdr", Run = () => { SetHdr(!h); return false; } };
@@ -1318,13 +1347,7 @@ sealed partial class Launcher : Window
         }
         else if (view == Sound)
         {
-            foreach (var o in outputs)
-                res.Add(new() { Key = o.Id, Title = NameOf(o), Glyph = Glyphs.Outputs.FirstOrDefault(g => g.name == IconOf(o)).path ?? Glyphs.Output, OutputId = o.Id, Tick = o.Current, Verb = "Use this output", Run = () =>
-                {
-                    if (!Audio.SetOutput(o.Id)) Say("Windows didn't allow that change");
-                    LoadState();
-                    return false;
-                } });
+            res.AddRange(outputs.Select(OutputItem));
             if (VolumeItem() is { } loud) { loud.Gap = true; res.Add(loud); }
             foreach (var a in volumes.Where(v => !cfg.HiddenVolumes.ContainsKey(v.Path)).Take(8))
                 res.Add(new() { Key = a.Path, Title = a.Name, IconPath = a.Path, VolumePath = a.Path, Level = a.Level, SetLevel = l => Audio.SetApp(a.Path, l) });
@@ -1514,6 +1537,8 @@ sealed partial class Launcher : Window
         }
         foreach (var (it, words) in new (Item?, string)[] { (RateItem(), "hz display monitor screen fps"), (HdrItem(), "display color"), (DarkItem(), "theme light") })
             if (it != null && q.Length > 2 && Words(it.Title, words) is > 0 and var d) scored.Add((d + 40 + ours, it));
+        var sounds = OutputRows(q).ToList();
+        scored.AddRange(sounds);
         // Each setting by itself, ready to change right here. It only leads when its name is what's being typed: otherwise "battery" and Enter
         // would switch off the alerts, when it's the battery you wanted to see.
         if (q.Length > 2) foreach (var (it, words) in Preferences())
@@ -1579,7 +1604,7 @@ sealed partial class Launcher : Window
         }
 
         // A pick made at least twice for exactly this goes first.
-        if (cfg.Usual(q) is { } usual)
+        if (cfg.Usual(q) is { } usual && !(usual == Sound && sounds.Count > 0)) // that page was only the way to them
             for (int i = 0; i < scored.Count; i++) if (scored[i].item.Learn == usual) scored[i] = (scored[i].score + 3000, scored[i].item);
 
         // "open my downloads folder" is about "downloads".
@@ -1751,6 +1776,7 @@ sealed partial class Launcher : Window
         {
             var tickMark = Draw(Glyphs.Check, 17, "Text", 2.2);
             DockPanel.SetDock(tickMark, Dock.Right);
+            if (item.Right != "") tickMark.Margin = new Thickness(9, 0, 0, 0);
             line.Children.Add(tickMark);
         }
         if (item.Switch is { } flipped)
@@ -2006,6 +2032,7 @@ sealed partial class Launcher : Window
 
     FrameworkElement? menuAt, closedByPress;
     long menuClosed = -1000;
+    const double BarGap = 9, MenuTop = 8, MenuSide = 16; // the empty edge a menu has above and beside it, for its shadow
 
     void ShowMenu(FrameworkElement at, IEnumerable<Entry> entries, PlacementMode where, Action? after = null)
     {
@@ -2016,6 +2043,18 @@ sealed partial class Launcher : Window
         {
             m.HorizontalOffset = 0;
             m.CustomPopupPlacementCallback = (size, target, _) => [new(new Point(target.Width - size.Width + 16 * size.Width / Math.Max(1, m.ActualWidth), target.Height), PopupPrimaryAxis.Horizontal)];
+        }
+        else if (where == PlacementMode.Bottom && BarOnly && at.IsDescendantOf(shell)) // under the bar, in the middle of its icon, like the panels there
+        {
+            (m.Placement, m.HorizontalOffset, m.VerticalOffset) = (PlacementMode.Custom, 0, 0);
+            var spot = at.TransformToAncestor(stage).TransformBounds(new Rect(at.RenderSize));
+            double bottom = shell.TranslatePoint(new Point(0, shell.ActualHeight), stage).Y;
+            m.CustomPopupPlacementCallback = (size, _, _) =>
+            {
+                double s = VisualTreeHelper.GetDpi(this).DpiScaleX, wide = size.Width / s;
+                double left = Math.Clamp(spot.X + spot.Width / 2 - wide / 2, -MenuSide, Math.Max(-MenuSide, stage.ActualWidth - wide + MenuSide)); // never past the bar's own edges
+                return [new(new Point((left - spot.X) * s, (bottom + BarGap - MenuTop - spot.Y) * s), PopupPrimaryAxis.Horizontal)];
+            };
         }
         foreach (var e in entries)
         {
