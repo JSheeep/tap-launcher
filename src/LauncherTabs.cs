@@ -193,7 +193,7 @@ sealed partial class Launcher
         double middle = icon.TranslatePoint(new Point(icon.ActualWidth / 2, 0), stage).X;
         what.Margin = default;
         what.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        what.Margin = new Thickness(Math.Clamp(middle - what.DesiredSize.Width / 2, 0, Math.Max(0, stage.ActualWidth - what.DesiredSize.Width)), bar.Y + 9, 0, 0);
+        what.Margin = new Thickness(Math.Clamp(middle - what.DesiredSize.Width / 2, 0, Math.Max(0, stage.ActualWidth - what.DesiredSize.Width)), bar.Y + BarGap, 0, 0);
     }
 
     void BuildPeek()

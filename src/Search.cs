@@ -188,7 +188,7 @@ static class Search
         ("DNS settings", "network-status", "ip address"), ("Airplane mode", "network-airplanemode", ""), ("Network adapters", "control.exe ncpa.cpl", "connections ip"), ("Firewall", "control.exe firewall.cpl", "allow app block"),
         ("Screen timeout", "powersleep", "turn off sleep minutes"), ("Power plan", "control.exe powercfg.cpl", "high performance balanced"),
         ("Lid and power button", "control.exe /name Microsoft.PowerOptions /page pageGlobalSettings", "close laptop fast startup"), ("Screen saver", "control.exe desk.cpl,,1", "wait"),
-        ("Advanced display", "display-advanced", "refresh rate hz monitor info"), ("Screen resolution", "display", "scale"), ("Sound control panel", "control.exe mmsys.cpl", "playback recording devices classic microphone level"),
+        ("Advanced display", "display-advanced", "refresh rate hz monitor info"), ("Screen resolution", "display", "scale"), ("Control Panel", "control.exe", "classic old settings"), ("Sound control panel", "control.exe mmsys.cpl", "playback recording devices classic microphone level"),
         ("Sound input", "sound", "microphone volume test"), ("AutoPlay", "autoplay", "usb drive"), ("Time zone", "dateandtime", "clock"), ("Date and number format", "regionformatting", "region week"),
         ("Keyboard layout", "regionlanguage", "input language add"), ("Touch keyboard", "personalization-touchkeyboard", "on screen"), ("RGB lighting", "personalization-lighting", "dynamic keyboard led"),
         ("Start menu settings", "personalization-start", "recommended"), ("Update history", "windowsupdate-history", "installed patches"), ("Pause updates", "windowsupdate", ""),

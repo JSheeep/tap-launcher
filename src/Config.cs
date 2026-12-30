@@ -92,6 +92,7 @@ sealed class Config
     public const double Dim = 0.13, RowHeight = 38;
     public double Zoom() => new[] { 0.88, 1, 1.15 }[Math.Clamp(Size, 0, 2)];
     public bool? Welcomed { get; set; }              // has seen the welcome
+    public bool KeepMisses { get; set; }              // what nothing was found for, in a file on this PC
     public Dictionary<string, Habit> Habits { get; set; } = new(); // what was typed, and what was picked for it
     public string WebSearch { get; set; } = "https://www.google.com/search?q={0}";
     public List<string> Fallbacks { get; set; } = ["web", "claude", "chatgpt"]; // in order
