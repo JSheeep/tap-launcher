@@ -15,7 +15,7 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 | Space | Play or pause, on the music row |
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
 | Esc | Clear, go back, then close |
-| Ctrl+1 to 5 | Open one of your first five pinned apps, or switch to it if it's open |
+| Ctrl+1 to 9 | Open one of the first nine apps in the bar, or switch to it if it's open |
 | Alt+Shift+1, 2, 3 | From anywhere: take a screenshot, copy text from the screen, or record it |
 | Alt+Shift+4 | From anywhere: bring the text you've selected into Winnow |
 | Ctrl+Shift+T | Bring back what you closed last |
@@ -128,9 +128,11 @@ Ctrl+K on a scene edits, updates or deletes it. While editing, click a value, or
 
 Winnow opens as a small bar in the middle of the screen. Start typing for results, or press Down, or scroll down over the bar, for everything: your pinned apps, and icons at the bottom for settings, power, all apps, sound, display and devices. Point at one and its name shows on the right. The arrow keys reach them too, past the last row.
 
-The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: with more than six, the bar keeps five and puts the rest in a folder after them. To choose what goes in, drag a pin onto the folder, or right-click it and choose **Move to More pins**, which also starts a folder when there isn't one. **Move to the bar** takes it out again. Apps in the folder stay there when they're open too, and a dot under the folder tells you one is. Click it and they slide into the row, and scroll if there are more. While it's open, you can drag apps anywhere along the row.
+The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pins keep the order you give them, open or not. Drag one to move it.
 
-After the line come the open apps you haven't pinned. Pin one and it moves in with your pins right away, or drag it there to choose its place, or onto the folder.
+With **Replace the taskbar** on, open apps you haven't pinned follow in the same row. Drag one in among your pins to pin it there, or right-click it and choose **Pin**, which puts it after your other pins.
+
+When the row gets full, the song title makes way first and only the cover stays. Point at it for the title and the buttons. With even more apps, pins that aren't open wait behind a number like **+4**, which opens the full list.
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **When the list opens** to **Grow downward**.
 
@@ -174,8 +176,8 @@ From three letters on, your bookmarks are in the results too, from Chrome, Edge,
 
 Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away completely.
 
-- Open apps sit beside your pins, after a thin line. What's open always shows: when it gets full, pins that aren't open go into the folder first. With more open than fit, **+3** or so at the end opens the full list.
-- The app you were just in is highlighted. Two dots mean it has several windows. Point at it to pick one, or to close one.
+- Open apps sit in the same row as your pins, with a dot under them.
+- Point at an app that has several windows to pick one, or to close one.
 - Press Down for every open window. The one you used before this one is first, so Win, Down, Enter goes back and forth.
 - The date and time are at the top right.
 - Point at the bar, and the arrow beside them shows the tray's icons. Click and right-click them like you're used to. Drag the ones you always want to see to the right of the arrow, and drag them there to sort them. Drag one back over the arrow to unpin it. Or search for the app: its tray icon is in the results too, and Ctrl+P or a right-click hides it from the clock or keeps it there. That's apart from pinning the app.

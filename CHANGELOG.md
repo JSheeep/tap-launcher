@@ -3,6 +3,15 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.35.0 (Dec 30, 2026)
+- One row for your pins and open apps: no folder, no line
+- Pins keep their place, open or not, and a dot means open
+- Drag an open app among your pins to pin it there
+- Your folder's apps are in the row now, after your other pins
+- When it's full, the song title makes way: point at the cover
+- With even more, pins that aren't open wait behind a number
+- Ctrl+1 to 9 opens the first nine apps in the bar
+
 ## 0.34.4 (Dec 29, 2026)
 - Put a pinned app in the folder without another taking its place
 - Right-click a pin and choose Move to More pins to start a folder

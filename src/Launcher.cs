@@ -253,11 +253,11 @@ sealed partial class Launcher : Window
         shell.SetResourceReference(Border.BackgroundProperty, "Bg");
         shell.SetResourceReference(Border.BorderBrushProperty, "Edge");
         shell.MouseEnter += (_, _) => Hover(true);
-        shell.MouseWheel += (_, e) => { if (e.Delta < 0 && BarOnly && !folderOpen && !Reorder.Busy) { e.Handled = true; expanded = true; Render(true); } }; // the same as Down
+        shell.MouseWheel += (_, e) => { if (e.Delta < 0 && BarOnly && !Reorder.Busy) { e.Handled = true; expanded = true; Render(true); } }; // the same as Down
         shell.MouseLeave += (_, _) => Hover(false);
         stage.Children.Add(shell);
         stage.Children.Add(seekTip);
-        BuildFolder();
+        BuildDropMark();
         BuildPeek();
         PreviewKeyUp += (_, e) => { if (e.Key == Key.Snapshot || e.SystemKey == Key.Snapshot) Bind(e); }; // that key only shows itself when it's let go
         Content = stage;
@@ -578,7 +578,6 @@ sealed partial class Launcher : Window
     {
         if (!open) return;
         Reorder.Cancel();
-        CloseFolder(true);
         LetHeldGo();
         ForgetUseful();
         ShowTray(false, true);
@@ -695,7 +694,7 @@ sealed partial class Launcher : Window
         bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
         var cur = foot < 0 && selected < rows.Count ? rows[selected] : null;
         bool handled = true;
-        if (e.Key == Key.Escape && (Reorder.Cancel() || DropGhost() || LetHeldGo())) { }
+        if (e.Key == Key.Escape && (Reorder.Cancel() || LetHeldGo())) { }
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.Sorted == true)
         {
             int at = rows.Where(r => r.Item.Sorted).ToList().IndexOf(cur);
@@ -707,9 +706,8 @@ sealed partial class Launcher : Window
             moved = true;
             MoveTrayPin(at, to);
         }
-        else if (e.Key == Key.Escape && folderOpen) CloseFolder();
         else if (e.Key == Key.Escape && trayOpen) ShowTray(false);
-        else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view is Home or MorePins) MovePin(pin, e.Key == Key.Down ? 1 : -1);
+        else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view == Home) MovePin(pin, e.Key == Key.Down ? 1 : -1);
         else if (e.Key == Key.Escape)
         {
             if (view is Rename or SaveScene) GoBack(); else if (box.Text != "") box.Text = ""; else if (view != Home) GoBack(); else if (expanded) { expanded = false; Render(true); } else Dismiss(true);
@@ -743,11 +741,11 @@ sealed partial class Launcher : Window
         else if (e.Key == Key.T && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { if (!e.IsRepeat) { if (Lately.Latest().FirstOrDefault() is { } shut) { if (Reopen(shut)) Dismiss(false); } else Say("Nothing to reopen yet"); } }
         else if (ctrl && e.Key == Key.K && cur != null) ItemMenu(cur.Box, cur.Item);
         else if (ctrl && e.Key == Key.P && cur?.Item.TogglePin is { } toggle) { if (!e.IsRepeat) toggle(); }
-        else if (ctrl && e.Key is >= Key.D1 and <= Key.D5) // as many as always show
+        else if (ctrl && e.Key is >= Key.D1 and <= Key.D9)
         {
             int n = e.Key - Key.D1;
-            var pins = Pinned();
-            if (n < pins.Count) OpenPin(pins[n]);
+            var row = Slots();
+            if (n < row.Count) Run(SlotItem(row[n]));
         }
         else handled = false;
         e.Handled = handled;
@@ -1290,7 +1288,6 @@ sealed partial class Launcher : Window
         {
             if (media != null && cfg.ShowMusic) res.Add(new() { Key = "media", Title = media.Title, By = media.Artist, IsMedia = true, Verb = "Open app", Run = () => { OpenPlaying(); return false; } });
             foreach (var t in cfg.Timers) res.Add(TimerItem(t));
-            var (front, rest) = Split();
             if (cfg.AsTaskbar)
             {
                 int first = res.Count;
@@ -1298,12 +1295,10 @@ sealed partial class Launcher : Window
                 if (res.Count > first) res[first].Heading = "Open";
             }
             int pin = res.Count;
-            res.AddRange(front.Select(AppItem));
+            res.AddRange(ListPins().Select(AppItem));
             if (cfg.AsTaskbar && res.Count > pin) res[pin].Heading = "Pinned";
-            if (rest.Count > 0) res.Add(new() { Opens = true, Key = MorePins, Title = MorePins, Folder = true, Right = rest.Count.ToString(), Verb = "Show", Run = () => { Go(MorePins); return false; } });
             if (cfg.ShowRecent) foreach (var f in recent) { var i = FileItem(f); i.Gap = f == recent[0]; res.Add(i); }
         }
-        else if (view == MorePins) res.AddRange(Rest().Select(AppItem));
         else if (view == Sound)
         {
             foreach (var o in outputs)
@@ -1612,30 +1607,8 @@ sealed partial class Launcher : Window
         art.Width = art.Height = BarOnly ? 28 : 24;
         if (BarOnly)
         {
-            tile = null;
-            pinButtons.Clear();
             appButtons.Clear();
-            var (front, rest) = Split();
-            var others = Opened();
-            iconsInBar = front.Count + others.Count + (rest.Count > 0 ? 1 : 0);
-            FillRunway(front, rest);
-            if (front.Count > 0 || rest.Count > 0) pinIcons.Children.Add(runway);
-            int icons = front.Count + others.Count + (rest.Count > 0 ? 1 : 0);
-            if (rest.Count > 0) pinIcons.Children.Add(FolderTile());
-            if (others.Count > 0 && pinIcons.Children.Count > 0) pinIcons.Children.Add(Divider());
-            // More than fits? The rest is one press away, in the list.
-            int space = Math.Max(1, RoomBeside(MusicTight) - front.Count - (rest.Count > 0 ? 1 : 0)), some = others.Count <= space ? others.Count : space - 1;
-            foreach (var g in others.Take(some)) pinIcons.Children.Add(OpenIcon(g));
-            if (some < others.Count)
-            {
-                var more = Text("+" + (others.Count - some), 13, "Text");
-                more.FontWeight = FontWeights.Medium;
-                pinIcons.Children.Add(Flat(more, $"{others.Count - some} more open", () => { expanded = true; Render(true); }, 40, 46));
-            }
-            // Titles get what the pins leave free.
-            crowded = icons > RoomBeside(Music);
-            musicBox.MinWidth = crowded ? 105 : 175;
-            miniTitle.MaxWidth = Math.Clamp(W - 40 * icons - 100, musicBox.MinWidth, 400);
+            FillBar();
             if (media != null && cfg.ShowMusic)
             {
                 miniTitle.Text = media.Title;
@@ -1651,8 +1624,6 @@ sealed partial class Launcher : Window
             if (peekOn != "") { stage.UpdateLayout(); ShowPeek(peekOn); }
             return;
         }
-        folderOpen = false;
-        DropGhost();
         HidePeek();
         ShowGlow();
         into = list;
@@ -1692,7 +1663,7 @@ sealed partial class Launcher : Window
 
     void AddRow(Item item)
     {
-        var icon = item.IsMedia ? Free(art) : item.Folder ? FolderIcon(24) : item.IconPath != null ? FileIcon(item) : new Grid { Width = 24, Children = { item.Picture != null ? item.Picture() : Draw(item.Glyph ?? Glyphs.File, 19, "Mut") } };
+        var icon = item.IsMedia ? Free(art) : item.IconPath != null ? FileIcon(item) : new Grid { Width = 24, Children = { item.Picture != null ? item.Picture() : Draw(item.Glyph ?? Glyphs.File, 19, "Mut") } };
         ((FrameworkElement)icon).HorizontalAlignment = HorizontalAlignment.Left;
         var title = Text(item.Title, 14, "Text");
         title.FontWeight = FontWeights.Medium;
@@ -1846,7 +1817,7 @@ sealed partial class Launcher : Window
         };
         press.Click += (_, _) => { Pick(index, true); Run(item); };
         row.Box.MouseRightButtonUp += (_, e) => { Pick(index, true); ItemMenu(row.Box, item); e.Handled = true; };
-        if (view is Home or MorePins && Query == "" && item.AppId != null)
+        if (view == Home && Query == "" && item.AppId != null)
             Reorder.Attach(row.Box, list, () => rows.Where(r => r.Item.AppId != null).Select(r => (FrameworkElement)r.Box).ToList(), true, () => cfg.Animate, DropPin, () => Render(false));
         if (item.Pinned)
         {
@@ -1906,23 +1877,12 @@ sealed partial class Launcher : Window
         }
         if (cameOrWent) { Refresh(view == Home && Query == ""); return; }
         if (m != null) miniTitle.Text = m.Title;
+        if (peekOn == MusicPeek) PeekMusic();
         var row = rows.FirstOrDefault(r => r.Item.IsMedia);
         if (row == null || m == null) return;
         if (row.Song != null) row.Song.Text = m.Title;
         row.By.Text = m.Artist;
         if (awaitingConfirm == null) ShowHints();
-    }
-
-    void OpenPin(AppEntry a) => Run(AppItem(a));
-
-    Button PinIcon(AppEntry a)
-    {
-        var item = AppItem(a);
-        var b = AppButton(item, a.Id, Of(a), () => OpenPin(a));
-        pinButtons.Add(b);
-        if (folderOpen) Carriable(b, a, item);
-        else Reorder.Attach(b, pinIcons, PinButtons, false, () => cfg.Animate, DropPin, () => Render(false), () => tile, IntoFolder);
-        return b;
     }
 
     /// While something plays, the cover's colors wash down from the top, and at rest a line along the bottom shows how far in you are.
@@ -1992,7 +1952,7 @@ sealed partial class Launcher : Window
     {
         "Lock" => Glyphs.Lock, "Sleep" => Glyphs.Moon, "Restart" => Glyphs.Again, "Shut down" => Glyphs.Power, "Sign out" => Glyphs.Leave,
         "Open" or "Switch to it" or "Show" or "Use this output" or "Start" => Glyphs.Check, "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Letter, "Open another" => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
-        "Move up" or "Move down" or "Move left" or "Move right" or "Move to the bar" or "Move to the top" => Glyphs.Swap, "Move to More pins" => Glyphs.Folder, "Open file location" or "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
+        "Move up" or "Move down" or "Move left" or "Move right" or "Move to the top" => Glyphs.Swap, "Open file location" or "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
         "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Hide from the clock" or "Keep by the clock" => Glyphs.Pin, "Show the app's own menu" => Glyphs.More, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") ? Glyphs.Back : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" ? Glyphs.Trash : null
     };
 

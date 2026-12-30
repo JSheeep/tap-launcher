@@ -279,7 +279,7 @@ sealed partial class Launcher
         if (on == trayOpen) return;
         trayOpen = on;
         AutomationProperties.SetName(trayArrow, on ? "Close the tray" : "Tray");
-        if (on) { HidePeek(); CloseFolder(); FillTray(); }
+        if (on) { HidePeek(); FillTray(); }
         double wide = on ? trayIcons.Children.Count * TrayStep : 0, from = on ? 0 : trayLane.ActualWidth;
         bool smooth = cfg.Animate && !now;
         void Move(IAnimatable what, DependencyProperty p, double a, double b, int ms, int wait = 0)

@@ -23,9 +23,6 @@ sealed partial class Launcher
 
     List<OpenWindow> Of(AppEntry a) => windows.Where(w => OpenWindows.Belongs(w, a)).ToList();
 
-    /// The pins with their own place in the bar. The rest is in the folder, open or not.
-    List<AppEntry> InBar() { var all = Pinned(); return all[..(cfg.BarPins is { } n ? Math.Clamp(n, Math.Min(1, all.Count), all.Count) : all.Count <= Places ? all.Count : Places - 1)]; }
-
     /// What's open and isn't pinned.
     List<Group> Opened()
     {
@@ -46,25 +43,53 @@ sealed partial class Launcher
 
     /// How many icons fit in the bar beside the music.
     int RoomBeside(double music) => (int)((W - 26 - 17 - (media != null && cfg.ShowMusic ? music : 0)) / 40);
-    const double Music = 226, MusicTight = 156;
+    /// The title with all its buttons, the title with three of them, and only the cover.
+    const double Music = 226, MusicTight = 156, MusicCover = 51;
 
-    /// Which pins show and which go in the folder.
-    (List<AppEntry> front, List<AppEntry> rest) Split()
+    /// One app in the bar.
+    sealed record Slot(string Key, AppEntry? App, bool Pin, List<OpenWindow> Windows);
+    List<Slot> inBar = []; // the ones on show
+    readonly List<FrameworkElement> barIcons = []; // and their buttons
+
+    /// One row, like a taskbar: the pins in your order, then what else is open.
+    List<Slot> Slots() => [.. Pinned().Select(a => new Slot(a.Id, a, true, Of(a))), .. Opened().Select(g => new Slot(g.Key, g.App, false, g.Windows))];
+
+    /// Fills the bar. When there's more than fits, the last pins that aren't open go first, then the last open ones. A number leads to the full list.
+    void FillBar()
     {
-        var all = Pinned();
-        if (cfg.AsTaskbar && BarOnly)
+        var all = Slots();
+        inBar = [.. all];
+        int most = RoomBeside(MusicCover);
+        if (all.Count > most)
         {
-            // A pin has one place, open or not. The last ones that aren't open make room when there isn't enough.
-            var front = InBar();
-            var rest = all.Except(front).ToList();
-            int others = Opened().Count, room = RoomBeside(Music) - others;
-            if (front.Count + (rest.Count > 0 ? 1 : 0) > room) room = RoomBeside(MusicTight) - others; // first the music gives up some room
-            for (int i = front.Count - 1; i >= 0 && front.Count + (rest.Count > 0 ? 1 : 0) > room; i--) if (!Running(front[i])) { rest.Insert(0, front[i]); front.RemoveAt(i); }
-            return (front, rest);
+            for (int i = inBar.Count - 1; i >= 0 && inBar.Count > most - 1; i--) if (inBar[i].Windows.Count == 0) inBar.RemoveAt(i);
+            if (inBar.Count > most - 1) inBar.RemoveRange(most - 1, inBar.Count - most + 1);
         }
-        var bar = InBar();
-        var inside = all.Except(bar).ToList();
-        return cfg.AsTaskbar ? (bar.Where(a => !Running(a)).ToList(), inside.Where(a => !Running(a)).ToList()) : (bar, inside); // the open ones are listed as windows
+        barIcons.Clear();
+        foreach (var s in inBar)
+        {
+            var item = SlotItem(s);
+            var b = AppButton(item, s.Key, s.Windows, () => Run(item));
+            Reorder.Attach(b, pinIcons, () => barIcons, false, () => cfg.Animate, DropInBar, () => Render(false));
+            barIcons.Add(b);
+            pinIcons.Children.Add(b);
+        }
+        int hidden = all.Count - inBar.Count, icons = inBar.Count + (hidden > 0 ? 1 : 0);
+        if (hidden > 0)
+        {
+            var more = Text("+" + hidden, 13, "Text");
+            more.FontWeight = FontWeights.Medium;
+            pinIcons.Children.Add(Flat(more, $"{hidden} more", () => { expanded = true; Render(true); }, 40, 46));
+        }
+        FitMusic(icons);
+    }
+
+    Item SlotItem(Slot s)
+    {
+        if (s.App is { } a) return AppItem(a);
+        var item = WindowItem(s.Windows[0]);
+        item.Title = s.Windows[0].App is { Length: > 0 } n ? n : s.Windows[0].Title;
+        return item;
     }
 
     Button AppButton(Item item, string key, List<OpenWindow> mine, Action press)
@@ -105,22 +130,6 @@ sealed partial class Launcher
         MenuWithRecents(key, at, e, apps.FirstOrDefault(a => a.Id == id), mine);
     }
 
-    Button OpenIcon(Group g)
-    {
-        var item = g.App is { } a ? AppItem(a) : WindowItem(g.Windows[0]);
-        if (g.App == null) item.Title = g.Windows[0].App is { Length: > 0 } n ? n : g.Windows[0].Title;
-        var b = AppButton(item, g.Key, g.Windows, () => Run(item));
-        if (g.App is { } app) Carriable(b, app, item);
-        return b;
-    }
-
-    static FrameworkElement Divider()
-    {
-        var line = new Border { Width = 1, Height = 22, Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Opacity = 0.22 };
-        line.SetResourceReference(Border.BackgroundProperty, "Text");
-        return line;
-    }
-
     /// For the full list: the window you were in before this one comes first, so Win, Down, Enter goes back and forth. The one you're in is last.
     IEnumerable<Item> OpenRows()
     {
@@ -149,6 +158,8 @@ sealed partial class Launcher
                 if (n != "" && t.EndsWith(dash + n, StringComparison.OrdinalIgnoreCase)) t = t[..^(dash.Length + n.Length)];
         return t == name || t == w.App ? "" : t;
     }
+
+    static readonly System.Windows.Media.Animation.PowerEase Glide = new() { Power = 3.6, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
 
     // ---------- the windows of one app ----------
     readonly Dictionary<string, Button> appButtons = [];
@@ -183,7 +194,7 @@ sealed partial class Launcher
     void BuildPeek()
     {
         peek = Floating(peekRows, 5);
-        peekIn.Tick += (_, _) => { peekIn.Stop(); if (BarOnly && !folderOpen && !Reorder.Busy && !menuOpen) ShowPeek(peekWant); };
+        peekIn.Tick += (_, _) => { peekIn.Stop(); if (BarOnly && !Reorder.Busy && !menuOpen) ShowPeek(peekWant); };
         peekOut.Tick += (_, _) => { peekOut.Stop(); if (!peek.IsMouseOver) HidePeek(); };
         peek.MouseEnter += (_, _) => peekOut.Stop();
         peek.MouseLeave += (_, _) => PeekAway();
@@ -194,12 +205,18 @@ sealed partial class Launcher
 
     void ShowPeek(string key)
     {
+        if (key == MusicPeek) { PeekMusic(); return; }
         var mine = Pinned().FirstOrDefault(a => a.Id == key) is { } pin ? Of(pin) : Opened().FirstOrDefault(g => g.Key == key)?.Windows ?? [];
         if (mine.Count < 2 || !appButtons.TryGetValue(key, out var icon)) { HidePeek(); return; }
+        PeekWith(key, icon, mine.Take(7).Select(PeekRow));
+    }
+
+    void PeekWith(string key, FrameworkElement icon, IEnumerable<UIElement> what)
+    {
         bool fresh = peekOn == "";
         peekOn = key;
         peekRows.Children.Clear();
-        foreach (var w in mine.Take(7)) peekRows.Children.Add(PeekRow(w));
+        foreach (var e in what) peekRows.Children.Add(e);
         peek.BeginAnimation(OpacityProperty, null);
         peek.Opacity = fresh ? 0 : 1;
         peek.Visibility = Visibility.Visible;
