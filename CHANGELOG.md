@@ -3,6 +3,13 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.33.1 (Dec 29, 2026)
+- Tabs in closed folders, pinned ones too, in Zen and Firefox
+- Tabs in another Zen space open, and the space with them
+- Those tabs are found by their site as well, like `github`
+- Bookmarks you added lately in Zen or Firefox show up
+- Type a folder's name to see the tabs and bookmarks in it
+
 ## 0.33.0 (Dec 29, 2026)
 - Emoji and symbols, put right where you were typing: `emoji fire`
 - Quick notes, one line each: `note `

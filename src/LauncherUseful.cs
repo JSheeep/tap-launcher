@@ -227,11 +227,11 @@ sealed partial class Launcher
     {
         if (!cfg.FindTabs || q.Length < 3) return [];
         // The one that's showing already has its window in the results.
-        return tabs.Where(t => !t.Of.Title.StartsWith(t.Title, StringComparison.OrdinalIgnoreCase)).DistinctBy(t => (t.Window, t.Title))
-            .Select(t => (s: Search.Score(t.Title, q), t)).Where(x => x.s > 0).OrderByDescending(x => x.s).Take(4)
+        return tabs.Where(t => !t.Of.Title.StartsWith(t.Title, StringComparison.OrdinalIgnoreCase)).DistinctBy(t => (t.Window, t.Title, t.Url))
+            .Select(t => (s: Math.Max(Search.Score(t.Title, q), t.Url == "" ? 0 : Math.Max(Search.Words(t.Page, t.Folder, q), Bookmarks.Site(t.Url, q))), t)).Where(x => x.s > 0).OrderByDescending(x => x.s).Take(4)
             .Select(x => (x.s + 15, new Item
             {
-                Key = $"tab:{x.t.Window}:{x.t.Title}", Title = x.t.Title, By = "Tab", Right = x.t.Of.App, IconPath = x.t.Of.Path, Verb = "Switch to it",
+                Key = $"tab:{x.t.Window}:{x.t.Title}:{x.t.Url}", Title = x.t.Title, By = "Tab", Right = x.t.Of.App, IconPath = x.t.Of.Path, Verb = "Switch to it",
                 Run = () => { OpenWindows.Focus(x.t.Window); InBackground(() => { Others.Go(x.t); return true; }, _ => { }); return true; }
             }));
     }

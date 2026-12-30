@@ -50,6 +50,7 @@ static class OpenWindows
 
     static readonly Dictionary<string, string> names = new(StringComparer.OrdinalIgnoreCase);
 
+    public static string TitleOf(IntPtr h) => Text(h);
     static string Text(IntPtr h) { var s = new StringBuilder(512); GetWindowTextW(h, s, s.Capacity); return s.ToString().Trim(); }
     static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassNameW(h, s, s.Capacity); return s.ToString(); }
 

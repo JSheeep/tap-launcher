@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
 
@@ -71,7 +72,8 @@ static class Others
         }
     }
 
-    public sealed record Tab(IntPtr Window, string Title, AutomationElement Element, OpenWindow Of);
+    /// Element is null for one the browser keeps out of sight, like in a closed folder. Url is only known for Firefox and its relatives.
+    public sealed record Tab(IntPtr Window, string Title, AutomationElement? Element, OpenWindow Of, string Url = "", string Page = "", string Folder = "", string Space = "", bool Away = false);
     static readonly HashSet<string> browsers = new(StringComparer.OrdinalIgnoreCase) { "chrome", "msedge", "brave", "vivaldi", "opera", "arc", "firefox", "zen", "librewolf", "waterfox", "floorp" };
     public static bool Browser(OpenWindow w) => browsers.Contains(Path.GetFileNameWithoutExtension(w.Path));
 
@@ -101,16 +103,74 @@ static class Others
                 }
             }
             catch (Exception ex) { Log.Write("tabs " + ex.GetType().Name); }
+        foreach (var of in windows.Where(w => Browser(w) && Sessions.Folder(w.Path) != null).DistinctBy(w => w.Path, StringComparer.OrdinalIgnoreCase))
+            try { Join(res, Sessions.Of(of.Path), of); } catch (Exception ex) { Log.Write("sessions", ex); }
         return res;
+    }
+
+    /// Adds the addresses to the tabs that are in sight, and the tabs that aren't.
+    static void Join(List<Tab> tabs, List<Sessions.Page> pages, OpenWindow of)
+    {
+        foreach (var p in pages)
+        {
+            int at = tabs.FindIndex(t => t.Url == "" && t.Of.Path == of.Path && (t.Title.StartsWith(p.Label, StringComparison.Ordinal) || t.Title.StartsWith(p.Title, StringComparison.Ordinal)));
+            if (at >= 0) tabs[at] = tabs[at] with { Url = p.Url, Page = p.Title, Folder = p.Folder, Space = p.Space, Away = p.Away };
+            else tabs.Add(new(of.Handle, p.Label, null, of, p.Url, p.Title, p.Folder, p.Space, p.Away));
+        }
     }
 
     public static void Go(Tab t)
     {
+        if (t.Element == null || t.Away) { Reach(t); return; }
+        string was = OpenWindows.TitleOf(t.Window);
         try
         {
             if (t.Element.TryGetCurrentPattern(SelectionItemPattern.Pattern, out var s)) ((SelectionItemPattern)s).Select();
             else if (t.Element.TryGetCurrentPattern(InvokePattern.Pattern, out var i)) ((InvokePattern)i).Invoke();
+            if (t.Space == "") return;
+            for (int k = 0; k < 14; k++) { Thread.Sleep(50); if (There(t) || OpenWindows.TitleOf(t.Window) != was) return; }
+            Reach(t); // it was in another space after all
         }
         catch (Exception ex) { Log.Write("tab " + ex.GetType().Name); }
+    }
+
+    static bool There(Tab t) => OpenWindows.TitleOf(t.Window) is var now && (now.StartsWith(t.Page, StringComparison.Ordinal) || now.StartsWith(t.Title, StringComparison.Ordinal));
+
+    /// A tab that's out of sight has nothing to press. The browser finds it by itself with % and its address in the address bar,
+    /// and opens the folder it's in. Zen only does that within a space, and ` with a name goes to another one.
+    /// If that comes to nothing, the page opens like a bookmark would.
+    static void Reach(Tab t)
+    {
+        bool Front() => Native.GetForegroundWindow() == t.Window;
+        for (int i = 0; i < 20 && !Front(); i++) Thread.Sleep(50);
+        if (!Front()) return;
+        if (t.Url.Length < 1000)
+        {
+            string find = "% " + t.Url;
+            // Which space is showing may be a few seconds old, so when one order fails, the other gets a turn.
+            if (!t.Away && Say(find)) return;
+            if (t.Space != "" && (Say("` " + t.Space) && There(t) || Say(find))) return;
+            if (!Front()) return; // someone went on to something else
+        }
+        Shell.Open(t.Of.Path, false, "\"" + t.Url.Replace("\"", "%22") + "\"");
+
+        static void Tap(ushort key) => Native.Send(Native.Key(key, false), Native.Key(key, true));
+
+        // True once the window shows something else.
+        bool Say(string what)
+        {
+            string was = OpenWindows.TitleOf(t.Window);
+            Native.Send(Native.Key(0x11, false), Native.Key(0x4C, false), Native.Key(0x4C, true), Native.Key(0x11, true)); // Ctrl+L
+            Thread.Sleep(250);
+            if (!Front()) return false;
+            Native.Send(what.SelectMany(c => new[] { Native.Letter(c, false), Native.Letter(c, true) }).ToArray());
+            Thread.Sleep(600); // while it looks
+            if (!Front()) return false;
+            Tap(0x0D);
+            for (int i = 0; i < 24 && Front(); i++) { Thread.Sleep(50); if (OpenWindows.TitleOf(t.Window) != was) { Thread.Sleep(150); return true; } }
+            if (There(t)) return true;
+            if (Front()) { Tap(0x1B); Tap(0x1B); Thread.Sleep(150); } // or what's typed next lands in what's still open
+            return false;
+        }
     }
 }
