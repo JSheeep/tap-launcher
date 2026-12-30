@@ -203,6 +203,7 @@ sealed partial class Launcher
         yield return Type("Shut down later", Glyphs.Power, "shut down in 30m");
         yield return Type("Work something out", Glyphs.Calc, "15% of 240");
         yield return Type("Put in an emoji or a symbol", Glyphs.Letter, "emoji ", "emoji, then what it shows");
+        yield return Type("Say it in Spanish, or in English", Glyphs.Swap, "translate ", "translate, then the words");
         yield return Type("Jot something down", Glyphs.File, "note ", "note, then what to remember");
         yield return Type("Free up some space", Glyphs.Trash, "clean up");
         yield return Type("Bring back what you closed", Glyphs.Again, "reopen");
@@ -253,11 +254,12 @@ sealed partial class Launcher
                 ownClip = Environment.TickCount64 + 1500;
                 if (had != null) Copy(had); // back to what you had copied
             }
+            string whole = t;
             t = string.Join(" ", t.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             if (t.Length > 2000) t = t[..2000];
             Open();
             if (t == "") { Say("Nothing was selected"); return; }
-            Take(t);
+            Take(t, whole);
             box.Text = t;
             box.SelectAll();
         });

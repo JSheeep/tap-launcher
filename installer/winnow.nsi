@@ -138,6 +138,7 @@ Section Uninstall
   ; Everything in this folder came from the installer. Settings in %APPDATA%\Winnow are left alone.
   RMDir /r "$LOCALAPPDATA\Programs\Winnow"
   RMDir /r "$LOCALAPPDATA\Winnow\update"
+  RMDir /r "$LOCALAPPDATA\Winnow\translate"
   RMDir "$LOCALAPPDATA\Winnow"
   DeleteRegKey HKCU "${UNINST}"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Winnow"

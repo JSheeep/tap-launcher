@@ -62,6 +62,8 @@ sealed partial class Launcher
         Add(Flip("Find bookmarks", Glyphs.Link, cfg.FindBookmarks, v => { cfg.FindBookmarks = v; bookmarksAt = -10_000_000; FindBookmarks(); }), "browser favorites chrome edge firefox zen search");
         Add(Flip("Find browser tabs", Glyphs.Web, cfg.FindTabs, v => cfg.FindTabs = v), "chrome firefox zen edge search open");
 
+        Add(OfflineItem(), "translate translation spanish english language download español");
+
         page = CapturePage;
         Add(KeyRow(0, Glyphs.Camera), "capture hotkey keys snip print screen");
         Add(KeyRow(1, Glyphs.Letter), "capture hotkey keys ocr");

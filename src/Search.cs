@@ -12,6 +12,7 @@ sealed class Item
     public string Key = "";       // keeps the selection on the same row when the list refreshes
     public string By = "";        // quiet text after the title
     public string Right = "";     // quiet text at the right edge
+    public bool Wraps;            // the title takes as many lines as it needs, up to eight
     public string Verb = "Open";  // what Enter does, shown in the footer
     public string? Glyph;         // drawn icon
     public Func<System.Windows.FrameworkElement>? Picture; // or one of its own

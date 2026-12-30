@@ -142,7 +142,16 @@ sealed partial class Launcher
     // ---------- what you selected ----------
     string taken = ""; // text that came from somewhere else, so there's more to do with it than look for it
 
-    void Take(string t) { taken = t; takenLines = 0; }
+    string takenWhole = ""; // the same with its lines, and all of it
+
+    void Take(string t, string? whole = null)
+    {
+        taken = t;
+        takenLines = 0;
+        askedFor = "";
+        takenWhole = (whole ?? t).Replace("\r\n", "\n").Trim();
+        if (takenWhole.Length > 10_000) takenWhole = t;
+    }
 
     int takenLines; // already on the clipboard, when it was read off the screen
 
@@ -150,6 +159,7 @@ sealed partial class Launcher
     {
         if (taken == "" || text != taken) yield break;
         if (takenLines > 0) yield return new() { Key = "taken:copied", Title = takenLines == 1 ? "Copied" : $"Copied, {takenLines} lines", Glyph = Glyphs.Check, Verb = "Done", Run = () => true };
+        foreach (var i in TranslateTaken(text, true)) yield return i;
         var ask = AskClaude(text).First();
         (ask.Glyph, ask.Title, ask.Right, ask.Key) = (Glyphs.Chat, "Ask Claude about it", "", "taken:claude");
         yield return ask;
@@ -159,6 +169,7 @@ sealed partial class Launcher
             (tidy.Glyph, tidy.Title, tidy.Right, tidy.Key) = (Glyphs.Spark, "Have Claude tidy it up", "", "taken:tidy");
             yield return tidy;
         }
+        foreach (var i in TranslateTaken(text, false)) yield return i;
         if (cfg.TodoistKey == "" || InTodoist(text).FirstOrDefault() is not { } add) yield break;
         (add.Title, add.Right, add.Key) = ("Add it to Todoist", "", "taken:todoist");
         yield return add;
@@ -242,7 +253,7 @@ sealed partial class Launcher
         if (freshSeen) freshPath = ""; // it had its moment
         LetGo();
         carrying = false;
-        taken = "";
+        taken = takenWhole = askedFor = "";
         takenLines = 0;
         LeaveBinding();
         drivesAsked = false;

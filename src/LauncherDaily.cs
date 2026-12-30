@@ -137,6 +137,7 @@ sealed partial class Launcher
     {
         if (text == taken) yield break;
         if (Regex.Match(text, @"^note(?: to self)?:?\s+(\S.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline) is { Success: true } n) yield return NewNote(n.Groups[1].Value);
+        if (Translation.Read(text) is { } asks) foreach (var i in Translated(asks)) yield return i;
         if (Emoji.Asked(text) is { } e) foreach (var s in Emoji.Find(e.words, e.symbols).Take(6)) yield return SignItem(s);
     }
 
