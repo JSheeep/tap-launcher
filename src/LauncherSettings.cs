@@ -60,7 +60,8 @@ sealed partial class Launcher
             if (v) Clips.AddClipboardFormatListener(hwnd); else { Clips.RemoveClipboardFormatListener(hwnd); Clips.All.Clear(); }
         }), "copy paste remember");
         Add(Flip("Find bookmarks", Glyphs.Link, cfg.FindBookmarks, v => { cfg.FindBookmarks = v; bookmarksAt = -10_000_000; FindBookmarks(); }), "browser favorites chrome edge firefox zen search");
-        Add(Flip("Find browser tabs", Glyphs.Web, cfg.FindTabs, v => cfg.FindTabs = v), "chrome firefox zen edge search open");
+        Add(Flip("Find tabs in Zen and Firefox", Glyphs.Web, cfg.FoxTabs, v => (cfg.FoxTabs, tabsAsked, tabs) = (v, false, [])), "browser librewolf waterfox floorp search open");
+        Add(Flip("Find tabs in Chrome and Edge", Glyphs.Web, cfg.FindTabs, v => (cfg.FindTabs, tabsAsked, tabs) = (v, false, [])), "browser brave vivaldi opera arc search open");
 
         Add(OfflineItem(), "translate translation spanish english language download español");
 
@@ -80,6 +81,10 @@ sealed partial class Launcher
 
     IEnumerable<Item> SettingsOn(string page) => AllSettings().Where(s => s.page == page).Select(s => s.item);
 
+    Item UpdateItem() => update is { } u
+        ? new() { Key = "update", Gap = true, Title = "Update to " + u.Version, Glyph = Glyphs.Down, Right = updateState != "" ? updateState : ready ? "Downloaded" : "", Verb = ready ? "Restart" : "Install and restart", Run = updating ? null : () => { InstallUpdate(u); return false; } }
+        : new() { Key = "update", Gap = true, Title = "Check for updates", Glyph = Glyphs.Down, Right = updateState != "" ? updateState : "Version " + Updates.Current, Verb = "Check", Run = () => { CheckForUpdate(); return false; } };
+
     IEnumerable<Item> OptionsPage()
     {
         foreach (var item in SettingsOn(Options)) yield return item;
@@ -87,9 +92,7 @@ sealed partial class Launcher
         yield return Page(WindowsPage, Glyphs.Windows, "Win key, alerts");
         yield return Page(SearchPage, Glyphs.Search, "Web and AI, sites, clipboard");
         yield return Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys");
-        yield return update is { } u
-            ? new() { Key = "update", Gap = true, Title = "Update to " + u.Version, Glyph = Glyphs.Down, Right = updateState != "" ? updateState : ready ? "Downloaded" : "", Verb = ready ? "Restart" : "Install and restart", Run = updating ? null : () => { InstallUpdate(u); return false; } }
-            : new() { Key = "update", Gap = true, Title = "Check for updates", Glyph = Glyphs.Down, Right = updateState != "" ? updateState : "Version " + Updates.Current, Verb = "Check", Run = () => { CheckForUpdate(); return false; } };
+        yield return UpdateItem();
         yield return NewsPage();
         yield return new()
         {

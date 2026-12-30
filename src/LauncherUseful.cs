@@ -226,17 +226,18 @@ sealed partial class Launcher
 
     void FindTabs()
     {
-        if (!cfg.FindTabs || tabsAsked || Query.Length < 3) return;
+        if (!(cfg.FindTabs || cfg.FoxTabs) || tabsAsked || Query.Length < 3) return;
         tabsAsked = true;
         var mine = windows;
         if (!mine.Any(Others.Browser)) return;
         long since = openedAt;
-        InBackground(() => Others.Tabs(mine), t => { if (!open || since != openedAt) return; tabs = t; Refresh(view == Home && Query != ""); });
+        var (fox, other) = (cfg.FoxTabs, cfg.FindTabs);
+        InBackground(() => Others.Tabs(mine, fox, other), t => { if (!open || since != openedAt) return; tabs = t; Refresh(view == Home && Query != ""); });
     }
 
     IEnumerable<(int score, Item item)> TabRows(string q)
     {
-        if (!cfg.FindTabs || q.Length < 3) return [];
+        if (q.Length < 3) return [];
         // The one that's showing already has its window in the results.
         return tabs.Where(t => !t.Of.Title.StartsWith(t.Title, StringComparison.OrdinalIgnoreCase)).DistinctBy(t => (t.Window, t.Title, t.Url))
             .Select(t => (s: Math.Max(Search.Score(t.Title, q), t.Url == "" ? 0 : Math.Max(Search.Words(t.Page, t.Folder, q), Bookmarks.Site(t.Url, q))), t)).Where(x => x.s > 0).OrderByDescending(x => x.s).Take(4)
