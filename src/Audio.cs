@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace Winnow;
 
 record AudioDevice(string Id, string Name, bool Current, string Icon);
-record AppVolume(string Path, string Name, int Level, bool Active);
+record AppVolume(string Path, string Name, int Level, bool Active, bool Muted = false);
 
 /// System volume, mute and output device.
 static class Audio
@@ -164,10 +164,11 @@ static class Audio
             foreach (var g in Sessions().GroupBy(x => x.path, StringComparer.OrdinalIgnoreCase))
             {
                 g.First().volume.Get(out float f);
+                bool muted = g.All(x => x.volume.GetMute(out bool m) == 0 && m);
                 string name = "";
                 try { name = System.Diagnostics.FileVersionInfo.GetVersionInfo(g.Key).FileDescription ?? ""; } catch { }
                 if (name.Trim() == "") name = System.IO.Path.GetFileNameWithoutExtension(g.Key);
-                res.Add(new(g.Key, name.Trim(), (int)Math.Round(f * 100), g.Any(x => x.active)));
+                res.Add(new(g.Key, name.Trim(), (int)Math.Round(f * 100), g.Any(x => x.active), muted));
             }
         }
         catch (Exception ex) { Log.Write("app volumes", ex); }
