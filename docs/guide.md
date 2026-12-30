@@ -176,7 +176,7 @@ Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away 
 - The app you were just in is highlighted. Two dots mean it has several windows. Point at it to pick one, or to close one.
 - Press Down for every open window. The one you used before this one is first, so Win, Down, Enter goes back and forth.
 - The date and time are at the top right.
-- Point at the bar, and the arrow beside them shows the tray's icons. Click and right-click them like you're used to. Drag the ones you always want to see to the right of the arrow, and drag them there to sort them. Drag one back over the arrow to unpin it. Or right-click the app itself, in the bar or in a search, and choose **Hide its icon by the clock**. That's apart from pinning the app.
+- Point at the bar, and the arrow beside them shows the tray's icons. Click and right-click them like you're used to. Drag the ones you always want to see to the right of the arrow, and drag them there to sort them. Drag one back over the arrow to unpin it. Or search for the app: its tray icon is in the results too, and Ctrl+P hides it from the clock or keeps it there. That's apart from pinning the app.
 - When there are many behind the arrow, **+12** or so at the end lists all of them by name. Typing `tray` does that too, and there you can pin with Ctrl+P and sort by dragging or with Ctrl+Up and Ctrl+Down.
 - Sound, network and battery belong to the taskbar itself, so they aren't there. If you need it for a moment, type `taskbar` and choose **Show the taskbar**. It stays until the next time you open Winnow.
 - Right-click an app in the bar to pin, move or quit it. **More…** has the rest, like uninstalling it. To quit one that runs as administrator, Windows asks you first.

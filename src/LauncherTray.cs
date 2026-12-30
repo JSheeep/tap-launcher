@@ -317,7 +317,7 @@ sealed partial class Launcher
         var pinned = TrayPinned();
         var all = pinned.Select(i => TrayItem(i, pinned.IndexOf(i))).Concat(TrayRest().Select(i => TrayItem(i, -1))).ToList();
         if (pinned.Count == 0) return all;
-        all[0].Heading = "Beside the time";
+        all[0].Heading = "By the clock";
         if (all.Count > pinned.Count) all[pinned.Count].Heading = "Behind the arrow";
         return all;
     }
