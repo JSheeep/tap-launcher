@@ -453,6 +453,8 @@ sealed partial class Launcher : Window
             lent = false;
             if (cfg.AsTaskbar) Taskbar.Remove(); // also after you asked to see it for a moment
             ApplyTheme();
+            if (called) Render(true);
+            called = false;
             ShowGlow(); // the icons and lines go by the theme too, and it may have changed since
             Place();
             Fit(); Place(); // this monitor may be shorter than the last

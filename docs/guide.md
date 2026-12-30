@@ -142,7 +142,7 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 
 ### With your open apps
 
-- **An app needs you:** the dot under its icon turns into an orange line, for the same reasons its taskbar button would flash. It goes away once you've looked. A small tab also slides up from the bottom of the screen for a few seconds. Click an icon in it to go there. It waits until you leave a full-screen game or video, and stays away during Do not disturb. To never see it, turn off **Alert when an app needs you** in Settings.
+- **An app needs you:** the dot under its icon turns orange and pulses, for the same reasons its taskbar button would flash. It goes away once you've looked. A small tab also slides up from the bottom of the screen for a few seconds. Click an icon in it to go there. It waits until you leave a full-screen game or video, and stays away during Do not disturb. To never see it, turn off **Alert when an app needs you** in Settings.
 - **Recent files:** right-click an app in the bar for up to three things you last had open in it. Not every app keeps such a list.
 - **Dropping something in an app:** start dragging it, press Win while you hold on to it, and rest it on the app's icon for a moment. Winnow makes way, the app comes to the front, and you drop it there. Let go too soon and nothing happens to it.
 - **Side by side:** Ctrl+click two open apps, the left one first, then choose half and half, or which one is wider. Ctrl+click the first one again to change your mind.

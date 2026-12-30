@@ -7,6 +7,8 @@ Newest first. Winnow shows this too: type `what's new`.
 - Put a pinned app in the folder without another taking its place
 - Right-click a pin and choose Move to More pins to start a folder
 - The app you're in isn't highlighted anymore
+- An app that needs you has a small, pulsing orange dot
+- That dot was sometimes missing until something else changed
 - Right-click a tray icon in a search for Winnow's own menu
 - Search stays readable when tray icons and a message share its row
 

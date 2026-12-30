@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace Winnow;
@@ -21,14 +22,26 @@ sealed partial class Launcher
     static readonly Brush orange = new SolidColorBrush(Color.FromRgb(0xE8, 0x74, 0x4A));
     readonly DispatcherTimer later = new() { Interval = TimeSpan.FromSeconds(2) };
     int patience;
+    bool called; // since it was closed, so the bar has to be drawn again
     readonly HashSet<IntPtr> calls = []; // came in while something had the whole screen
 
-    public static Border Mark() => new() { Width = 18, Height = 5, CornerRadius = new CornerRadius(2.5), Background = orange, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
+    /// The dot of an open app, in orange and breathing slowly. It only moves while it can be seen, so it costs nothing in between.
+    public static Border Mark()
+    {
+        var dot = new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), Background = orange, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
+        var breath = new DoubleAnimation(1, 0.45, TimeSpan.FromMilliseconds(900)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
+        Timeline.SetDesiredFrameRate(breath, 30);
+        void Breathe() => dot.BeginAnimation(OpacityProperty, dot.IsVisible && SystemParameters.ClientAreaAnimation ? breath : null);
+        dot.Loaded += (_, _) => Breathe();
+        dot.Unloaded += (_, _) => dot.BeginAnimation(OpacityProperty, null);
+        dot.IsVisibleChanged += (_, _) => Breathe();
+        return dot;
+    }
 
     void ListenForCalls()
     {
         Wants.Start(hwnd);
-        Wants.Changed += () => { calls.RemoveWhere(h => !Wants.Has(h)); Refresh(open && view == Home && Query == ""); };
+        Wants.Changed += () => { calls.RemoveWhere(h => !Wants.Has(h)); called |= !open; Refresh(open && view == Home && Query == ""); };
         Wants.Called += h => { if (cfg.Alerts && !open) { calls.Add(h); Call(); } };
         later.Tick += (_, _) => Call();
     }
