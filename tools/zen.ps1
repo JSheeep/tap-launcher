@@ -26,13 +26,15 @@ try {
   $said += "zen $((Get-Item $zen).VersionInfo.ProductVersion), in front: $([Z]::Front())"
   $cfg = "$env:APPDATA\Winnow"; Remove-Item $cfg -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $cfg | Out-Null; '{"Welcomed":true,"FindTabs":true}' | Set-Content $cfg\config.json
   Start-Process (Resolve-Path $exe).Path '--quiet'; Start-Sleep 8; $keys = New-Object -ComObject WScript.Shell
-  Pic A; $n = 0
+  $n = 0
   foreach ($what in 'weekly menu', 'saturday plan', 'guitar chords', 'garden planner', 'tide chart', 'weekly') {
-    Start-Process (Resolve-Path $exe).Path; Start-Sleep 2; $keys.SendKeys($what); Start-Sleep 4; if ($n++ -eq 0) { Pic B }
+    Start-Process (Resolve-Path $exe).Path; Start-Sleep 2; $keys.SendKeys($what); Start-Sleep 4; 
     $keys.SendKeys('{ENTER}'); Start-Sleep 4; $said += "$what -> $([Z]::Front())"
   }
-  foreach ($what in 'bakery', 'errands', 'deeper') { Start-Process (Resolve-Path $exe).Path; Start-Sleep 2; $keys.SendKeys($what); Start-Sleep 4; if ($what -eq 'deeper') { Pic C }; $keys.SendKeys('{ESC}{ESC}'); Start-Sleep 1 }
+  foreach ($what in 'bakery', 'deeper') { Start-Process (Resolve-Path $exe).Path; Start-Sleep 2; $keys.SendKeys($what); Start-Sleep 4; if ($what -ne 'errands') { Pic $what.Substring(0, 1).ToUpper() }; $keys.SendKeys('{ESC}{ESC}'); Start-Sleep 1 }
   $said += "log: $((Get-Content $cfg\log.txt -ErrorAction SilentlyContinue | Select-Object -Last 6) -join ' / ')"
+  $py = "import sqlite3,shutil,glob,os;d=os.environ['TEMP']+'/pl';os.makedirs(d,exist_ok=True);[shutil.copy(f,d) for f in glob.glob(os.environ['APPDATA']+'/zen/Profiles/*/places.sqlite*')];print([tuple(r) for r in sqlite3.connect(d+'/places.sqlite').execute('select type,parent,title from moz_bookmarks')])"
+  $said += "in Zen: $(python -c $py 2>&1)"
   $said += "places log: $((Get-Item "$prof\places.sqlite-wal").Length), copies left $((Get-ChildItem $env:TEMP -Filter winnow-* -Directory).Count)"
 } catch { $said += "stopped at line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)" }
 Get-Process Winnow, zen, python -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
