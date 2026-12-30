@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md).
 
-**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Notes](#notes) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [Notes](#notes) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -36,6 +36,7 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Time elsewhere:** `3pm pst in est`, `3pm in tokyo`, `time in london`
 - **Math:** `64 * 18%`, `(12+8)*3`
 - **Emoji and symbols:** `emoji fire`, `degree sign`, `symbol arrow`, or `emoji` to look through them. Enter puts it where you were typing, and the ones you use most come first
+- **Translate:** `translate see you tomorrow`, `how do you say thank you in spanish`. [More about translating](#translate)
 - **Notes:** `note call the supplier back` saves it, `notes` shows them. [More about notes](#notes)
 - **One Windows setting:** `mouse acceleration`, `screen timeout`, `default browser`, `environment variables`, `device manager`. About sixty that are deep inside Windows open right where they are
 - **Clean up:** `clean up` empties the Recycle Bin, or deletes temporary files no app has touched for a week. It says how much that frees, and asks once more
@@ -95,6 +96,16 @@ Press Alt+Shift+1 for a screenshot, Alt+Shift+2 to copy text or Alt+Shift+3 to r
 
 To change a shortcut, choose it in Settings under **Capture and shortcuts** and press the keys you want, or Backspace for none. If another app already has one, it says so there.
 
+## Translate
+
+Type `translate` and what to say, `how do you say good night in spanish`, or just `good night in spanish`. Winnow sees by itself whether something is English or Spanish. Enter pastes the answer where you were typing. Ctrl+K copies it, or compares it with Google.
+
+It works on text from anywhere too: select it and press Alt+Shift+4. Spanish is translated right away. For English, choose **Translate to Spanish**. Enter then puts the translation in place of what you selected.
+
+- **English and Spanish are translated on your PC,** and nothing you translate is sent anywhere. The first time, choose **Download** for that: 46 MB, for both ways. Remove it again under **Offline translation** in Settings.
+- **Other languages** open in Google Translate, in your browser, once you press Enter. That does send Google your text.
+- It's the same kind of translation Firefox does: good for understanding something and for everyday messages. It makes mistakes, so have someone check anything medical, legal or otherwise important.
+
 ## Notes
 
 For the small things you'd otherwise put on a scrap of paper. Type `note` and what to remember, and press Enter. `notes` shows them all, newest first. Type there to search them, or to add another.
@@ -141,7 +152,7 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 
 Select something anywhere and press Alt+Shift+4. It lands in the search box, ready to ask Claude about, have Claude tidy up, calculate, convert, search the web with, or add to Todoist if you've connected that. Winnow copies it for a moment to get it, then puts back the text you had copied before. An image you had copied can't be put back.
 
-Text you paste into Winnow gets the same choices. Nothing goes to Claude until you choose it.
+Text you paste into Winnow gets the same choices. Nothing goes to Claude or Google until you choose it.
 
 ### Browser tabs
 
@@ -197,7 +208,7 @@ Winnow used to be called Tap Launcher. Updating from it keeps your settings, pin
 - It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it in Settings, under **More**.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
 - Clipboard history holds the last 60 pieces of text you copied. It stays in memory, is never saved to disk, clears when the app quits, and skips what password managers mark as private. You can turn it off in Settings.
-- It goes online for three things: looking for a new version here every four hours and downloading it (not during full-screen games, or on connections Windows marks as metered), getting exchange rates once you type a currency, and adding a task to Todoist when you ask it to. Everything else opens in your browser or the app itself. Your Todoist key is kept encrypted for your Windows account.
+- It goes online for four things: looking for a new version here every four hours and downloading it (not during full-screen games, or on connections Windows marks as metered), getting exchange rates once you type a currency, downloading what it needs to translate if you ask for that, and adding a task to Todoist when you ask it to. Everything else opens in your browser or the app itself. Your Todoist key is kept encrypted for your Windows account.
 - Settings and a log are in `%APPDATA%\Winnow`.
 
 ## Build
