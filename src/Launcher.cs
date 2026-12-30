@@ -427,7 +427,7 @@ sealed partial class Launcher : Window
     bool BarOnly => !expanded && view == Home && box.Text == "";
 
     // ---------- opening and closing ----------
-    public void Toggle() { if (open) Dismiss(true); else Open(); }
+    public void Toggle() { var from = WinKey.From(); if (open) Dismiss(true); else Open(from); }
 
     public bool IsOpen => open;
     public bool Is(IntPtr window) => window != 0 && window == hwnd;

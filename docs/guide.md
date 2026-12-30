@@ -89,10 +89,12 @@ It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call 
 
 Press Alt+Shift+1 for a screenshot, Alt+Shift+2 to copy text or Alt+Shift+3 to record. Or type `screenshot`, `copy text`, `record` or `pick a color`. The screen freezes: click a window, or drag over any part. Press Enter for the whole screen, and Esc or right-click to leave. Press 1 to 4, or Tab, to switch between them.
 
-- **Screenshot:** copied, and saved in **Pictures\Screenshots**.
+- **Screenshot:** copied, and saved in **Pictures\Screenshots**, or the folder you choose.
 - **Copy text:** read off the screen and copied, then put in the search box in case you want to do more with it. It's read on your PC, by Windows itself.
-- **Record:** saved in **Videos\Screen Recordings** as an MP4, with whatever the PC is playing unless you turn off **Record sound**. Your microphone isn't recorded. Press **Stop**, or the same shortcut again. The red line and the button aren't in the video. It records that part of the screen, so it doesn't follow a window you move.
+- **Record:** saved in **Videos\Screen Recordings**, or the folder you choose, as an MP4, with whatever the PC is playing unless you turn off **Record sound**. Your microphone isn't recorded. Press **Stop**, or the same shortcut again. The red line and the button aren't in the video. It records that part of the screen, so it doesn't follow a window you move.
 - **Pick a color:** the pixels around the mouse are shown larger, with the color's code, like `#E8744A`. Click to copy the code.
+
+To have them go somewhere else, choose **Save screenshots in** or **Save recordings in** in Settings, under **Capture and shortcuts**. The ones you already have stay where they are. If that folder can't be reached, like on a drive that isn't plugged in, they go to the usual place and Winnow says so.
 
 To change a shortcut, choose it in Settings under **Capture and shortcuts** and press the keys you want, or Backspace for none. If another app already has one, it says so there.
 
@@ -199,7 +201,7 @@ Winnow used to be called Tap Launcher. Updating from it keeps your settings, pin
 
 - In full-screen games the Windows key is left to Windows, unless you change that in Settings.
 - Winnow's animations follow Windows' own **Animation effects** switch.
-- Windows also keeps the key to itself while a window running as administrator is in front, so Start opens there. Set **Start button** to **Opens Winnow** in Settings, and Winnow takes over whenever Start opens, from its taskbar button too. Start may show for a moment first. The same can happen once after a restart, when a tool that starts as administrator still has the keyboard. Winnow never needs administrator rights for this, and Ctrl+Esc still opens Start.
+- The Windows key opens Winnow over programs that run as administrator too, without Winnow needing those rights. If one of those fills the whole screen, like some games, the key is left to Windows. To have the Start button on the taskbar open Winnow as well, set **Start button** to **Opens Winnow** in Settings. Ctrl+Esc still opens Start.
 - Brightness and HDR appear only when the monitor supports them. Battery levels appear only for devices that report them.
 - File results come from Windows' own search index. Files inside folders that developer tools fill, like `node_modules` and `.git`, are left out.
 - **All apps** lists everything from A to Z. Type to narrow it down, or click a letter at the side to jump.

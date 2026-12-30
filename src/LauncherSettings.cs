@@ -69,6 +69,8 @@ sealed partial class Launcher
         Add(KeyRow(0, Glyphs.Camera), "capture hotkey keys snip print screen");
         Add(KeyRow(1, Glyphs.Letter), "capture hotkey keys ocr");
         Add(KeyRow(2, Glyphs.Film), "capture hotkey keys video recording");
+        Add(FolderRow(false), "folder location where path pictures screenshot capture change");
+        Add(FolderRow(true), "folder location where path videos recording capture change");
         Add(Flip("Record sound", Glyphs.Speaker, cfg.RecordSound, v => cfg.RecordSound = v), "video recording audio");
         Add(KeyRow(3, Glyphs.Chat), "capture hotkey keys selection highlight ask claude");
 

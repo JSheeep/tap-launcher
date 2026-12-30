@@ -174,7 +174,7 @@ sealed class StartMenu
     }
 
     /// Whether it fills its monitor without a title bar, the way games do.
-    static bool Covers(IntPtr h)
+    public static bool Covers(IntPtr h)
     {
         var mi = new Native.MonitorInfo { size = Marshal.SizeOf<Native.MonitorInfo>() };
         if (h == IntPtr.Zero || !GetWindowRect(h, out var r) || !Native.GetMonitorInfoW(MonitorFromWindow(h, 2), ref mi)) return false;

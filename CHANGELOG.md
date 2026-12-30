@@ -3,6 +3,11 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.34.2 (Dec 29, 2026)
+- The Windows key opens only Winnow over apps that run as administrator
+- The same right after a restart, from the first press
+- Choose the folder for screenshots and recordings: `save screenshots in`
+
 ## 0.34.1 (Dec 29, 2026)
 - Finds your Zen and Firefox tabs without a setting, pinned ones too
 - Looking for a new version works from the search box: `updates`
