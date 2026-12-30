@@ -65,7 +65,7 @@ sealed class Config
     public bool BatteryAlerts { get; set; } = true;
     public bool ShowMusic { get; set; } = true;
     public bool ShowRecent { get; set; }
-    public bool WantsTab { get; set; }               // the little tab at the bottom of the screen
+    public bool Alerts { get; set; } = true;         // the little tab at the bottom of the screen when an app wants you
     public int PictureKeys { get; set; }             // shortcuts that work anywhere: which of Ctrl, Alt, Shift and Win, and the key
     public int TextKeys { get; set; }
     public int VideoKeys { get; set; }

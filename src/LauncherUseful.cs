@@ -20,6 +20,7 @@ sealed partial class Launcher
     // ---------- an app wants you ----------
     static readonly Brush orange = new SolidColorBrush(Color.FromRgb(0xE8, 0x74, 0x4A));
     readonly DispatcherTimer later = new() { Interval = TimeSpan.FromSeconds(2) };
+    int patience;
     readonly HashSet<IntPtr> calls = []; // came in while something had the whole screen
 
     public static Border Mark() => new() { Width = 18, Height = 5, CornerRadius = new CornerRadius(2.5), Background = orange, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
@@ -28,7 +29,7 @@ sealed partial class Launcher
     {
         Wants.Start(hwnd);
         Wants.Changed += () => { calls.RemoveWhere(h => !Wants.Has(h)); Refresh(open && view == Home && Query == ""); };
-        Wants.Called += h => { if (cfg.WantsTab && !open) { calls.Add(h); Call(); } };
+        Wants.Called += h => { if (cfg.Alerts && !open) { calls.Add(h); Call(); } };
         later.Tick += (_, _) => Call();
     }
 
@@ -36,9 +37,12 @@ sealed partial class Launcher
     void Call()
     {
         later.Stop();
-        if (!cfg.WantsTab || open || Wants.Quiet()) calls.Clear(); // the line under the icon is there either way
+        if (!cfg.Alerts || open) calls.Clear(); // the line under the icon is there either way
         if (calls.Count == 0) return;
-        if (Wants.FullScreen()) { later.Start(); return; }
+        if (Wants.FullScreen()) { patience = 5; later.Start(); return; }
+        // Windows turns on Do not disturb by itself during a game, and takes a moment to turn it off again.
+        if (Wants.Quiet()) { if (patience-- > 0) later.Start(); else calls.Clear(); return; }
+        patience = 0;
         var who = calls.ToList();
         calls.Clear();
         InBackground(OpenWindows.All, all =>

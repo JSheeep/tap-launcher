@@ -855,7 +855,7 @@ sealed partial class Launcher : Window
         if (cur == null) return;
         var into = view == Home ? GuestOf(cur) : null;
         if (cur.Sorted) Add("Move", "Ctrl Up or Down");
-        if (cur.TogglePin != null) Add(cur.Pinned ? "Unpin" : "Pin", "Ctrl P");
+        if (cur.TogglePin != null) Add(cur.Key.StartsWith("tray:") ? cur.Pinned ? "Hide from the clock" : "Keep by the clock" : cur.Pinned ? "Unpin" : "Pin", "Ctrl P");
         if (cur.Menu != null) Add("Its menu", "Ctrl K");
         else if (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null) Add("More", "Ctrl K");
         if (cur.Options.Length > 1) Add("Change", "Left or Right");
@@ -950,7 +950,6 @@ sealed partial class Launcher : Window
         bool tools = shell.IsMouseOver || trayOpen; // at rest there's only search, the time, your apps and the music
         trayArrow.Opacity = tools ? 1 : 0;
         trayArrow.IsHitTestVisible = tools;
-        foreach (var b in noises) b.Opacity = tools ? 1 : 0;
     }
 
     // ---------- loading ----------
@@ -1539,6 +1538,17 @@ sealed partial class Launcher : Window
         if (Words(AllApps, "programs installed list browse") is > 0 and var ap) scored.Add((ap + 60 + ours, AllPage()));
         if (Words(Switcher, "switch windows alt tab") is > 0 and var sw) scored.Add((sw + 60 + ours + (q == "windows" ? 600 : 0), Page(Switcher, Glyphs.Windows, "")));
         if (cfg.KeepClips && Words(Clipboards, "clipboard copy copied paste") is > 0 and var cl) scored.Add((cl + 60 + ours, Page(Clipboards, Glyphs.Clip, "")));
+        // An app's icon in the tray is something else than the app, so it gets a row of its own right after it.
+        if (cfg.AsTaskbar && q.Length > 2)
+        {
+            var kept = TrayPinned();
+            foreach (var i in kept.Concat(TrayRest()).Where(i => Search.Score(TrayWords(i).name, q) >= 500).Take(2))
+            {
+                var it = TrayItem(i, kept.IndexOf(i));
+                (it.By, it.Right) = ("Tray icon", it.Pinned ? "By the clock" : "Behind the arrow");
+                scored.Add((Search.Score(it.Title, q) - 60, it));
+            }
+        }
         if (cfg.AsTaskbar && Tray.Icons.Count > 0 && Words("Tray", "hidden icons menu bar system notification") is > 0 and var ty) scored.Add((ty + 60 + ours, TrayPage()));
         foreach (var c in Commands())
         {
@@ -1604,7 +1614,6 @@ sealed partial class Launcher : Window
             tile = null;
             pinButtons.Clear();
             appButtons.Clear();
-            noises.Clear();
             var (front, rest) = Split();
             var others = Opened();
             FillRunway(front, rest);

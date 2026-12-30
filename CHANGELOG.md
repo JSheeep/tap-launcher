@@ -3,6 +3,15 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.34.3 (Dec 29, 2026)
+- Search for an app to find its tray icon too, and hide or keep it
+- Pinning an open app moves it in with your pins right away
+- Drag an open app in among your pins to pin it there
+- Apps in the pinned folder stay in it while they're open
+- One dot under an app, however many windows it has
+- No more speaker on icons: right-click an app to mute it
+- A small tab slides up when an app needs you, now on by itself
+
 ## 0.34.2 (Dec 29, 2026)
 - The Windows key opens only Winnow over apps that run as administrator
 - The same right after a restart, from the first press
