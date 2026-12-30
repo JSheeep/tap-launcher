@@ -366,7 +366,7 @@ sealed partial class Launcher
         bool joins = to != null || cfg.AsTaskbar && Pinned().Any(a => a.Id == id && Running(a));
         if (joins) Place(id, Math.Min(to ?? int.MaxValue, Pinned().Count > Places ? Places - 2 : Places));
         var now = InBar();
-        var gone = before.Where(a => a.Id != id && !now.Contains(a) && !Running(a)).ToList();
+        var gone = before.Where(a => a.Id != id && !now.Contains(a)).ToList();
         Render(false);
         Say("Pinned " + name + (joins && gone.Count > 0 ? $", {string.Join(" and ", gone.Select(a => a.Name))} {(gone.Count > 1 ? "are" : "is")} under {MorePins}" : !joins && Pinned().Count > Places ? $", under {MorePins}" : ""));
     }
@@ -383,7 +383,6 @@ sealed partial class Launcher
         int place = front.FindIndex(p => p.Id == id), inside = rest.FindIndex(p => p.Id == id);
         bool shown = Query == "" && view is Home or MorePins;
         if (shown && inside >= 0) e.Add(("Move to the bar", false, () => { Place(id, Index(front[^1])); Render(false); }));
-        if (shown && BarOnly && place < 0 && inside < 0 && cfg.AsTaskbar) e.Add(("Move to the first five", false, () => PinApp(id, name)));
         if (shown && (place > 0 || view == MorePins && inside > 0)) e.Add((BarOnly ? "Move left" : "Move up", false, () => MovePin(id, -1)));
         if (shown && (place >= 0 && place < front.Count - 1 || view == MorePins && inside >= 0 && inside < rest.Count - 1)) e.Add((BarOnly ? "Move right" : "Move down", false, () => MovePin(id, 1)));
         if (shown && place >= 0 && rest.Count > 0) e.Add(("Move to More pins", false, () => { IntoFolder(place); Render(false); }));

@@ -950,7 +950,6 @@ sealed partial class Launcher : Window
         bool tools = shell.IsMouseOver || trayOpen; // at rest there's only search, the time, your apps and the music
         trayArrow.Opacity = tools ? 1 : 0;
         trayArrow.IsHitTestVisible = tools;
-        foreach (var b in noises) b.Opacity = tools ? 1 : 0;
     }
 
     // ---------- loading ----------
@@ -1615,7 +1614,6 @@ sealed partial class Launcher : Window
             tile = null;
             pinButtons.Clear();
             appButtons.Clear();
-            noises.Clear();
             var (front, rest) = Split();
             var others = Opened();
             FillRunway(front, rest);

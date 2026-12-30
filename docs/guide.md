@@ -128,7 +128,9 @@ Ctrl+K on a scene edits, updates or deletes it. While editing, click a value, or
 
 Winnow opens as a small bar in the middle of the screen. Start typing for results, or press Down, or scroll down over the bar, for everything: your pinned apps, and icons at the bottom for settings, power, all apps, sound, display and devices. Point at one and its name shows on the right. The arrow keys reach them too, past the last row.
 
-The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: with more than six, the bar keeps your first five and puts the rest in a folder after them. One in the folder that's open sits with your other open apps while it is. Pin an open app and it moves in with your pins right away, or drag it there to choose its place. Click it and they slide into the row, and scroll if there are more. Drag apps onto the folder, or anywhere along the row while it's open.
+The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pin as many as you like: with more than six, the bar keeps your first five and puts the rest in a folder after them. They stay there when they're open too, and a dot under the folder tells you one is. Click it and they slide into the row, and scroll if there are more. Drag apps onto the folder, or anywhere along the row while it's open.
+
+After the line come the open apps you haven't pinned. Pin one and it moves in with your pins right away, or drag it there to choose its place.
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **When the list opens** to **Grow downward**.
 
@@ -140,12 +142,12 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 
 ### With your open apps
 
-- **An app needs you:** the dot under its icon turns into an orange line, for the same reasons its taskbar button would flash. It goes away once you've looked. Turn on **Alert when an app needs you** in Settings to also get a small tab at the bottom of the screen for a few seconds. Click an icon in it to go there. It waits until you leave a full-screen game or video, and stays away during Do not disturb.
+- **An app needs you:** the dot under its icon turns into an orange line, for the same reasons its taskbar button would flash. It goes away once you've looked. A small tab also slides up from the bottom of the screen for a few seconds. Click an icon in it to go there. It waits until you leave a full-screen game or video, and stays away during Do not disturb. To never see it, turn off **Alert when an app needs you** in Settings.
 - **Recent files:** right-click an app in the bar for up to three things you last had open in it. Not every app keeps such a list.
 - **Dropping something in an app:** start dragging it, press Win while you hold on to it, and rest it on the app's icon for a moment. Winnow makes way, the app comes to the front, and you drop it there. Let go too soon and nothing happens to it.
 - **Side by side:** Ctrl+click two open apps, the left one first, then choose half and half, or which one is wider. Ctrl+click the first one again to change your mind.
 
-- **Who's making noise:** point at the bar, and a small speaker sits on the icon of any app that's playing something. Click it to mute only that app. A muted app keeps its speaker, so you know why it's quiet.
+- **Who's making noise:** right-click an app in the bar while it's playing something, and choose **Mute** for only that app. A muted app has a small speaker on its icon, so you know why it's quiet. Click that to hear it again.
 - **New downloads:** the newest file in Downloads, or your latest screenshot or recording, is in the bar the next time you open Winnow, if that's within a minute. After that it's gone from there, and the file itself stays where it is. Point at it for its name. Click it to open it, or drag it out. Drag it over an app's icon to bring that app forward first. **Show new downloads** turns it off.
 - **Keep on top:** right-click an app in the bar. Its window then stays above the others until you do it again, with a thin orange edge on Windows 11.
 - **Reopen:** type `reopen` for the apps and folders you closed since Winnow started, or press Ctrl+Shift+T for the last one. That list is never saved.

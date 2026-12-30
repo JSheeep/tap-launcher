@@ -23,14 +23,14 @@ sealed partial class Launcher
 
     List<OpenWindow> Of(AppEntry a) => windows.Where(w => OpenWindows.Belongs(w, a)).ToList();
 
-    /// The pins that always have their own place in the bar. The rest is in the folder, or beside the other open apps while it's open.
+    /// The pins with their own place in the bar. The rest is in the folder, open or not.
     List<AppEntry> InBar() { var all = Pinned(); return all.Count <= Places ? all : all[..(Places - 1)]; }
 
-    /// What's open without such a place.
+    /// What's open and isn't pinned.
     List<Group> Opened()
     {
         if (!cfg.AsTaskbar) return [];
-        var pins = BarOnly ? InBar() : Pinned();
+        var pins = Pinned();
         var res = new List<Group>();
         foreach (var w in windows)
         {
@@ -54,9 +54,9 @@ sealed partial class Launcher
         var all = Pinned();
         if (cfg.AsTaskbar && BarOnly)
         {
-            // What's open always shows, after the line. Of the pins, the last ones that aren't open make room when there isn't enough.
+            // A pin has one place, open or not. The last ones that aren't open make room when there isn't enough.
             var front = InBar();
-            var rest = all.Except(front).Where(a => !Running(a)).ToList();
+            var rest = all.Except(front).ToList();
             int others = Opened().Count, room = RoomBeside(Music) - others;
             if (front.Count + (rest.Count > 0 ? 1 : 0) > room) room = RoomBeside(MusicTight) - others; // first the music gives up some room
             for (int i = front.Count - 1; i >= 0 && front.Count + (rest.Count > 0 ? 1 : 0) > room; i--) if (!Running(front[i])) { rest.Insert(0, front[i]); front.RemoveAt(i); }
@@ -70,7 +70,7 @@ sealed partial class Launcher
     Button AppButton(Item item, string key, List<OpenWindow> mine, Action press)
     {
         var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Opacity = 0.8 };
-        for (int i = 0; i < Math.Min(mine.Count, cfg.AsTaskbar ? 2 : 1); i++)
+        for (int i = 0; i < Math.Min(mine.Count, 1); i++)
         {
             var dot = new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), Margin = new Thickness(1.5, 0, 1.5, 0) };
             dot.SetResourceReference(Border.BackgroundProperty, "Text");
@@ -80,7 +80,7 @@ sealed partial class Launcher
         string says = wanted ? ", wants you" : mine.Count == 0 ? "" : mine.Count == 1 ? ", open" : $", {mine.Count} windows";
         var b = Flat(new Grid { Width = 28, Height = 44, Children = { FileIcon(item, 28), wanted ? Mark() : dots } }, item.Title + says, () => { if (Keyboard.Modifiers == ModifierKeys.Control && mine.Count > 0) PairWith(key, item, mine); else press(); }, 40, 46);
         if (PairBadge(key) is { } badge) ((Grid)b.Content).Children.Add(badge);
-        else if (NoiseBadge(item.Title, mine) is { } noise) { ((Grid)b.Content).Children.Add(noise); NoiseClick(b, noise, item.Title, mine); }
+        else if (MutedBadge(item.Title, mine) is { } noise) { ((Grid)b.Content).Children.Add(noise); NoiseClick(b, noise, item.Title, mine); }
         HoldOver(b, "Hold to " + (mine.Count > 0 ? "bring " + item.Title + " forward" : "open " + item.Title), () => BringForward(item, mine));
         if (cfg.AsTaskbar && mine.Any(w => w.Handle == before)) b.SetResourceReference(BackgroundProperty, "Pick"); // where you came from
         b.MouseRightButtonUp += (_, e) => { HidePeek(); BarMenu(key, b, item, mine); e.Handled = true; };
@@ -100,6 +100,7 @@ sealed partial class Launcher
         string? id = item.AppId ?? item.AppOf?.Invoke()?.Id;
         if (id != null) PinEntries(e, id, item.Title);
         if (mine.Count > 0) e.Add(new("Keep on top", () => KeepOnTop(mine), mine.Any(w => OnTop(w.Handle)), Glyph: Glyphs.Up));
+        if (NoiseEntry(item.Title, mine) is { } noise) e.Add(noise);
         if (mine.Count > 0) e.Add(("Quit", false, () => QuitApp(item.Title, mine)));
         if (item.AppId != null || item.More != null || item.AppOf?.Invoke() != null) e.Add(new("More…", () => Motion.Soon(() => { if (open) ItemMenu(at.IsLoaded ? at : appButtons.GetValueOrDefault(key) ?? at, item); }, 70), Gap: true, Glyph: Glyphs.More));
         MenuWithRecents(key, at, e, apps.FirstOrDefault(a => a.Id == id), mine);

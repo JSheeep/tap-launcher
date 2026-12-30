@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
 namespace Winnow;
@@ -81,18 +82,21 @@ sealed class WantsTab : Window
 {
     static WantsTab? now;
     readonly StackPanel icons = new() { Orientation = Orientation.Horizontal };
+    readonly Border box;
     readonly DispatcherTimer end = new() { Interval = TimeSpan.FromSeconds(4) };
     readonly List<(string name, Func<FrameworkElement?> icon, Action open)> who = [];
 
     /// Another app joins the ones already there, in a new window that's the right size from the start.
     public static void Show(string name, Func<FrameworkElement?> icon, Action open)
     {
+        bool first = now == null;
         var all = now?.who.ToList() ?? [];
         if (all.Any(w => w.name == name)) return;
         all.Add((name, icon, open));
         now?.Close();
         now = new WantsTab();
         foreach (var w in all) now.Add(w.name, w.icon, w.open);
+        if (first) now.Slide(true);
         now.Show();
         now.end.Start();
     }
@@ -115,14 +119,25 @@ sealed class WantsTab : Window
         ShowInTaskbar = ShowActivated = false;
         Topmost = true;
         SizeToContent = SizeToContent.WidthAndHeight;
-        var box = new Border { CornerRadius = new CornerRadius(12, 12, 0, 0), BorderThickness = new Thickness(1, 1, 1, 0), Padding = new Thickness(8, 6, 8, 0), HorizontalAlignment = HorizontalAlignment.Center, Child = icons };
+        box = new Border { CornerRadius = new CornerRadius(12, 12, 0, 0), BorderThickness = new Thickness(1, 1, 1, 0), Padding = new Thickness(8, 6, 8, 0), HorizontalAlignment = HorizontalAlignment.Center, Child = icons };
         box.SetResourceReference(Border.BackgroundProperty, "Bg");
         box.SetResourceReference(Border.BorderBrushProperty, "Edge");
         Content = box;
         SourceInitialized += (_, _) => { var h = new global::System.Windows.Interop.WindowInteropHelper(this).Handle; Native.SetWindowLongPtr(h, -20, Native.GetWindowLongPtr(h, -20) | 0x08000080); }; // no focus, not in Alt+Tab
         SizeChanged += (_, _) => { var a = SystemParameters.WorkArea; Left = a.Left + (a.Width - ActualWidth) / 2; Top = a.Bottom - ActualHeight; };
-        end.Tick += (_, _) => { if (!IsMouseOver) Close(); };
+        end.Tick += (_, _) => { if (!IsMouseOver) { end.Stop(); Slide(false); } };
         Closed += (_, _) => { end.Stop(); if (now == this) now = null; };
+    }
+
+    /// Comes up from the edge of the screen, and goes back down there.
+    void Slide(bool up)
+    {
+        if (!SystemParameters.ClientAreaAnimation) { if (!up) Close(); return; }
+        var way = new TranslateTransform(0, up ? 70 : 0);
+        box.RenderTransform = way;
+        var move = new DoubleAnimation(up ? 0 : 70, TimeSpan.FromMilliseconds(up ? 260 : 200)) { EasingFunction = new CubicEase { EasingMode = up ? EasingMode.EaseOut : EasingMode.EaseIn } };
+        if (!up) move.Completed += (_, _) => Close();
+        way.BeginAnimation(TranslateTransform.YProperty, move);
     }
 
     void Add(string name, Func<FrameworkElement?> icon, Action open)

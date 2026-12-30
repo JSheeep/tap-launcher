@@ -209,7 +209,7 @@ sealed partial class Launcher
         yield return Type("Bring back what you closed", Glyphs.Again, "reopen");
         yield return Type("Set up for a game in one go", Glyphs.Spark, "scene");
         yield return Know("Put two windows side by side", Glyphs.Screen, "Ctrl+click both in the bar");
-        yield return Know("Mute one noisy app", Glyphs.Speaker, "The speaker on its icon");
+        yield return Know("Mute one noisy app", Glyphs.Speaker, "Right-click it in the bar");
         yield return Know("Drop a file in another app", Glyphs.File, "Drag it, press Win, hold it there");
         yield return TourRow(true);
         yield return Page(ReportPage, Glyphs.Info, "");

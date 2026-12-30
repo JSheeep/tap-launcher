@@ -399,19 +399,16 @@ sealed partial class Launcher
         string Heard() => string.Join('|', loudAt.Keys.Order().Concat(mutedApps.Order().Select(m => "-" + m)));
     }
 
-    readonly List<FrameworkElement> noises = []; // the ones that wait until you point at the bar
+    static List<string> Paths(List<OpenWindow> mine) => mine.Select(w => w.Path).Where(p => p != "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-    /// A small speaker on the icon, to mute only that app. What's muted always shows, or you'd wonder why it's quiet.
-    FrameworkElement? NoiseBadge(string name, List<OpenWindow> mine)
+    /// A small speaker on the icon of what's muted, or you'd wonder why it's quiet. Press it to undo that.
+    FrameworkElement? MutedBadge(string name, List<OpenWindow> mine)
     {
-        var paths = mine.Select(w => w.Path).Where(p => p != "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        bool muted = paths.Any(mutedApps.Contains);
-        if (!muted && !paths.Any(loudAt.ContainsKey)) return null;
-        var face = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Child = Draw(muted ? Glyphs.Muted : Glyphs.Speaker, 11, muted ? "Mut" : "Bg", 2.4) };
-        face.SetResourceReference(Border.BackgroundProperty, muted ? "Track" : "Text");
+        if (!Paths(mine).Any(mutedApps.Contains)) return null;
+        var face = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Child = Draw(Glyphs.Muted, 11, "Mut", 2.4) };
+        face.SetResourceReference(Border.BackgroundProperty, "Track");
         var b = new Border { Background = Brushes.Transparent, Padding = new Thickness(4, 0, 0, 4), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, -6, 0), Child = face, Cursor = Cursors.Hand };
-        AutomationProperties.SetName(b, (muted ? "Unmute " : "Mute ") + name);
-        if (!muted) { noises.Add(b); b.Opacity = shell.IsMouseOver ? 1 : 0; }
+        AutomationProperties.SetName(b, "Unmute " + name);
         return b;
     }
 
@@ -422,13 +419,25 @@ sealed partial class Launcher
         {
             if (!badge.IsMouseOver) return;
             e.Handled = true;
-            var paths = mine.Select(w => w.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            bool on = !paths.Any(mutedApps.Contains);
-            foreach (var p in paths) if (on) mutedApps.Add(p); else { mutedApps.Remove(p); loudAt[p] = Environment.TickCount64; }
-            InBackground(() => { Audio.MuteApp(paths, on); return true; }, _ => { });
-            Say(name + (on ? " is muted" : " can be heard again"));
-            Motion.Soon(() => { if (open && BarOnly) Refresh(true); }, 60);
+            Hush(name, mine);
         };
+    }
+
+    /// In the menu of an app that's playing something, or that's muted.
+    Entry? NoiseEntry(string name, List<OpenWindow> mine)
+    {
+        bool muted = Paths(mine).Any(mutedApps.Contains);
+        return muted || Paths(mine).Any(loudAt.ContainsKey) ? new(muted ? "Unmute" : "Mute", () => Hush(name, mine), Glyph: muted ? Glyphs.Speaker : Glyphs.Muted) : null;
+    }
+
+    void Hush(string name, List<OpenWindow> mine)
+    {
+        var paths = Paths(mine);
+        bool on = !paths.Any(mutedApps.Contains);
+        foreach (var p in paths) if (on) mutedApps.Add(p); else { mutedApps.Remove(p); loudAt[p] = Environment.TickCount64; }
+        InBackground(() => { Audio.MuteApp(paths, on); return true; }, _ => { });
+        Say(name + (on ? " is muted" : " can be heard again"));
+        Motion.Soon(() => { if (open && BarOnly) Refresh(true); }, 60);
     }
 
     // ---------- on top ----------
