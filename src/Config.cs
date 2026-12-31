@@ -67,6 +67,7 @@ sealed class Config
     public bool ShowRecent { get; set; }
     public bool Alerts { get; set; } = true;         // the little tab at the bottom of the screen when an app wants you
     public int News { get; set; }                    // notifications from other apps: 0 off, 1 on, 2 without what they say
+    public int AlertTime { get; set; } = 6;          // seconds that notifications and apps that need you stay up. 0 is until you've looked
     public bool OwnPopups { get; set; }              // and Windows doesn't show them as well
     public List<string> HidPopups { get; set; } = new(); // the apps whose popups Winnow turned off, to turn on again
     public int PictureKeys { get; set; }             // shortcuts that work anywhere: which of Ctrl, Alt, Shift and Win, and the key

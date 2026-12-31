@@ -6,6 +6,7 @@ Newest first. Winnow shows this too: type `what's new`.
 ## 0.39.0 (Dec 30, 2026)
 - Notifications slide up from the bottom: `show notifications`
 - The ones you miss wait in the full list
+- Choose how long they and other alerts stay: `alerts stay for`
 - Icons with a loose white part get a tile on the dark theme too
 
 ## 0.38.1 (Dec 30, 2026)

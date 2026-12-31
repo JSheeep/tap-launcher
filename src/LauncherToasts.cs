@@ -25,7 +25,7 @@ sealed partial class Launcher
         OpenWindows.Fronted += h =>
         {
             if (unread.Count == 0) return;
-            InBackground(OpenWindows.All, all => { if (all.FirstOrDefault(w => w.Handle == h) is { } w && unread.RemoveAll(m => From(w, m)) > 0) Refresh(open && view == Home); });
+            InBackground(OpenWindows.All, all => { if (all.FirstOrDefault(w => w.Handle == h) is { } w && unread.RemoveAll(m => From(w, m)) > 0) { WantsTab.Tidy(); Refresh(open && view == Home); } });
         };
         FollowToasts(false);
     }
@@ -39,6 +39,7 @@ sealed partial class Launcher
             toastWatch = null;
             unread.Clear();
             due.Clear();
+            WantsTab.Tidy();
             if (cfg.HidPopups.Count > 0) { Popups.Return(cfg.HidPopups); cfg.HidPopups.Clear(); cfg.Save(); }
             return;
         }
@@ -79,6 +80,7 @@ sealed partial class Launcher
         var fresh = all.Where(t => !had.Contains(t.Id) && DateTime.UtcNow - t.At < TimeSpan.FromMinutes(1) && !t.AppId.StartsWith("Windows.SystemToast.Suggested")).OrderBy(t => t.At).ToList();
         had = all.Select(t => t.Id).ToHashSet();
         bool fewer = unread.RemoveAll(m => !had.Contains(m.Of.Id)) > 0;
+        if (fewer) WantsTab.Tidy();
         if (fresh.Count == 0) { if (fewer) Refresh(open && view == Home); return; }
         if (cfg.OwnPopups && Popups.Hide(cfg.HidPopups, fresh.Select(t => t.AppId).Where(Hideable))) cfg.Save();
         var front = Native.GetForegroundWindow();
@@ -111,7 +113,7 @@ sealed partial class Launcher
         foreach (var m in due.TakeLast(WantsTab.Lines))
         {
             var (title, text) = Words(m);
-            WantsTab.Show(m.Name, () => ToastIcon(m, 20), () => OpenToast(m), title, text);
+            WantsTab.Show(m.Name, () => ToastIcon(m, 20), () => OpenToast(m), () => !unread.Contains(m), title, text);
         }
         due.Clear();
     }
@@ -137,6 +139,7 @@ sealed partial class Launcher
     {
         foreach (var x in unread.Where(which)) link.ForgetToast(x.Of.Id);
         unread.RemoveAll(x => which(x));
+        WantsTab.Tidy();
     }
 
     /// The newest from each sender, three at most.

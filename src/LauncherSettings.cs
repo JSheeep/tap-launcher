@@ -49,6 +49,8 @@ sealed partial class Launcher
         Add(Flip("Alert when an app needs you", Glyphs.Chat, cfg.Alerts, v => cfg.Alerts = v), "flash attention message notification notify popup bottom orange tab wants bother warnings");
         Add(Choice("Show notifications", Glyphs.Bell, ["Off", "On", "On, without the text"], cfg.News, i => { cfg.News = i; FollowToasts(true); }), "notification notify toast message popup alerts bottom private hide text discord mail");
         if (cfg.News > 0) Add(Flip("Hide Windows' own popups", Glyphs.Cross, cfg.OwnPopups, v => { cfg.OwnPopups = v; if (v) HidePopups(); else LendPopups(); }), "notification banners toast twice double corner");
+        int[] stays = [3, 6, 10, 20, 0];
+        if (cfg.News > 0 || cfg.Alerts) Add(Choice("Alerts stay for", Glyphs.Clock, ["3 seconds", "6 seconds", "10 seconds", "20 seconds", "Until I look"], Array.IndexOf(stays, cfg.AlertTime), i => WantsTab.Stay = cfg.AlertTime = stays[i]), "how long notification notifications attention duration time seconds bottom tab show up longer shorter");
         Add(Flip("Low battery alerts", Glyphs.Battery, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v), "headset mouse controller notifications warnings notify low");
 
         page = SearchPage;
