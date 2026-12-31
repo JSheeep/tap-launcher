@@ -10,7 +10,7 @@ namespace Winnow;
 /// Everything Winnow can do in one list, and commands of your own.
 sealed partial class Launcher
 {
-    const string AllCommands = "All commands", Links = "Your commands", AddLink = "Add your own command", AddWord = "Name for it";
+    const string AllCommands = "All commands", Links = "Your commands", AddLink = "Add a command", AddWord = "Name for it", MakeCommand = "Make it a command";
 
     // ---------- everything it can do ----------
     /// Pressing it only puts the words in the box, so nothing happens before you've seen what it would do.
@@ -59,9 +59,21 @@ sealed partial class Launcher
     }
 
     // ---------- your own ----------
-    string newLink = "", oldWord = "";
+    string newLink = "", oldWord = "", named = "", newPick = "", newTitle = ""; // named: it already has a name, and only has to know what to do
 
-    Item AddRow() => new() { Key = AddLink, Title = AddLink, Glyph = Glyphs.Plus, Right = "A link, a file, a script or a sentence", Verb = "Add", Run = () => { newLink = oldWord = ""; Go(AddLink); return false; } };
+    Item AddRow() => new() { Key = AddLink, Title = AddLink, Glyph = Glyphs.Plus, Right = "A link, a file, a script or a sentence", Verb = "Add", Run = () => { newLink = oldWord = named = ""; Go(AddLink); return false; } };
+
+    Item MakeRow(string text) => new() { Key = "make", Title = MakeCommand, Glyph = Glyphs.Plus, Gap = true, Verb = "Next", Run = () => { NameFirst(text); return false; } };
+
+    /// These words didn't mean anything yet. Now they will.
+    void NameFirst(string text)
+    {
+        string from = view;
+        (missed, newLink, oldWord, named) = ("", "", "", text.Trim());
+        Go(AddLink);
+        up[AddLink] = from;
+        Announce($"What should {named} do?");
+    }
 
     IEnumerable<Item> OwnRows()
     {
@@ -71,8 +83,13 @@ sealed partial class Launcher
         add.Gap = any;
         yield return add;
         bool first = true;
-        foreach (var s in cfg.Shortcuts.Where(s => s.Given)) { var i = ShortcutItem(s); if (first) i.Heading = "Site searches it came with"; first = false; yield return i; }
-        foreach (var i in TaughtRows()) yield return i;
+        foreach (var s in cfg.Shortcuts.Where(s => s.Given)) { var i = ShortcutItem(s); if (first) i.Heading = "Site searches"; first = false; yield return i; }
+        static string Many(int n) => n > 0 ? n.ToString() : "";
+        var others = Page(Snips, Glyphs.Caret, Many(cfg.Snips.Count));
+        others.Heading = "Also yours";
+        yield return others;
+        yield return Page(Scenes, Glyphs.Layers, Many(cfg.Scenes.Count));
+        yield return Page(RulesPage, Glyphs.Spark, Many(cfg.Rules.Count));
     }
 
     Item ShortcutItem(Shortcut s)
@@ -82,8 +99,8 @@ sealed partial class Launcher
         var file = kind == "file" ? Own.File(s.Link) : null;
         var more = new List<(string, Action)>
         {
-            ("Rename", () => { (newLink, oldWord) = (s.Link, s.Word); Go(AddWord); box.Text = s.Name; box.SelectAll(); }),
-            ("Change what it does", () => { (newLink, oldWord) = ("", s.Word); Go(AddLink); box.Text = kind == "say" ? s.Link[Own.Say.Length..] : s.Link; box.SelectAll(); })
+            ("Edit", () => { (newLink, oldWord, named) = ("", s.Word, ""); Go(AddLink); box.Text = kind == "say" ? s.Link[Own.Say.Length..] : s.Link; box.SelectAll(); }),
+            ("Rename", () => { (newLink, newPick, newTitle, oldWord, named) = (s.Link, s.Pick, s.PickTitle, s.Word, ""); Go(AddWord); box.Text = s.Name; box.SelectAll(); })
         };
         if (file is { } f)
         {
@@ -91,11 +108,11 @@ sealed partial class Launcher
             if (!Directory.Exists(f.path) && !asks) more.Add(("Run as administrator", () => { if (Own.Run(s.Link, "", false, true)) Dismiss(false); else Say("Couldn't start that"); }));
             more.Add(("Show in folder", () => { Shell.Reveal(f.path); Dismiss(false); }));
         }
-        more.Add(("Remove", () => { cfg.Shortcuts.Remove(s); cfg.Save(); Render(false); Say("Removed " + s.Name); }));
+        more.Add(("Delete", () => { cfg.Shortcuts.Remove(s); cfg.Save(); Render(false); Say("Deleted " + s.Name); }));
         return new()
         {
-            Key = "link:" + s.Word, Learn = "link:" + s.Word, Title = s.Name, By = s.Given || !s.Word.Equals(s.Name, StringComparison.OrdinalIgnoreCase) ? s.Word : kind == "file" && file == null ? "Can't find " + Path.GetFileName(s.Link.Trim('"')) : Short(Own.About(s.Link)),
-            Right = search ? "Site search" : "Your command", Glyph = kind == "say" ? Glyphs.Spark : kind == "web" ? Glyphs.Web : Glyphs.Code, IconPath = file is { } at && !Own.Script(at.path) ? at.path : null, LinkOf = s,
+            Key = "link:" + s.Word, Learn = "link:" + s.Word, Title = s.Name, By = s.Given || !s.Word.Equals(s.Name, StringComparison.OrdinalIgnoreCase) ? s.Word : kind == "file" && file == null ? "Can't find " + Path.GetFileName(s.Link.Trim('"')) : kind == "say" && s.PickTitle != "" ? Short(s.PickTitle) : Short(Own.About(s.Link)),
+            Right = search && view != Links ? "Site search" : "", Glyph = kind == "say" ? Glyphs.Spark : kind == "web" ? Glyphs.Web : Glyphs.Code, IconPath = file is { } at && !Own.Script(at.path) ? at.path : s.Pick != "" ? apps.FirstOrDefault(a => a.Id == s.Pick)?.Path : null, LinkOf = s,
             Verb = search ? "Search" : asks ? "Next" : kind == "web" || file is { } d && Directory.Exists(d.path) ? "Open" : "Run", More = [.. more],
             Run = () => { if (GuestOf(s) is not { } g) return RunOwn(s, ""); EnterGuest(g); return false; }
         };
@@ -116,6 +133,19 @@ sealed partial class Launcher
                 return false;
             case "say":
                 string says = s.Link[Own.Say.Length..].Replace("%s", typed).Trim();
+                if (s.Pick != "")
+                {
+                    var found = Inner(says);
+                    if ((found.FirstOrDefault(i => i.Key == s.Pick) ?? found.FirstOrDefault(i => i.Title == s.PickTitle)) is { } it)
+                    {
+                        if (it.Run != null && it.Confirm == null && it.Options.Length == 0) { Run(it); return false; }
+                        Go(Home);
+                        box.Text = says;
+                        box.CaretIndex = says.Length;
+                        if (rows.FindIndex(r => r.Item.Key == it.Key) is >= 0 and var there) Pick(there);
+                        return false;
+                    }
+                }
                 // Anything that asks first, or that isn't one clear thing, is shown instead of done.
                 if (Means(says) is { Run: { } go, Confirm: null }) return go();
                 Go(Home);
@@ -123,7 +153,7 @@ sealed partial class Launcher
                 box.CaretIndex = says.Length;
                 return false;
             default:
-                if (Own.File(s.Link) == null) { Say("Can't find it any more. Ctrl K changes what it does"); return false; }
+                if (Own.File(s.Link) == null) { Say("Can't find it any more. Ctrl+K, then Edit, points it somewhere else"); return false; }
                 if (Own.Run(s.Link, typed, s.Quiet, false, (code, took) => Dispatcher.BeginInvoke(() =>
                 {
                     if (code != 0) Notice.Ask($"{s.Name} failed", _ => $"It ended with error {code}", 20, () => { }, ("Run it in a window", () => Own.Run(s.Link, typed, false, false)), ("OK", null));
@@ -134,12 +164,22 @@ sealed partial class Launcher
         }
     }
 
+    /// What's found for this, without what you've made yourself or what only goes on from it.
+    List<Item> Inner(string text)
+    {
+        bool was = seeking;
+        seeking = true;
+        try { return Results(text).Where(i => i.Run != null && !passing.Any(i.Key.StartsWith)).ToList(); } finally { seeking = was; }
+    }
+
+    static readonly string[] passing = ["w:", "tab:", "gone:", "can:", "fall:", "link:", "web", "calc", "unit", "wx", "pc", "make", "deed:", "city:", "tip:", "timer", "note:"];
+
     Item? Means(string text) => Said(text).rows.FirstOrDefault(i => i.Run != null) ?? Act(text);
 
     /// Your own name goes before anything else it could mean.
     void OwnFirst(string text, List<Item> rows)
     {
-        if (seeking || teaching != "") return;
+        if (seeking) return;
         string q = text.Trim().ToLowerInvariant();
         foreach (var s in cfg.Shortcuts.Where(s => !s.Given).OrderByDescending(s => s.Word.Length))
         {
@@ -158,10 +198,10 @@ sealed partial class Launcher
     IEnumerable<Item> DraftWhat()
     {
         string t = box.Text.Trim();
-        Item Use(string title, string link, string glyph, string right = "", string? icon = null) => new()
+        Item Use(string title, string link, string glyph, string right = "", string? icon = null, string pick = "") => new()
         {
-            Key = "next:" + link, Title = title, Right = right, Glyph = glyph, IconPath = icon, Verb = oldWord != "" ? "Save" : "Next",
-            Run = () => { newLink = link; if (oldWord != "" && cfg.Shortcuts.FirstOrDefault(s => s.Word == oldWord) is { } old) KeepOwn(old.Name); else Go(AddWord); return false; }
+            Key = "next:" + link + pick, Title = title, Right = right, Glyph = glyph, IconPath = icon, Verb = oldWord != "" || named != "" ? "Save" : "Next",
+            Run = () => { (newLink, newPick, newTitle) = (link, pick, pick != "" ? title : ""); if (named != "") KeepOwn(named); else if (oldWord != "" && cfg.Shortcuts.FirstOrDefault(s => s.Word == oldWord) is { } old) KeepOwn(old.Name); else Go(AddWord); return false; }
         };
         IEnumerable<Item> Read(string t)
         {
@@ -178,14 +218,16 @@ sealed partial class Launcher
             if (!any && Means(t.Replace("%s", "10")) is { } does)
             {
                 any = true;
-                yield return Use(t.Contains("%s") ? $"Do “{Short(t)}”" : does.Title, Own.Say + t, does.Glyph ?? Glyphs.Spark, "Winnow does this");
+                yield return Use(t.Contains("%s") ? $"Do “{Short(t)}”" : does.Title, Own.Say + t, does.Glyph ?? Glyphs.Spark);
             }
-            string q = t.ToLowerInvariant();
-            if (!any && t.Length > 1)
-                foreach (var a in apps.Select(a => (a, n: Search.Score(a.Name, q))).Where(x => x.n >= 500).OrderByDescending(x => x.n).Take(4))
+            // Or anything that can be found: an app, a setting, a scene, a page.
+            if (!any && t.Length > 1 && !t.Contains("%s"))
+                foreach (var i in Inner(t).Take(6))
                 {
                     any = true;
-                    yield return Use("Open " + a.a.Name, Own.Say + "open " + a.a.Name, Glyphs.Tiles, "", a.a.Path);
+                    var use = Use(i.Title, Own.Say + t, i.Glyph ?? Glyphs.Tiles, i.Right, i.IconPath, i.Key);
+                    (use.By, use.AppId) = (i.By, null);
+                    yield return use;
                 }
             if (!any) yield return new() { Key = "next:not", Title = t.Length > 2 && t[1] == ':' ? "There's nothing at that place" : "Winnow doesn't know what that is yet", Glyph = Glyphs.Info, Verb = "" };
             yield break;
@@ -239,9 +281,10 @@ sealed partial class Launcher
         if (old is { Given: true } && word == old.Name.ToLowerInvariant()) word = old.Word; // "yt" stays "yt" when only its link changed
         int at = old != null ? cfg.Shortcuts.IndexOf(old) : -1;
         cfg.Shortcuts.RemoveAll(s => s.Word == word || s == old);
-        cfg.Shortcuts.Insert(at < 0 ? cfg.Shortcuts.Count : Math.Min(at, cfg.Shortcuts.Count), new() { Word = word, Name = name, Link = newLink, Quiet = old?.Quiet ?? false });
+        cfg.Shortcuts.Insert(at < 0 ? cfg.Shortcuts.Count : Math.Min(at, cfg.Shortcuts.Count), new() { Word = word, Name = name, Link = newLink, Quiet = old?.Quiet ?? false, Pick = newPick, PickTitle = newTitle });
+        Misses.Remove(name);
         cfg.Save();
-        (newLink, oldWord) = ("", "");
+        newLink = oldWord = named = newPick = newTitle = "";
         Go(Links);
         if (rows.FindIndex(r => r.Item.Key == "link:" + word) is >= 0 and var there) Pick(there);
         Say($"Saved. Type “{word}”{(cfg.Shortcuts.First(s => s.Word == word).Link.Contains("%s") ? " and your words" : "")} to use it");

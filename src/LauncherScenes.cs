@@ -11,7 +11,7 @@ namespace Winnow;
 /// Scenes in the launcher: starting them, putting things back, and saving how things are now.
 sealed partial class Launcher
 {
-    const string Scenes = "Scenes", SaveScene = "Save a scene", AddApp = "Add an app";
+    const string Scenes = "Scenes", SaveScene = "Add a scene", AddApp = "Add an app";
 
     /// Something a scene could include.
     sealed class Part
@@ -40,12 +40,12 @@ sealed partial class Launcher
         bool on = IsOn(s), busy = running?.name == s.Name;
         return new()
         {
-            Key = "scene:" + s.Name, Learn = "scene:" + s.Name, Title = s.Name, Glyph = s.Glyph(), SceneOf = s, Right = "Scene", By = busy ? running!.Value.back ? "Putting it back" : "Setting up" : on ? "On now" : "",
+            Key = "scene:" + s.Name, Learn = "scene:" + s.Name, Title = s.Name, Glyph = s.Glyph(), SceneOf = s, Right = view == Scenes ? "" : "Scene", By = busy ? running!.Value.back ? "Putting it back" : "Setting up" : on ? "On now" : "",
             ChipsDone = busy ? running!.Value.back ? 0 : running.Value.done : on ? int.MaxValue : 0, Verb = on ? "Put it back" : "Start", Back = on || !s.HasSettings && !s.HasLayout ? null : () => !s.HasLayout ? "put the scene back" : !s.HasSettings ? "put the windows back" : "put the scene back and put the windows back", Run = () => { if (on) PutBack(); else StartScene(s); return false; }
         };
     }
 
-    Item NewSceneItem() => new() { Key = SaveScene, Learn = SaveScene, Title = "Save how things are now", Right = "New scene", Glyph = Glyphs.Plus, Verb = "Choose what to save", Run = () => { DraftScene(null, false); return false; } };
+    Item NewSceneItem() => new() { Key = SaveScene, Learn = SaveScene, Title = SaveScene, Right = "How things are now", Glyph = Glyphs.Plus, Verb = "Next", Run = () => { DraftScene(null, false); return false; } };
 
     void StartScene(Scene s) => Apply(s, s.Name, false);
 

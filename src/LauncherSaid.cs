@@ -50,7 +50,7 @@ sealed partial class Launcher
         }
         return new()
         {
-            Key = "all:" + string.Join("|", all.Select(i => i.Key)), Title = string.Join(", ", all.SkipLast(1).Select((i, n) => n == 0 ? Deeds(i) : Small(Deeds(i)))) + " and " + Small(Deeds(all[^1])), Right = all.Count + " actions", Glyph = Glyphs.Layers, Verb = "Do it",
+            Key = "all:" + string.Join("|", all.Select(i => i.Key)), Title = string.Join(", ", all.SkipLast(1).Select((i, n) => n == 0 ? Deeds(i) : Small(Deeds(i)))) + " and " + Small(Deeds(all[^1])), Glyph = Glyphs.Layers, Verb = "Run",
             Confirm = all.Select(i => i.Confirm).FirstOrDefault(c => c != null),
             Back = () => { var back = all.Select(i => i.Back?.Invoke()).Where(b => b != null).Reverse().ToList(); return back.Count == 0 ? null : string.Join(" and ", back); },
             Run = () => { bool close = false; foreach (var i in all) { if (i.AppId != null) Count(i.AppId); close |= i.Run!(); } return close; }
@@ -67,7 +67,7 @@ sealed partial class Launcher
         else if ((app = Named(w.app, true)) == null) return null;
         return new()
         {
-            Key = "while:" + it.Key, Title = $"{Deeds(it)} until {(app != null ? app.Name + " closes" : when)}", Right = "Then back to how it was", Glyph = it.Glyph, IconPath = it.IconPath, Verb = "Do it", Back = undo,
+            Key = "while:" + it.Key, Title = $"{Deeds(it)} until {(app != null ? app.Name + " closes" : when)}", Right = "Then back to how it was", Glyph = it.Glyph, IconPath = it.IconPath, Verb = "Run", Back = undo,
             Run = () =>
             {
                 string? back = undo();
@@ -107,7 +107,7 @@ sealed partial class Launcher
         if (Regex.Match(text, @"^(?<a>.+?),? and (?:then )?(?:again )?(?<b>(?:in|at) .+)$", RegexOptions.IgnoreCase) is not { Success: true } m) return null;
         if (Phrases.Remind(m.Groups["a"].Value, now) is not { when.At: { } one } r || Phrases.Split("x " + m.Groups["b"].Value, now) is not ("x", { At: { } two })) return null;
         string about = r.about == "" ? "Reminder" : r.about;
-        return new() { Key = "remind", Title = $"Remind me {Phrases.Say(one, now)} and {Phrases.Say(two, now)}", By = r.about, Right = "2 reminders", Glyph = Glyphs.Clock, Verb = "Remind me", Run = () => { timers.Add(about, one - DateTime.Now); timers.Add(about, two - DateTime.Now); return true; } };
+        return new() { Key = "remind", Title = $"Remind me {Phrases.Say(one, now)} and {Phrases.Say(two, now)}", By = r.about, Right = "2 reminders", Glyph = Glyphs.Clock, Verb = "Set", Run = () => { timers.Add(about, one - DateTime.Now); timers.Add(about, two - DateTime.Now); return true; } };
     }
 
     /// Repeating ones only take room once they're close.
@@ -261,7 +261,7 @@ sealed partial class Launcher
         foreach (var r in cfg.Rules.ToList())
             yield return new()
             {
-                Key = "rule:" + r.On + r.Id + r.Does, Title = $"{Sayings.Says(r)}: {Small(First(r.Does))}", Right = r.Back ? "Then back" : r.Once ? "Once" : "Every time", Glyph = Glyphs.Spark, IconPath = apps.FirstOrDefault(a => a.Id == r.Id)?.Path, Verb = "Remove", Confirm = "Press Enter again to remove it",
+                Key = "rule:" + r.On + r.Id + r.Does, Title = $"{Sayings.Says(r)}: {Small(First(r.Does))}", Right = r.Back ? "Then back" : r.Once ? "Once" : "Every time", Glyph = Glyphs.Spark, IconPath = apps.FirstOrDefault(a => a.Id == r.Id)?.Path, Verb = "Delete", Confirm = "Press Enter again to delete it",
                 Run = () => { cfg.Rules.Remove(r); backs.Remove(r); cfg.Save(); Mind(); Render(false); return false; }
             };
         bool first = true;
@@ -288,7 +288,7 @@ sealed partial class Launcher
 
     Item Moves(string title, List<OpenWindow> which, Action move, string verb = "Arrange") => new()
     {
-        Key = "win:spots", Title = title, Right = "Action", Glyph = Glyphs.Tiles, Verb = verb, Back = () => WindowsBack,
+        Key = "win:spots", Title = title, Glyph = Glyphs.Tiles, Verb = verb, Back = () => WindowsBack,
         Run = () =>
         {
             for (int i = which.Count - 1; i >= 0; i--) OpenWindows.Focus(which[i].Handle);
@@ -338,7 +338,7 @@ sealed partial class Launcher
         if (text.Trim().Equals(WindowsBack, StringComparison.OrdinalIgnoreCase)) return Layouts.CanGoBack ? [Do("Put the windows back", Glyphs.Tiles, () => InBackground(() => { Layouts.GoBack(); return true; }, _ => { }), "Put back", () => WindowsBack)] : [];
         if (Regex.Match(text.Trim(), "^(?:(?:open|start|use|restore|go to|switch to|load|bring back|get) )?(?:the |my )?(?<n>.+?) (?:window )?layout$", RegexOptions.IgnoreCase) is { Success: true } l && cfg.Scenes.FirstOrDefault(s => s.Name.Equals(l.Groups["n"].Value, StringComparison.OrdinalIgnoreCase)) is { } scene) return [SceneItem(scene)];
         if (Sayings.Windows(text) is not { } x) return [];
-        Item W(string title, Func<bool> run, string verb = "Do it", string? icon = null) => new() { Key = "win:" + x.deed, Title = title, Right = "Action", Glyph = Glyphs.Windows, IconPath = icon, Verb = verb, Run = run };
+        Item W(string title, Func<bool> run, string verb = "Run", string? icon = null) => new() { Key = "win:" + x.deed, Title = title, Glyph = Glyphs.Windows, IconPath = icon, Verb = verb, Run = run };
         if (x.deed == "down") { var it = W("Minimize everything", () => { Dismiss(false); InBackground(() => Others.All(false), _ => { }); return false; }, "Minimize"); it.Back = () => "restore everything"; return [it]; }
         if (x.deed == "up") return [W("Bring the windows back", () => { Dismiss(false); InBackground(() => Others.All(true), _ => { }); return false; }, "Bring back")];
         if (x.deed == "spots")
@@ -448,7 +448,7 @@ sealed partial class Launcher
         Item Fact(string title, string by, string glyph, string right = "This PC") => new() { Key = "pc", Title = title, By = by, Right = right, Glyph = glyph, Verb = "Copy", Run = () => Copy(title) };
         var sky = WeatherRows(text).ToList();
         if (sky.Count > 0) { foreach (var i in sky) yield return i; yield break; }
-        if (Sayings.Until(q, now) is { } u) yield return Fact(Timers.Words(TimeSpan.FromMinutes(Math.Max(1, Math.Ceiling(u.left.TotalMinutes)))), "Until " + Phrases.Say(u.at, now).Replace("at ", ""), Glyphs.Clock, "Time");
+        if (Sayings.Until(q, now) is { } u) yield return Fact(Timers.Words(TimeSpan.FromMinutes(Math.Max(1, Math.Ceiling(u.left.TotalMinutes)))), "Until " + Phrases.Say(u.at, now).Replace("at ", ""), Glyphs.Clock, "");
         else if (Is(@"^what(?:'s|s| is)? (?:the |today's |todays )?date(?: today| is it)?$|^what(?:'s|s| is) today$|^what day is (?:it|today)(?: today)?$|^today's date$")) yield return Fact(now.ToString("dddd, MMMM d, yyyy"), "", Glyphs.Clock, "Today");
         else if (Is(@"^what time is it(?: now)?$|^what(?:'s|s| is) the time$")) yield return Fact(now.ToShortTimeString(), "", Glyphs.Clock, "Now");
         else if (Is(@"^what(?:'s|s| is) (?:my|the) (?:local )?ip(?: address)?$|^my ip(?: address)?$") && Address() is { } ip) yield return Fact(ip, "On your own network", Glyphs.Web);
@@ -472,7 +472,7 @@ sealed partial class Launcher
         {
             var rows = ClosedRows().Take(3).ToList();
             foreach (var r in rows) { r.Key = "pc:" + r.Key; yield return r; }
-            if (rows.Count == 0) yield return new() { Key = "pc", Title = "Nothing closed since Winnow started", Glyph = Glyphs.Again, Verb = "" };
+            if (rows.Count == 0) yield return new() { Key = "pc", Title = "Nothing to reopen yet", Glyph = Glyphs.Again, Verb = "" };
         }
         else if (Regex.Match(q, @"^is (?<a>.+?) (?:open|running|on|closed)(?: right now)?$") is { Success: true } m && Named(m.Groups["a"].Value, true) is { } app)
         {
@@ -489,63 +489,5 @@ sealed partial class Launcher
     {
         try { return NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.GetIPProperties().GatewayAddresses.Count > 0).SelectMany(n => n.GetIPProperties().UnicastAddresses).FirstOrDefault(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)?.Address.ToString(); }
         catch (NetworkInformationException) { return null; }
-    }
-
-    // ---------- teaching ----------
-    string teaching = "";
-
-    Item TeachRow(string text) => new() { Key = "teach", Title = "Teach Winnow what this means", Glyph = Glyphs.Bulb, Gap = true, Verb = "Teach", Run = () => { Teach(text); return false; } };
-
-    void Teach(string text)
-    {
-        missed = "";
-        teaching = text.Trim();
-        if (view != Home) Go(Home);
-        box.Text = "";
-        Render(true);
-        Announce($"Type what {teaching} should do, then pick it");
-    }
-
-    /// While teaching, picking something remembers it instead of doing it.
-    bool Learned(Item item)
-    {
-        if (teaching == "" || Query == "" || item.Key == "teach") return false;
-        if (item.Key == "web" || item.Key.StartsWith("fall:")) { Say("Pick something Winnow can do"); return true; }
-        string word = teaching.ToLowerInvariant();
-        cfg.Taught[word] = new() { Phrase = Query, Pick = item.Key, Title = item.Title };
-        cfg.Save();
-        Misses.Remove(teaching);
-        string old = teaching;
-        teaching = "";
-        box.Text = old;
-        box.CaretIndex = old.Length;
-        Say("Got it. This is what it does now");
-        return true;
-    }
-
-    /// What was taught for exactly this, with the pick first.
-    List<Item>? Taught(string q)
-    {
-        if (seeking || teaching != "" || !cfg.Taught.TryGetValue(q, out var t) || t.Phrase.Equals(q, StringComparison.OrdinalIgnoreCase)) return null;
-        var all = Match(t.Phrase);
-        int at = all.FindIndex(i => i.Key == t.Pick) is >= 0 and var k ? k : Math.Max(0, all.FindIndex(i => i.Title == t.Title));
-        if (all.Count == 0) return null;
-        var it = all[at];
-        all.RemoveAt(at);
-        (it.Heading, it.Gap) = (null, false);
-        if (it.By == "") it.By = "As you taught it";
-        all.Insert(0, it);
-        missed = "";
-        return all;
-    }
-
-    IEnumerable<Item> TaughtRows()
-    {
-        bool first = true;
-        foreach (var (word, t) in cfg.Taught.ToList())
-        {
-            yield return new() { Key = "taught:" + word, Title = word, By = t.Phrase, Glyph = Glyphs.Bulb, Right = "Taught", Heading = first ? "What you taught it" : null, Verb = "Forget", Confirm = "Press Enter again to forget it", Run = () => { cfg.Taught.Remove(word); cfg.Save(); Render(false); return false; } };
-            first = false;
-        }
     }
 }

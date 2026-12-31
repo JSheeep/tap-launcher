@@ -22,6 +22,8 @@ sealed class Shortcut
     public string Name { get; set; } = "";
     public string Link { get; set; } = "";
     public bool Quiet { get; set; } // without its window
+    public string Pick { get; set; } = "";      // which of what's found it is, when it isn't a sentence
+    public string PickTitle { get; set; } = "";
     static readonly HashSet<string> came = ["yt YouTube", "maps Google Maps", "amz Amazon", "reddit Reddit", "gh GitHub", "wiki Wikipedia"];
     [JsonIgnore] public bool Given => came.Contains(Word + " " + Name); // it came with Winnow
 }

@@ -80,7 +80,7 @@ sealed partial class Launcher
     // ---------- notes ----------
     Note? noted; // the one being changed
 
-    Item NewNote(string text) => new() { Key = "note:new", Title = $"Save note “{Clips.Line(text)}”", Glyph = Glyphs.Plus, Right = "Note", Verb = "Save", Run = () => { if (!Notes.Add(text)) { Say("Couldn't save it"); return false; } if (view == NotesPage) { box.Text = ""; Render(true); Say("Saved"); return false; } return true; } };
+    Item NewNote(string text) => new() { Key = "note:new", Title = $"Save note “{Clips.Line(text)}”", Glyph = Glyphs.Plus, Verb = "Save", Run = () => { if (!Notes.Add(text)) { Say("Couldn't save it"); return false; } if (view == NotesPage) { box.Text = ""; Render(true); Say("Saved"); return false; } return true; } };
 
     IEnumerable<Item> NoteRows()
     {

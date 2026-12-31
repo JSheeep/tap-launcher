@@ -10,7 +10,7 @@ sealed partial class Launcher
 {
     static string First(string s) => s.Length > 0 ? char.ToUpper(s[0]) + s[1..] : s;
 
-    static Item Do(string title, string? glyph, Action run, string verb = "Do it", Func<string?>? back = null) => new() { Key = "do:" + title, Title = title, Right = "Action", Glyph = glyph, Verb = verb, Back = back, Run = () => { run(); return true; } };
+    static Item Do(string title, string? glyph, Action run, string verb = "Run", Func<string?>? back = null) => new() { Key = "do:" + title, Title = title, Glyph = glyph, Verb = verb, Back = back, Run = () => { run(); return true; } };
 
     /// Rows for a sentence. `whole` is when it can't mean anything else, so nothing else should be offered beside it.
     (List<Item> rows, bool whole) Said(string text)
@@ -47,7 +47,7 @@ sealed partial class Launcher
         {
             string about = r.about == "" ? "Reminder" : r.about;
             if (r.when.At is { } at)
-                res.Add(new() { Key = "remind", Title = $"Remind me {Phrases.Say(at, now)}", By = r.about, Right = In(at - now), Glyph = Glyphs.Clock, Verb = "Remind me", Run = () => { timers.Add(about, at - DateTime.Now); return true; } });
+                res.Add(new() { Key = "remind", Title = $"Remind me {Phrases.Say(at, now)}", By = r.about, Right = In(at - now), Glyph = Glyphs.Clock, Verb = "Set", Run = () => { timers.Add(about, at - DateTime.Now); return true; } });
             else res.Add(new() { Key = "remind", Title = "Remind me", By = r.about == "" ? "Say what and when, like stretch in 20m" : r.about, Right = r.about == "" ? "" : "Add a time, like in 20m or at 5pm", Glyph = Glyphs.Clock, Verb = "" });
             return (res, false);
         }
@@ -100,12 +100,12 @@ sealed partial class Launcher
             if (rates == null) return new() { Key = "unit", Title = $"{asked} in {m.to}", By = Money.Failed ? "Couldn't get today's rates" : "Getting today's rates", Glyph = Glyphs.Swap, Verb = "" };
             if (!rates.PerDollar.TryGetValue(m.from, out double from) || !rates.PerDollar.TryGetValue(m.to, out double to)) return null;
             string answer = Money.Show(m.n / from * to, m.to);
-            string day = DateTime.TryParse(rates.Date, System.Globalization.CultureInfo.InvariantCulture, out var d) ? "Rate of " + d.ToString("MMM d") : "Conversion";
+            string day = DateTime.TryParse(rates.Date, System.Globalization.CultureInfo.InvariantCulture, out var d) ? "Rate of " + d.ToString("MMM d") : "";
             return new() { Key = "unit", Title = answer, By = asked, Right = day, Glyph = Glyphs.Swap, Verb = "Copy", Run = () => Copy(answer) };
         }
         var date = Dates.Read(text, DateTime.Now, dayFirst);
         if ((date ?? Dates.Elsewhere(text, DateTime.Now, TimeZoneInfo.Local)) is not { } r) return null;
-        return new() { Key = "unit", Title = r.answer, By = r.from, Right = date != null ? "Date" : "Time", Glyph = Glyphs.Clock, Verb = "Copy", Run = () => Copy(r.answer) };
+        return new() { Key = "unit", Title = r.answer, By = r.from, Glyph = Glyphs.Clock, Verb = "Copy", Run = () => Copy(r.answer) };
     }
 
     static string In(TimeSpan t) => "In " + Timers.Words(t.TotalMinutes > 5 ? TimeSpan.FromMinutes(Math.Round(t.TotalMinutes)) : TimeSpan.FromSeconds(Math.Max(1, Math.Round(t.TotalSeconds))));
@@ -286,7 +286,7 @@ sealed partial class Launcher
             "quit" => () => "open " + low, "mute" => () => "unmute " + low, "unmute" => () => "mute " + low, "pin" => () => "unpin " + low, "unpin" => () => "pin " + low,
             "volume" or "shift" => () => Now() is { } l ? $"{low} volume {l}" : null, _ => null
         };
-        (item.Key, item.IconPath, item.Right) = ("app:" + x.deed, app.Path, "Action");
+        (item.Key, item.IconPath, item.Right) = ("app:" + x.deed, app.Path, "");
         yield return item;
 
         Item Hush(string title, string verb, bool? mute, int level, int by = 0) => new()

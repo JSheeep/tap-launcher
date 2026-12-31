@@ -191,7 +191,7 @@ sealed partial class Launcher
             yield return tidy;
         }
         if (takenLines == 0) yield return SaveTaken();
-        if (takenWhole.Length > 12) yield return new() { Key = "taken:snip", Title = "Make it a text shortcut", Glyph = Glyphs.Caret, Verb = "Next", Run = () => { (oldSnip, newSnip) = ("", takenWhole); Go(SnipWord); return false; } };
+        if (takenWhole.Length > 12) yield return new() { Key = "taken:snip", Title = MakeSnip, Glyph = Glyphs.Caret, Verb = "Next", Run = () => { (oldSnip, newSnip) = ("", takenWhole); Go(SnipWord); return false; } };
         foreach (var i in TranslateTaken(text, false)) yield return i;
         if (cfg.TodoistKey == "" || InTodoist(text).FirstOrDefault() is not { } add) yield break;
         (add.Title, add.Right, add.Key) = ("Add it to Todoist", "", "taken:todoist");
@@ -268,7 +268,7 @@ sealed partial class Launcher
             .Select(t => (s: Math.Max(Search.Score(t.Title, q), t.Url == "" ? 0 : Math.Max(Search.Words(t.Page, t.Folder, q), Bookmarks.Site(t.Url, q))), t)).Where(x => x.s > 0).OrderByDescending(x => x.s).Take(4)
             .Select(x => (x.s + 15, new Item
             {
-                Key = $"tab:{x.t.Window}:{x.t.Title}:{x.t.Url}", Title = x.t.Title, By = "Tab", Right = x.t.Of.App, IconPath = x.t.Of.Path, Verb = "Switch to it",
+                Key = $"tab:{x.t.Window}:{x.t.Title}:{x.t.Url}", Title = x.t.Title, By = "Tab", Right = x.t.Of.App, IconPath = x.t.Of.Path, Verb = "Switch",
                 Run = () => { OpenWindows.Focus(x.t.Window); InBackground(() => { Others.Go(x.t); return true; }, _ => { }); return true; }
             }));
     }
@@ -280,7 +280,7 @@ sealed partial class Launcher
         LetGo();
         carrying = false;
         if (clipsSet) { clipsSet = false; if (!cfg.KeepClips) Clips.All.Clear(); Clips.Touch(); }
-        taken = takenWhole = askedFor = teaching = filesAsked = "";
+        taken = takenWhole = askedFor = named = filesAsked = "";
         takenLines = 0;
         LeaveBinding();
         drivesAsked = false;

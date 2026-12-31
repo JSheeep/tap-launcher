@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md).
 
-**On this page:** [Keys](#keys) · [All commands](#all-commands) · [Your own commands](#your-own-commands) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [Teach it](#teach-it) · [System](#system) · [Notes](#notes) · [Weather](#weather) · [Clipboard](#clipboard) · [Text shortcuts](#text-shortcuts) · [Window layouts](#window-layouts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [All commands](#all-commands) · [Your own commands](#your-own-commands) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [System](#system) · [Notes](#notes) · [Weather](#weather) · [Clipboard](#clipboard) · [Snippets](#snippets) · [Window layouts](#window-layouts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -34,15 +34,18 @@ You don't have to go there, though. Type part of what you want, like `mortgage` 
 
 ## Your own commands
 
-Give something a name, then type that name to do it. Type `add your own command`, say what it should do, and what to call it. It can be:
+Give something a name, then type that name to do it. Type `add a command`, say what it should do, and what to call it. It can be:
 
 - **A link:** `meet.google.com/abc-defg-hij`
 - **A file, folder, program or script:** choose it, or paste where it is. Options work too: `ipconfig /flushdns`
 - **Anything Winnow does:** `volume 20 and open spotify`
+- **Anything it can find:** an app, a Windows setting, a scene or one of its pages
 
 Put `%s` where you want to add words of your own. With `github.com/search?q=%s` named `code`, you'd type `code winnow`. It works for scripts and sentences as well.
 
-Type `your commands` to see them all. Ctrl+K renames, changes or removes one. A script can also run without a window there. Winnow then tells you when it ends with an error, or when it's done after more than a few seconds.
+When Winnow finds nothing for what you typed, choose **Make it a command** at the bottom, and say what it should do. From then on, your words do that.
+
+Type `your commands` to see them all, with the way to your snippets, scenes and rules. Ctrl+K renames, edits or deletes one. A script can also run without a window there. Winnow then tells you when it ends with an error, or when it's done after more than a few seconds.
 
 PowerShell scripts you downloaded only run if you've unblocked them, or if they're signed. A name of your own goes before anything else Winnow knows by that name.
 
@@ -77,7 +80,7 @@ PowerShell scripts you downloaded only run if you've unblocked them, or if they'
 - **About your PC:** `how much space is left`, `what's using my memory`, `how much battery does my mouse have`, `how long has my pc been on`, `what song is this`
 - **How your PC is doing:** `system`, `cpu temp`, `gpu usage`, `fan speed`. [More about that](#system)
 - **Finding a setting:** `how do i change my wallpaper`, `where are my bluetooth settings`
-- **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `your commands`, `sound`, `display`, `devices`
+- **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `your commands`, `snippets`, `sound`, `display`, `devices`
 - **All commands:** `?` for everything Winnow can do, with an example of each. [More about that](#all-commands). `tour` shows the welcome again
 - **What's new:** `what's new` for what changed in every version, also in Settings
 - **Capture:** `screenshot`, `select text`, `record`, `pick a color`
@@ -161,13 +164,7 @@ Say what should happen and when, in one sentence:
 - `next time i open chrome remind me to check my mail` happens once
 - `mute when my headphones disconnect` is about a sound output
 
-Type `rules` to see and remove them. An app counts as open while it has a window. `a game` stands for any game from Steam. Without rules, Winnow doesn't watch for any of this.
-
-## Teach it
-
-When Winnow finds nothing, choose **Teach Winnow what this means** at the bottom. Then type something it does know and pick it. From then on, your words do that. Type `not understood` to see what you taught it, and to make it forget.
-
-Winnow reads all of this with fixed rules on your PC. Nothing you type is sent anywhere for it. Typos and numbers in words are fine: `trun of hdr`, `volume thirty`.
+Type `rules` to see and delete them. An app counts as open while it has a window. `a game` stands for any game from Steam. Without rules, Winnow doesn't watch for any of this.
 
 ## System
 
@@ -198,14 +195,14 @@ Type `clipboard` for the texts and pictures you copied. Enter pastes one where y
 
 If you copy private things at work, like records of clients or patients, leave out the app they're in, or turn it off there.
 
-## Text shortcuts
+## Snippets
 
 Say it: `when i type ;addr write 214 Harbor Street`. From then on, `;addr` turns into that in any app.
 
-- **More than one line:** copy the text, type `text shortcuts`, choose **Add a text shortcut** and then **Use what you copied**.
+- **More than one line:** copy the text, type `snippets`, choose **Add a snippet** and then **Use what you copied**.
 - **With a sign in front,** like `;addr`, it turns right away. Plain letters, like `omw`, wait for the space after them, so they don't go off inside other words.
 - **Filled in for you:** `{date}`, `{time}`, `{clipboard}`, and `{cursor}` for where to go on typing.
-- **To change or remove one:** type `text shortcuts`. Typing its letters in Winnow finds it too.
+- **To edit or delete one:** type `snippets`. Typing its letters in Winnow finds it too.
 - **It doesn't work** in full-screen games, and in programs that run as administrator.
 - They're saved as plain text with Winnow's settings, so don't put passwords in them.
 
@@ -224,7 +221,7 @@ Games aren't saved in a layout, and Windows doesn't let Winnow move programs tha
 
 A scene sets up everything for something with one word: HDR, refresh rate, sound output, volume, dark mode, the apps to open and [where their windows go](#window-layouts).
 
-1. Set things the way you like them, type `scene` and choose **Save how things are now**.
+1. Set things the way you like them, type `scene` and choose **Add a scene**.
 2. Name it, and untick what it should leave alone.
 3. From then on, type its name and press Enter. Type it again to put things back the way they were. Apps it opened stay open.
 
