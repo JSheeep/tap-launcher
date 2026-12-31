@@ -387,9 +387,16 @@ sealed partial class Launcher
         else if (Is(@"^(?:which|what) (?:speakers?|headphones|headset|sound output|output|device)\b.*\b(?:using|use|on|playing)\b|^where(?:'s|s| is) (?:my |the )?(?:sound|audio) (?:coming|playing|going)") && outputs.FirstOrDefault(o => o.Current) is { } o) { var it = Page(Sound, Glyphs.Outputs.FirstOrDefault(g => g.name == IconOf(o)).path ?? Glyphs.Output, "In use"); it.Title = NameOf(o); yield return it; }
         else if (cfg.KeepClips && Is(@"\b(?:i|did i)(?: just| last)? (?:copied|copy)\b|^what(?:'s|s| is) (?:on|in) (?:my |the )?clipboard$"))
         {
-            // "before this" is the one before the last
-            var clips = Clips.All.Skip(Is(@"\bbefore\b|\bprevious\b|\bsecond\b") ? 1 : 0).Take(4).ToList();
-            foreach (var c in clips) yield return new() { Key = "pc:clip" + c.At.Ticks, Title = Clips.Line(c.Text), Glyph = Glyphs.Clip, Right = Clips.Ago(c.At), Verb = "Copy", Run = () => Copy(c.Text) };
+            // "before this" is the one before the last. "yesterday" and "from chrome" are read the way they are for files.
+            string tail = Regex.Replace(q, @"^.*?\b(?:copied|copy|clipboard)\b", "");
+            var ask = Sayings.Files("files" + (tail.Trim() == "" ? " today" : tail), now);
+            if (tail.Trim() is "" or "earlier" or "before" or "last" or "before this" || tail.Contains("before") || q.Contains("previous")) ask = null;
+            string app = ask == null && Regex.Match(tail, @"\bfrom (\w+)$") is { Success: true } f ? f.Groups[1].Value : "";
+            var clips = Clips.All.Where(c => ask == null && (app == "" || c.App.Contains(app)) || ask != null && (ask.From == null || c.At >= ask.From && c.At < ask.To) && (ask.Words == "" || c.App.Contains(ask.Words.Replace(" ", "")) || c.Text.Contains(ask.Words, StringComparison.OrdinalIgnoreCase)))
+                .OrderByDescending(c => c.At).Skip(Is(@"\bbefore\b|\bprevious\b|\bsecond\b") ? 1 : 0).Take(ask == null ? 4 : 7).ToList();
+            foreach (var c in clips) { var it = ClipItem(c); (it.Key, it.TogglePin, it.Pinned, it.Verb, it.Run) = ("pc:" + it.Key, null, false, "Copy", () => CopyClip(c)); yield return it; }
+            if (clips.Count > 0) { var all = Page(Clipboards, Glyphs.Clip, Clips.All.Count.ToString()); all.Gap = true; yield return all; }
+            if (clips.Count == 0 && ask != null) { yield return new() { Key = "pc", Title = "Nothing copied then that's still kept", By = cfg.ClipDays == 0 ? "History only lasts until Winnow quits" : "", Glyph = Glyphs.Clip, Verb = "" }; yield break; }
             if (clips.Count == 0) yield return new() { Key = "pc", Title = "Nothing copied since Winnow started", Glyph = Glyphs.Clip, Verb = "" };
         }
         else if (Is(@"^(?:open|reopen|bring back|get back|restore|what(?:'s|s| was| is)?|which)\b.*\bi(?: just| last)? closed$|^what did i (?:just |last )?close$|^(?:reopen|open) (?:the )?last (?:closed )?(?:app|window|folder|one|thing)$"))

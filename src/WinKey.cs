@@ -67,6 +67,7 @@ sealed class WinKey
     /// Only while it's needed: anywhere else the hook hears everything, and would hear this twice.
     void Fronted(IntPtr h)
     {
+        Typist.Forget();
         bool needed = h != IntPtr.Zero && h != spot && Native.Admins(h);
         if (needed == asked || h == spot) return;
         asked = needed;
@@ -143,6 +144,7 @@ sealed class WinKey
                 {
                     if (down) combo = true;
                     Return();
+                    if (down) Typist.Forget(); else if (Typist.Hear(k)) return 1;
                     if (k.vk == 0x1B && Native.GetAsyncKeyState(0x11) < 0) Interlocked.Exchange(ref startWanted, Environment.TickCount64); // Ctrl+Esc
                 }
             }

@@ -85,6 +85,10 @@ sealed class Config
     public bool FindBookmarks { get; set; } = true;
     public Dictionary<string, int> Signs { get; set; } = new(); // emoji, and how often each was used
     public bool KeepClips { get; set; } = true;
+    public int ClipDays { get; set; }                // how long that stays. 0 is until Winnow quits
+    public Dictionary<string, string> ClipSkip { get; set; } = new(); // programs it leaves out, and what they're called
+    public int ClipKeys { get; set; }
+    public List<Snip> Snips { get; set; } = new();   // letters that turn into text
     public int CoverColors { get; set; } // 2 is off. 0 and 1 used to be different looks
     public List<Countdown> Timers { get; set; } = new();
     public Dictionary<string, string> OutputNames { get; set; } = new();

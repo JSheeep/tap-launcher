@@ -22,18 +22,18 @@ sealed partial class Launcher
     [DllImport("user32")] static extern bool UnregisterHotKey(IntPtr h, int id);
 
     const string PictureKeys = "Screenshot shortcut", TextKeys = "Select text from the screen shortcut", VideoKeys = "Record the screen shortcut", SelectKeys = "Use selected text shortcut";
-    static readonly string[] keyRows = [PictureKeys, TextKeys, VideoKeys, SelectKeys];
+    static readonly string[] keyRows = [PictureKeys, TextKeys, VideoKeys, SelectKeys, ClipKeys];
     readonly HashSet<int> keysTaken = []; // another app was first
     string binding = ""; // the shortcut that's waiting for its keys
 
-    int KeysFor(int i) => i switch { 0 => cfg.PictureKeys, 1 => cfg.TextKeys, 2 => cfg.VideoKeys, _ => cfg.SelectKeys };
-    void SetKeys(int i, int k) { if (i == 0) cfg.PictureKeys = k; else if (i == 1) cfg.TextKeys = k; else if (i == 2) cfg.VideoKeys = k; else cfg.SelectKeys = k; }
+    int KeysFor(int i) => i switch { 0 => cfg.PictureKeys, 1 => cfg.TextKeys, 2 => cfg.VideoKeys, 4 => cfg.ClipKeys, _ => cfg.SelectKeys };
+    void SetKeys(int i, int k) { if (i == 0) cfg.PictureKeys = k; else if (i == 1) cfg.TextKeys = k; else if (i == 2) cfg.VideoKeys = k; else if (i == 4) cfg.ClipKeys = k; else cfg.SelectKeys = k; }
 
     /// Alt+Shift+1 to 4: the same numbers as on the capture screen, and one more. Only once, and never over one you chose.
     void GiveKeys()
     {
         if (cfg.KeysGiven) return;
-        for (int i = 0; i < keyRows.Length; i++)
+        for (int i = 0; i < 4; i++)
         {
             int k = 5 << 16 | 0x31 + i;
             if (KeysFor(i) == 0 && !Enumerable.Range(0, keyRows.Length).Any(n => KeysFor(n) == k)) SetKeys(i, k);

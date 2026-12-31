@@ -40,6 +40,20 @@ static class Check
         return (right, wrong);
     }
 
+    /// What typing this ends up as, with ";addr" and "omw" set.
+    static string? Typed(string keys)
+    {
+        Typist.Use([new() { Word = ";addr", Text = "214 Harbor Street" }, new() { Word = "omw", Text = "On my way" }]);
+        string res = "";
+        foreach (char c in keys)
+        {
+            res += c;
+            if (Typist.Match(res) is var (snip, end)) res = res[..^(snip.Word.Length + end.Length)] + snip.Text + end;
+        }
+        Typist.Use([]);
+        return res;
+    }
+
     /// The longer sentences, on a Thursday at 2 in the afternoon: "kind | what's said = what it's read as".
     public static (int right, List<string> wrong) Longer(string[] lines)
     {
@@ -56,7 +70,7 @@ static class Check
                 "digits" => Sayings.Digits(said), "mend" => Sayings.Mend(said, _ => false), "undo" => Sayings.Undoes(said) ? "yes" : null, "meant" => Sayings.Meant(said), "zone" => Sayings.Zone(said),
                 "while" => Sayings.While(said, now) is { } w ? $"{w.does}; {(w.app != "" ? w.app : At(w.until))}" : null, "every" => Sayings.Every(said, now) is { } e ? $"{e.rest}; {e.every}; {At(e.first)}" : null,
                 "when" => Sayings.When(said).Select(r => $"{Sayings.Says(r)}: {r.Does}").FirstOrDefault(), "win" => Sayings.Windows(said) is { } x ? string.Join("; ", x.names.Prepend(x.deed)) : null,
-                "files" => Sayings.Files(said, now) is { } f ? $"{f.Words}; {f.Kind}; {f.From?.ToString("MM-dd", us)}..{f.To?.ToString("MM-dd", us)}; {f.Did}" : null, "sum" => Sayings.Sum(said, Search.Calculate)?.answer, "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
+                "files" => Sayings.Files(said, now) is { } f ? $"{f.Words}; {f.Kind}; {f.From?.ToString("MM-dd", us)}..{f.To?.ToString("MM-dd", us)}; {f.Did}" : null, "sum" => Sayings.Sum(said, Search.Calculate)?.answer, "snip" => Sayings.Snip(said) is { } n ? $"{n.word}; {n.text}" : null, "type" => Typed(said), "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
             }) ?? "-";
             if (got == meant) right++; else wrong.Add($"{l} (got {got})");
         }

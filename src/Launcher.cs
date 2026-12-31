@@ -163,7 +163,7 @@ sealed partial class Launcher : Window
         box.SetResourceReference(TextBoxBase.CaretBrushProperty, "Text");
         box.TextChanged += (_, _) =>
         {
-            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote)) view = Home; // elsewhere, typing searches everything
+            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord)) view = Home; // elsewhere, typing searches everything
             notice = "";
             settle.Stop();
             looking = false;
@@ -336,6 +336,9 @@ sealed partial class Launcher : Window
         Mind();
         WatchDownloads();
         if (cfg.KeepClips) Clips.AddClipboardFormatListener(hwnd);
+        Clips.Start(cfg);
+        Clips.Changed += () => { if (open) Refresh(view == Clipboards); };
+        ListenForSnips();
         Native.SetWindowLongPtr(hwnd, -20, Native.GetWindowLongPtr(hwnd, -20) | 0x80); // keep it out of Alt+Tab
         if (cfg.AsTaskbar) Taskbar.Remove();
         ApplyTheme();
@@ -344,7 +347,7 @@ sealed partial class Launcher : Window
         link.RefreshMedia();
     }
 
-    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote ? "" : box.Text.Trim();
+    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord ? "" : box.Text.Trim();
     string Filter => box.Text.Trim().ToLowerInvariant();
 
     /// Size, font and behavior that can change while it's running.
@@ -633,14 +636,17 @@ sealed partial class Launcher : Window
 
     void TakeClip(int tries)
     {
-        if (Clips.Take()) Refresh(view == Clipboards);
-        else if (tries > 0) Motion.Soon(() => TakeClip(tries - 1), 80);
+        if (!Clips.Take() && tries > 0) Motion.Soon(() => TakeClip(tries - 1), 80);
     }
 
     /// Puts it back on the clipboard and pastes it where you were.
     void Paste(string text)
     {
-        if (!Copy(text)) return;
+        if (Copy(text)) PasteNow();
+    }
+
+    void PasteNow()
+    {
         var to = before;
         Dismiss(true);
         Motion.Soon(() =>
@@ -709,7 +715,7 @@ sealed partial class Launcher : Window
         string from = view;
         if (view == AddApp) { BackToDraft(); return; }
         if (view == Inside) { LeaveGuest(); return; }
-        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, EditNote => NotesPage, SaveScene => Scenes, Rates => Screen, Rename or PickIcon or Hidden => Sound, _ => Home };
+        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, AddSnip or SnipWord => Snips, EditNote => NotesPage, SaveScene => Scenes, Rates => Screen, Rename or PickIcon or Hidden => Sound, _ => Home };
         up.Remove(view);
         goingBack = true;
         Go(to);
@@ -734,7 +740,7 @@ sealed partial class Launcher : Window
             int at = rows.Where(r => r.Item.Sorted).ToList().IndexOf(cur);
             MoveSorted(at, at + (e.Key == Key.Down ? 1 : -1));
         }
-        else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.Pinned == true)
+        else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.Pinned == true && view != Clipboards)
         {
             int at = rows.Where(r => r.Item.Pinned).ToList().IndexOf(cur), to = at + (e.Key == Key.Down ? 1 : -1);
             moved = true;
@@ -1412,15 +1418,11 @@ sealed partial class Launcher : Window
         }
         else if (view == Clipboards)
         {
-            string q = Filter;
-            foreach (var c in Clips.All.Where(c => q == "" || c.Text.Contains(q, StringComparison.OrdinalIgnoreCase)))
-                res.Add(new()
-                {
-                    Key = "clip:" + c.Text, Title = Clips.Line(c.Text), Glyph = Glyphs.Clip, Right = Clips.Ago(c.At), Verb = "Paste",
-                    Run = () => { Paste(c.Text); return false; },
-                    More = [("Copy", () => { if (Copy(c.Text)) Say("Copied"); }), ("Remove", () => { Clips.All.Remove(c); Render(false); }), ("Clear all", () => { Clips.All.Clear(); Render(true); })]
-                });
+            res.AddRange(ClipRows());
         }
+        else if (view == ClipSkips) res.AddRange(SkipRows());
+        else if (view == Snips) res.AddRange(SnipRows());
+        else if (view is AddSnip or SnipWord) res.AddRange(SnipDraft());
         else if (view == Inside) res.AddRange(GuestItems());
         else if (view == Links)
         {
@@ -1665,6 +1667,9 @@ sealed partial class Launcher : Window
                 scored.Add((Math.Min(200, Search.Score(it.Title, q)), it)); // after what it's usually about
             }
         }
+        if (q.Length > 2 && Words(Snips, "snippets text expander expansion abbreviation replace typing shortcuts") is > 0 and var sn) scored.Add((sn + 60, Page(Snips, Glyphs.Caret, cfg.Snips.Count > 0 ? cfg.Snips.Count.ToString() : "")));
+        if (q.Length > 1) foreach (var s in cfg.Snips.Select(s => (s, n: Math.Max(Search.Score(s.Word, q), q.Length > 3 ? Search.Score(s.Text.Length > 200 ? s.Text[..200] : s.Text, q) - 200 : 0))).Where(x => x.n > 0).OrderByDescending(x => x.n).Take(3))
+            scored.Add((s.n, new() { Key = "snip:" + s.s.Word, Title = Clips.Line(s.s.Text), By = "", Right = s.s.Word, Glyph = Glyphs.Caret, Verb = "Paste", Run = () => { Paste(Typist.Fill(s.s.Text, DateTime.Now).Replace("{cursor}", "").Replace("{clipboard}", "")); return false; } }));
         if (cfg.AsTaskbar && Tray.Icons.Count > 0 && Words("Tray", "hidden icons menu bar system notification") is > 0 and var ty) scored.Add((ty + 60 + ours, TrayPage()));
         foreach (var c in Commands())
         {
@@ -1749,7 +1754,7 @@ sealed partial class Launcher : Window
         string keep = fromTop || selected >= rows.Count ? "" : rows[selected].Item.Key;
         if (fromTop) moved = false;
         awaitingConfirm = null;
-        hint.Text = view switch { Home => teaching != "" ? $"What should “{Short(teaching)}” do?" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => "Paste a link", AddWord => "Word to type for it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
+        hint.Text = view switch { Home => teaching != "" ? $"What should “{Short(teaching)}” do?" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => "Paste a link", AddSnip => "What it turns into", SnipWord => "Letters to type for it", AddWord => "Word to type for it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
@@ -1793,7 +1798,7 @@ sealed partial class Launcher : Window
         ShowRail();
         if (rows.Count == 0)
         {
-            var t = Text(apps.Count == 0 && view == Home ? "Finding your apps" : view == Home && Query == "" ? "Apps you pin show up here. Type to find one." : view == NotesPage ? "No notes yet. Type one and press Enter" : view == Clipboards && Clips.All.Count == 0 ? "Text you copy will show up here." : "Nothing here", 14, "Mut");
+            var t = Text(apps.Count == 0 && view == Home ? "Finding your apps" : view == Home && Query == "" ? "Apps you pin show up here. Type to find one." : view == NotesPage ? "No notes yet. Type one and press Enter" : view == Clipboards && Clips.All.Count == 0 ? "Text and pictures you copy will show up here." : "Nothing here", 14, "Mut");
             t.Margin = new Thickness(10, 12, 10, 12);
             list.Children.Add(t);
         }
@@ -2003,7 +2008,7 @@ sealed partial class Launcher : Window
         Listen(row, press);
         if (view == Home && Query == "" && item.AppId != null)
             Reorder.Attach(row.Box, list, () => rows.Where(r => r.Item.AppId != null && !r.Item.Cell).Select(r => (FrameworkElement)r.Box).ToList(), true, () => cfg.Animate, DropPin, () => Render(false));
-        if (item.Pinned)
+        if (item.Pinned && view != Clipboards)
         {
             List<FrameworkElement> Pins() => rows.Where(r => r.Item.Pinned).Select(r => (FrameworkElement)r.Box).ToList();
             Reorder.Attach(row.Box, list, Pins, true, () => cfg.Animate, MoveTrayPin, () => Render(false));
