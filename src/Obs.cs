@@ -171,7 +171,7 @@ static class Obs
         async Task<bool> Active(string of) => (await Do(of).ConfigureAwait(false)).GetProperty("outputActive").GetBoolean();
         switch (does)
         {
-            case "record": if (await Active("GetRecordStatus").ConfigureAwait(false)) return "OBS is recording already"; await Do("StartRecord").ConfigureAwait(false); return "OBS is recording";
+            case "record": if (await Active("GetRecordStatus").ConfigureAwait(false)) return "OBS is recording already"; await Do("StartRecord").ConfigureAwait(false); await Task.Delay(1200).ConfigureAwait(false); return await Active("GetRecordStatus").ConfigureAwait(false) ? "OBS is recording" : "OBS couldn't start recording. Look at OBS to see why"; // it says yes before it knows
             case "stop":
                 if (!await Active("GetRecordStatus").ConfigureAwait(false)) return "OBS isn't recording";
                 await Do("StopRecord").ConfigureAwait(false);

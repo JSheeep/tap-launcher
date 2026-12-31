@@ -352,7 +352,7 @@ A slim bar with the frame rate and whatever else you pick, over the game you're 
 
 `game overlay` · `fps cap`
 
-Needs RivaTuner Statistics Server. Off until you turn it on. [More in the guide](guide.md#game-overlay)
+Works by itself for temperatures and memory. The frame rate needs RivaTuner, a free download. [More in the guide](guide.md#game-overlay)
 
 ### Record with OBS
 

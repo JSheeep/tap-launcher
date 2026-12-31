@@ -166,7 +166,17 @@ The frame rate over the game you're in. Type `game overlay` to turn it on.
 - **Expanded** has all of it. `Alt+Shift+5` switches between the two, and you can change those keys.
 - **Messages** show when the graphics card stays at 90° or the processor at 95° for ten seconds, or when video memory is almost full while the game has run badly for about twenty seconds. Never for stutter by itself, never in a game's first minute, and each at most once every ten minutes. You can turn them off.
 
-It needs RivaTuner Statistics Server, which counts the frames. A processor's temperature and the power also need MSI Afterburner. Clicks go through it to the game.
+You don't need anything else for the basics. Two free programs add the rest:
+
+| Shows | Needs |
+|---|---|
+| Graphics card temperature, use, video memory and fan; processor use; memory | Nothing |
+| Frame rate, lows, frame times and your cap | [RivaTuner Statistics Server](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download) |
+| Processor temperature and power | [MSI Afterburner](https://www.msi.com/Landing/afterburner), which comes with RivaTuner |
+
+Get them only from those two sites, since there are fake ones around.
+
+Clicks go through it to the game.
 
 It works in borderless and windowed games. A game in exclusive full screen covers it: use borderless there. On some PCs, anything drawn over a game can add a little delay or stop FreeSync or G-Sync. If a game feels different with it on, turn it off.
 

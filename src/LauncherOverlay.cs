@@ -16,7 +16,7 @@ sealed partial class Launcher
     readonly Frames counted = new();
     Watch watch = new();
     readonly List<double> second = []; // the frames since the watch last looked
-    long watchedAt, gameSeen, sampleUntil, noteUntil, raisedAt, videoAll = -1;
+    long framesAt, watchedAt, gameSeen, sampleUntil, noteUntil, raisedAt, videoAll = -1;
     uint watchedOf;
     string overlayNote = "", wrongKind = "", wrongSays = "";
     long wrongUntil;
@@ -45,17 +45,20 @@ sealed partial class Launcher
         if (overlayBusy) return;
         var front = Native.GetForegroundWindow();
         Native.GetWindowThreadProcessId(front, out uint pid);
-        if (pid == 0 || pid == Environment.ProcessId) { if (t - gameSeen > 1500) HideOverlay(); return; } // Winnow itself, over the game
+        if (pid == Environment.ProcessId && overlay != null) { gameSeen = t; return; } // Winnow itself, over the game
+        if (pid == 0) { if (t - gameSeen > 1500) HideOverlay(); return; }
         overlayBusy = true;
-        bool wantsPc = overlayBig || cfg.OverlayWarns || cfg.OverlayShows.Any(s => s is not ("lows" or "graph"));
+        bool wantsPc = overlayBig || cfg.OverlayWarns || cfg.OverlayShows.Any(s => s is not ("lows" or "graph")) || !Rtss.Running;
         bool known = watchedOf == pid;
         InBackground(() =>
         {
             try
             {
-                if (!known && !(OpenWindows.All().FirstOrDefault(w => w.Handle == front) is { } w && LikeGame(w) || Wants.FullScreen())) return (null, null, false);
+                bool like = known || OpenWindows.All().FirstOrDefault(w => w.Handle == front) is { } w && LikeGame(w) || WinKey.GameIsFullScreen();
                 var fresh = counted.Look(pid);
-                if (fresh == null) return (null, null, false);
+                // Without frames there's only its place to go by: a video in the browser fills the screen too.
+                if (!like && (fresh == null || !Wants.FullScreen())) return (null, null, false);
+                fresh ??= [];
                 if (videoAll < 0) videoAll = Stats.VideoSize();
                 var pc = wantsPc && t - overlayStatAt > 950 ? Stats.Read() : null;
                 return (fresh, pc, true);
@@ -65,7 +68,8 @@ sealed partial class Launcher
         {
             overlayBusy = false;
             if (!r.Item3 || r.Item1 is not { } fresh) { if (!known || t - gameSeen > 1500) { HideOverlay(); if (t - gameSeen > 60_000) watchedOf = 0; } return; }
-            if (!known) { (watchedOf, watch, wrongKind, wrongSays, overlayCap) = (pid, new(), "", "", null); second.Clear(); LookAtCap(); }
+            if (fresh.Count > 0) framesAt = t;
+            if (!known) { framesAt = fresh.Count > 0 ? t : 0;  (watchedOf, watch, wrongKind, wrongSays, overlayCap) = (pid, new(), "", "", null); second.Clear(); LookAtCap(); }
             gameSeen = t;
             if (r.Item2 != null) (overlayStat, overlayStatAt) = (r.Item2, t);
             second.AddRange(fresh);
@@ -74,14 +78,15 @@ sealed partial class Launcher
                 watchedAt = t;
                 if (cfg.OverlayWarns)
                 {
-                    var (kind, says, isNew) = watch.See(t / 1000.0, counted.Fps, second, overlayStat?.GpuHeat, overlayStat?.CpuHeat, overlayStat?.VideoUsed ?? 0, videoAll);
+                    var (kind, says, isNew) = watch.See(t / 1000.0, t - framesAt < 3000 ? counted.Fps : 0, second, overlayStat?.GpuHeat, overlayStat?.CpuHeat, overlayStat?.VideoUsed ?? 0, videoAll);
                     if (isNew) wrongUntil = t + 12_000;
                     (wrongKind, wrongSays) = (kind, says);
                 }
                 second.Clear();
             }
             if (!cfg.Overlay) return;
-            DrawOverlay(front, new(counted.Fps, Frames.Lows(counted.Times), counted.Times, overlayStat, videoAll, overlayCap, Obs.Recording, !cfg.OverlayWarns || wrongKind == "" ? "" : t < wrongUntil || overlayBig ? wrongSays : ".", t < noteUntil ? overlayNote : ""));
+            bool counts = t - framesAt < 3000;
+            DrawOverlay(front, new(counts ? counted.Fps : null, counts ? Frames.Lows(counted.Times) : 0, counts ? counted.Times : [], overlayStat, videoAll, overlayCap, Obs.Recording, !cfg.OverlayWarns || wrongKind == "" ? "" : t < wrongUntil || overlayBig ? wrongSays : ".", t < noteUntil ? overlayNote : ""));
             if (On.Any(x => x.Id == "obs")) Obs.Follow();
         });
     }
@@ -137,10 +142,19 @@ sealed partial class Launcher
         var pc = overlayStat ?? new Stat(38, 63, 94, 71, [("Graphics", 1480)], 19_756_849_562, 34_359_738_368, 12_025_908_428);
         pc = pc with { CpuHeat = pc.CpuHeat ?? 63, GpuHeat = pc.GpuHeat ?? 71, VideoUsed = pc.VideoUsed ?? 12_025_908_428 };
         long left = sampleUntil - Environment.TickCount64;
-        DrawOverlay(hwnd, new(115 + rnd.Next(4), 92, times, pc, 17_179_869_184, 117, null, cfg.OverlayWarns && left is > 3000 and < 9000 ? "Graphics card is hot, 91°" : "", ""));
+        bool counts = Rtss.Path != "", heat = Stats.AfterburnerPath != ""; // only what this PC could show
+        if (!heat) pc = pc with { CpuHeat = null, Power = null };
+        DrawOverlay(hwnd, new(counts ? 115 + rnd.Next(4) : null, counts ? 92 : 0, counts ? times : [], pc, 17_179_869_184, counts ? 117 : null, null, cfg.OverlayWarns && left is > 3000 and < 9000 ? "Graphics card is hot, 91°" : "", ""));
     }
 
     // ---------- its page ----------
+    /// What a free program would add. Both come from their makers' own pages: there are fake ones around.
+    static Item Get(string title, bool onlyFrames) => new()
+    {
+        Key = "over:get", Title = title, By = onlyFrames ? "Free, with RivaTuner" : "Free, with MSI Afterburner", Glyph = Glyphs.Plus, Right = onlyFrames ? "guru3d.com" : "msi.com", Verb = "Get it",
+        Run = () => Shell.Open(onlyFrames ? "https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download" : "https://www.msi.com/Landing/afterburner")
+    };
+
     Item OverlayRow() => Page(OverlayPage, Glyphs.Pulse, cfg.Overlay ? "On" : "Off");
 
     IEnumerable<Item> OverlayRows()
@@ -152,26 +166,25 @@ sealed partial class Launcher
             MindOverlay();
         });
         on.By = "Only over games";
-        if (Rtss.Path == "")
-        {
-            yield return new() { Key = "over:need", Title = "Get RivaTuner Statistics Server", By = "It counts the frames, for free", Glyph = Glyphs.Web, Right = "In your browser", Run = () => Shell.Open("https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download/") };
-            yield break;
-        }
+        bool counts = Rtss.Path != "", heat = Stats.AfterburnerPath != "";
         yield return on;
-        if (cfg.Overlay && !Rtss.Running) yield return new() { Key = "over:start", Title = "Open RivaTuner", By = "It isn't running, and the frame rate comes from there", Glyph = Glyphs.Info, Run = () => { Shell.Open(Rtss.Path); return false; } };
+        if (!counts) yield return Get("Add the frame rate" + (heat ? "" : " and processor temperature"), heat);
+        else if (!heat) yield return Get("Add processor temperature and power", false);
+        if (cfg.Overlay && counts && !Rtss.Running) yield return new() { Key = "over:start", Title = "Open RivaTuner", By = "It isn't running, and the frame rate comes from there", Glyph = Glyphs.Info, Run = () => { Shell.Open(Rtss.Path); return false; } };
         yield return new() { Key = "over:try", Title = "See what it looks like", Glyph = Glyphs.Play, Right = "With made-up numbers", Verb = "Show", Run = () => { StartSample(); return false; } };
         yield return Choice("Overlay corner", Glyphs.Screen, ["Top left", "Top right", "Bottom left", "Bottom right"], cfg.OverlayCorner, i => cfg.OverlayCorner = i);
         yield return KeyRow(5, Glyphs.Pulse);
         var warns = Flip("Messages when something is wrong", Glyphs.Bell, cfg.OverlayWarns, v => cfg.OverlayWarns = v);
         warns.By = "Heat, or full video memory while it runs badly";
         yield return warns;
-        yield return new() { Key = "over:fps", Title = "Frame rate", Glyph = Glyphs.Pulse, Check = true, Right = "Always", Heading = "On the slim bar", Verb = "" };
+        yield return new() { Key = "over:fps", Title = "Frame rate", Glyph = Glyphs.Pulse, Check = counts, By = counts ? "" : "Needs RivaTuner", Right = counts ? "Always" : "", Heading = "On the slim bar", Verb = "" };
         foreach (var (id, name, about) in Overlay.Parts)
         {
             bool has = cfg.OverlayShows.Contains(id);
+            string needs = id is "lows" or "graph" && !counts ? "Needs RivaTuner" : id == "cpu" && !heat ? "Needs MSI Afterburner" : "";
             yield return new()
             {
-                Key = "over:" + id, Title = name, By = about, Glyph = id switch { "graph" => Glyphs.Pulse, "fan" => Glyphs.Fan, "ram" or "video" => Glyphs.Rows, "lows" => Glyphs.Down, _ => Glyphs.Chip }, Check = has, Verb = has ? "Take off" : "Add",
+                Key = "over:" + id, Title = name, By = needs != "" ? needs : about, Glyph = id switch { "graph" => Glyphs.Pulse, "fan" => Glyphs.Fan, "ram" or "video" => Glyphs.Rows, "lows" => Glyphs.Down, _ => Glyphs.Chip }, Check = has, Verb = has ? "Take off" : "Add",
                 Run = () =>
                 {
                     if (has) cfg.OverlayShows.Remove(id); else cfg.OverlayShows.Add(id);
@@ -183,6 +196,6 @@ sealed partial class Launcher
                 }
             };
         }
-        yield return new() { Key = "over:all", Title = "The expanded view has all of it", By = "Press the shortcut during a game, and again to go back", Glyph = Glyphs.Info, Gap = true, Verb = "" };
+        yield return new() { Key = "over:all", Title = "The expanded view has everything there is", By = "Press the shortcut during a game, and again to go back", Glyph = Glyphs.Info, Gap = true, Verb = "" };
     }
 }

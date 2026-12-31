@@ -137,6 +137,18 @@ static unsafe class Stats
         return (long)most;
     }
 
+    /// Where it is, or empty.
+    public static string AfterburnerPath
+    {
+        get
+        {
+            string usual = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "MSI Afterburner", "MSIAfterburner.exe");
+            if (System.IO.File.Exists(usual)) return usual;
+            string? said = Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\MSI\Afterburner", "InstallPath", null) as string;
+            return said != null && System.IO.File.Exists(said) ? said : "";
+        }
+    }
+
     /// MSI Afterburner shares what it measures with any program that wants to show it.
     static List<(string name, string unit, float value)> Afterburner()
     {

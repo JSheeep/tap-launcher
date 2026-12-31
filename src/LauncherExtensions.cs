@@ -72,7 +72,8 @@ sealed partial class Launcher
 
     IEnumerable<Item> FrameCaps(string text)
     {
-        if (Rtss.Read(text) is not { } ask || Rtss.Path == "") yield break;
+        if (Rtss.Read(text) is not { } ask) yield break;
+        if (Rtss.Path == "") { var get = Get("Capping the frame rate needs RivaTuner", true); (get.Key, get.By) = ("cap:not", "A free download"); get.Run = () => Shell.Open("https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download"); yield return get; yield break; }
         string where = ask.where == "everywhere" ? "" : ask.where, name = "", game = "";
         bool all = ask.where == "everywhere";
         if (Regex.IsMatch(where, @"^[^\\/:*?""<>|]+\.exe$")) (game, name) = (where, OpenWindows.All().FirstOrDefault(w => Exe(w.Path).Equals(where, StringComparison.OrdinalIgnoreCase)) is { } w ? Called(w) : where);

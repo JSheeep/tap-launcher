@@ -12,7 +12,7 @@ using System.Windows.Shapes;
 namespace Winnow;
 
 /// What there is to show at one moment. Anything that isn't known is left out.
-sealed record Reading(int Fps, int Lows, List<double> Times, Stat? Pc, long VideoAll, double? Cap, TimeSpan? Recording, string Wrong, string Note);
+sealed record Reading(int? Fps, int Lows, List<double> Times, Stat? Pc, long VideoAll, double? Cap, TimeSpan? Recording, string Wrong, string Note);
 
 /// The frame rate over a game: a slim bar, or everything in a card. Clicks go through it, and it never takes the keyboard.
 sealed class Overlay : Window
@@ -21,12 +21,12 @@ sealed class Overlay : Window
     public static readonly (string id, string name, string about)[] Parts =
     [
         ("lows", "Lows", "The slowest one in a hundred frames"), ("graph", "Frame times", "A small graph, where spikes are stutter"), ("gpu", "Graphics temperature", ""), ("gpuuse", "Graphics use", ""),
-        ("cpu", "Processor temperature", "Needs MSI Afterburner"), ("cpuuse", "Processor use", ""), ("video", "Video memory", ""), ("ram", "Memory", ""), ("fan", "Graphics fan", "")
+        ("cpu", "Processor temperature", ""), ("cpuuse", "Processor use", ""), ("video", "Video memory", ""), ("ram", "Memory", ""), ("fan", "Graphics fan", "")
     ];
 
     static Brush B(byte a, byte r, byte g, byte b) { var x = new SolidColorBrush(Color.FromArgb(a, r, g, b)); x.Freeze(); return x; }
     // Always dark, whatever the theme: a game behind it can be any color.
-    static readonly Brush back = B(0xED, 0x20, 0x20, 0x22), edge = B(0x1C, 255, 255, 255), text = B(255, 0xF0, 0xF0, 0xF1), quiet = B(255, 0xA3, 0xA3, 0xA8), track = B(0x26, 255, 255, 255), red = B(255, 0xEF, 0x4B, 0x46);
+    static readonly Brush back = B(0xF2, 0x20, 0x20, 0x22), edge = B(0x1C, 255, 255, 255), text = B(255, 0xF0, 0xF0, 0xF1), quiet = B(255, 0xA3, 0xA3, 0xA8), track = B(0x26, 255, 255, 255), red = B(255, 0xEF, 0x4B, 0x46);
     readonly Border box;
     int corner;
     Native.Rc screen;
@@ -96,11 +96,12 @@ sealed class Overlay : Window
         if (r.Wrong != "") row.Children.Add(Dot(Launcher.Orange));
         if (r.Recording != null) row.Children.Add(Dot(red));
         string says = r.Note != "" ? r.Note : r.Wrong.TrimStart('.');
-        row.Children.Add(T(r.Fps.ToString(), bold: true));
-        bool more = says != "" || shows.Count > 0;
+        if (r.Fps == null && !shows.Any(s => s is not ("lows" or "graph" or "cpu"))) shows = ["gpu", "gpuuse"]; // without a frame rate there'd be nothing on it
+        if (r.Fps is { } n) row.Children.Add(T(n.ToString(), bold: true));
+        bool more = r.Fps != null && (says != "" || shows.Count > 0);
         if (more) row.Children.Add(T("fps", true, left: 6));
         if (r.Recording is { } on) row.Children.Add(T(on.ToString(on.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss"), true, left: 8));
-        void Add(string name, string value) { if (value == "") return; row.Children.Add(T(name, true, left: 14)); row.Children.Add(T(value, left: 5)); }
+        void Add(string name, string value) { if (value == "") return; row.Children.Add(T(name, true, left: row.Children.Count == 0 || row.Children[^1] is Ellipse ? 0 : 14)); row.Children.Add(T(value, left: 5)); }
         static string Deg(int? v) => v is { } d ? d + "°" : "";
         static string Per(int? v) => v is { } d ? d + "%" : "";
         if (shows.Contains("lows")) Add("Lows", r.Lows > 0 ? r.Lows.ToString() : "");
@@ -126,14 +127,17 @@ sealed class Overlay : Window
             return d;
         }
         static StackPanel Pair(params TextBlock[] of) { var p = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom }; foreach (var t in of) p.Children.Add(t); return p; }
+        if (r.Fps is { } n)
+        {
         var fps = T("fps", true, left: 7);
         fps.VerticalAlignment = VerticalAlignment.Bottom;
         fps.Margin = new Thickness(7, 0, 0, 4);
-        all.Children.Add(Line(Pair(T(r.Fps.ToString(), bold: true, size: 26), fps), r.Cap > 0 ? Pair(T("Cap", true), T(Rtss.Say(r.Cap.Value), left: 5)) : null));
+        all.Children.Add(Line(Pair(T(n.ToString(), bold: true, size: 26), fps), r.Cap > 0 ? Pair(T("Cap", true), T(Rtss.Say(r.Cap.Value), left: 5)) : null));
         if (r.Times.Count > 20) { var g = Graph(r.Times, 214, 34, 107); g.Margin = new Thickness(0, 6, 0, 0); all.Children.Add(g); }
         double ms = r.Times.Count > 0 ? r.Times.TakeLast(60).Average() : 0;
         all.Children.Add(Line(Pair(T("Frame time", true, size: 13), T(ms.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " ms", size: 13, left: 6)), r.Lows > 0 ? Pair(T("Lows", true, size: 13), T(r.Lows.ToString(), size: 13, left: 6)) : null, 7));
-        all.Children.Add(new Border { Height = 1, Background = edge, Margin = new Thickness(0, 11, 0, 5) });
+        }
+        if (r.Fps != null) all.Children.Add(new Border { Height = 1, Background = edge, Margin = new Thickness(0, 11, 0, 5) });
         void Row(string name, string value, double? full = null)
         {
             if (value == "") return;

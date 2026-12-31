@@ -114,7 +114,7 @@ static class Catalog
         new(Pc, "Cap the frame rate of a game", "cap 60", "fps limit limiter frames rtss rivatuner gaming lock", Glyphs.Pad)
             { About = "Holds the game you're in to that many frames a second. Outside a game, it's for all of them.", Also = ["cap off", "cap 60 for an hour", "cap 60 everywhere", "fps cap"], Note = "Needs RivaTuner Statistics Server, which comes with MSI Afterburner.", Section = "app-extensions" },
         new(Pc, "Show the frame rate over games", "game overlay", "fps counter monitor hud osd rivatuner afterburner stats temperature", Glyphs.Pulse)
-            { About = "A slim bar with the frame rate and whatever else you pick, over the game you're in. A shortcut opens the full view.", Also = ["fps cap"], Note = "Needs RivaTuner Statistics Server. Off until you turn it on.", Section = "game-overlay" },
+            { About = "A slim bar with the frame rate and whatever else you pick, over the game you're in. A shortcut opens the full view.", Also = ["fps cap"], Note = "Works by itself for temperatures and memory. The frame rate needs RivaTuner, a free download.", Section = "game-overlay" },
         new(Pc, "Record with OBS", "obs record", "obs studio recording stream scene replay clip live", Glyphs.Film)
             { About = "Starts and stops OBS, switches its scenes and saves a replay, without leaving your game.", Also = ["obs stop", "save replay", "obs scene gaming", "obs mute"], Note = "Turn on OBS's own remote control once: Tools, WebSocket Server Settings.", Section = "app-extensions" },
         new(Pc, "Ask what's using it up", "what's using my memory", "ram storage space left slow battery disk", Glyphs.Pulse)
