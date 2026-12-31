@@ -3,6 +3,13 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.43.0 (Dec 31, 2026)
+- Put windows in corners, halves and thirds: `put chrome in the top right`
+- Or several at once: `chrome left two thirds, slack right third`
+- Save where your windows are, and get it all back with a word: `save this layout as work`
+- Scenes can put every app in its place too: `scenes`
+- Take back a move: `undo`
+
 ## 0.42.0 (Dec 31, 2026)
 - What you copy can stay for a day, a week or a month, encrypted: `keep what you copy`
 - Pictures you copy are in the clipboard history too: `clipboard history`

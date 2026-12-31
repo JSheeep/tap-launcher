@@ -88,7 +88,7 @@ static class Others
     /// Every window down, or back up.
     public static bool All(bool up) { Late.Call(Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!)!, up ? "UndoMinimizeALL" : "MinimizeAll"); return true; }
 
-    static void Put(IntPtr h, Native.Rc to)
+    internal static void Put(IntPtr h, Native.Rc to)
     {
         if (IsZoomed(h) || IsIconic(h)) ShowWindow(h, 9);
         for (int i = 0; i < 2; i++) // again once it's there: another monitor can have another scale
