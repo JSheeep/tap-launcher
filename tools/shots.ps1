@@ -22,7 +22,6 @@ function Key($k, $wait = 900) { [Windows.Forms.SendKeys]::SendWait($k); Start-Sl
 Fresh; Shoot 'bar'; Key '{DOWN}'; Shoot 'list'
 Fresh; Put 'note'; Shoot 'search'
 Fresh; Put 'shut down in 90 min'; Shoot 'sentence'
-Fresh; Put 'put notepad on the left and remind me to stretch in 20 min'; Shoot 'both'
 Fresh; Put '?'; Shoot 'commands'
 Fresh; Put '?'; Put 'weather'; Key '{TAB}'; Shoot 'details'
 Fresh; Put 'weather'; Start-Sleep 4; Shoot 'weather'

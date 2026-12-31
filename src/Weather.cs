@@ -116,7 +116,7 @@ static class Weather
             var at = of.First(h => h.Rain == most);
             return $"{most}% chance of {(of.Where(h => h.Rain >= most - 15).Count(h => Snowy(h.Code)) * 2 > of.Count(h => h.Rain >= most - 15) ? "snow" : "rain")}" + (of.Count > 2 && of.Count(h => h.Rain >= most - 10) < of.Count * 0.7 ? " around " + Clock(at.At) : "");
         }
-        void Row(Day d) => res.Add((Name(d.Date), First(Sky(d.Code)) + (d.Rain >= 20 ? $", {d.Rain}%" : ""), Glyph(d.Code), $"{Deg(d.High)} / {Deg(d.Low)}"));
+        void Row(Day d) => res.Add((Name(d.Date), First(Sky(d.Code)) + (d.Rain < 20 ? "" : Wet(d.Code) || Snowy(d.Code) ? $", {d.Rain}%" : $", {d.Rain}% chance of {(d.High <= 33 ? "snow" : "rain")}"), Glyph(d.Code), $"{Deg(d.High)} / {Deg(d.Low)}"));
 
         if (ask.Kind is "sunset" or "sunrise")
         {
