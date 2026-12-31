@@ -23,12 +23,12 @@ static class Feeds
 {
     public static readonly (string group, string name, string link)[] Known =
     [
-        ("World", "BBC News", "https://feeds.bbci.co.uk/news/rss.xml"), ("World", "NPR", "https://feeds.npr.org/1001/rss.xml"), ("World", "The Guardian", "https://www.theguardian.com/world/rss"),
+        ("World", "BBC News", "https://feeds.bbci.co.uk/news/rss.xml"), ("World", "NPR", "https://feeds.npr.org/1001/rss.xml"), ("World", "The Guardian", "https://www.theguardian.com/international/rss"),
         ("World", "New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"), ("World", "Wall Street Journal", "https://feeds.content.dowjones.io/public/rss/RSSWorldNews"), ("World", "Fox News", "https://moxie.foxnews.com/google-publisher/latest.xml"),
         ("World", "CBS News", "https://www.cbsnews.com/latest/rss/main"), ("World", "Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"), ("World", "BBC Mundo", "https://feeds.bbci.co.uk/mundo/rss.xml"),
         ("Tech", "Hacker News", "https://news.ycombinator.com/rss"), ("Tech", "The Verge", "https://www.theverge.com/rss/index.xml"), ("Tech", "Ars Technica", "https://feeds.arstechnica.com/arstechnica/index"), ("Tech", "TechCrunch", "https://techcrunch.com/feed/"), ("Tech", "Wired", "https://www.wired.com/feed/rss"),
         ("Games", "PC Gamer", "https://www.pcgamer.com/rss/"), ("Games", "Eurogamer", "https://www.eurogamer.net/feed"), ("Games", "Polygon", "https://www.polygon.com/rss/index.xml"), ("Games", "Rock Paper Shotgun", "https://www.rockpapershotgun.com/feed"),
-        ("Sports", "ESPN", "https://www.espn.com/espn/rss/news"), ("Sports", "BBC Sport", "https://feeds.bbci.co.uk/sport/rss.xml"), ("Sports", "MMA Fighting", "https://www.mmafighting.com/rss/index.xml"),
+        ("Sports", "CBS Sports", "https://www.cbssports.com/rss/headlines/"), ("Sports", "Yahoo Sports", "https://sports.yahoo.com/rss/"), ("Sports", "BBC Sport", "https://feeds.bbci.co.uk/sport/rss.xml"), ("Sports", "MMA Fighting", "https://www.mmafighting.com/rss/index.xml"),
         ("Money and science", "CNBC", "https://www.cnbc.com/id/100003114/device/rss/rss.html"), ("Money and science", "NASA", "https://www.nasa.gov/feed/"), ("Money and science", "ScienceDaily", "https://www.sciencedaily.com/rss/all.xml")
     ];
 

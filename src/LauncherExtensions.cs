@@ -101,15 +101,22 @@ sealed partial class Launcher
     {
         string what = game == "" ? "every game" : name;
         double? has = Rtss.Get(game);
-        bool on = Rtss.Running;
+        bool on = Rtss.Running, may = Rtss.Allowed(game);
         string Says(double n) => $"cap {(n > 0 ? Rtss.Say(n) : "off")} {(game == "" ? "everywhere" : "in " + game)}";
         return new()
         {
-            Key = $"cap:{fps}:{game}", Title = fps > 0 ? $"Cap {what} at {Rtss.Say(fps)} fps" : $"No fps cap on {(game == "" ? "any game" : name)}", By = has is > 0 and var h && h != fps ? $"Now {Rtss.Say(h)}" : has == fps ? "Already so" : "", Right = on ? "RivaTuner" : "Also opens RivaTuner", Glyph = Glyphs.Pad, Verb = fps > 0 ? "Cap" : "Remove",
+            Key = $"cap:{fps}:{game}", Title = fps > 0 ? $"Cap {what} at {Rtss.Say(fps)} fps" : $"No fps cap on {(game == "" ? "any game" : name)}", By = has is > 0 and var h && h != fps ? $"Now {Rtss.Say(h)}" : has == fps ? "Already so" : "", Right = !Rtss.Started ? "Open RivaTuner first" : !may ? "Windows asks you once" : on ? "RivaTuner" : "Also opens RivaTuner", Glyph = Glyphs.Pad, Verb = fps > 0 ? "Cap" : "Remove",
             Back = () => Rtss.Get(game) is { } was && was != fps ? Says(was) : null,
             Run = () =>
             {
-                if (Rtss.Set(game, fps) is { } wrong)
+                if (!Rtss.Started) { Shell.Open(Rtss.Path); return true; }
+                if (!Rtss.Allowed(game) && open)
+                {
+                    InBackground(() => Rtss.AskToAllow(game, fps), done => CaughtTab.Show(done ? $"{(fps > 0 ? $"Capped {what} at {Rtss.Say(fps)} fps" : "The cap is gone")}. Windows won't ask again for this" : "Nothing changed", null, null));
+                    if (!on) Shell.Open(Rtss.Path);
+                    return true;
+                }
+                if ((Rtss.Allowed(game) ? Rtss.Set(game, fps) : $"Type “cap 60” in Winnow{(game == "" ? "" : " once while in this game")} first, so Windows can ask you") is { } wrong)
                 {
                     if (open) { Say(wrong); return false; }
                     CaughtTab.Show(wrong, null, null);

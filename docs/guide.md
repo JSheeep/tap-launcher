@@ -142,7 +142,9 @@ These are the apps Winnow knows more about: Claude, Spotify, Steam, RivaTuner, T
 
 A scene can set a cap too. To change it without opening Winnow, [make a command](#your-own-commands) of `cap 60`, press Ctrl+K on it and choose **Set a shortcut**.
 
-Winnow only changes RivaTuner's own settings, and never touches the game. RivaTuner does, and a few anti-cheats object to that. If Winnow says that only an administrator can change the settings, Windows is protecting RivaTuner's folder.
+Winnow only changes RivaTuner's own settings, and never touches the game. RivaTuner does, and a few anti-cheats object to that.
+
+RivaTuner keeps its settings where only administrators can write. So the first time, for all games and then once for each game you cap by itself, Windows asks whether that's OK. From then on you can change that one file without being asked, and nothing else in RivaTuner's folder.
 
 ### When it doesn't understand
 

@@ -32,7 +32,7 @@ static class Brain
     [
         new("qwen-9b", "Qwen3.5 9B", "Alibaba", "The best answers", Shelf + "Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf", 5_680_000_000, "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"),
         new("qwen-4b", "Qwen3.5 4B", "Alibaba", "Half the size, and faster", Shelf + "Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf", 2_740_937_888, "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"),
-        new("phi-4-mini", "Phi-4 mini", "Microsoft", "For older PCs", Shelf + "Phi-4-mini-instruct-GGUF/resolve/main/Phi-4-mini-instruct-Q4_K_M.gguf", 2_490_000_000, "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a")
+        new("phi-4-mini", "Phi-4 mini", "Microsoft", "For older PCs", Shelf + "Phi-4-mini-instruct-GGUF/resolve/main/Phi-4-mini-instruct-Q4_K_M.gguf", 2_491_874_272, "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a")
     ];
 
     // One build of it, tried with Winnow. It uses the graphics card when it can, and the processor when it can't.
@@ -291,6 +291,7 @@ static class Brain
         s = Regex.Replace(s, @"\*\*(.+?)\*\*", "$1");
         s = Regex.Replace(s, @"^\s{0,3}#{1,6}\s+", "", RegexOptions.Multiline);
         s = Regex.Replace(s, @"^(\s*)[*•]\s+", "$1- ", RegexOptions.Multiline);
+        s = Regex.Replace(s.TrimStart(), @"^(?:the (?:new |fixed )?text|fixed text|summary):\s*\n\s*", "", RegexOptions.IgnoreCase); // some say again what they were given
         return s.Replace("\r", "").Trim();
     }
 

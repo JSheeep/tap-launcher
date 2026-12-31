@@ -100,6 +100,52 @@ static unsafe class Rtss
             catch (Exception ex) { Log.Write("rtss", ex); return "Couldn't change RivaTuner's settings"; }
     }
 
+    static string Profiles => System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Path)!, "Profiles");
+    static string FileOf(string game) => System.IO.Path.Combine(Profiles, game == "" ? "Global" : game + ".cfg");
+    /// It has been opened at least once, so there's something to change.
+    public static bool Started => Path != "" && File.Exists(FileOf(""));
+
+    /// RivaTuner keeps its settings where only administrators can write, until you allow it for one of these files.
+    public static bool Allowed(string game)
+    {
+        try { using var f = new FileStream(FileOf(game), FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete); return true; }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { return false; }
+    }
+
+    /// Only a plain name of a program. Never RivaTuner's own "Config", which says what it loads.
+    static bool Fine(string game) => game == "" || Regex.IsMatch(game, @"^[^\\/:*?""<>|]{1,120}\.exe$", RegexOptions.IgnoreCase);
+
+    /// Runs as administrator, after Windows has asked: sets the cap, and lets this one person change this one file from then on, not the folder.
+    public static int Allow(string game, string fps, string who)
+    {
+        if (!Fine(game) || !Started || !double.TryParse(fps, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) || n is < 0 or > 1000) return 1;
+        if (Set(game, n) is { } wrong) { Log.Write("rtss: " + wrong); return 2; }
+        try
+        {
+            var file = new FileInfo(FileOf(game));
+            var rules = file.GetAccessControl();
+            rules.AddAccessRule(new(new System.Security.Principal.SecurityIdentifier(who), System.Security.AccessControl.FileSystemRights.Read | System.Security.AccessControl.FileSystemRights.Write, System.Security.AccessControl.AccessControlType.Allow));
+            file.SetAccessControl(rules);
+            return 0;
+        }
+        catch (Exception ex) { Log.Write("rtss", ex); return 3; }
+    }
+
+    /// Asks Windows for that. True when it's done.
+    public static bool AskToAllow(string game, double fps)
+    {
+        if (!Fine(game)) return false;
+        using var me = System.Security.Principal.WindowsIdentity.GetCurrent();
+        try
+        {
+            var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" };
+            foreach (var a in new[] { "--cap", game, fps.ToString(CultureInfo.InvariantCulture), me.User!.Value }) start.ArgumentList.Add(a);
+            using var p = Process.Start(start);
+            return p != null && p.WaitForExit(60_000) && p.ExitCode == 0;
+        }
+        catch (System.ComponentModel.Win32Exception) { return false; } // you said no
+    }
+
     // ---------- what's asked ----------
     /// Fps: 0 is no cap, and null only asks about it. Where: a game, "everywhere", or empty when it isn't said.
     public static (double? fps, string where)? Read(string text)
