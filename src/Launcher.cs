@@ -1757,6 +1757,7 @@ sealed partial class Launcher : Window
         if (could.Count > 0) missed = "";
         var last = FallbackRows(asked, res.Count + best.Count + found.Count + could.Count == 0);
         if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && (res[0].Key is "timer" or "unit" or "calc" || res[0].Key.StartsWith("pc") || res[0].Key.StartsWith("wx"))) last = last.Take(1).ToList(); // it was understood
+        else if (best.Count > 0 && !asked.EndsWith('?')) last = last.Take(1).ToList(); // three words can be a name as well
         int room = MaxRows - Math.Max(1, last.Count) - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
         if (res.Count > 0 && res[0] is { Key: "calc" or "unit", Verb: "Copy" }) res[0].Big = true;
         if (res.Count > 0 && res[0].Big) room--;
@@ -2217,6 +2218,7 @@ sealed partial class Launcher : Window
         else if (wash.Opacity == 1 && open && cfg.Animate) wash.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(140)));
         else if (!open || !cfg.Animate) { wash.BeginAnimation(OpacityProperty, null); wash.Opacity = 0; }
         // Gray text and lines get lost on color.
+        Look.Quiet(Application.Current.Resources, ((SolidColorBrush)Application.Current.Resources["Bg"]).Color.R < 128, on);
         hint.SetResourceReference(TextBlock.ForegroundProperty, on ? "Text" : "Mut");
         hint.Opacity = on ? 0.86 : 1;
         foreach (var line in new[] { dock, listArea })

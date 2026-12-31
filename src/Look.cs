@@ -14,6 +14,17 @@ static class Look
     public static readonly FontFamily Font = new(new global::System.Uri(global::System.AppContext.BaseDirectory), "./fonts/#Geist, Segoe UI Variable Text, Segoe UI, Tahoma");
     public static readonly FontFamily System = new("Segoe UI Variable Text, Segoe UI, Tahoma");
 
+    /// Quiet text is a bit less quiet on top of a cover's colors, or it can't be read there.
+    public static void Quiet(ResourceDictionary r, bool dark, bool color)
+    {
+        var c = (Color)ColorConverter.ConvertFromString((dark ? Dark : Light)[3]);
+        if (color) c.A = (byte)(dark ? 0xBE : 0xD2);
+        if ((r["Mut"] as SolidColorBrush)?.Color == c) return;
+        var b = new SolidColorBrush(c);
+        b.Freeze();
+        r["Mut"] = b;
+    }
+
     public static void Apply(ResourceDictionary r, bool dark)
     {
         var p = dark ? Dark : Light;

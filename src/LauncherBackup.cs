@@ -65,7 +65,9 @@ sealed partial class Launcher
         try { toRestore = new FileInfo(from).Length < 20_000_000 ? Backup.Read(File.ReadAllText(from)) : null; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Write("backup", ex); Say("Couldn't open that file"); return; }
         if (toRestore == null) { Say("That file isn't a Winnow backup"); return; }
+        notice = "";
         Render(true);
+        if (rows.FindIndex(r => r.Item.Key == "backup:go") is >= 0 and var go) Pick(go);
     }
 
     /// Everything is read again by starting over, which is surer than changing it all while it runs.
@@ -81,5 +83,10 @@ sealed partial class Launcher
         Application.Current.Shutdown();
     }
 
-    public void Restored() => Say("This is the other setup. Type restore to go back");
+    public void Restored()
+    {
+        expanded = true;
+        Render(true);
+        Say("This is the other setup. Type restore to go back");
+    }
 }
