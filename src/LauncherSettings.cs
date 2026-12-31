@@ -33,7 +33,7 @@ sealed partial class Launcher
         Add(Choice("Size", Glyphs.Letter, ["Small", "Normal", "Large"], Math.Clamp(cfg.Size, 0, 2), i => cfg.Size = i), "text font scale zoom bigger smaller");
         Add(Flip("Show music", Glyphs.Note, cfg.ShowMusic, v => cfg.ShowMusic = v), "media song playing player controls bar home list hide spotify");
         Add(Flip("Start with Windows", Glyphs.Power, Config.StartsWithWindows, v => Config.StartsWithWindows = v), "startup autostart boot login launch");
-        Add(Flip("Replace the taskbar", Glyphs.Windows, cfg.AsTaskbar, SetTaskbar), "hide auto-hide open windows tabs dock");
+        Add(Flip("Replace the taskbar", Glyphs.Bar, cfg.AsTaskbar, SetTaskbar), "hide auto-hide open windows tabs dock");
 
         page = LookPage;
         if (cfg.ShowMusic) Add(Flip("Cover colors", Glyphs.Picture, cfg.CoverColors < 2, v => cfg.CoverColors = v ? 0 : 2), "music album art background theme");
@@ -59,7 +59,7 @@ sealed partial class Launcher
             cfg.KeepClips = v;
             if (v) Clips.AddClipboardFormatListener(hwnd); else { Clips.RemoveClipboardFormatListener(hwnd); Clips.All.Clear(); }
         }), "copy paste copied remember save");
-        Add(Flip("Find bookmarks", Glyphs.Link, cfg.FindBookmarks, v => { cfg.FindBookmarks = v; bookmarksAt = -10_000_000; FindBookmarks(); }), "browser favorites chrome edge firefox zen search");
+        Add(Flip("Find bookmarks", Glyphs.Marker, cfg.FindBookmarks, v => { cfg.FindBookmarks = v; bookmarksAt = -10_000_000; FindBookmarks(); }), "browser favorites chrome edge firefox zen search");
         Add(Flip("Find tabs in Zen and Firefox", Glyphs.Web, cfg.FoxTabs, v => (cfg.FoxTabs, tabsAsked, tabs) = (v, false, [])), "browser librewolf waterfox floorp search open");
         Add(Flip("Find tabs in Chrome and Edge", Glyphs.Web, cfg.FindTabs, v => (cfg.FindTabs, tabsAsked, tabs) = (v, false, [])), "browser brave vivaldi opera arc search open");
 

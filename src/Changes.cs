@@ -39,5 +39,6 @@ static class Changes
     /// The notes of one release on GitHub: only its lines.
     public static List<(string, string?)> Notes(string text) => text.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("- ")).Take(12).Select(l => Line(l[2..])).ToList();
 
-    static (string, string?) Line(string s) => Regex.Match(s, "^(.*?):? `([^`]+)`$") is { Success: true } m ? (m.Groups[1].Value, m.Groups[2].Value) : (s, null);
+    /// One thing to type at the end can be tried from its row. Anywhere else, or with more of them, they're part of the sentence.
+    public static (string text, string? tryIt) Line(string s) => Regex.Match(s, "^([^`]*?):? `([^`]+)`$") is { Success: true } m ? (m.Groups[1].Value, m.Groups[2].Value) : (Regex.Replace(s, "`([^`]+)`", "“$1”"), null);
 }

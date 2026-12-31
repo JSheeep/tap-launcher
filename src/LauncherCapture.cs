@@ -70,7 +70,7 @@ sealed partial class Launcher
 
     Item KeyRow(int i, string glyph) => new()
     {
-        Key = keyRows[i], Title = keyRows[i], Glyph = glyph, Right = binding == keyRows[i] ? "Press the keys" : KeyName(KeysFor(i)) + (keysTaken.Contains(KeysFor(i)) ? ", taken by another app" : ""), Verb = "Change",
+        Key = keyRows[i], Title = keyRows[i], Glyph = glyph, Right = binding == keyRows[i] ? "Press the keys" : KeyName(KeysFor(i)) + (keysTaken.Contains(KeysFor(i)) ? ", taken by another app" : ""), Verb = "Change", Keys = binding != keyRows[i] && KeysFor(i) != 0 && !keysTaken.Contains(KeysFor(i)),
         Run = () =>
         {
             binding = keyRows[i];
@@ -118,7 +118,7 @@ sealed partial class Launcher
 
     IEnumerable<(Item item, string words)> Catches()
     {
-        Item C(string name, string glyph, int keys, Action run) => new() { Key = "c:" + name, Learn = "c:" + name, Title = name, Glyph = glyph, Right = keys == 0 ? "" : KeyName(keys), Verb = "Start", Run = () => { Motion.Soon(run, 220); return true; } }; // once Winnow itself is out of the picture
+        Item C(string name, string glyph, int keys, Action run) => new() { Key = "c:" + name, Learn = "c:" + name, Title = name, Glyph = glyph, Right = keys == 0 ? "" : KeyName(keys), Verb = "Start", Keys = true, Run = () => { Motion.Soon(run, 220); return true; } }; // once Winnow itself is out of the picture
         yield return (C("Screenshot", Glyphs.Camera, cfg.PictureKeys, () => Catch(Winnow.Catch.Picture)), "capture screen shot snip window area picture print");
         yield return (C("Copy text from the screen", Glyphs.Letter, cfg.TextKeys, () => Catch(Winnow.Catch.Text)), "ocr read image capture words");
         yield return (C("Pick a color", Glyphs.Half, 0, () => Catch(Winnow.Catch.Color)), "color picker eyedropper dropper hex code screen pixel colour");

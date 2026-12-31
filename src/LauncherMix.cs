@@ -26,28 +26,35 @@ sealed partial class Launcher
     bool IsPlaying(AppVolume a) => media is { } m && System.IO.Path.GetFileNameWithoutExtension(a.Path) is { Length: > 2 } exe && m.Source.Contains(exe, StringComparison.OrdinalIgnoreCase);
 
     /// Shows what makes sound right now or is muted, and always the one you asked about, first.
-    void OpenMix(FrameworkElement at, Func<AppVolume, bool> own) => InBackground(Audio.AppVolumes, all =>
+    void OpenMix(FrameworkElement at, Func<AppVolume, bool> own) => InBackground(() => (Audio.AppVolumes(), Audio.Get()), found =>
     {
+        var (all, main) = found;
         if (!open || !BarOnly || menuOpen) return;
         var shown = all.Where(a => own(a) || (a.Active || a.Muted) && !cfg.HiddenVolumes.ContainsKey(a.Path)).OrderByDescending(own).Take(6).ToList();
-        if (shown.Count == 0) { Say("Nothing is making sound"); return; }
+        if (shown.Count == 0 && main == null) { Say("Nothing is making sound"); return; }
         HidePeek();
         mixTouched = false;
-        PeekWith(MixPeek, at.IsLoaded ? at : pinIcons, shown.Select(MixRow));
-        Announce("Volume of " + string.Join(", ", shown.Select(a => a.Name)));
+        PeekWith(MixPeek, at.IsLoaded ? at : pinIcons, (main is { } m ? [MainRow(m.level, m.mute)] : Array.Empty<UIElement>()).Concat(shown.Select(MixRow)));
+        Announce("Volume of " + string.Join(", ", shown.Select(a => a.Name).Prepend("everything")));
     });
 
-    UIElement MixRow(AppVolume a)
+    UIElement MainRow(int level, bool mute) => MixLine(new Grid { Width = 18, Children = { Draw(Glyphs.Speaker, 17, "Text") } }, "Everything", level, mute, () => { }, Audio.Set); // setting it unmutes it
+
+    UIElement MixRow(AppVolume a) => MixLine(FileIcon(new Item { Key = a.Path, Title = a.Name, IconPath = a.Path }, 18), a.Name, a.Level, a.Muted, () =>
     {
-        bool muted = a.Muted;
-        var icon = FileIcon(new Item { Key = a.Path, Title = a.Name, IconPath = a.Path }, 18);
+        mutedApps.Remove(a.Path);
+        InBackground(() => { Audio.MuteApp([a.Path], false); return true; }, _ => Refresh(open && BarOnly)); // the speaker on its icon goes too
+    }, v => SetMix(a.Path, v));
+
+    UIElement MixLine(FrameworkElement icon, string called, int level, bool muted, Action unmute, Action<int> set)
+    {
         icon.Margin = new Thickness(9, 0, 9, 0);
-        var name = Text(a.Name, 13, "Text");
+        var name = Text(called, 13, "Text");
         (name.Width, name.TextTrimming, name.VerticalAlignment) = (84, TextTrimming.CharacterEllipsis, VerticalAlignment.Center);
-        var number = Text(muted ? "Muted" : a.Level.ToString(), 12, "Mut");
+        var number = Text(muted ? "Muted" : level.ToString(), 12, "Mut");
         (number.Width, number.TextAlignment, number.VerticalAlignment, number.Margin) = (38, TextAlignment.Right, VerticalAlignment.Center, new Thickness(0, 0, 8, 0));
-        var slider = new Slider { Maximum = 100, LargeChange = 5, SmallChange = 1, Value = a.Level, Style = Res("Vol"), Margin = new Thickness(4, 0, 0, 0) };
-        AutomationProperties.SetName(slider, a.Name + " volume");
+        var slider = new Slider { Maximum = 100, LargeChange = 5, SmallChange = 1, Value = level, Style = Res("Vol"), Margin = new Thickness(4, 0, 0, 0) };
+        AutomationProperties.SetName(slider, called + " volume");
         slider.ValueChanged += (_, e) =>
         {
             int v = (int)Math.Round(e.NewValue);
@@ -55,10 +62,9 @@ sealed partial class Launcher
             if (muted) // moving it means you want to hear it
             {
                 muted = false;
-                mutedApps.Remove(a.Path);
-                InBackground(() => { Audio.MuteApp([a.Path], false); return true; }, _ => Refresh(open && BarOnly)); // the speaker on its icon goes too
+                unmute();
             }
-            SetMix(a.Path, v);
+            set(v);
         };
         DockPanel.SetDock(icon, Dock.Left);
         DockPanel.SetDock(name, Dock.Left);

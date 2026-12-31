@@ -20,7 +20,7 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 | Alt+Shift+4 | From anywhere: bring the text you've selected into Winnow |
 | Ctrl+Shift+T | Bring back what you closed last |
 | Ctrl+click | Two open apps in the bar, to put them side by side |
-| Ctrl+Up / Down | Move a pinned app. You can also drag pins, in the list or the bar |
+| Ctrl+Up / Down | Move a pinned app. Where pins are a row of icons, it's Ctrl+Left / Right. You can also drag them, in the list or the bar |
 | Ctrl+K, or right-click | More for the selected row: quit an open app, pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
 | Ctrl+Esc | The regular Start menu, always |
 
@@ -35,7 +35,7 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Dates:** `90 days from today`, `6 weeks from jan 5`, `10 business days from today`, `days until march 3`, `what day is july 4`. Business days skip weekends, not holidays
 - **Time elsewhere:** `3pm pst in est`, `3pm in tokyo`, `time in london`
 - **Math:** `64 * 18%`, `(12+8)*3`
-- **Emoji and symbols:** `emoji fire`, `degree sign`, `symbol arrow`, or `emoji` to look through them. Enter puts it where you were typing, and the ones you use most come first
+- **Emoji and symbols:** `emoji fire`, `degree sign`, `symbol arrow`, or `emoji` to look through all of them with the arrow keys. The name of the one you're on is at the bottom. Enter puts it where you were typing, and the ones you use most come first
 - **Translate:** `translate see you tomorrow`, `how do you say thank you in spanish`. [More about translating](#translate)
 - **Notes:** `note call the supplier back` saves it, `notes` shows them. [More about notes](#notes)
 - **One Windows setting:** `mouse acceleration`, `screen timeout`, `default browser`, `environment variables`, `device manager`. About sixty that are deep inside Windows open right where they are
@@ -72,7 +72,7 @@ You choose which ones, and their order: type `nothing is found`, or in Settings 
 
 ## Inside an app
 
-Type a few letters of an app and press Tab, or press Right on a pinned app in the list. Its name moves into the search box, and what you type next is for that app. Backspace takes you out again.
+Type a few letters of an app and press Tab. Its name moves into the search box, and what you type next is for that app. Backspace takes you out again.
 
 | App | What you can do |
 |---|---|
@@ -139,7 +139,7 @@ Winnow opens as a small bar in the middle of the screen. Start typing for result
 
 The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pins keep the order you give them, open or not. Drag one to move it.
 
-With **Replace the taskbar** on, open apps you haven't pinned follow in the same row. Drag one in among your pins to pin it there, or right-click it and choose **Pin**, which puts it after your other pins.
+With **Replace the taskbar** on, open apps you haven't pinned follow in the same row. Drag one in among your pins to pin it there, or right-click it and choose **Pin**, which puts it after your other pins. In the full list, pins that aren't open are a row of icons above what's open.
 
 When the row gets full, the song title makes way first and only the cover stays. Point at it for the title and the buttons. With even more apps, pins that aren't open wait behind a number like **+4**, which opens the full list.
 
@@ -159,7 +159,7 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 - **Side by side:** Ctrl+click two open apps, the left one first, then choose half and half, or which one is wider. Ctrl+click the first one again to change your mind.
 
 - **Who's making noise:** right-click an app in the bar while it's playing something, and choose **Mute** for only that app. A muted app has a small speaker on its icon, so you know why it's quiet. Click that to hear it again.
-- **How loud each app is:** right-click the song's cover for a slider for everything that's making sound, like music under a game. Right-clicking an app that's playing has the same under **Volume**. Drag a slider, or scroll over it. A muted app can be heard again as soon as you move its slider.
+- **How loud each app is:** right-click the song's cover. The top slider is your PC's main volume, and below it is one for each app that's making sound, like music under a game. Right-clicking an app that's playing has the same under **Volume**. Drag a slider, or scroll over it. A muted app can be heard again as soon as you move its slider.
 - **New downloads:** the newest file in Downloads, or your latest screenshot or recording, is in the bar the next time you open Winnow, if that's within a minute. After that it's gone from there, and the file itself stays where it is. Point at it for its name. Click it to open it, or drag it out. Drag it over an app's icon to bring that app forward first. **Show new downloads** turns it off.
 - **Keep on top:** right-click an app in the bar. Its window then stays above the others until you do it again, with a thin orange edge on Windows 11.
 - **Reopen:** type `reopen` for the apps and folders you closed since Winnow started, or press Ctrl+Shift+T for the last one. That list is never saved.
@@ -217,7 +217,7 @@ Winnow used to be called Tap Launcher. Updating from it keeps your settings, pin
 - Winnow's animations follow Windows' own **Animation effects** switch.
 - The Windows key opens Winnow over programs that run as administrator too, without Winnow needing those rights. If one of those fills the whole screen, like some games, the key is left to Windows. To have the Start button on the taskbar open Winnow as well, set **Start button** to **Opens Winnow** in Settings. Ctrl+Esc still opens Start.
 - Brightness and HDR appear only when the monitor supports them. Battery levels appear only for devices that report them.
-- File results come from Windows' own search index. Files inside folders that developer tools fill, like `node_modules` and `.git`, are left out.
+- File results come from Windows' own search index. Files inside folders that developer tools fill, like `node_modules` and `.git`, are left out. Files with names only a program would give, and what's inside coding and game projects, need more of their name typed. Your own folders come first.
 - **All apps** lists everything from A to Z. Type to narrow it down, or click a letter at the side to jump.
 - **Speakers and headsets** come up by name when you search: type `speakers`, `headset` or `a50` and press Enter to send the sound there. A name you gave them under **Sound** works too.
 - **Devices** connects and disconnects Bluetooth headphones and speakers. Controllers, mice and keyboards connect by themselves when you turn them on, so Windows offers no button for them. Winnow tells you when something is at 15% or less.

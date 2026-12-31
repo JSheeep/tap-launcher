@@ -66,7 +66,7 @@ static class Check
             var (right, wrong) = Sentences(File.ReadAllLines(@"tools\sentences.txt"));
             Say("sentences", wrong.Count == 0 && right > 100, $"{right} right{(wrong.Count > 0 ? ", wrong: " + string.Join(" / ", wrong.Take(20)) : "")}");
         }
-        Say("what's new", Changes.All.Count > 0 && Changes.All[0].Version == Updates.Current && Changes.All[0].Lines.Count > 0, $"{Changes.All.Count} versions, newest {Changes.All.FirstOrDefault()?.Version}");
+        Say("what's new", Changes.All.Count > 0 && Changes.All[0].Version == Updates.Current && Changes.All[0].Lines.Count > 0 && !Changes.All.Any(c => c.Lines.Any(l => l.text.Contains('`') || l.text.EndsWith(','))) && Clutter.Random("a50ae14a97940a8e10ee7c449d53c19c") && !Clutter.Random("facade") && !Clutter.Random("202612301831"), $"{Changes.All.Count} versions, newest {Changes.All.FirstOrDefault()?.Version}");
         foreach (bool tests in new[] { false, true })
             try { var r = System.Threading.Tasks.Task.Run(() => Updates.Newest(tests)).GetAwaiter().GetResult(); report.Add($"info newest {(tests ? "with test versions" : "for everyone")}: {r?.Version}, {r?.Size} bytes, checksum {r?.Sha256 != null}, {r?.Notes.Count} notes"); }
             catch (Exception ex) { report.Add("info newest: " + ex.Message); }

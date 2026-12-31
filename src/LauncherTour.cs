@@ -141,7 +141,7 @@ sealed partial class Launcher
             says.Margin = new Thickness(0, 2, 0, 12);
             w.Body.Children.Add(says);
             Flips("Start with Windows", "So the Windows key always opens it", Glyphs.Power, Config.StartsWithWindows, v => Config.StartsWithWindows = v);
-            Flips("Replace the taskbar", "Your open apps move into the bar, and the taskbar goes away", Glyphs.Windows, cfg.AsTaskbar, SetTaskbar);
+            Flips("Replace the taskbar", "Your open apps move into the bar, and the taskbar goes away", Glyphs.Bar, cfg.AsTaskbar, SetTaskbar);
             Flips("Show music", "What's playing, with its cover and colors", Glyphs.Note, cfg.ShowMusic, v => cfg.ShowMusic = v);
             if (cfg.PictureKeys != 0) Row("Capture the screen", "A screenshot, its text or a video", Glyphs.Camera, Keys(cfg.PictureKeys));
             if (cfg.SelectKeys != 0) Row("Use text you've selected", "Ask Claude about it, look it up, convert it", Glyphs.Letter, Keys(cfg.SelectKeys));
@@ -192,8 +192,8 @@ sealed partial class Launcher
 
     IEnumerable<Item> TipRows()
     {
-        Item Type(string what, string glyph, string typed, string? shown = null) => new() { Key = "tip:" + what, Title = what, Glyph = glyph, Right = shown ?? typed, Verb = "Try it", Run = () => { view = Home; box.Text = typed; box.CaretIndex = typed.Length; return false; } };
-        Item Know(string what, string glyph, string how) => new() { Key = "tip:" + what, Title = what, Glyph = glyph, Right = how, Verb = "" };
+        Item Type(string what, string glyph, string typed, string? shown = null) => new() { Key = "tip:" + what, Keys = shown != null && cfg.PictureKeys != 0 && shown == KeyName(cfg.PictureKeys), Title = what, Glyph = glyph, Right = shown ?? typed, Verb = "Try it", Run = () => { view = Home; box.Text = typed; box.CaretIndex = typed.Length; return false; } };
+        Item Know(string what, string glyph, string how) => new() { Key = "tip:" + what, Title = what, Glyph = glyph, Right = how, Verb = "", Keys = how == KeyName(cfg.SelectKeys) };
         string Or(string typed, int keys) => keys == 0 ? typed : KeyName(keys);
         var first = Type("Ask Claude something", Glyphs.Chat, "claude ", "claude, then your question");
         first.Heading = "When you want to";
@@ -203,12 +203,12 @@ sealed partial class Launcher
         yield return Type("Set a timer", Glyphs.Clock, "10m tea");
         yield return Type("Shut down later", Glyphs.Power, "shut down in 30m");
         yield return Type("Work something out", Glyphs.Calc, "15% of 240");
-        yield return Type("Put in an emoji or a symbol", Glyphs.Letter, "emoji ", "emoji, then what it shows");
+        yield return Type("Put in an emoji or a symbol", Glyphs.Smile, "emoji ", "emoji, then what it shows");
         yield return Type("Say it in Spanish, or in English", Glyphs.Swap, "translate ", "translate, then the words");
         yield return Type("Jot something down", Glyphs.File, "note ", "note, then what to remember");
         yield return Type("Free up some space", Glyphs.Trash, "clean up");
         yield return Type("Bring back what you closed", Glyphs.Again, "reopen");
-        yield return Type("Set up for a game in one go", Glyphs.Spark, "scene");
+        yield return Type("Set up for a game in one go", Glyphs.Layers, "scene");
         yield return Know("Put two windows side by side", Glyphs.Screen, "Ctrl+click both in the bar");
         yield return Know("Mute one noisy app", Glyphs.Speaker, "Right-click it in the bar");
         yield return Know("Drop a file in another app", Glyphs.File, "Drag it, press Win, hold it there");

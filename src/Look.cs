@@ -59,7 +59,7 @@ static class Look
     <Setter Property="Template"><Setter.Value>
       <ControlTemplate TargetType="Slider">
         <Grid Background="Transparent">
-          <Border Height="4" CornerRadius="2" Background="{DynamicResource Track}" Margin="6,0"/>
+          <Border Height="4" CornerRadius="2" Background="{DynamicResource Text}" Opacity="0.2" Margin="6,0"/>
           <Track x:Name="PART_Track">
             <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Grid Background="Transparent"><Border Height="4" CornerRadius="2" Background="{DynamicResource Text}" Margin="6,0,-4,0"/></Grid></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
             <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Grid Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
@@ -99,7 +99,7 @@ static class Look
       <ControlTemplate TargetType="ContextMenu">
         <Grid Margin="16,8,16,22">
           <Border CornerRadius="10" Background="{DynamicResource Bg}"><Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="5" Direction="270" Opacity="0.34"/></Border.Effect></Border>
-          <Border CornerRadius="10" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="4"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border>
+          <Border CornerRadius="10" Background="{DynamicResource Float}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="4"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border>
         </Grid>
       </ControlTemplate>
     </Setter.Value></Setter>
@@ -108,7 +108,7 @@ static class Look
     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
     <Setter Property="Template"><Setter.Value>
       <ControlTemplate TargetType="MenuItem">
-        <Border x:Name="B" Background="Transparent" CornerRadius="6" Padding="10,0" Height="36" MinWidth="200">
+        <Border x:Name="B" Background="Transparent" CornerRadius="6" Padding="10,0" Height="34" MinWidth="132">
           <DockPanel VerticalAlignment="Center">
             <TextBlock x:Name="Tick" DockPanel.Dock="Right" Text="&#x2713;" Foreground="{DynamicResource Text}" Margin="16,0,0,0" Visibility="Collapsed"/>
             <ContentPresenter ContentSource="Header"/>

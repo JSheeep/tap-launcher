@@ -3,18 +3,29 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.38.0 (Dec 30, 2026)
+- Menus and the volume panel take the cover's colors
+- The volume panel always opens, with the main volume on top
+- Emoji side by side, all of them: `emoji`
+- Answers are large, and drives show how full they are: `15% of 80`
+- In the full list, pins that aren't open are a row of icons
+- Shortcuts look like keys, and files have their own heading
+- Fewer files that programs made for themselves
+- Settings only show up when you type their name
+- Right-click menus are narrower and don't repeat themselves
+
 ## 0.37.1 (Dec 30, 2026)
 - Icons with a loose white part get a tile on the light theme
 
 ## 0.37.0 (Dec 30, 2026)
-- Switch sound from search: type `speakers`, or your headset
+- Switch sound by name, your headset too: `speakers`
 - Menus under the bar sit neatly below it, like the volumes
 - Say it your way: `make spotify a bit quieter`
-- Options too: `stop showing recent files`, `bigger text`
-- Finds what you're after in `how do i change my wallpaper`
-- Knows your PC: `how much space is left`, `what song is this`
+- Options too: `stop showing recent files`
+- Finds settings from a question: `how do i change my wallpaper`
+- Knows your PC: `how much space is left`
 - Turning off the music pauses it: `turn off the music in 30m`
-- Type `downloads` or `pictures` to open that folder
+- Opens your own folders by name: `downloads`
 - Can keep a list of what it didn't understand, only on this PC
 
 ## 0.36.0 (Dec 30, 2026)

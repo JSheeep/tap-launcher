@@ -47,6 +47,19 @@ static class Clutter
     static readonly string[] system = new[] { Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.CommonApplicationData, Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.LocalApplicationData }
         .Select(Environment.GetFolderPath).Where(p => p.Length > 3).Select(p => p + "\\").ToArray();
 
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> projects = new(StringComparer.OrdinalIgnoreCase);
+
+    static bool InProject(string path)
+    {
+        if (projects.Count > 8000) projects.Clear();
+        for (var dir = Path.GetDirectoryName(path); dir is { Length: > 3 }; dir = Path.GetDirectoryName(dir))
+            if (projects.GetOrAdd(dir, d => Directory.Exists(d + @"\.git") || Directory.Exists(d + @"\ProjectSettings") || File.Exists(d + @"\package.json") || File.Exists(d + @"\project.godot") || File.Exists(d + @"\Cargo.toml"))) return true;
+        return false;
+    }
+
+    /// "a50ae14a97940a8e10ee7c449d53c19c" and the like: named by a program, for itself.
+    public static bool Random(string bare) => bare.Length > 11 && System.Text.RegularExpressions.Regex.IsMatch(bare, @"^(?=.*\d)(?=.*[a-f])(?:[0-9a-f]{12,}|\{?[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\}?)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     /// How likely it is that this is the file someone means, or 0 when it isn't worth showing. Newest: how many newer ones there were.
     public static double Worth(FileEntry f, string q, string[] words, int newest)
     {
@@ -55,12 +68,17 @@ static class Clutter
         bool asked = ext.Length > 1 && q.Contains(ext, any); // typed the ending, so it's meant
         if (!asked && (theirs.Contains(ext) || Holds(f.Path) || system.Any(s => f.Path.StartsWith(s, any)))) return 0;
 
+        if (q.Length < 8 && Random(bare)) return 0;
         var parts = System.Text.RegularExpressions.Regex.Split(bare.ToLowerInvariant(), @"[^\p{L}\p{N}]+");
         double score = bare.Equals(q, any) || f.Name.Equals(q, any) ? 100 : bare.StartsWith(q, any) ? 60 : words.All(w => parts.Contains(w)) ? 45 : 20;
         if (yours.Where(y => f.Path.StartsWith(y, any)).MaxBy(y => y.Length) is { } home) score += 40 - 5 * Math.Min(5, f.Path[home.Length..].Count(c => c == '\\'));
         else score -= 15;
         score += f.Folder ? 10 : papers.Contains(ext) ? 15 : asked ? 40 : code.Contains(ext) ? -40 : -15;
         if (f.Path.Split('\\')[..^1].Any(workings.Contains)) score -= 60;
+        else if (f.Folder && score < 100 && workings.Contains(f.Name) && !f.Name.Equals(q, any)) score -= 60;
+        if (score <= 20) return 0;
+        // What's inside a coding or game project is found by whoever types most of its name.
+        if (!asked && InProject(f.Path)) score -= q.Length < 6 ? 70 : 45;
         return score + 20 * Math.Exp(-newest / 20.0) - 40;
     }
 }

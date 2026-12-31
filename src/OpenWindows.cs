@@ -110,6 +110,8 @@ static class OpenWindows
         {
             if (names.TryGetValue(path, out var n)) return n;
             try { n = System.Diagnostics.FileVersionInfo.GetVersionInfo(path).FileDescription?.Trim(); } catch { }
+            if (System.IO.Path.GetFileName(path).ToLowerInvariant() is "windowsterminal.exe") n = "Terminal"; // it calls itself Windows Terminal Host
+            else if (System.IO.Path.GetFileName(path).ToLowerInvariant() is "explorer.exe") n = "File Explorer";
             return names[path] = string.IsNullOrEmpty(n) ? System.IO.Path.GetFileNameWithoutExtension(path) : n;
         }
     }
