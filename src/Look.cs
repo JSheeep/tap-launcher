@@ -108,7 +108,7 @@ static class Look
     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
     <Setter Property="Template"><Setter.Value>
       <ControlTemplate TargetType="MenuItem">
-        <Border x:Name="B" Background="Transparent" CornerRadius="6" Padding="10,0" Height="34" MinWidth="132">
+        <Border x:Name="B" Background="Transparent" CornerRadius="6" Padding="10,0" Height="34" MinWidth="96">
           <DockPanel VerticalAlignment="Center">
             <TextBlock x:Name="Tick" DockPanel.Dock="Right" Text="&#x2713;" Foreground="{DynamicResource Text}" Margin="16,0,0,0" Visibility="Collapsed"/>
             <ContentPresenter ContentSource="Header"/>

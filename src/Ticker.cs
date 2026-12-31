@@ -57,7 +57,7 @@ sealed class Ticker : Panel
         text.TextTrimming = scrolls && !moves ? TextTrimming.CharacterEllipsis : TextTrimming.None;
         text.Arrange(new(0, y, scrolls && !moves ? size.Width : w, h));
         if (!moves) { running = 0; slide.BeginAnimation(TranslateTransform.XProperty, null); OpacityMask = null; }
-        else if (running != extra)
+        else if (Math.Abs(running - extra) > 0.5)
         {
             running = extra;
             Start(size.Width, extra);
@@ -71,6 +71,7 @@ sealed class Ticker : Panel
         TimeSpan soft = TimeSpan.FromSeconds(0.35);
         var way = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever, Duration = home };
         var ease = new KeySpline(0.12, 0, 0.88, 1); // eases off at both ends, so turning around isn't abrupt
+        way.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, TimeSpan.Zero)); // or it would rest by creeping back from wherever the text was when this began
         way.KeyFrames.Add(new LinearDoubleKeyFrame(0, rest));
         way.KeyFrames.Add(new SplineDoubleKeyFrame(-extra, end, ease));
         way.KeyFrames.Add(new LinearDoubleKeyFrame(-extra, back));
@@ -81,6 +82,7 @@ sealed class Ticker : Panel
         {
             var c = new ColorAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever, Duration = home };
             void At(Color to, TimeSpan when) => c.KeyFrames.Add(new LinearColorKeyFrame(to, when));
+            At(atStart, TimeSpan.Zero);
             At(atStart, rest);
             if (left) { At(away, rest + soft); At(away, home - soft); At(atStart, home); }
             else { At(away, end - soft); At(atEnd, end); At(atEnd, back); At(away, back + soft); At(away, home); }
