@@ -3,6 +3,13 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.54.0 (Dec 31, 2026)
+- Select a message and have the AI on your PC draft a reply
+- Pick what it should say, like yes or a kind no, or type it
+- Also for something you copied: `reply to what i copied`
+- Ask about your notes: `what did i note about the supplier`
+- The answer shows which notes it came from
+
 ## 0.52.0 (Dec 31, 2026)
 - The frame rate over your games, on a slim bar: `game overlay`
 - Pick what else is on it, or press a shortcut to see everything

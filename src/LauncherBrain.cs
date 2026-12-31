@@ -114,20 +114,23 @@ sealed partial class Launcher
     static bool Playing() => WinKey.GameIsFullScreen() || OpenWindows.All().Any(IsGame);
 
     // ---------- asking ----------
-    sealed class Turn { public string Shown = "", Asks = "", Answer = ""; public bool Done, Pastes, Cut; public string Wrong = ""; }
+    sealed class Turn { public string Shown = "", Asks = "", Answer = ""; public bool Done, Pastes, Cut; public string Wrong = ""; public List<Note>? From, Gave; }
     readonly List<Turn> talk = [];
     CancellationTokenSource? hush;
     long drawnAt;
 
-    bool Thinking => talk.Count > 0 && !talk[^1].Done;
-    string ChatHint => Thinking ? "Answering" : talk.Count == 0 ? "Ask anything" : talk[^1].Pastes ? "Say what to change, or ask something else" : "Ask something else";
+    string replyTo = ""; // the message a reply is being drafted for, until you've said what it should say
 
-    void AskHere(string text) { talk.Clear(); Begin(new() { Shown = text, Asks = text }); }
+    bool Thinking => talk.Count > 0 && !talk[^1].Done;
+    string ChatHint => replyTo != "" ? "What should it say? A few words will do" : Thinking ? "Answering" : talk.Count == 0 ? "Ask anything" : talk[^1].Pastes ? "Say what to change, or ask something else" : "Ask something else";
+
+    void AskHere(string text) { replyTo = ""; talk.Clear(); Begin(new() { Shown = text, Asks = text }); }
 
     void Begin(Turn t)
     {
         if (Brain.Of(cfg.Model) is not { } m || !Brain.Ready(m.Id)) { Go(BrainPage); return; }
         if (Thinking) hush?.Cancel();
+        replyTo = "";
         talk.Add(t);
         if (view != Chat) Go(Chat); else if (box.Text != "") box.Text = ""; else Render(true);
         Think(m, t);
@@ -156,9 +159,10 @@ sealed partial class Launcher
                 lock (said) now = said.Append(bit).ToString();
                 if (Environment.TickCount64 - drawnAt < 180) return;
                 drawnAt = Environment.TickCount64;
-                Dispatcher.BeginInvoke(() => { if (t.Done) return; t.Answer = Brain.Clean(now); Refresh(open && view == Chat && box.Text == ""); });
+                Dispatcher.BeginInvoke(() => { if (t.Done) return; t.Answer = t.From != null ? marks.Replace(Brain.Clean(now), "") : Brain.Clean(now); Refresh(open && view == Chat && box.Text == ""); });
             }, stop.Token));
             t.Answer = Brain.Clean(said.ToString());
+            if (t.From is { } given) (t.Answer, t.From) = Cited(t.Answer, given);
             if (t.Answer == "") t.Wrong = "It had no answer. Ask it another way";
         }
         catch (OperationCanceledException) { t.Answer = Brain.Clean(said.ToString()); if (t.Answer == "") t.Wrong = "Stopped"; }
@@ -172,6 +176,7 @@ sealed partial class Launcher
     IEnumerable<Item> ChatRows()
     {
         string q = box.Text.Trim();
+        if (replyTo != "") { foreach (var i in ReplyChoices(q)) yield return i; yield break; }
         if (q != "")
         {
             yield return new() { Key = "chat:ask", Title = $"{(talk.Count > 0 ? "Say" : "Ask")} “{q}”", Wraps = true, Glyph = Glyphs.Chat, Verb = "Ask", Run = () => { Begin(new() { Shown = q, Asks = q, Pastes = talk.LastOrDefault()?.Pastes ?? false }); return false; } };
@@ -197,9 +202,18 @@ sealed partial class Launcher
                 More = t.Done ? [("Copy", () => { if (Copy(whole)) Say("Copied"); }), ("Paste where you were", () => Paste(whole)), ("Save it as a note", () => { NewNote(whole).Run?.Invoke(); Say("Saved to your notes"); })] : null
             };
         }
+        if (t.From != null && t.Done)
+        {
+            bool first = true;
+            foreach (var n in t.From)
+            {
+                yield return new() { Key = "chat:note" + n.At.Ticks + n.Text, Title = n.Text, Glyph = Glyphs.File, Right = n.At == default ? "" : Clips.Ago(n.At), Heading = first ? "From these notes" : null, Verb = "Copy", Run = () => { if (Copy(n.Text)) Say("Copied"); return false; } };
+                first = false;
+            }
+        }
         if (t.Cut) yield return new() { Key = "chat:cut", Title = "It only read the first part, since the whole text is too long for it", Glyph = Glyphs.Info, Verb = "" };
         if (!t.Done) yield break;
-        yield return new() { Key = "chat:again", Title = "Try again", Glyph = Glyphs.Again, Gap = true, Verb = "Try again", Run = () => { talk.Remove(t); Begin(new() { Shown = t.Shown, Asks = t.Asks, Pastes = t.Pastes, Cut = t.Cut }); return false; } };
+        yield return new() { Key = "chat:again", Title = "Try again", Glyph = Glyphs.Again, Gap = true, Verb = "Try again", Run = () => { talk.Remove(t); Begin(new() { Shown = t.Shown, Asks = t.Asks, Pastes = t.Pastes, Cut = t.Cut, From = t.Gave, Gave = t.Gave }); return false; } };
         if (talk.Count > 1 || !t.Pastes) yield return new() { Key = "chat:new", Title = "Start over", Glyph = Glyphs.Plus, Verb = "Start over", Run = () => { talk.Clear(); Render(true); return false; } };
         for (int i = talk.Count - 2; i >= 0; i--)
         {
@@ -208,11 +222,70 @@ sealed partial class Launcher
         }
     }
 
+    // ---------- a reply ----------
+    static readonly (string shown, string says, string glyph)[] replies = [("Just write one", "", Glyphs.Spark), ("Say yes", "yes, gladly", Glyphs.Check), ("Say no, kindly", "a kind no, without making up a reason", Glyphs.Cross), ("Ask for more time", "that more time is needed, and that an answer will follow", Glyphs.Clock), ("Say thanks", "thanks", Glyphs.Smile)];
+
+    /// First what it should say, since that's the one thing the AI can't know.
+    IEnumerable<Item> ReplyChoices(string q)
+    {
+        void Write(string gist, string shown)
+        {
+            string to = replyTo;
+            bool cut = to.Length > 18_000;
+            talk.Clear();
+            Begin(new() { Shown = shown, Asks = Brain.Jobs.First(j => j.does == "reply").says + (gist != "" ? " The reply should say: " + gist : "") + "\n\nThe message:\n\n" + (cut ? to[..18_000] : to), Pastes = true, Cut = cut });
+        }
+        if (q != "") { yield return new() { Key = "reply:own", Title = $"Reply with “{q}”", Wraps = true, Glyph = Glyphs.Out, Verb = "Write it", Run = () => { Write(q, "Reply: " + q); return false; } }; yield break; }
+        foreach (var (shown, says, glyph) in replies)
+            yield return new() { Key = "reply:" + shown, Title = shown, Glyph = glyph, Heading = says == "" ? "Reply to: " + Short(Regex.Replace(replyTo, @"\s+", " ")) : null, Verb = "Write it", Run = () => { Write(says, says == "" ? "Reply" : "Reply: " + Small(shown)); return false; } };
+    }
+
+    // ---------- your notes ----------
+    static readonly Regex marks = new(@"\s*\[(?:notes? )?\d+(?:\s*,\s*(?:notes? )?\d+)*\]?", RegexOptions.IgnoreCase);
+
+    /// The answer without its numbers, and only the notes it named.
+    static (string answer, List<Note> notes) Cited(string answer, List<Note> given)
+    {
+        var used = marks.Matches(answer).SelectMany(m => Regex.Matches(m.Value, @"\d+").Select(n => int.Parse(n.Value) - 1)).Where(n => n >= 0 && n < given.Count).Distinct().Select(n => given[n]).ToList();
+        return (marks.Replace(answer, "").Trim(), used);
+    }
+
+    void AskNotes(string question, List<Note> all)
+    {
+        // All of them when they fit. Otherwise those that have to do with it, and the newest.
+        var some = all.Sum(n => n.Text.Length + 20) < 14_000 ? all : Notes.About(question, all).Take(60).Concat(all.Take(20)).Distinct().ToList();
+        int room = 14_000;
+        some = some.TakeWhile(n => (room -= n.Text.Length + 20) > 0).ToList();
+        talk.Clear();
+        Begin(new()
+        {
+            Shown = question, From = some, Gave = some,
+            Asks = "Below are someone's own notes, each with a number and the day it was written. Answer their question using only these notes, in one to three sentences. After what you take from a note, put its number in square brackets, like [3]. If the notes don't say, answer that they don't, and don't guess.\n\nNotes:\n" + string.Join("\n", some.Select((n, i) => $"[{i + 1}] {(n.At == default ? "" : n.At.ToString("ddd MMM d yyyy", System.Globalization.CultureInfo.InvariantCulture) + ": ")}{n.Text}{(n.Done ? " (done)" : "")}")) + "\n\nQuestion: " + question
+        });
+    }
+
+    /// Finds the notes by itself, and has the AI answer when there is one.
+    IEnumerable<Item> NotesAsked(string text)
+    {
+        if (Notes.Asked(text) is not { } about) yield break;
+        var all = Notes.All();
+        if (all.Count == 0) { yield return new() { Key = "asknote:none", Title = "You have no notes yet", By = "Type note and what to remember", Glyph = Glyphs.File, Verb = "" }; yield break; }
+        if (Brain.Ready(cfg.Model)) yield return new() { Key = "asknote", Title = $"Ask your notes “{Short(about)}”", Glyph = Glyphs.Spark, Right = OnThisPc, Verb = "Ask", Run = () => { AskNotes(text.Trim(), all); return false; } };
+        bool first = true;
+        foreach (var n in Notes.About(about, all).Take(5))
+        {
+            yield return new() { Key = "asknote:" + n.At.Ticks + n.Text, Title = n.Text, Glyph = Glyphs.File, Right = n.At == default ? "" : Clips.Ago(n.At), Heading = first ? "From your notes" : null, Verb = "Copy", Run = () => Copy(n.Text) };
+            first = false;
+        }
+        if (first && !Brain.Ready(cfg.Model)) yield return new() { Key = "asknote:none", Title = "None of your notes are about that", Glyph = Glyphs.File, Verb = "" };
+    }
+
     // ---------- your text ----------
-    static string VerbOf(string title) => title.StartsWith("Sum") ? "Sum up" : title.Split(' ')[0];
+    static string VerbOf(string title) => title.StartsWith("Sum") ? "Sum up" : title.StartsWith("Draft") ? "Next" : title.Split(' ')[0];
 
     void WorkOn(string does, string text, string shown)
     {
+        if (does == "reply") { talk.Clear(); replyTo = text; Go(Chat); return; }
         var j = Brain.Jobs.First(j => j.does == does);
         bool cut = text.Length > 18_000;
         if (cut) text = text[..18_000];

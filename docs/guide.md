@@ -237,6 +237,8 @@ For the small things you'd otherwise put on a scrap of paper. Type `note` and wh
 
 Enter copies one. Ctrl+K checks it off, edits it or deletes it. They're lines in a plain text file, `%APPDATA%\Winnow\notes.txt`, that you can open and change yourself. They stay when you shut down.
 
+Ask about them with `what did i note about the supplier`. That finds the notes by itself. With [an AI on this PC](#ai-on-this-pc), it can also answer from them, and shows which notes it used.
+
 ## News
 
 Type `news` for the latest headlines. The first time, choose your sites: there are about twenty to pick from, and you can add any other site or blog that has a feed. Enter opens a headline in your browser.
@@ -258,8 +260,10 @@ An optional download. Type `ai on this pc` to see which models your PC can run, 
 | `ai why is the sky blue` | Asks it something |
 | `ask ai` | Opens the chat, where it remembers what came before |
 | `sum up what i copied` | Also `fix`, `shorten` and `explain` |
+| `reply to what i copied` | Asks what the reply should say, then drafts it. Enter pastes it, and nothing is sent by itself |
+| `ask my notes when the rent is due` | Answers from your notes, and shows which ones |
 
-When you use [text you've selected](#with-text-youve-selected), the same four are in the list. The news page can sum up the headlines.
+When you use [text you've selected](#with-text-youve-selected), the same ones are in the list. The news page can sum up the headlines.
 
 It only writes text: it can't run commands, open things or go online, and nothing you ask leaves your PC. It can also be wrong, so check what matters.
 

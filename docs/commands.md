@@ -220,7 +220,7 @@ Each language is a download. Others open in Google Translate, which does get you
 
 Saves a short note. Type notes to see them all, newest first.
 
-`note call the supplier back` · `notes`
+`note call the supplier back` · `notes` · `what did i note about the supplier`
 
 They're a plain text file on your PC, and stay when you shut down. [More in the guide](guide.md#notes)
 
@@ -308,7 +308,7 @@ It only gets them when you ask. You can add any site or blog that has a feed. [M
 
 Answers questions and works on your text, without sending it anywhere.
 
-`ai why is the sky blue` · `sum up what i copied` · `fix what i copied` · `ask ai`
+`ai why is the sky blue` · `sum up what i copied` · `fix what i copied` · `reply to what i copied` · `ask ai`
 
 An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters. [More in the guide](guide.md#ai-on-this-pc)
 

@@ -80,7 +80,7 @@ static class Catalog
             { About = "Works out the language by itself and translates on your PC. Enter pastes the answer where you were typing.", Also = ["how do you say thank you in spanish", "translate good morning to french"], Note = "Each language is a download. Others open in Google Translate, which does get your text.", Section = "translate" },
 
         new(Writing, "Jot something down", "note call the supplier back", "notes remember write save idea", Glyphs.File)
-            { About = "Saves a short note. Type notes to see them all, newest first.", Also = ["notes"], Note = "They're a plain text file on your PC, and stay when you shut down.", Section = "notes" },
+            { About = "Saves a short note. Type notes to see them all, newest first.", Also = ["notes", "what did i note about the supplier"], Note = "They're a plain text file on your PC, and stay when you shut down.", Section = "notes" },
         new(Writing, "Look through what you copied", "clipboard", "clipboard history paste copied pictures", Glyphs.Clip)
             { About = "Texts and pictures you copied. Enter pastes one where you were, and Ctrl+P keeps it at the top.", Also = ["what did i copy yesterday"], Note = "Kept until Winnow quits, unless you choose longer in Settings. Password managers are left out.", Section = "clipboard" },
         new(Writing, "Add a snippet, letters that turn into text", "when i type ;addr write 12 Main Street", "snippet snippets text shortcuts expander shortcut abbreviation template signature", Glyphs.Caret)
@@ -103,7 +103,7 @@ static class Catalog
         new(Look, "Read the news", "news", "headlines rss feeds articles stories today", Glyphs.Rows)
             { About = "The latest headlines from sites you choose. Enter opens one in your browser.", Also = ["tech news", "news about nvidia", "news sites"], Note = "It only gets them when you ask. You can add any site or blog that has a feed.", Section = "news" },
         new(Look, "Ask an AI on this PC", "ai why is the sky blue", "local private offline model chat llm question", Glyphs.Spark)
-            { About = "Answers questions and works on your text, without sending it anywhere.", Also = ["sum up what i copied", "fix what i copied", "ask ai"], Note = "An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters.", Section = "ai-on-this-pc" },
+            { About = "Answers questions and works on your text, without sending it anywhere.", Also = ["sum up what i copied", "fix what i copied", "reply to what i copied", "ask ai"], Note = "An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters.", Section = "ai-on-this-pc" },
         new(Look, "Search one site", "yt lofi beats", "youtube maps amazon reddit website", Glyphs.Search)
             { About = "Goes straight to the results on YouTube, Maps, Amazon, Reddit, GitHub or Wikipedia.", Also = ["maps coffee near me", "wiki tide pools", "your commands"], Note = "Add other sites under Your commands.", Section = "your-own-commands" },
 

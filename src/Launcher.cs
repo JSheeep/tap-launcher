@@ -756,7 +756,7 @@ sealed partial class Launcher : Window
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view == Home) MovePin(pin, e.Key == Key.Down ? 1 : -1);
         else if (e.Key == Key.Escape)
         {
-            if (view is Rename or SaveScene) GoBack(); else if (box.Text != "") { if (view == Home) KeepMissed(); box.Text = ""; } else if (view != Home) GoBack(); else if (expanded) { expanded = false; Render(true); } else Dismiss(true);
+            if (view is Rename or SaveScene) GoBack(); else if (view == Chat && replyTo != "" && box.Text == "") { replyTo = ""; GoBack(); } else if (box.Text != "") { if (view == Home) KeepMissed(); box.Text = ""; } else if (view != Home) GoBack(); else if (expanded) { expanded = false; Render(true); } else Dismiss(true);
         }
         else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) GoBack();
         else if (e.Key == Key.Down && BarOnly) { expanded = true; Render(true); }
