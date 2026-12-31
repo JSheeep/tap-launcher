@@ -16,19 +16,19 @@ function Shoot($name) {
   $g = [Drawing.Graphics]::FromImage($p); $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $p.Save((Join-Path $to "shot-$name.png")); $g.Dispose(); $p.Dispose()
 }
 function Fresh { $e = [Threading.EventWaitHandle]::OpenExisting('Winnow.Show'); [Windows.Forms.SendKeys]::SendWait('{ESC}{ESC}{ESC}'); Start-Sleep 1; $e.Set() | Out-Null; $e.Dispose(); Start-Sleep 1 }
-function Type($t) { [Windows.Forms.SendKeys]::SendWait(($t -replace '([+^%~(){}\[\]])', '{$1}')); Start-Sleep -Milliseconds 1800 }
+function Put($t) { [Windows.Forms.SendKeys]::SendWait(($t -replace '([+^%~(){}\[\]])', '{$1}')); Start-Sleep -Milliseconds 1800 }
 function Key($k, $wait = 900) { [Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds $wait }
 [Windows.Forms.Cursor]::Position = [Drawing.Point]::new(3, 3)
 Fresh; Shoot 'bar'; Key '{DOWN}'; Shoot 'list'
-Fresh; Type 'note'; Shoot 'search'
-Fresh; Type 'shut down in 90 min'; Shoot 'sentence'
-Fresh; Type 'put notepad on the left and remind me to stretch in 20 min'; Shoot 'both'
-Fresh; Type '?'; Shoot 'commands'
-Fresh; Type '?'; Type 'weather'; Key '{TAB}'; Shoot 'details'
-Fresh; Type 'weather'; Start-Sleep 4; Shoot 'weather'
-Fresh; Type 'mortgage 400k with 20% down at 6.5% for 30 years'; Shoot 'loan'
-Fresh; Type 'your commands'; Key '{ENTER}'; Shoot 'yours'
-Fresh; Type 'system'; Key '{ENTER}' 3500; Shoot 'system'
-Fresh; Type 'emoji'; Key '{ENTER}' 5000; Shoot 'emoji'
+Fresh; Put 'note'; Shoot 'search'
+Fresh; Put 'shut down in 90 min'; Shoot 'sentence'
+Fresh; Put 'put notepad on the left and remind me to stretch in 20 min'; Shoot 'both'
+Fresh; Put '?'; Shoot 'commands'
+Fresh; Put '?'; Put 'weather'; Key '{TAB}'; Shoot 'details'
+Fresh; Put 'weather'; Start-Sleep 4; Shoot 'weather'
+Fresh; Put 'mortgage 400k with 20% down at 6.5% for 30 years'; Shoot 'loan'
+Fresh; Put 'your commands'; Key '{ENTER}'; Shoot 'yours'
+Fresh; Put 'system'; Key '{ENTER}' 3500; Shoot 'system'
+Fresh; Put 'emoji'; Key '{ENTER}' 5000; Shoot 'emoji'
 Get-Process Winnow -ErrorAction SilentlyContinue | Stop-Process -Force
 "::notice title=Shots::$((Get-ChildItem $to -Filter 'shot-*.png').Name -join ', ')"; exit 0

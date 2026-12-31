@@ -62,6 +62,14 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: tools\shots.ps1 publish\Winnow.exe "$pwd\check"
+      - name: Put them on this test branch
+        if: startsWith(github.ref_name, 'try/')
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null; Copy-Item check\shot-*.png shots
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shots; git commit -qm "Pictures for the project page"; git push -q origin "HEAD:$env:GITHUB_REF_NAME"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
