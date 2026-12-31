@@ -19,7 +19,7 @@ sealed partial class Launcher
     ];
 
     const string LookPage = "Look", WindowsPage = "Windows", SearchPage = "Search", CapturePage = "Capture and shortcuts";
-    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages or RulesPage or ClipSkips or Snips;
+    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages or RulesPage or ClipSkips or Snips or CityPage;
 
     /// Everything that can be set, with other words people might type for it, and the page it's on.
     List<(Item item, string words, string page)> AllSettings()
@@ -74,6 +74,8 @@ sealed partial class Launcher
             Add(Page(ClipSkips, Glyphs.Lock, cfg.ClipSkip.Count == 0 ? "Password managers" : string.Join(", ", cfg.ClipSkip.Values.Take(3))), "clipboard private exclude ignore apps password leave out");
             Add(KeyRow(4, Glyphs.Clip), "hotkey keys paste win v");
         }
+        Add(Page(CityPage, Weather.Glyph(2), cfg.City?.Name ?? "Not set"), "weather forecast location place zip");
+        if (cfg.City != null) Add(Choice("Weather in", Weather.Glyph(0), ["Fahrenheit", "Celsius"], (cfg.Celsius ?? System.Globalization.RegionInfo.CurrentRegion.IsMetric) ? 1 : 0, i => cfg.Celsius = i == 1), "temperature degrees units forecast");
         Add(Page(Snips, Glyphs.Caret, cfg.Snips.Count > 0 ? cfg.Snips.Count.ToString() : ""), "snippets text expander expansion abbreviation typing");
         Add(Flip("Find bookmarks", Glyphs.Marker, cfg.FindBookmarks, v => { cfg.FindBookmarks = v; bookmarksAt = -10_000_000; FindBookmarks(); }), "browser favorites chrome edge firefox zen search");
         Add(Flip("Find tabs in Zen and Firefox", Glyphs.Web, cfg.FoxTabs, v => (cfg.FoxTabs, tabsAsked, tabs) = (v, false, [])), "browser librewolf waterfox floorp search open");

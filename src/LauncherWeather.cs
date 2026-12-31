@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace Winnow;
+
+/// The weather, and sums that go on from the last answer.
+sealed partial class Launcher
+{
+    const string CityPage = "Weather city";
+    readonly Dictionary<string, City?> places = new(StringComparer.OrdinalIgnoreCase); // looked up while it runs. Null: there's no such place
+    string skyAsked = "", skyFailed = "", thenAsk = "";
+
+    /// Waits until you've stopped typing, so a half-typed place is never looked up.
+    void Fetch(string key, Func<System.Threading.Tasks.Task> get)
+    {
+        if (skyAsked == key || skyFailed == key) return;
+        skyAsked = key;
+        string typed = box.Text;
+        Motion.Soon(async () =>
+        {
+            if (skyAsked != key) return;
+            if (!open || box.Text != typed) { skyAsked = ""; return; }
+            try { await get(); }
+            catch (Exception ex) { Log.Write("weather", ex); skyFailed = key; Motion.Soon(() => { if (skyFailed == key) skyFailed = ""; }, 15_000); }
+            skyAsked = "";
+            Refresh(open);
+        }, 550);
+    }
+
+    IEnumerable<Item> WeatherRows(string text)
+    {
+        if (Weather.Read(text, DateTime.Now) is not { } ask) yield break;
+        Weather.Celsius = cfg.Celsius ?? RegionInfo.CurrentRegion.IsMetric;
+        Item Wait(string title, string by = "") => new() { Key = "wx", Title = title, By = by, Glyph = Weather.Glyph(3), Verb = "" };
+        var city = cfg.City;
+        if (ask.Place != "")
+        {
+            string key = "place " + ask.Place;
+            if (!places.TryGetValue(ask.Place, out city))
+            {
+                Fetch(key, async () => places[ask.Place] = (await Weather.Find(ask.Place)).FirstOrDefault());
+                yield return Wait(skyFailed == key ? "Couldn't get the weather" : "Looking up the weather", skyFailed == key ? "Check your internet" : "");
+                yield break;
+            }
+            if (city == null) yield break; // not a place, so it's about something else
+        }
+        if (city == null)
+        {
+            yield return new() { Key = "wx", Title = "Choose your city for the weather", By = "Only once, without an account", Glyph = Weather.Glyph(2), Verb = "Choose", Run = () => { thenAsk = text; Go(CityPage); return false; } };
+            yield break;
+        }
+        if (Weather.Known(city) is not { } f)
+        {
+            string key = FormattableString.Invariant($"sky {city.Lat} {city.Lon} {Weather.Celsius}");
+            Fetch(key, () => Weather.Get(city));
+            yield return Wait(skyFailed == key ? "Couldn't get the weather" : "Getting the weather", skyFailed == key ? "Check your internet" : city.Name);
+            yield break;
+        }
+        var rows = Weather.Say(ask, f, DateTime.UtcNow + f.Offset);
+        bool list = ask.When is "week" or "weekend";
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var (title, by, glyph, right) = rows[i];
+            // The source has to be named wherever its numbers are.
+            yield return new() { Key = "wx:" + i, Title = title, By = by, Glyph = glyph, Big = i == 0 && !list, Heading = i == 0 && list ? city.Name + ", Open-Meteo" : null, Right = i == 0 && !list ? city.Name + ", Open-Meteo" : right, Verb = "Copy", Run = () => Copy($"{title}{(right != "" ? " " + right : "")}{(by != "" ? ", " + by : "")}") };
+        }
+    }
+
+    // ---------- your city ----------
+    List<City>? cities;
+    string citiesFor = "";
+
+    IEnumerable<Item> CityRows()
+    {
+        string q = box.Text.Trim();
+        if (q.Length < 2)
+        {
+            if (cfg.City is { } now)
+            {
+                yield return new() { Key = "city:now", Title = now.Name, By = now.Region, Glyph = Glyphs.Check, Right = "Now", Verb = "" };
+                yield return new() { Key = "city:forget", Title = "Forget it", Glyph = Glyphs.Trash, Verb = "Forget", Run = () => { cfg.City = null; cfg.Save(); Render(false); return false; } };
+            }
+            yield return new() { Key = "city:how", Title = "Type your city or ZIP code", Glyph = Glyphs.Info, By = "Forecasts come from Open-Meteo, which only gets the place", Verb = "", Gap = cfg.City != null };
+            yield break;
+        }
+        string key = "city " + q;
+        if (citiesFor != q)
+        {
+            Fetch(key, async () => { var found = await Weather.Find(q); (cities, citiesFor) = (found, q); });
+            yield return new() { Key = "city:wait", Title = skyFailed == key ? "Couldn't look that up. Check your internet" : "Looking", Glyph = Glyphs.Search, Verb = "" };
+            yield break;
+        }
+        foreach (var c in cities ?? [])
+            yield return new()
+            {
+                Key = $"city:{c.Lat},{c.Lon}", Title = c.Name, By = c.Region, Glyph = "M12 21c5-6 7-8 7-11a7 7 0 0 0-14 0c0 3 2 5 7 11zM12 8a2 2 0 1 0 0 4a2 2 0 0 0 0-4", Verb = "Choose",
+                Run = () =>
+                {
+                    cfg.City = c;
+                    cfg.Save();
+                    string ask = thenAsk;
+                    thenAsk = "";
+                    if (ask == "") { Go(CityPage); Say("Saved. Type “weather” to see it"); return false; }
+                    Go(Home);
+                    box.Text = ask;
+                    box.CaretIndex = ask.Length;
+                    return false;
+                }
+            };
+        if (cities is not { Count: > 0 }) yield return new() { Key = "city:none", Title = "No place called that", Glyph = Glyphs.Search, Verb = "" };
+    }
+
+    // ---------- on from the last answer ----------
+    (string q, double v, bool money)? shownSum; // the one that's on screen
+    (double v, bool money)? lastSum;
+
+    /// Once you type something else, it's the last answer.
+    void KeepSum(string q)
+    {
+        if (shownSum is not { } s || q.StartsWith(s.q, StringComparison.OrdinalIgnoreCase) || q != "" && s.q.StartsWith(q, StringComparison.OrdinalIgnoreCase)) return;
+        (lastSum, shownSum) = ((s.v, s.money), null);
+    }
+
+    void ShowsSum(string q, string answer, string by)
+    {
+        if (answer.Contains(" min") || answer.Contains(" hour") && by.Contains(" hours")) answer = by; // "8 hours 15 min" is 8.25
+        if (Regex.Match(answer.Replace(",", ""), @"^\$?(-?\d+(?:\.\d+)?)(?!\S*/)") is { Success: true } m && double.TryParse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double v)) shownSum = (q, v, answer.StartsWith('$'));
+    }
+}

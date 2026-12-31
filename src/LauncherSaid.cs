@@ -445,6 +445,8 @@ sealed partial class Launcher
         bool Is(string pattern) => Regex.IsMatch(q, pattern, RegexOptions.CultureInvariant);
         var now = DateTime.Now;
         Item Fact(string title, string by, string glyph, string right = "This PC") => new() { Key = "pc", Title = title, By = by, Right = right, Glyph = glyph, Verb = "Copy", Run = () => Copy(title) };
+        var sky = WeatherRows(text).ToList();
+        if (sky.Count > 0) { foreach (var i in sky) yield return i; yield break; }
         if (Sayings.Until(q, now) is { } u) yield return Fact(Timers.Words(TimeSpan.FromMinutes(Math.Max(1, Math.Ceiling(u.left.TotalMinutes)))), "Until " + Phrases.Say(u.at, now).Replace("at ", ""), Glyphs.Clock, "Time");
         else if (Is(@"^what(?:'s|s| is)? (?:the |today's |todays )?date(?: today| is it)?$|^what(?:'s|s| is) today$|^what day is (?:it|today)(?: today)?$|^today's date$")) yield return Fact(now.ToString("dddd, MMMM d, yyyy"), "", Glyphs.Clock, "Today");
         else if (Is(@"^what time is it(?: now)?$|^what(?:'s|s| is) the time$")) yield return Fact(now.ToShortTimeString(), "", Glyphs.Clock, "Now");

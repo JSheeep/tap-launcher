@@ -40,6 +40,11 @@ static class Check
         return (right, wrong);
     }
 
+    /// A cold, cloudy day, and rain in the afternoon after it.
+    static Forecast Sample(DateTime now) => new(41, 36, 5, 3, true, TimeSpan.FromHours(-5),
+        Enumerable.Range(0, 72).Select(n => now.Date.AddHours(n)).Select(t => new Hour(t, t.Date > now.Date ? 40 : 41 - Math.Max(0, t.Hour - 14) / 3.0 * 1.0, t.Date > now.Date && t.Hour is >= 13 and <= 17 ? 80 - Math.Abs(15 - t.Hour) * 12 : 5, t.Date > now.Date && t.Hour is >= 13 and <= 17 ? 63 : 3)).ToList(),
+        Enumerable.Range(0, 8).Select(n => new Day(now.Date.AddDays(n), 44 + n, 32 + n, n == 1 ? 80 : 5, n == 1 ? 63 : 3, now.Date.AddDays(n).AddHours(7.35), now.Date.AddDays(n).AddHours(16).AddMinutes(38))).ToList());
+
     /// What typing this ends up as, with ";addr" and "omw" set.
     static string? Typed(string keys)
     {
@@ -64,13 +69,14 @@ static class Check
         var wrong = new List<string>();
         foreach (var l in lines.Where(l => l.Trim() != "" && l[0] != '#'))
         {
-            if (l.Split(" | ", 2) is not [var kind, var rest] || rest.LastIndexOf(" = ", StringComparison.Ordinal) is not (> 0 and var cut)) { wrong.Add("can't read " + l); continue; }
+            if (l.Split(" | ", 2) is not [var kind, var rest] || (kind == "say" ? rest.IndexOf(" = ", StringComparison.Ordinal) : rest.LastIndexOf(" = ", StringComparison.Ordinal)) is not (> 0 and var cut)) { wrong.Add("can't read " + l); continue; }
             string said = rest[..cut], meant = rest[(cut + 3)..], got = (kind switch
             {
                 "digits" => Sayings.Digits(said), "mend" => Sayings.Mend(said, _ => false), "undo" => Sayings.Undoes(said) ? "yes" : null, "meant" => Sayings.Meant(said), "zone" => Sayings.Zone(said),
                 "while" => Sayings.While(said, now) is { } w ? $"{w.does}; {(w.app != "" ? w.app : At(w.until))}" : null, "every" => Sayings.Every(said, now) is { } e ? $"{e.rest}; {e.every}; {At(e.first)}" : null,
                 "when" => Sayings.When(said).Select(r => $"{Sayings.Says(r)}: {r.Does}").FirstOrDefault(), "win" => Sayings.Windows(said) is { } x ? string.Join("; ", x.names.Prepend(x.deed)) : null,
-                "files" => Sayings.Files(said, now) is { } f ? $"{f.Words}; {f.Kind}; {f.From?.ToString("MM-dd", us)}..{f.To?.ToString("MM-dd", us)}; {f.Did}" : null, "sum" => Sayings.Sum(said, Search.Calculate)?.answer, "spots" => Sayings.Spots(said) is { } sp ? string.Join("; ", sp.Select(x => $"{x.name}: {x.spot}{(Layouts.Knows(x.spot) ? "" : " (unknown)")}")) : null, "layout" => Sayings.Layout(said) is { } ln ? ln == "" ? "?" : ln : null, "snip" => Sayings.Snip(said) is { } n ? $"{n.word}; {n.text}" : null, "type" => Typed(said), "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
+                "files" => Sayings.Files(said, now) is { } f ? $"{f.Words}; {f.Kind}; {f.From?.ToString("MM-dd", us)}..{f.To?.ToString("MM-dd", us)}; {f.Did}" : null, "sum" => Sayings.Sum(said, Search.Calculate)?.answer, "spots" => Sayings.Spots(said) is { } sp ? string.Join("; ", sp.Select(x => $"{x.name}: {x.spot}{(Layouts.Knows(x.spot) ? "" : " (unknown)")}")) : null, "layout" => Sayings.Layout(said) is { } ln ? ln == "" ? "?" : ln : null, "money" => Sums.Read(said, now)?.answer, "units" => Sums.HowMany(said), "ans" => Sums.Onward(said, 50), "wx" => Weather.Read(said, now) is { } wx ? $"{wx.Kind}; {wx.When}; {wx.Place}" : null, "say" => Weather.Read(said, now) is { } asks ? Weather.Say(asks, Sample(now), now)[0] is var a ? $"{a.title} | {a.by}" : null : null,
+                "snip" => Sayings.Snip(said) is { } n ? $"{n.word}; {n.text}" : null, "type" => Typed(said), "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
             }) ?? "-";
             if (got == meant) right++; else wrong.Add($"{l} (got {got})");
         }
@@ -116,6 +122,15 @@ static class Check
         foreach (bool tests in new[] { false, true })
             try { var r = System.Threading.Tasks.Task.Run(() => Updates.Newest(tests)).GetAwaiter().GetResult(); report.Add($"info newest {(tests ? "with test versions" : "for everyone")}: {r?.Version}, {r?.Size} bytes, checksum {r?.Sha256 != null}, {r?.Notes.Count} notes"); }
             catch (Exception ex) { report.Add("info newest: " + ex.Message); }
+        try
+        {
+            var found = System.Threading.Tasks.Task.Run(() => Weather.Find("jersey city nj")).GetAwaiter().GetResult();
+            var f = System.Threading.Tasks.Task.Run(() => Weather.Get(found[0])).GetAwaiter().GetResult();
+            var there = DateTime.UtcNow + f.Offset;
+            report.Add($"info weather: {found[0].Name}, {found[0].Region}, {f.Days.Count} days, {f.Hours.Count} hours. " + string.Join(" / ", new[] { "weather", "weather tomorrow", "will it rain today", "when is sunset", "weather this weekend" }.Select(a => Weather.Say(Weather.Read(a, there)!, f, there)[0]).Select(a => $"{a.title}: {a.by} {a.right}")));
+            report.Add("info places: " + string.Join(" / ", new[] { "07010", "paris", "portland, maine", "tokyo" }.Select(p => System.Threading.Tasks.Task.Run(() => Weather.Find(p)).GetAwaiter().GetResult() is { Count: > 0 } l ? $"{l[0].Name}, {l[0].Region}" : "none")));
+        }
+        catch (Exception ex) { report.Add("info weather: " + ex.GetType().Name + " " + ex.Message); }
         try { var r = System.Threading.Tasks.Task.Run(Money.Fetch).GetAwaiter().GetResult(); report.Add($"info rates: {r.PerDollar.Count} of {r.Date}, 150 CNY is {Money.Show(150 / r.PerDollar["CNY"], "USD")}, missing {string.Join(" ", Money.Codes.Where(c => !r.PerDollar.ContainsKey(c)))}"); }
         catch (Exception ex) { report.Add("info rates: " + ex.Message); }
         {

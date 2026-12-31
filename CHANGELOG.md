@@ -3,6 +3,15 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.44.0 (Dec 31, 2026)
+- The weather, without an account: `weather`
+- Ask it the way you would a person: `do i need an umbrella tomorrow`
+- Anywhere else too: `weather in tokyo this weekend`
+- Loans and mortgages: `mortgage 400k at 6.5% for 30 years`
+- Raises, and what a salary is an hour: `15% raise on 82k`
+- Hours worked: `8:30am to 5:15pm minus 30 min lunch`
+- Go on from the last answer by starting with a sign: `* 2`
+
 ## 0.43.0 (Dec 31, 2026)
 - Put windows in corners, halves and thirds: `put chrome in the top right`
 - Or several at once: `chrome left two thirds, slack right third`
