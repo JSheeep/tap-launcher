@@ -29,7 +29,12 @@ sealed partial class Launcher
                 InBackground(() => DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => (d.VolumeLabel, d.Name, d.AvailableFreeSpace, d.TotalSize)).ToList(), s => { bool same = space?.SequenceEqual(s) == true; space = s; if (!same) Refresh(Query != ""); });
             }
             if (space == null) { yield return Fact("Looking at your drives", "", Glyphs.Folder); yield break; }
-            foreach (var d in space.Take(4)) yield return Fact($"{Bytes(d.free)} free of {Bytes(d.size)}", (d.name != "" ? d.name + " " : "") + d.letter.TrimEnd('\\'), Glyphs.Folder, "Open", () => Shell.Open(d.letter));
+            foreach (var d in space.Take(4))
+            {
+                var it = Fact($"{Bytes(d.free)} free of {Bytes(d.size)}", (d.name != "" ? d.name + " " : "") + d.letter.TrimEnd('\\'), Glyphs.Folder, "Open", () => Shell.Open(d.letter));
+                (it.Full, it.Right) = (1 - d.free / (double)Math.Max(1, d.size), "");
+                yield return it;
+            }
         }
         else if (Is(@"\b(?:using|eating|hogging|taking|uses|takes)\b.*\b(?:memory|ram)\b|^(?:memory|ram)(?: usage| use)$|\bslowing\b.*\b(?:pc|computer|laptop|this|it)\b|^why is (?:my|this) (?:pc|computer|laptop) (?:so )?slow$"))
         {

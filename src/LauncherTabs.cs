@@ -122,7 +122,7 @@ sealed partial class Launcher
     {
         var e = new List<Entry>();
         string? id = item.AppId ?? item.AppOf?.Invoke()?.Id;
-        if (id != null) PinEntries(e, id, item.Title);
+        if (id != null) { PinEntries(e, id, item.Title); e.RemoveAll(x => x.Text.StartsWith("Move ")); } // dragging does that
         if (mine.Count > 0) e.Add(new("Keep on top", () => KeepOnTop(mine), mine.Any(w => OnTop(w.Handle)), Glyph: Glyphs.Up));
         if (NoiseEntry(item.Title, mine) is { } noise)
         {
@@ -131,7 +131,7 @@ sealed partial class Launcher
             e.Add(new("Volume", () => Motion.Soon(() => OpenMix(at.IsLoaded ? at : appButtons.GetValueOrDefault(key) ?? at, a => paths.Contains(a.Path, StringComparer.OrdinalIgnoreCase)), 70), Glyph: Glyphs.Gear));
         }
         if (mine.Count > 0) e.Add(("Quit", false, () => QuitApp(item.Title, mine)));
-        if (item.AppId != null || item.More != null || item.AppOf?.Invoke() != null) e.Add(new("More…", () => Motion.Soon(() => { if (open) ItemMenu(at.IsLoaded ? at : appButtons.GetValueOrDefault(key) ?? at, item); }, 70), Gap: true, Glyph: Glyphs.More));
+        if (item.AppId != null || item.More != null || item.AppOf?.Invoke() != null) e.Add(new("More…", () => Motion.Soon(() => { if (open) ItemMenu(at.IsLoaded ? at : appButtons.GetValueOrDefault(key) ?? at, item, true); }, 70), Gap: true, Glyph: Glyphs.More));
         MenuWithRecents(key, at, e, apps.FirstOrDefault(a => a.Id == id), mine);
     }
 
@@ -177,9 +177,9 @@ sealed partial class Launcher
     Grid Floating(UIElement inside, double pad)
     {
         var face = new Border { CornerRadius = new CornerRadius(11), BorderThickness = new Thickness(1), Padding = new Thickness(pad), Child = inside };
-        face.SetResourceReference(Border.BackgroundProperty, "Bg");
+        face.SetResourceReference(Border.BackgroundProperty, "Float");
         face.SetResourceReference(Border.BorderBrushProperty, "Edge");
-        var under = new Border { CornerRadius = new CornerRadius(11), Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 7, Direction = 270, Opacity = 0.36 } }; // on its own, so the icons stay sharp
+        var under = new Border { CornerRadius = new CornerRadius(11), Margin = new Thickness(18, 10, 18, 0), Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 8, Direction = 270, Opacity = 0.5 } }; // on its own, so the icons stay sharp, and narrower, so the window's edge doesn't cut it off
         under.SetResourceReference(Border.BackgroundProperty, "Bg");
         var g = new Grid { Children = { under, face }, LayoutTransform = zoom, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };
         stage.Children.Add(g);

@@ -34,6 +34,10 @@ sealed class Item
     public string? Learn;         // remembered as the pick for what was typed
     public string? Confirm;       // shown until Enter is pressed a second time
     public bool Tick, Gap, IsMedia;
+    public bool Cell;             // only its picture, side by side with the others. Its name is in the footer
+    public bool Big;              // an answer, large
+    public bool Keys;             // the text at the right is a shortcut, drawn as keys
+    public double? Full;          // how much of it is used, from 0 to 1
     public int? Level;            // shows a slider
     public Action<int>? SetLevel;
     public Func<int?>? ReadLevel;
@@ -57,6 +61,7 @@ static class Glyphs
     ];
 
     public const string
+        Dusk = "M3 18h18M7 18a5 5 0 0 1 10 0M12 6v3M5 10l2 2M19 10l-2 2", Marker = "M7 4h10v16l-5-4-5 4z", Bulb = "M9.500 18h5M10.500 21h3M9 15a6 6 0 1 1 6 0v3h-6z", Layers = "M12 4l9 5-9 5-9-5zM3 14l9 5 9-5", Smile = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8.500 14.500a4.200 4.200 0 0 0 7 0M9 9.500h.01M15 9.500h.01",
         Link = "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1", Bar = "M3 8h18v8H3zM7 12h5", Rows = "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01", Battery = "M3 8h15v8H3zM21 11v2M6 11v2M9 11v2", Pulse = "M3 12h4l3-7 4 14 3-7h4", Half = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 3v18M12 8h5M12 12h7M12 16h5",
         Up = "M5 4h14M12 20V9M7 13l5-5 5 5", Film = "M3 7h12v10H3zM15 11l6-4v10l-6-4", Drive = "M5 5h14l2 9v5H3v-5zM3 14h18M17 16.500h.01",
         Bell = "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4", Person = "M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8M4 20c1-8 15-8 16 0", Mic = "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3", Info = "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 11v5M12 8h.01",
@@ -88,6 +93,9 @@ static class Glyphs
 
 static class Search
 {
+    /// Without names that only have the typed letters somewhere, in that order: "scenes" is in "Show recent files" that way.
+    [ThreadStatic] public static bool Strict;
+
     /// 0 means no match; higher is better.
     public static int Score(string text, string q)
     {
@@ -101,7 +109,7 @@ static class Search
         var parts = q.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length > 1 && parts.All(p => words.Any(w => w.StartsWith(p)))) return 550 - Math.Min(100, t.Length);
         if (t.Contains(q)) return 400 - Math.Min(100, t.Length);
-        if (q.Length < 4 || t[0] != q[0]) return 0;
+        if (Strict || q.Length < 4 || t[0] != q[0]) return 0;
         int i = 0;
         foreach (char c in t) if (i < q.Length && c == q[i]) i++;
         return i == q.Length ? 150 - Math.Min(100, t.Length) : 0;
@@ -153,7 +161,7 @@ static class Search
     /// What a page of Windows settings is about, at a glance.
     public static string GlyphOf(string uri) => uri switch
     {
-        "bluetooth" => Glyphs.Bluetooth, "network-wifi" or "network-mobilehotspot" => Glyphs.Wifi, "network-status" => Glyphs.Web, "display" or "display-advancedgraphics" => Glyphs.Screen, "nightlight" or "quiethours" => Glyphs.Moon,
+        "bluetooth" => Glyphs.Bluetooth, "network-wifi" or "network-mobilehotspot" => Glyphs.Wifi, "network-status" => Glyphs.Web, "display" or "display-advancedgraphics" => Glyphs.Screen, "nightlight" => Glyphs.Dusk, "quiethours" => Glyphs.Moon,
         "sound" or "apps-volume" => Glyphs.Speaker, "notifications" => Glyphs.Bell, "powersleep" => Glyphs.Battery, "storagesense" => Glyphs.Disk, "appsfeatures" or "defaultapps" or "optionalfeatures" => Glyphs.Tiles, "startupapps" => Glyphs.Power,
         "windowsupdate" => Glyphs.Again, "personalization" or "personalization-background" => Glyphs.Picture, "colors" or "themes" => Glyphs.Half, "lockscreen" => Glyphs.Lock, "signinoptions" => Glyphs.Key, "taskbar" => Glyphs.Bar, "fonts" => Glyphs.Letter,
         "mousetouchpad" => Glyphs.Mouse, "typing" or "regionlanguage" => Glyphs.Keys, "printers" => Glyphs.Printer, "camera" => Glyphs.Camera, "clipboard" => Glyphs.Clip, "multitasking" => Glyphs.Windows, "gaming-gamemode" => Glyphs.Pad, "dateandtime" => Glyphs.Clock,

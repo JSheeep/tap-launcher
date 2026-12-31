@@ -23,11 +23,11 @@ sealed partial class Launcher
 
     void Used(Sign s) { cfg.Signs[s.Text] = cfg.Signs.GetValueOrDefault(s.Text) + 1; cfg.Save(); }
 
-    FrameworkElement SignFace(Sign s)
+    FrameworkElement SignFace(Sign s, double wide = 24)
     {
         if (s.Symbol) return Plain();
-        int size = (int)Math.Ceiling(24 * System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX * cfg.Zoom());
-        var face = new Border { Width = 24, Height = 24 };
+        int size = (int)Math.Ceiling(wide * System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX * cfg.Zoom());
+        var face = new Border { Width = wide, Height = wide };
         void Fill() => face.Child = Emoji.Picture(s.Text, size) is { } p ? new Image { Source = p } : Plain();
         // Drawing one takes a moment, so a list of them shows first and fills in right after.
         if (Emoji.Drawn(s.Text, size)) Fill(); else Dispatcher.BeginInvoke(Fill, System.Windows.Threading.DispatcherPriority.Background);
@@ -44,13 +44,28 @@ sealed partial class Launcher
 
     IEnumerable<Item> EmojiRows()
     {
-        if (Filter != "") return Emoji.Find(Filter, false).Take(40).Select(SignItem);
-        var mine = cfg.Signs.OrderByDescending(x => x.Value).Take(8).Select(x => Emoji.All.FirstOrDefault(s => s.Text == x.Key)).OfType<Sign>().ToList();
-        var rest = Emoji.All.Where(s => !s.Symbol && !mine.Contains(s)).Take(24).Select(SignItem).ToList();
-        var top = mine.Select(SignItem).ToList();
-        if (top.Count > 0) { top[0].Heading = "Yours"; rest[0].Heading = "More. Type to find one"; }
+        signsLeft.Clear();
+        if (Filter != "") return Emoji.Find(Filter, false).Take(Across * 12).Select(SignCell);
+        var mine = cfg.Signs.OrderByDescending(x => x.Value).Take(Across).Select(x => Emoji.All.FirstOrDefault(s => s.Text == x.Key)).OfType<Sign>().ToList();
+        foreach (var s in Emoji.All.Where(s => !s.Symbol).Concat(Emoji.All.Where(s => s.Symbol))) signsLeft.Enqueue(s);
+        var rest = Next().ToList();
+        var top = mine.Select(SignCell).ToList();
+        for (int i = 0; i < top.Count; i++) top[i].Key += ":yours"; // it's in the rest as well
+        if (top.Count > 0) { top[0].Heading = "Yours"; rest[0].Heading = "All"; }
         return top.Concat(rest);
     }
+
+    Item SignCell(Sign s)
+    {
+        var i = SignItem(s);
+        (i.Cell, i.Picture) = (true, () => SignFace(s, 27));
+        return i;
+    }
+
+    readonly Queue<Sign> signsLeft = []; // the ones further down, drawn when you get there
+    IEnumerable<Item> Next() { for (int i = 0; i < Across * 14 && signsLeft.Count > 0; i++) yield return SignCell(signsLeft.Dequeue()); }
+
+    void MoreSigns() { if (view == Emojis && signsLeft.Count > 0) foreach (var i in Next().ToList()) AddRow(i); }
 
     // ---------- notes ----------
     Note? noted; // the one being changed
@@ -101,7 +116,7 @@ sealed partial class Launcher
 
     IEnumerable<(int score, Item item)> BookmarkRows(string q) => q.Length < 3 || !cfg.FindBookmarks ? [] : bookmarks
         .Select(b => (s: Math.Max(Search.Score(b.Name, q), Math.Max(Bookmarks.Site(b.Url, q), Search.Words(b.Name, b.Folder + " " + b.Host.Replace('.', ' '), q))), b)).Where(x => x.s >= 300).OrderByDescending(x => x.s).ThenBy(x => x.b.Name.Length).Take(5)
-        .Select(x => (x.s - 60, new Item { Key = "bm:" + x.b.Url, Learn = "bm:" + x.b.Url, Title = x.b.Name, By = x.b.Name == x.b.Host ? "" : x.b.Host, Right = "Bookmark", Glyph = Glyphs.Web, Run = () => Shell.Open(x.b.Url), More = [("Copy the link", () => { if (Copy(x.b.Url)) Say("Copied"); })] }));
+        .Select(x => (x.s - 60, new Item { Key = "bm:" + x.b.Url, Learn = "bm:" + x.b.Url, Title = x.b.Name, By = x.b.Name == x.b.Host ? "" : x.b.Host, Right = "Bookmark", Glyph = Glyphs.Marker, Run = () => Shell.Open(x.b.Url), More = [("Copy the link", () => { if (Copy(x.b.Url)) Say("Copied"); })] }));
 
     // ---------- cleaning up ----------
     (long bytes, long items)? inBin;
@@ -144,7 +159,7 @@ sealed partial class Launcher
     IEnumerable<(int score, Item item)> DailyPages(string q)
     {
         int W(string name, string words) => q.Length < 3 ? 0 : Search.Words(name, words, q);
-        if (W("Emoji and symbols", "emojis smiley special characters") is > 0 and var e) yield return (e + 80, Page(Emojis, Glyphs.Letter, ""));
+        if (W("Emoji and symbols", "emojis smiley special characters") is > 0 and var e) yield return (e + 80, Page(Emojis, Glyphs.Smile, ""));
         if (W("Notes", "write down jot memo") is > 0 and var n) yield return (n + 60, Page(NotesPage, Glyphs.File, "note, then what to remember"));
         if (W("Clean up", "recycle bin trash empty temp temporary files disk space free storage delete") is > 0 and var c) yield return (c + 100, Page(CleanUp, Glyphs.Trash, "Recycle Bin and temporary files"));
         if (q.Length > 2)
