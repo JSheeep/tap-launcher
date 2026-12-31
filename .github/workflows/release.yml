@@ -37,7 +37,9 @@ jobs:
         shell: pwsh
         run: |
           $p = Start-Process publish\Winnow.exe -ArgumentList '--check', "$pwd\check" -Wait -PassThru
-          Get-Content check\report.txt | ForEach-Object { "::notice title=Check::$_" }
+          $report = Get-Content check\report.txt
+          $report | Where-Object { $_ -like 'BAD*' } | ForEach-Object { "::error title=Check::$_" } # only ten of each kind are kept
+          "::notice title=Check::" + ($report -join '%0A')
           Get-Content "$env:APPDATA\Winnow\log.txt" -ErrorAction SilentlyContinue
           if ($p.ExitCode) { exit 1 }
       - name: Draw a box to capture
