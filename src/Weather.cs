@@ -60,7 +60,7 @@ static class Weather
 
         var m = M($"(?:what(?:'s|s| is| will)?(?: the)? |how(?:'s|s| is)(?: the)? |show(?: me)?(?: the)? |the )?(?:weather|forecast)(?: (?:forecast|report))?(?: be)?{outside}{inPlace}");
         if (There(m)) return new("weather", when == "" ? "now" : when, Place(m));
-        m = M(@"weather (?<p>(?!app\b|widget|channel|radar|icon|station|map|underground|update|alert|site|website|service|api|vane)[a-z][a-z .,'-]{2,})|(?<p>[a-z][a-z .,'-]{2,}?) (?:weather|forecast)");
+        m = M(@"weather (?<p>(?!app\b|city$|units?\b|settings\b|widget|channel|radar|icon|station|map|underground|update|alert|site|website|service|api|vane)[a-z][a-z .,'-]{2,})|(?<p>[a-z][a-z .,'-]{2,}?) (?:weather|forecast)");
         if (There(m) && !Regex.IsMatch(m.Groups["p"].Value, @"\b(?:the|is|my|of|and|sales|budget|like|google|open)\b")) return new("weather", when == "" ? "now" : when, Place(m));
         m = M($"(?:what(?:'s|s| is)(?: the)? |the )?(?:temperature|temp)(?: (?:outside|out|like))+{inPlace}|(?:what(?:'s|s| is)(?: the)? |the )?(?:temperature|temp) (?:in|for|at|near) (?<p>.+?)|how (?:cold|hot|warm|chilly)(?: is| will)? it(?: be)?{outside}{inPlace}|(?:is|will) it (?:be )?(?:cold|hot|warm|chilly|nice|windy|sunny){outside}{inPlace}");
         if (There(m) && !Regex.IsMatch(m.Groups["p"].Value, @"\b(?:cpu|gpu|pc|graphics|processor|computer)\b")) return new("weather", when == "" ? "now" : when, Place(m));

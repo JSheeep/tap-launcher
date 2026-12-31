@@ -147,6 +147,8 @@ static class Check
             Say("backup of something else", Backup.Read("{}") == null && Backup.Read("[1]") == null && Backup.Read("hello") == null && Backup.Read("{\"Winnow\":\"1\",\"Settings\":{\"Shortcuts\":null,\"Pins\":[null]}}")!.For(there, false).Shortcuts.Count == 0);
         }
         catch (Exception ex) { Say("backup", false, ex.ToString()); }
+        foreach (var (typed, home, want) in new[] { ("100 usd", "USD", "100 USD EUR"), ("50 eur", "EUR", "50 EUR USD"), ("€40", "USD", "40 EUR USD"), ("100 usd in usd", "USD", "-"), ("5 yen", "USD", "5 JPY USD") })
+            Say("money " + typed, (Money.Read(typed, home) is { } mo ? $"{mo.n} {mo.from} {mo.to}" : "-") == want, Money.Read(typed, home)?.ToString() ?? "-");
         string page = System.IO.Path.Combine("docs", "commands.md");
         if (File.Exists(page)) Say("commands page", File.ReadAllText(page).ReplaceLineEndings("\n") == Catalog.Page(), "docs/commands.md says the same as the app");
         File.WriteAllText(System.IO.Path.Combine(folder, "commands.md"), Catalog.Page());

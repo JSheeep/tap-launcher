@@ -68,7 +68,7 @@ sealed partial class Launcher
             (cfg.KeepClips, cfg.ClipDays) = (i > 0, Math.Max(0, days[i]));
             clipsSet = true;
             if (cfg.KeepClips && !was) Clips.AddClipboardFormatListener(hwnd); else if (!cfg.KeepClips) Clips.RemoveClipboardFormatListener(hwnd);
-        }), "clipboard history paste copied remember save restart shut down encrypted");
+        }), "clipboard history paste copied remember save encrypted");
         if (cfg.KeepClips)
         {
             Add(Page(ClipSkips, Glyphs.Lock, cfg.ClipSkip.Count == 0 ? "Password managers" : string.Join(", ", cfg.ClipSkip.Values.Take(3))), "clipboard private exclude ignore apps password leave out");
@@ -125,7 +125,7 @@ sealed partial class Launcher
         yield return new() { Key = "more:github", Title = "Open on GitHub", Glyph = Glyphs.Web, Right = "In your browser", Run = () => Shell.Open(Updates.Page) };
         yield return new() { Key = "more:folder", Title = "Open the settings folder", Glyph = Glyphs.Folder, Run = () => { Directory.CreateDirectory(Config.Folder); return Shell.Open(Config.Folder); } };
         yield return new() { Key = "more:forget", Title = "Forget what I pick most", Glyph = Glyphs.Trash, Verb = "Forget", Confirm = "Press Enter again to forget", Run = () => { cfg.Uses.Clear(); cfg.Habits.Clear(); cfg.Save(); Say("Forgotten"); Render(false); return false; } };
-        yield return new() { Key = "more:quit", Title = "Quit Winnow", Glyph = Glyphs.Power, Verb = "Quit", Run = () => { Application.Current.Shutdown(); return false; } };
+        yield return new() { Key = "more:quit", Title = "Quit Winnow", Glyph = Glyphs.Power, Verb = "Quit", Confirm = "Press Enter again to quit Winnow", Run = () => { Application.Current.Shutdown(); return false; } };
     }
 
     bool moreOpen, clipsSet;

@@ -53,6 +53,7 @@ static class Money
         if (from == null && m.Groups["k"].Success && Code(m.Groups["k"].Value + m.Groups["a"].Value, both, listed) is { } glued) // "5krw"
             (from, n) = (glued, double.Parse(m.Groups["n"].Value, CultureInfo.InvariantCulture));
         if (from == null && !both && m.Groups["a"].Value == "$") from = "USD";
+        if (from != null && from == to && !both) to = to == "EUR" ? "USD" : "EUR"; // your own money, so into the one it's mostly compared with
         if (from == null || from == to) return null;
         return (n, from, to);
     }

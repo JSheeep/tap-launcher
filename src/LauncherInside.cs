@@ -266,10 +266,22 @@ sealed partial class Launcher
             if (fit > 0) yield return (fit, ShortcutItem(s));
             if (q.StartsWith(s.Word + " ") && text[(s.Word.Length + 1)..].Trim() is { Length: > 0 } rest && s.Link.Contains("%s")) yield return (985, LinkItem(s, rest));
         }
+        // By name, for the ones you ask on the web and don't have as an app.
+        if (q.Length > 2)
+            foreach (var (id, name, link, _) in askers)
+                if (cfg.Fallbacks.Contains(id) && apps.All(a => a.Name != name) && Search.Score(name, q) is >= 600 and var near)
+                    yield return (near + 60, new() { Key = "asker:" + id, Learn = "asker:" + id, Title = name, Right = "In your browser", Glyph = Glyphs.Chat, Run = () => Shell.Open(id == "claude" ? "https://claude.ai/new" : Regex.Replace(link, @"[?&]q=%s$", "")) });
         var m = Regex.Match(text, @"^(claude|ask|spotify|todo|task|todoist|event|fantastical)\s+(\S.*)$", RegexOptions.IgnoreCase);
         if (!m.Success) yield break;
         string who = m.Groups[1].Value.ToLowerInvariant() switch { "claude" or "ask" => "Claude", "spotify" => "Spotify", "event" or "fantastical" => "Fantastical", _ => "Todoist" };
         if (who == "Todoist" && cfg.TodoistKey == "") yield break;
+        if (who == "Claude" && apps.All(a => a.Name != "Claude")) // in the browser then
+        {
+            var ask = AskClaude(m.Groups[2].Value.Trim()).First();
+            ask.Right = "In your browser";
+            yield return (840, ask);
+            yield break;
+        }
         if (apps.FirstOrDefault(a => a.Name == who) is not { } app || GuestOf(app) is not { } g || g.Deeds(m.Groups[2].Value.Trim()).FirstOrDefault() is not { } first) yield break;
         first.Glyph = null;
         first.IconPath = app.Path;

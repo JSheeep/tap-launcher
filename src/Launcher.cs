@@ -1506,6 +1506,7 @@ sealed partial class Launcher : Window
             res.AddRange((devices ?? []).Select(DeviceItem));
             res.Add(Setting(devices is not { Count: > 0 } ? "No devices yet. Pair one in settings" : "Pair a new device", "bluetooth", Glyphs.Plus));
         }
+        if (res.Count == 0 && box.Text.Trim() is { Length: > 0 } && view is Clipboards or AllApps or Switcher or Emojis) res.Add(Everywhere(box.Text.Trim()));
         return res;
     }
 
@@ -1520,7 +1521,7 @@ sealed partial class Launcher : Window
         yield return C("Restart", "Press Enter again to restart", () => Shell.Open("shutdown.exe", false, "/r /t 0"));
         yield return C("Shut down", "Press Enter again to shut down", () => Shell.Open("shutdown.exe", false, "/s /t 0"));
         yield return C("Sign out", "Press Enter again to sign out", () => Shell.Open("shutdown.exe", false, "/l"));
-        yield return C("Quit Winnow", null, () => Application.Current.Shutdown());
+        yield return C("Quit Winnow", "Press Enter again to quit Winnow", () => Application.Current.Shutdown());
     }
 
     bool seeking; // looking again, for only a part of what was typed
@@ -1751,7 +1752,7 @@ sealed partial class Launcher : Window
         }
         found = found.Where(f => best.All(b => b.Key != f.Path)).ToList();
         if (!seeking && res.Count + best.Count + found.Count == 0) missed = asked.Trim();
-        if (!seeking && res.Count + best.Count + found.Count == 0 && q switch { "reopen" => "Nothing to reopen yet", "eject" => "There's no drive to unplug", _ => null } is { } none) { best.Add(new() { Key = "none", Title = none, Glyph = q == "eject" ? Glyphs.Drive : Glyphs.Again, Verb = "" }); missed = ""; }
+        if (!seeking && res.Count + best.Count + found.Count == 0 && q switch { "reopen" => "Nothing to reopen yet", "eject" => "There's no drive to unplug", "cancel" or "stop" => "Nothing to cancel", _ => null } is { } none) { best.Add(new() { Key = "none", Title = none, Glyph = q == "eject" ? Glyphs.Drive : Glyphs.Again, Verb = "" }); missed = ""; }
         // What it can do that sounds like this. One, quietly at the end, or a few when there's nothing else.
         var could = seeking || q.Length < 3 || said.Count + daily.Count + res.Count > 0 ? [] : Catalog.Find(asked, 3).Where(c => !c.Try.Equals(q) && best.All(b => b.Title != c.Title)).Take(best.Count + found.Count == 0 ? 3 : q.Length > 3 ? 1 : 0).Select(CanItem).ToList();
         if (could.Count > 0) missed = "";
