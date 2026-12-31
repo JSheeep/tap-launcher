@@ -143,6 +143,7 @@ sealed partial class Launcher
             Flips("Start with Windows", "So the Windows key always opens it", Glyphs.Power, Config.StartsWithWindows, v => Config.StartsWithWindows = v);
             Flips("Replace the taskbar", "Your open apps move into the bar, and the taskbar goes away", Glyphs.Bar, cfg.AsTaskbar, SetTaskbar);
             Flips("Show music", "What's playing, with its cover and colors", Glyphs.Note, cfg.ShowMusic, v => cfg.ShowMusic = v);
+            Flips("Show notifications", "Messages slide up on one line, instead of Windows' popups", Glyphs.Bell, cfg.News > 0, v => { cfg.News = v ? 1 : 0; cfg.OwnPopups = v; FollowToasts(true); });
             if (cfg.PictureKeys != 0) Row("Capture the screen", "A screenshot, its text or a video", Glyphs.Camera, Keys(cfg.PictureKeys));
             if (cfg.SelectKeys != 0) Row("Use text you've selected", "Ask Claude about it, look it up, convert it", Glyphs.Letter, Keys(cfg.SelectKeys));
             var tip = TourWindow.Line("Type [tips] in Winnow to see more", 13, "Mut");
@@ -205,6 +206,8 @@ sealed partial class Launcher
         yield return Type("Work something out", Glyphs.Calc, "15% of 240");
         yield return Type("Put in an emoji or a symbol", Glyphs.Smile, "emoji ", "emoji, then what it shows");
         yield return Type("Say it in Spanish, or in English", Glyphs.Swap, "translate ", "translate, then the words");
+        yield return Type("Switch between speakers and headset", Glyphs.Speaker, "speakers");
+        yield return Type("See messages without Windows' popups", Glyphs.Bell, "show notifications");
         yield return Type("Jot something down", Glyphs.File, "note ", "note, then what to remember");
         yield return Type("Free up some space", Glyphs.Trash, "clean up");
         yield return Type("Bring back what you closed", Glyphs.Again, "reopen");

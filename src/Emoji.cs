@@ -199,7 +199,7 @@ static class Emoji
                 Picture(next.text, next.size, pen);
                 next.done();
             }
-        }) { IsBackground = true, Name = "emoji" }.Start();
+        }) { IsBackground = true, Name = "emoji", Priority = System.Threading.ThreadPriority.BelowNormal }.Start();
     }
 
     /// What was asked for and isn't on show anymore.

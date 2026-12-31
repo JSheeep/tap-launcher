@@ -124,6 +124,7 @@ sealed partial class Launcher
     void SetTests(bool on)
     {
         cfg.TestVersions = on;
+        if (!updating) (update, ready) = (null, false); // it may be one that only the others get
         Say(on ? "You'll get new versions first" : "You'll get what everyone gets");
         CheckForUpdate();
     }

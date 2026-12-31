@@ -618,6 +618,7 @@ sealed partial class Launcher : Window
         Render(true);
         UpdateLayout();
         TourClosed(found);
+        StillUpdating();
         if (giveFocusBack) Native.GoBack(before);
         Motion.Soon(() => { if (!open) Hide(); }); // once the clear frame is on screen
     }
@@ -969,8 +970,7 @@ sealed partial class Launcher : Window
         ShowLow();
         barFresh.Visibility = freshPath != "" && line == "" ? Visibility.Visible : Visibility.Collapsed;
         freshSeen |= open && barFresh.Visibility == Visibility.Visible;
-        barUpdate.Visibility = update != null ? Visibility.Visible : Visibility.Collapsed;
-        if (update != null) AutomationProperties.SetName(barUpdate, ready ? $"Restart Winnow to update to {update.Version}" : $"Update {update.Version} is available");
+        ShowUpdate();
         // Next to nothing, it shouldn't take room: the arrow belongs right beside the tray's icons.
         bool any = barTools.Children.OfType<UIElement>().Any(e => e.Visibility == Visibility.Visible);
         barTools.Margin = new Thickness(any ? 8 : 0, 0, corner.Visibility != Visibility.Visible ? -8 : any ? 4 : 0, 0);
@@ -1712,7 +1712,7 @@ sealed partial class Launcher : Window
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
-        status.Text = notice != "" ? notice : update != null && view == Home ? $"Update {update.Version} is {(ready ? "ready" : "available")} in settings" : view == Home && Query == "" && LowBattery is { } low ? LowText(low) : "";
+        status.Text = notice != "" ? notice : update != null && view == Home ? UpdateSays() : view == Home && Query == "" && LowBattery is { } low ? LowText(low) : "";
         if (view == Home) wasList = expanded;
         list.Children.Clear();
         rows.Clear();
@@ -2140,7 +2140,7 @@ sealed partial class Launcher : Window
             // Menus and panels under the bar have its colors too, a bit quieter.
             if (floatOf != wash.Background) (floatOf, Application.Current.Resources["Float"]) = (wash.Background, new ImageBrush(((ImageBrush)wash.Background).ImageSource) { Stretch = Stretch.Fill, Viewbox = new Rect(0, 0.2, 1, 0.8) });
         }
-        else (floatOf, Application.Current.Resources["Float"]) = (null, Application.Current.Resources["Bg"]);
+        else if (floatOf != null || !ReferenceEquals(Application.Current.Resources["Float"], Application.Current.Resources["Bg"])) (floatOf, Application.Current.Resources["Float"]) = (null, Application.Current.Resources["Bg"]); // only when it changes: everything on show looks its colors up again
         if (on) { }
         else if (wash.Opacity == 1 && open && cfg.Animate) wash.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(140)));
         else if (!open || !cfg.Animate) { wash.BeginAnimation(OpacityProperty, null); wash.Opacity = 0; }
@@ -2353,9 +2353,9 @@ sealed partial class Launcher : Window
         {
             var found = await Updates.Check(cfg.TestVersions);
             if (updating) return;
-            ready = found != null && await Updates.Have(found);
-            update = found;
-            updateState = found != null ? "" : $"{Updates.Current} is the newest";
+            Found(found, found != null && await Updates.Have(found));
+            updateState = update != null ? "" : $"{Updates.Current} is the newest";
+            if (update != null && !ready) { nextLook = default; KeepUpToDate(); } // gets it already, so there's no wait once you say yes
         }
         catch (Exception ex)
         {
@@ -2364,6 +2364,9 @@ sealed partial class Launcher : Window
         }
         Refresh(InSettings || Query != "");
     }
+
+    /// One that was found stays found. GitHub can still name the version before it for a while.
+    void Found(Release? found, bool got) { if (found == null || update != null && found.Version < update.Version) return; (update, ready) = (found, got || ready && update?.Version == found.Version); }
 
     /// By itself: looks every four hours and downloads what it finds, but never during a full-screen game. Installing is always up to you.
     async void KeepUpToDate()
@@ -2382,14 +2385,37 @@ sealed partial class Launcher : Window
                 catch (Exception ex) { Log.Write("update download", ex); }
             if (found == null || got) nextLook = DateTime.Now.AddHours(4);
             if (updating) return;
-            bool news = update?.Version != found?.Version || ready != got;
-            (update, ready) = (found, got);
-            if (!news) return;
+            var was = (update?.Version, ready);
+            Found(found, got);
+            if (was == (update?.Version, ready)) return;
             updateState = "";
-            Refresh(InSettings || view == Home && Query == "");
+            Refresh(InSettings || view == Home);
         }
         catch (Exception ex) { Log.Write("update check", ex); }
         finally { quiet = false; }
+    }
+
+    string UpdateSays() => update == null ? "" : updating ? $"Updating to {update.Version}. {updateState}" : $"Update {update.Version} is {(ready ? "ready" : "available")} in settings";
+
+    /// The sign for it in the bar. How far it is, once it's on its way.
+    void ShowUpdate()
+    {
+        barUpdate.Visibility = update != null ? Visibility.Visible : Visibility.Collapsed;
+        if (update == null) return;
+        string far = updating ? updateState.Split(' ')[^1] is { } p && p.EndsWith('%') ? p : "…" : "";
+        if (barUpdate.Tag as string != far)
+        {
+            barUpdate.Tag = far;
+            barUpdate.Content = far == "" ? Draw(Glyphs.Down, 16, "Text", 2.2) : Text(far, 13, "Text");
+            barUpdate.Width = far == "" ? 32 : 46;
+        }
+        AutomationProperties.SetName(barUpdate, updating ? UpdateSays() : ready ? $"Restart Winnow to update to {update.Version}" : $"Update {update.Version} is available");
+    }
+
+    /// Closing Winnow doesn't stop it, and this says so.
+    void StillUpdating()
+    {
+        if (updating) WantsTab.Show("Winnow", () => Draw(Glyphs.Down, 18, "Text", 2.2), Open, () => !updating, "Updating Winnow", "It opens again when it's done");
     }
 
     async void InstallUpdate(Release r)
@@ -2400,6 +2426,8 @@ sealed partial class Launcher : Window
         {
             updateState = s;
             if (rows.FirstOrDefault(x => x.Item.Key == "update") is { } row) row.Right.Text = s;
+            if (notice == "" && view == Home) status.Text = UpdateSays();
+            ShowUpdate();
         }
         Render(false);
         Tell(ready ? "Restarting" : "Downloading");
@@ -2416,6 +2444,8 @@ sealed partial class Launcher : Window
             Log.Write("update", ex);
             updating = ready = false;
             updateState = "Didn't work. Try again";
+            WantsTab.Tidy();
+            if (!open) Notice.Ask("The update didn't work", _ => "Winnow is still the version it was", 15, () => { }, ("OK", null), ("Try again", () => InstallUpdate(r)));
             Refresh(InSettings || Query != "");
         }
         finally { Updates.Progress = null; }

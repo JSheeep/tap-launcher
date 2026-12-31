@@ -54,7 +54,7 @@ sealed partial class Launcher
                 if (told) Notice.Ask("Windows is keeping notifications private", _ => "Allow it under Notification access", 20, () => { }, ("Not now", null), ("Open settings", () => Shell.Open("ms-settings:privacy-notifications")));
                 return;
             }
-            link.ReadToasts(all => Dispatcher.BeginInvoke(() => { if (all != null) had = all.Select(t => t.Id).ToHashSet(); })); // what's there already isn't news
+            link.ReadToasts(all => Dispatcher.BeginInvoke(() => { if (all != null) had.UnionWith(all.Select(t => t.Id)); })); // what's there already isn't news
             toastWatch = new(() => link.ReadToasts(all => Dispatcher.BeginInvoke(() => { if (all != null) Came(all); })));
             HidePopups();
         }));

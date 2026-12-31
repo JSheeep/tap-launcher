@@ -3,6 +3,12 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.39.1 (Dec 30, 2026)
+- An update that was found stays found, and downloads right away
+- Closing Winnow doesn't stop an update, and now it says so
+- See how far an update is in the bar
+- Notifications can be turned on in the welcome: `take the tour`
+
 ## 0.39.0 (Dec 30, 2026)
 - Notifications slide up from the bottom: `show notifications`
 - The ones you miss wait in the full list
