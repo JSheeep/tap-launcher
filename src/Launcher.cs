@@ -1774,7 +1774,7 @@ sealed partial class Launcher : Window
         var could = seeking || q.Length < 3 || said.Count + daily.Count + res.Count > 0 ? [] : Catalog.Find(asked, 3).Where(c => !c.Try.Equals(q) && best.All(b => b.Title != c.Title)).Take(best.Count + found.Count == 0 ? 3 : q.Length > 3 ? 1 : 0).Select(CanItem).ToList();
         if (could.Count > 0) missed = "";
         var last = FallbackRows(asked, res.Count + best.Count + found.Count + could.Count == 0);
-        if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && (res[0].Key is "timer" or "unit" or "calc" || res[0].Key.StartsWith("pc") || res[0].Key.StartsWith("wx"))) last = last.Take(1).ToList(); // it was understood
+        if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && (res[0].Key is "timer" or "unit" or "calc" || res[0].Key.StartsWith("pc") || res[0].Key.StartsWith("wx") || res[0].Key.StartsWith("asknote") || res[0].Key is "ai:ask" or "ai:clip" or "ai:none")) last = last.Take(1).ToList(); // it was understood
         else if (best.Count > 0 && !asked.EndsWith('?')) last = last.Take(1).ToList(); // three words can be a name as well
         int room = MaxRows - Math.Max(1, last.Count) - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
         if (res.Count > 0 && res[0] is { Key: "calc" or "unit", Verb: "Copy" }) res[0].Big = true;

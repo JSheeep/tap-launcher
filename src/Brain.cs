@@ -315,7 +315,7 @@ static class Brain
         ("sum", "Sum it up", Glyphs.Rows, "Sum up this text in a few short sentences, in the language it's written in. Keep names, numbers and dates as they are."),
         ("fix", "Fix the writing", Glyphs.Check, "Fix the spelling, grammar and punctuation of this text. Keep its words, tone, language and line breaks where they're fine already. Answer with only the fixed text."),
         ("short", "Make it shorter", Glyphs.Caret, "Make this text shorter and clearer. Keep the meaning, the tone, the language, and every name, number and date. Answer with only the new text."),
-        ("reply", "Draft a reply", Glyphs.Out, "Write a reply to this message, for the person who got it to send. Keep it short, natural and friendly, in the language of the message. Don't make up facts, names, times or reasons: put something like [time] where one is needed. Answer with only the reply, without a subject line."),
+        ("reply", "Draft a reply", Glyphs.Out, "Write a reply to this message, for the person who got it to send. Keep it short, natural and friendly, in the language of the message. Don't make up facts, names, times or reasons: if the reply can't do without one you don't know, put a word for it in square brackets, and otherwise use no brackets at all. Answer with only the reply, without a subject line."),
         ("explain", "Explain it", Glyphs.Bulb, "Explain this in simple words, in a few sentences.")
     ];
 

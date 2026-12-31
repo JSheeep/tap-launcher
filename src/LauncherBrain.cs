@@ -199,7 +199,7 @@ sealed partial class Launcher
             yield return new()
             {
                 Key = "chat:answer", Title = t.Answer, Wraps = true, Long = true, Glyph = Glyphs.Spark, Heading = Short(t.Shown), Verb = !t.Done ? "Stop" : t.Pastes ? "Paste" : "Copy", Run = use,
-                More = t.Done ? [("Copy", () => { if (Copy(whole)) Say("Copied"); }), ("Paste where you were", () => Paste(whole)), ("Save it as a note", () => { NewNote(whole).Run?.Invoke(); Say("Saved to your notes"); })] : null
+                More = t.Done ? [t.Pastes ? ("Copy", () => { if (Copy(whole)) Say("Copied"); }) : ("Paste where you were", () => Paste(whole)), ("Save it as a note", () => { NewNote(whole).Run?.Invoke(); Say("Saved to your notes"); })] : null
             };
         }
         if (t.From != null && t.Done)
