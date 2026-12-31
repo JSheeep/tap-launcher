@@ -238,12 +238,7 @@ sealed partial class Launcher
             Run = () =>
             {
                 var d = new Microsoft.Win32.OpenFolderDialog { Title = video ? "Where recordings go" : "Where screenshots go", InitialDirectory = Directory.Exists(dir) ? dir : "" };
-                menuOpen = true; // the dialog comes to the front, which isn't you clicking away
-                bool? ok;
-                try { ok = d.ShowDialog(this); } finally { menuOpen = false; }
-                Activate();
-                box.Focus();
-                if (ok != true) return false;
+                if (Ask(() => d.ShowDialog(this) == true ? d.FolderName : null) == null) return false;
                 try
                 {
                     string test = System.IO.Path.Combine(d.FolderName, $"winnow {Guid.NewGuid():N}.tmp");

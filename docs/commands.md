@@ -348,6 +348,14 @@ Opens about sixty settings that are deep inside Windows, right where they are.
 
 `mouse acceleration` · `screen timeout` · `default browser` · `environment variables` · `device manager`
 
+### Take your setup to another PC
+
+Saves your settings, pins, commands, snippets, scenes and rules in one file, and loads them on another PC.
+
+`back up settings` · `restore settings`
+
+It's a copy you make by hand, so later changes don't follow by themselves. [More in the guide](guide.md#back-up-and-restore)
+
 ## By itself
 
 ### Do two things at once

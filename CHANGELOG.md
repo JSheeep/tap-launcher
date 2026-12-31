@@ -3,6 +3,12 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.48.0 (Dec 31, 2026)
+- Your whole setup in one file, for another PC: `back up settings`
+- And back from that file, with a way to undo it: `restore settings`
+- Updates can wait until you check for them: `updates`
+- What Winnow keeps and when it goes online, on one page: PRIVACY.md
+
 ## 0.47.0 (Dec 31, 2026)
 - What each command does, other ways to say it and its limits: `?`
 - Press Tab on any command for those details, also on suggestions

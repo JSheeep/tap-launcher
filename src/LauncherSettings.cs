@@ -19,7 +19,7 @@ sealed partial class Launcher
     ];
 
     const string LookPage = "Look", WindowsPage = "Windows", SearchPage = "Search", CapturePage = "Capture and shortcuts";
-    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages or RulesPage or ClipSkips or Snips or CityPage;
+    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages or RulesPage or ClipSkips or Snips or CityPage or BackupPage;
 
     /// Everything that can be set, with other words people might type for it, and the page it's on.
     List<(Item item, string words, string page)> AllSettings()
@@ -95,6 +95,7 @@ sealed partial class Launcher
         Add(Flip("Record sound", Glyphs.Speaker, cfg.RecordSound, v => cfg.RecordSound = v), "video recording audio");
         
         page = ""; // under More, and found by typing it
+        Add(Choice("Updates", Glyphs.Down, ["Download by themselves", "Only when I check"], cfg.AskForUpdates ? 1 : 0, i => cfg.AskForUpdates = i == 1), "automatic update check download online internet github off");
         Add(Flip("Get test versions", Glyphs.Tool, cfg.TestVersions, SetTests), "beta preview early updates pre-release");
         return res;
     }
@@ -119,7 +120,8 @@ sealed partial class Launcher
         yield return new() { Key = "more", Title = moreOpen ? "Less" : "More", Glyph = moreOpen ? "M6 15l6-6 6 6" : Glyphs.More, Verb = moreOpen ? "Close" : "Show", Run = () => { moreOpen = !moreOpen; moved = true; Render(false); return false; } };
         if (!moreOpen) yield break;
         yield return Page(ReportPage, Glyphs.Info, "");
-        yield return AllSettings().First(s => s.item.Title == "Get test versions").item;
+        yield return Page(BackupPage, Glyphs.Disk, "Your setup in one file");
+        foreach (var i in SettingsOn("")) yield return i;
         yield return new() { Key = "more:github", Title = "Open on GitHub", Glyph = Glyphs.Web, Right = "In your browser", Run = () => Shell.Open(Updates.Page) };
         yield return new() { Key = "more:folder", Title = "Open the settings folder", Glyph = Glyphs.Folder, Run = () => { Directory.CreateDirectory(Config.Folder); return Shell.Open(Config.Folder); } };
         yield return new() { Key = "more:forget", Title = "Forget what I pick most", Glyph = Glyphs.Trash, Verb = "Forget", Confirm = "Press Enter again to forget", Run = () => { cfg.Uses.Clear(); cfg.Habits.Clear(); cfg.Save(); Say("Forgotten"); Render(false); return false; } };

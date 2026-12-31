@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md). Looking for one thing? See [every command](commands.md).
 
-**On this page:** [Keys](#keys) · [All commands](#all-commands) · [Your own commands](#your-own-commands) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [System](#system) · [Notes](#notes) · [Weather](#weather) · [Clipboard](#clipboard) · [Snippets](#snippets) · [Window layouts](#window-layouts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [All commands](#all-commands) · [Your own commands](#your-own-commands) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [System](#system) · [Notes](#notes) · [Weather](#weather) · [Clipboard](#clipboard) · [Snippets](#snippets) · [Window layouts](#window-layouts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Back up and restore](#back-up-and-restore) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -302,6 +302,16 @@ If Winnow is ever ended from Task Manager or by a crash, the taskbar and Winnow 
 ## The Start button
 
 In Settings, **Start button** can open Winnow instead of Start. Choose **Opens Winnow, with its icon** to also put Winnow's icon over the Windows logo. It comes in light and dark, to match your taskbar. Nothing in Windows is changed: the icon sits on top, and it's gone when Winnow is. Right-click still opens the Windows menu.
+
+## Back up and restore
+
+Type `back up settings` to save your setup in one file: settings, pins, commands, snippets, scenes, rules and reminders that repeat. Turn on **Include my notes** to add those. What you copied and your Todoist key are never in it.
+
+On the other PC, type `restore settings` and choose the file. Winnow shows what's in it first, and what isn't on that PC, like an app you pinned. Then it starts again with that setup. Your notes there stay, and new ones are added.
+
+**Go back to the setup before that**, on the same page, undoes it. Sound outputs and refresh rates in a scene are skipped where they don't exist.
+
+It's a copy, so later changes don't follow by themselves. Anyone who opens the file can read what's in it, and commands in it can start programs, so only use a file you made yourself.
 
 ## Updates
 

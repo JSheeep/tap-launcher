@@ -81,6 +81,7 @@ sealed class Config
     public string VideoFolder { get; set; } = "";
     public bool FoxTabs { get; set; } = true;        // Firefox, Zen and the like: from a file they keep, so it costs them nothing
     public bool FindTabs { get; set; }               // Chrome, Edge and the like: off, since they do more work once something reads their windows
+    public bool AskForUpdates { get; set; }          // and never goes looking for them by itself
     public bool TestVersions { get; set; }           // the ones that not everyone gets yet
     public bool FindBookmarks { get; set; } = true;
     public Dictionary<string, int> Signs { get; set; } = new(); // emoji, and how often each was used
@@ -159,16 +160,16 @@ sealed class Config
     /// What this has led to at least twice.
     public string? Usual(string typed) => Habits.TryGetValue(typed, out var h) && h.Times >= 2 ? h.Pick : null;
 
-    public void Save()
+    /// Another setup has been put in place, and this one is only here until Winnow starts again.
+    public static bool Closed;
+    public void Save() { if (!Closed) try { Write(); } catch (Exception ex) { Log.Write("save", ex); } }
+
+    internal void Write()
     {
-        try
-        {
-            Directory.CreateDirectory(Folder);
-            string tmp = FilePath + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
-            File.Move(tmp, FilePath, true);
-        }
-        catch (Exception ex) { Log.Write("save", ex); }
+        Directory.CreateDirectory(Folder);
+        string tmp = FilePath + ".tmp";
+        File.WriteAllText(tmp, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        File.Move(tmp, FilePath, true);
     }
 
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";

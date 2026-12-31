@@ -116,6 +116,9 @@ static class Catalog
         new(Pc, "Go to one Windows setting", "mouse acceleration", "control panel default browser device manager environment variables screen timeout", Glyphs.Gear)
             { About = "Opens about sixty settings that are deep inside Windows, right where they are.", Also = ["screen timeout", "default browser", "environment variables", "device manager"] },
 
+        new(Pc, "Take your setup to another PC", "back up settings", "backup restore export import settings save transfer new computer reinstall", Glyphs.Disk)
+            { About = "Saves your settings, pins, commands, snippets, scenes and rules in one file, and loads them on another PC.", Also = ["restore settings"], Note = "It's a copy you make by hand, so later changes don't follow by themselves.", Section = "back-up-and-restore" },
+
         new(Auto, "Do two things at once", "dark mode and volume 20", "both together several and", Glyphs.Layers)
             { About = "Join commands with and. It only runs when every part is understood.", Also = ["open spotify and volume 40"] },
         new(Auto, "Do it only for a while", "volume 20 for an hour", "temporary until then back", Glyphs.Clock)

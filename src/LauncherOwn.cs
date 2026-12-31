@@ -274,15 +274,8 @@ sealed partial class Launcher
     bool Choose(bool folder)
     {
         string got = "";
-        menuOpen = true; // the dialog comes to the front, which isn't you clicking away
-        try
-        {
-            if (folder) { var d = new Microsoft.Win32.OpenFolderDialog { Title = "What it opens" }; if (d.ShowDialog(this) == true) got = d.FolderName; }
-            else { var d = new Microsoft.Win32.OpenFileDialog { Title = "What it opens or runs", DereferenceLinks = true }; if (d.ShowDialog(this) == true) got = d.FileName; }
-        }
-        finally { menuOpen = false; }
-        Activate();
-        box.Focus();
+        if (folder) { var d = new Microsoft.Win32.OpenFolderDialog { Title = "What it opens" }; got = Ask(() => d.ShowDialog(this) == true ? d.FolderName : null) ?? ""; }
+        else { var d = new Microsoft.Win32.OpenFileDialog { Title = "What it opens or runs", DereferenceLinks = true }; got = Ask(() => d.ShowDialog(this) == true ? d.FileName : null) ?? ""; }
         if (got == "") return false;
         box.Text = $"\"{got}\"";
         box.CaretIndex = box.Text.Length;

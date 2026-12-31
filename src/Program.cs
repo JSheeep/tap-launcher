@@ -36,7 +36,7 @@ static class Program
             if ((DateTime.Now - Process.GetCurrentProcess().StartTime).TotalSeconds > 20)
                 try { Process.Start(Environment.ProcessPath!, "--quiet --restarted"); } catch { }
         };
-        return Run(args.Contains("--quiet"), args.Contains("--updated"), show);
+        return Run(args.Contains("--quiet"), args.Contains("--updated"), args.Contains("--restored"), show);
     }
 
     /// Quits a program that runs as administrator. Winnow starts itself for this, after Windows has asked you, and it's over when the program is gone.
@@ -56,7 +56,7 @@ static class Program
 
     // Kept apart so nothing from WPF loads before the screen-scaling call above.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    static int Run(bool quiet, bool updated, EventWaitHandle show)
+    static int Run(bool quiet, bool updated, bool restored, EventWaitHandle show)
     {
         var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
         app.DispatcherUnhandledException += (_, e) => { Log.Write("ui", e.Exception); e.Handled = true; };
@@ -71,7 +71,7 @@ static class Program
         new Thread(() => { try { if (quit.WaitOne()) app.Dispatcher.BeginInvoke(() => app.Shutdown()); } catch (ObjectDisposedException) { } }) { IsBackground = true }.Start();
         try { Config.RepairStartup(); } catch (Exception ex) { Log.Write("startup entry", ex); }
         new Thread(() => { while (show.WaitOne()) app.Dispatcher.BeginInvoke(() => w.Open()); }) { IsBackground = true }.Start();
-        if (!quiet) app.Dispatcher.BeginInvoke(() => w.Start(updated), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        if (!quiet) app.Dispatcher.BeginInvoke(() => { w.Start(updated); if (restored) w.Restored(); }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         app.Exit += (_, _) => { Keeper.Leave(); Clips.Finish(); w.FinishRecording(); w.LendPopups(); Taskbar.Return(true); Tray.Stop(); };
         int code = app.Run();
         GC.KeepAlive(key);
