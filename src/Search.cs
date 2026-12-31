@@ -46,6 +46,7 @@ sealed class Item
     public Action<int>? Take;
     public Func<string>? ReadRight; // text at the right that keeps changing, like a countdown
     public (string text, Action run)[]? More; // extra actions behind Ctrl K
+    public Func<string?>? Back;   // how it is now, in words that put it back like that. Asked right before it runs
     public Func<bool>? Run;       // returns true when the launcher should close
 }
 

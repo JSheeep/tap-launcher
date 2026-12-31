@@ -18,6 +18,7 @@ sealed class Countdown
     public string Name { get; set; } = "";
     public DateTime End { get; set; }
     public string Does { get; set; } = "";  // what happens then, instead of only saying that it's time
+    public string Every { get; set; } = ""; // and then again, like Sayings writes it
     public bool Steam { get; set; }         // and that's when Steam has nothing left to download
     public string Left()
     {
@@ -25,6 +26,7 @@ sealed class Countdown
         var t = End - DateTime.Now;
         if (t < TimeSpan.Zero) t = TimeSpan.Zero;
         t = TimeSpan.FromSeconds(Math.Ceiling(t.TotalSeconds));
+        if (t.TotalDays >= 2) return (int)Math.Round(t.TotalDays) + " days";
         return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
     }
 }
@@ -48,9 +50,9 @@ sealed class Timers
         if (cfg.Timers.Count > 0) watch.Start();
     }
 
-    public void Add(string name, TimeSpan length)
+    public void Add(string name, TimeSpan length, string every = "")
     {
-        cfg.Timers.Add(new() { Name = name, End = DateTime.Now + length });
+        cfg.Timers.Add(new() { Name = name, End = DateTime.Now + length, Every = every });
         cfg.Timers.Sort((a, b) => a.End.CompareTo(b.End));
         cfg.Save();
         watch.Start();
@@ -60,10 +62,10 @@ sealed class Timers
     public void Remove(Countdown t) { cfg.Timers.Remove(t); cfg.Save(); Changed?.Invoke(); }
 
     /// Something to do at that time, or once Steam is done. There's one plan for the PC itself: a new one takes the place of the last.
-    public void Plan(string name, string does, DateTime? at)
+    public void Plan(string name, string does, DateTime? at, string every = "")
     {
         if (Phrases.Powers.Contains(does)) cfg.Timers.RemoveAll(t => Phrases.Powers.Contains(t.Does));
-        cfg.Timers.Add(new() { Name = name, Does = does, End = at ?? DateTime.MaxValue, Steam = at == null });
+        cfg.Timers.Add(new() { Name = name, Does = does, End = at ?? DateTime.MaxValue, Steam = at == null, Every = every });
         cfg.Timers.Sort((a, b) => a.End.CompareTo(b.End));
         cfg.Save();
         quiet = 0;
@@ -71,6 +73,8 @@ sealed class Timers
         watch.Start();
         Changed?.Invoke();
     }
+
+    static string First(string s) => char.ToUpper(s[0]) + s[1..];
 
     /// These come with a minute to say no.
     static TimeSpan Early(Countdown t) => t.Does is "Shut down" or "Restart" or "Sleep" or "Sign out" ? TimeSpan.FromMinutes(1) : TimeSpan.Zero;
@@ -82,11 +86,18 @@ sealed class Timers
         var done = cfg.Timers.Where(t => t.End != DateTime.MaxValue && t.End - Early(t) <= now).ToList();
         if (cfg.Timers.Count == done.Count) watch.Stop();
         if (done.Count == 0) return;
-        foreach (var t in done) cfg.Timers.Remove(t);
+        foreach (var t in done)
+        {
+            cfg.Timers.Remove(t);
+            if (t.Every != "") cfg.Timers.Add(new() { Name = t.Name, Does = t.Does, Every = t.Every, End = Sayings.Next(t.Every, t.End, now + Early(t)) });
+        }
+        cfg.Timers.Sort((a, b) => a.End.CompareTo(b.End));
+        if (cfg.Timers.Count > 0) watch.Start();
         cfg.Save(); // before anything else, or it would happen again after a restart
         Changed?.Invoke();
         foreach (var t in done)
-            if (t.Does == "") Notice.Show(t.Name == "" ? "Time's up" : t.Name, t.Name == "" ? "Your timer finished" : "Time's up");
+            if (t.Does == "") Notice.Show(t.Name == "" ? "Time's up" : t.Name, t.Every != "" ? First(Sayings.Often(t.Every, t.End)) : t.Name == "" ? "Your timer finished" : "Time's up",
+                t.Every == "" ? null : () => { cfg.Timers.RemoveAll(o => o.Every == t.Every && o.Name == t.Name && o.Does == ""); cfg.Save(); Changed?.Invoke(); });
             else if (now - t.End < TimeSpan.FromSeconds(90)) Due?.Invoke(t); // not when the PC was off or asleep then, and that's long past
     }
 
@@ -163,9 +174,9 @@ sealed class Notice : Window
     readonly DispatcherTimer beat = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
     /// A finished timer. It stays until it's dismissed, and rings once more after a minute.
-    public static void Show(string title, string text)
+    public static void Show(string title, string text, Action? stop = null)
     {
-        var n = new Notice(title, text, null, [("Done", null)]);
+        var n = new Notice(title, text, null, stop == null ? [("Done", null)] : [("Stop these", stop), ("Done", null)]);
         n.Put();
         Ring();
         var again = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };

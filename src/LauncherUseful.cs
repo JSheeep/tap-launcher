@@ -278,7 +278,7 @@ sealed partial class Launcher
         if (freshSeen) freshPath = ""; // it had its moment
         LetGo();
         carrying = false;
-        taken = takenWhole = askedFor = "";
+        taken = takenWhole = askedFor = teaching = filesAsked = "";
         takenLines = 0;
         LeaveBinding();
         drivesAsked = false;

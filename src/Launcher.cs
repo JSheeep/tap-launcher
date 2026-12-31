@@ -333,6 +333,7 @@ sealed partial class Launcher : Window
         ListenForKeys();
         BuildTour();
         WatchClosing();
+        Mind();
         WatchDownloads();
         if (cfg.KeepClips) Clips.AddClipboardFormatListener(hwnd);
         Native.SetWindowLongPtr(hwnd, -20, Native.GetWindowLongPtr(hwnd, -20) | 0x80); // keep it out of Alt+Tab
@@ -911,7 +912,7 @@ sealed partial class Launcher : Window
 
     void Run(Item item, bool admin = false)
     {
-        if (item.Run == null) return;
+        if (item.Run == null || Learned(item)) return;
         if (item.Confirm != null && awaitingConfirm != item)
         {
             awaitingConfirm = item;
@@ -920,13 +921,21 @@ sealed partial class Launcher : Window
             return;
         }
         if (Query != "" && item.Learn != null) { cfg.Learn(Query.ToLowerInvariant(), item.Learn); cfg.Save(); }
+        string said = Query;
+        var (back, had) = (item.Back?.Invoke(), cfg.Timers.ToList());
         if (item.AppId != null)
         {
             Count(item.AppId);
+            Keep(item, said, back, had);
             if (!(admin ? Shell.Open(item.IconPath!, true) : item.Run())) { Say("Couldn't open " + item.Title); return; }
             Dismiss(false);
         }
-        else if (item.Run()) Dismiss(false);
+        else
+        {
+            bool close = item.Run();
+            Keep(item, said, back, had);
+            if (close) Dismiss(false);
+        }
     }
 
     void Count(string app) { cfg.Uses[app] = cfg.Uses.GetValueOrDefault(app) + 1; cfg.Save(); }
@@ -953,7 +962,7 @@ sealed partial class Launcher : Window
         barNote.Visibility = line != "" ? Visibility.Visible : Visibility.Collapsed;
         barNews.Visibility = justUpdated && line == "" ? Visibility.Visible : Visibility.Collapsed;
         if (justUpdated) ((TextBlock)barNews.Content).Text = $"  See what's new in {Updates.Current}  ";
-        var next = cfg.Timers.FirstOrDefault();
+        var next = Coming().FirstOrDefault();
         barTimer.Visibility = next != null && line == "" ? Visibility.Visible : Visibility.Collapsed;
         if (next != null) ((TextBlock)barTimer.Content).Text = $"  {(next.Name == "" ? "Timer" : next.Name.Length > 18 ? next.Name[..18] + "…" : next.Name)}  {next.Left()}  ";
         barLow.Visibility = LowBattery is { } low && line == "" ? Visibility.Visible : Visibility.Collapsed;
@@ -1226,7 +1235,7 @@ sealed partial class Launcher : Window
 
     Item TimerItem(Countdown t) => new()
     {
-        Key = "t:" + t.End.Ticks, Title = t.Name == "" ? "Timer" : t.Name, By = t.Does == "" || t.Steam ? "" : Phrases.Say(t.End, DateTime.Now), Glyph = Glyphs.Clock, Right = t.Left(), ReadRight = t.Left, Verb = "Cancel", Confirm = "Press Enter again to cancel",
+        Key = "t:" + t.End.Ticks, Title = t.Name == "" ? "Timer" : t.Name, By = t.Every != "" ? First(Sayings.Often(t.Every, t.End)) : t.Does == "" || t.Steam ? "" : Phrases.Say(t.End, DateTime.Now), Glyph = Glyphs.Clock, Right = t.Left(), ReadRight = t.Left, Verb = "Cancel", Confirm = "Press Enter again to cancel",
         Run = () => { timers.Remove(t); return false; }
     };
 
@@ -1289,7 +1298,7 @@ sealed partial class Launcher : Window
     /// A speaker or headset. Choosing it sends the sound there, and the list stays so you see the check move.
     Item OutputItem(AudioDevice o) => new()
     {
-        Key = o.Id, Learn = o.Id, Title = NameOf(o), Glyph = Glyphs.Outputs.FirstOrDefault(g => g.name == IconOf(o)).path ?? Glyphs.Output, OutputId = o.Id, Tick = o.Current, Verb = "Use this output",
+        Key = o.Id, Learn = o.Id, Title = NameOf(o), Glyph = Glyphs.Outputs.FirstOrDefault(g => g.name == IconOf(o)).path ?? Glyphs.Output, OutputId = o.Id, Tick = o.Current, Verb = "Use this output", Back = () => outputs.FirstOrDefault(x => x.Current) is { } was && was.Id != o.Id ? "sound to " + NameOf(was).ToLowerInvariant() : null,
         Run = o.Current ? null : () =>
         {
             if (!Audio.SetOutput(o.Id)) Say("Windows didn't allow that change");
@@ -1317,12 +1326,12 @@ sealed partial class Launcher : Window
 
     Item? RateItem() => rate <= 1 ? null : new() { Opens = true, Key = Rates, Title = Rates, Glyph = Glyphs.Pulse, Right = rate + " Hz", Verb = "Open", Learn = Rates, Run = () => { Go(Rates); return false; } };
 
-    Item? HdrItem() => hdr is not { } h ? null : new() { Key = "hdr", Title = "HDR", Glyph = Glyphs.Half, Switch = h, Verb = h ? "Turn off" : "Turn on", Learn = "hdr", Run = () => { SetHdr(!h); return false; } };
+    Item? HdrItem() => hdr is not { } h ? null : new() { Key = "hdr", Title = "HDR", Glyph = Glyphs.Half, Switch = h, Back = () => h ? "turn on hdr" : "turn off hdr", Verb = h ? "Turn off" : "Turn on", Learn = "hdr", Run = () => { SetHdr(!h); return false; } };
 
     Item DarkItem()
     {
         bool dark = Config.WindowsIsDark;
-        return new() { Key = "dark", Title = "Dark mode", Glyph = Glyphs.Moon, Switch = dark, Verb = dark ? "Turn off" : "Turn on", Learn = "dark", Run = () => { SetDark(!dark); return false; } };
+        return new() { Key = "dark", Title = "Dark mode", Glyph = Glyphs.Moon, Switch = dark, Back = () => dark ? "turn on dark mode" : "turn off dark mode", Verb = dark ? "Turn off" : "Turn on", Learn = "dark", Run = () => { SetDark(!dark); return false; } };
     }
 
     void SetHdr(bool on)
@@ -1360,7 +1369,7 @@ sealed partial class Launcher : Window
         if (view == Home)
         {
             if (media != null && cfg.ShowMusic) res.Add(new() { Key = "media", Title = media.Title, By = media.Artist, IsMedia = true, Verb = "Open app", Run = () => { OpenPlaying(); return false; } });
-            foreach (var t in cfg.Timers) res.Add(TimerItem(t));
+            foreach (var t in Coming()) res.Add(TimerItem(t));
             res.AddRange(ToastRows());
             if (cfg.AsTaskbar)
             {
@@ -1480,7 +1489,8 @@ sealed partial class Launcher : Window
         else if (view == ReportPage) res.AddRange(ReportRows());
         else if (view == SystemPage) res.AddRange(StatRows());
         else if (view == Languages) res.AddRange(LanguageRows());
-        else if (view == MissedPage) res.AddRange(MissedRows());
+        else if (view == RulesPage) res.AddRange(RuleRows());
+        else if (view == MissedPage) { res.AddRange(MissedRows()); res.AddRange(TaughtRows()); }
         else
         {
             res.AddRange((devices ?? []).Select(DeviceItem));
@@ -1518,7 +1528,8 @@ sealed partial class Launcher : Window
         var res = new List<Item>();
         string q = text.ToLowerInvariant();
         string asked = text;
-        text = Phrases.Timer(text);
+        if (Taught(q) is { } known) return known;
+        text = Phrases.Timer(q.Contains("timer") ? Sayings.Digits(text) : text);
         if (Timers.Read(text) is { } timer && !Regex.IsMatch(text, @"^timer (until|till|til|at)\b", RegexOptions.IgnoreCase))
             res.Add(timer.length > TimeSpan.Zero
                 ? new() { Key = "timer", Title = $"Start a timer for {Timers.Words(timer.length)}", By = timer.name, Glyph = Glyphs.Clock, Verb = "Start", Run = () => { timers.Add(timer.name, timer.length); return true; } }
@@ -1536,18 +1547,30 @@ sealed partial class Launcher : Window
         if (whole) { res.AddRange(FallbackRows(text, false).Take(1)); return res; }
         if (q.Length > 2 && "volume".StartsWith(q) && VolumeItem() is { } loud) res.Add(loud);
         if (q.Length > 3 && "brightness".StartsWith(q) && BrightnessItem() is { } bright) res.Add(bright);
-        if (Units.Convert(text) is { } unit)
+        if ((Units.Convert(text) ?? Units.Convert(Sayings.Digits(text))) is { } unit)
             res.Add(new() { Key = "unit", Title = unit.answer, By = unit.from, Right = "Conversion", Glyph = Glyphs.Swap, Verb = "Copy", Run = () => Copy(unit.answer) });
         else if (Worked(text) is { } worked) res.Add(worked);
         else if (Search.Calculate(text) is { } answer)
             res.Add(new() { Key = "calc", Title = answer, By = text, Right = "Answer", Glyph = Glyphs.Calc, Verb = "Copy", Run = () => Copy(answer.Replace(",", "")) });
+        else if (said.Count == 0 && Sayings.Sum(text, Search.Calculate) is { } sum)
+            res.Add(new() { Key = "calc", Title = sum.answer, By = sum.by, Right = "Answer", Glyph = Glyphs.Calc, Verb = "Copy", Run = () => Copy(sum.answer.Split(' ')[0].Replace(",", "")) });
         if (Timers.Read(text) == null && Timers.Short(text) is { } quick)
             res.Add(new() { Key = "timer", Title = $"Start a timer for {Timers.Words(quick.length)}", By = quick.name, Glyph = Glyphs.Clock, Verb = "Start", Run = () => { timers.Add(quick.name, quick.length); return true; } });
         string path = Environment.ExpandEnvironmentVariables(text.Trim('"'));
         if (path.Length > 2 && path[1] == ':' && (Directory.Exists(path) || File.Exists(path)))
             res.Add(FileItem(new(path, path, Directory.Exists(path))));
 
-        if (said.Count == 0) res.AddRange(Answers(asked));
+        if (said.Count == 0 && !seeking)
+        {
+            res.AddRange(MoreAnswers(asked));
+            if (res.Count == 0 && FilesFrom(asked) is { Count: > 0 } dated)
+            {
+                var others = FallbackRows(asked, false).Take(1).ToList();
+                others[0].Gap = true;
+                return [.. dated, .. others];
+            }
+        }
+        if (said.Count == 0 && res.Count == 0) res.AddRange(Answers(asked));
         if (said.Count == 0) res.AddRange(StatAnswers(q));
         var daily = Daily(asked).ToList();
         res.AddRange(daily);
@@ -1616,9 +1639,10 @@ sealed partial class Launcher : Window
         }
         if (q.Length > 4 && Words(WhatsNew, "changelog changes version versions updated release notes news update whats") is > 0 and var nw) scored.Add((nw + 40, NewsPage()));
         if (q.Length > 2 && Words(ReportPage, "bug issue feedback broken error contact support log") is > 0 and var rp) scored.Add((rp + 40, Page(ReportPage, Glyphs.Info, "")));
-        if (q.Length > 2 && (cfg.KeepMisses || q.Length > 5) && Words(MissedPage, "misses missed unknown list winnow") is > 0 and var ms && Misses.All().Count is > 0 and var many) scored.Add((ms + 60, Page(MissedPage, Glyphs.File, many.ToString())));
+        if (q.Length > 2 && (cfg.KeepMisses || q.Length > 5) && Words(MissedPage, "misses missed unknown list winnow") is > 0 and var ms && Misses.All().Count + cfg.Taught.Count is > 0 and var many) scored.Add((ms + 60, Page(MissedPage, Glyphs.File, many.ToString())));
         if (q.Length > 2 && Words(SystemPage, "stats performance hardware monitor cpu gpu ram memory temperature temps fans processor graphics usage specs info information pc") is > 0 and var sy) scored.Add((sy + 80 + ours, SystemRow()));
         if (Words(Tips, "help how what can guide tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(Tips, Glyphs.Bulb, "What Winnow can do")));
+        if (q.Length > 2 && Words(RulesPage, "rules automations automatic triggers whenever") is > 0 and var ru) scored.Add((ru + 60, Page(RulesPage, Glyphs.Spark, cfg.Rules.Count > 0 ? cfg.Rules.Count.ToString() : "")));
         if (q.Length > 2 && Words("Take the tour", "welcome opening intro") is > 0 and var tr) scored.Add((tr + 50, TourRow()));
         if (q.Length > 2 && Words(CapturePage, "hotkeys keyboard keys") is > 0 and var kp) scored.Add((kp + 70 + ours, Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys")));
         if (Words(Links, "shortcuts links quicklinks keywords websites") is > 0 and var lk) scored.Add((lk + 60 + ours, Page(Links, Glyphs.Link, "")));
@@ -1715,6 +1739,7 @@ sealed partial class Launcher : Window
         res.AddRange(shownFiles);
         if (res.Count > 0 && res[0].SceneOf != null) res[0].Chips = true;
         res.AddRange(last);
+        if (missed != "" && teaching == "" && missed.Length > 3 && missed == Query) res.Add(TeachRow(missed));
         return res;
     }
 
@@ -1724,7 +1749,7 @@ sealed partial class Launcher : Window
         string keep = fromTop || selected >= rows.Count ? "" : rows[selected].Item.Key;
         if (fromTop) moved = false;
         awaitingConfirm = null;
-        hint.Text = view switch { Home => "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => "Paste a link", AddWord => "Word to type for it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
+        hint.Text = view switch { Home => teaching != "" ? $"What should “{Short(teaching)}” do?" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => "Paste a link", AddWord => "Word to type for it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;

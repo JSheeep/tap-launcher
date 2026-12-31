@@ -40,6 +40,29 @@ static class Check
         return (right, wrong);
     }
 
+    /// The longer sentences, on a Thursday at 2 in the afternoon: "kind | what's said = what it's read as".
+    public static (int right, List<string> wrong) Longer(string[] lines)
+    {
+        var now = new DateTime(2026, 12, 31, 14, 0, 0);
+        var us = System.Globalization.CultureInfo.InvariantCulture;
+        string At(DateTime? d) => d?.ToString("ddd HH:mm", us) ?? "?";
+        int right = 0;
+        var wrong = new List<string>();
+        foreach (var l in lines.Where(l => l.Trim() != "" && l[0] != '#'))
+        {
+            if (l.Split(" | ", 2) is not [var kind, var rest] || rest.LastIndexOf(" = ", StringComparison.Ordinal) is not (> 0 and var cut)) { wrong.Add("can't read " + l); continue; }
+            string said = rest[..cut], meant = rest[(cut + 3)..], got = (kind switch
+            {
+                "digits" => Sayings.Digits(said), "mend" => Sayings.Mend(said, _ => false), "undo" => Sayings.Undoes(said) ? "yes" : null, "meant" => Sayings.Meant(said), "zone" => Sayings.Zone(said),
+                "while" => Sayings.While(said, now) is { } w ? $"{w.does}; {(w.app != "" ? w.app : At(w.until))}" : null, "every" => Sayings.Every(said, now) is { } e ? $"{e.rest}; {e.every}; {At(e.first)}" : null,
+                "when" => Sayings.When(said).Select(r => $"{Sayings.Says(r)}: {r.Does}").FirstOrDefault(), "win" => Sayings.Windows(said) is { } x ? string.Join("; ", x.names.Prepend(x.deed)) : null,
+                "files" => Sayings.Files(said, now) is { } f ? $"{f.Words}; {f.Kind}; {f.From?.ToString("MM-dd", us)}..{f.To?.ToString("MM-dd", us)}; {f.Did}" : null, "sum" => Sayings.Sum(said, Search.Calculate)?.answer, "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
+            }) ?? "-";
+            if (got == meant) right++; else wrong.Add($"{l} (got {got})");
+        }
+        return (right, wrong);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static int Run(string folder)
     {
@@ -69,6 +92,11 @@ static class Check
         {
             var (right, wrong) = Sentences(File.ReadAllLines(@"tools\sentences.txt"));
             Say("sentences", wrong.Count == 0 && right > 100, $"{right} right{(wrong.Count > 0 ? ", wrong: " + string.Join(" / ", wrong.Take(20)) : "")}");
+        }
+        if (File.Exists(@"tools\longer.txt"))
+        {
+            var (right, wrong) = Longer(File.ReadAllLines(@"tools\longer.txt"));
+            Say("longer sentences", wrong.Count == 0 && right > 60, $"{right} right{(wrong.Count > 0 ? ", wrong: " + string.Join(" / ", wrong.Take(20)) : "")}");
         }
         Say("what's new", Changes.All.Count > 0 && Changes.All[0].Version == Updates.Current && Changes.All[0].Lines.Count > 0 && !Changes.All.Any(c => c.Lines.Any(l => l.text.Contains('`') || l.text.EndsWith(','))) && Clutter.Random("a50ae14a97940a8e10ee7c449d53c19c") && !Clutter.Random("facade") && !Clutter.Random("202612301831"), $"{Changes.All.Count} versions, newest {Changes.All.FirstOrDefault()?.Version}");
         foreach (bool tests in new[] { false, true })

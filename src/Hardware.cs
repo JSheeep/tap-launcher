@@ -50,6 +50,7 @@ static class Display
         return res;
     }
 
+    public static List<IntPtr> All() { var res = new List<IntPtr>(); EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (m, _, _, _) => { res.Add(m); return true; }, IntPtr.Zero); return res; }
     public static IntPtr Monitor(IntPtr window) => MonitorFromWindow(window, 2);
 
     public static string Device(IntPtr mon)

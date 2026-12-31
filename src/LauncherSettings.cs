@@ -19,7 +19,7 @@ sealed partial class Launcher
     ];
 
     const string LookPage = "Look", WindowsPage = "Windows", SearchPage = "Search", CapturePage = "Capture and shortcuts";
-    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages;
+    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages or RulesPage;
 
     /// Everything that can be set, with other words people might type for it, and the page it's on.
     List<(Item item, string words, string page)> AllSettings()
@@ -52,6 +52,8 @@ sealed partial class Launcher
         int[] stays = [3, 6, 10, 20, 0];
         if (cfg.News > 0 || cfg.Alerts) Add(Choice("Alerts stay for", Glyphs.Clock, ["3 seconds", "6 seconds", "10 seconds", "20 seconds", "Until I look"], Array.IndexOf(stays, cfg.AlertTime), i => WantsTab.Stay = cfg.AlertTime = stays[i]), "how long notification notifications attention duration time seconds bottom tab show up longer shorter");
         Add(Flip("Alert when a battery is low", Glyphs.Battery, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v), "headset mouse controller notifications warnings notify low");
+
+        Add(Page(RulesPage, Glyphs.Spark, cfg.Rules.Count > 0 ? cfg.Rules.Count.ToString() : ""), "rules automations when automatic");
 
         page = SearchPage;
         Add(new() { Key = Fallbacks, Title = Fallbacks, Glyph = Glyphs.Search, Right = string.Join(", ", ChosenFallbacks().Select(f => f.name)), Verb = "Open", Opens = true, Run = () => { Go(Fallbacks); return false; } }, "web search engine google duckduckgo bing brave startpage fallback commands ask claude chatgpt gpt perplexity gemini grok copilot ai question else");
@@ -145,7 +147,7 @@ sealed partial class Launcher
 
     Item Flip(string name, string glyph, bool on, Action<bool> set) => new()
     {
-        Key = name, Title = name, Glyph = glyph, Switch = on, Verb = on ? "Turn off" : "Turn on",
+        Key = name, Title = name, Glyph = glyph, Back = () => $"turn {(on ? "on" : "off")} {name.ToLowerInvariant()}", Switch = on, Verb = on ? "Turn off" : "Turn on",
         Run = () =>
         {
             set(!on);

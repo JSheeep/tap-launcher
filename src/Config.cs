@@ -114,6 +114,8 @@ sealed class Config
     public List<string>? Pins { get; set; }
     public List<string> TrayPins { get; set; } = new(); // tray icons that are always beside the time, in order
     public List<string> TrayOrder { get; set; } = new(); // the rest of them, once you've put those in an order
+    public List<Rule> Rules { get; set; } = new();   // things to do when something else happens
+    public Dictionary<string, Lesson> Taught { get; set; } = new(); // words it didn't know, and what they mean
     public string TranslateTo { get; set; } = "es";  // what English goes to when you don't say
     public Dictionary<string, int> Uses { get; set; } = new();
 

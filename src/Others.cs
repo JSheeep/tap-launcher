@@ -60,6 +60,34 @@ static class Others
         Put(a, area with { R = cut });
     }
 
+    /// left, right, max, min, or on to the other screen, in the same spot there. False: there's no other one.
+    public static bool Place(IntPtr h, string how)
+    {
+        if (how is "max" or "min") { ShowWindow(h, how == "max" ? 3 : 6); return true; }
+        static Native.MonitorInfo Of(IntPtr m) { var mi = new Native.MonitorInfo { size = Marshal.SizeOf<Native.MonitorInfo>() }; Native.GetMonitorInfoW(m, ref mi); return mi; }
+        var on = Display.Monitor(h);
+        var here = Of(on).work;
+        if (how is "left" or "right")
+        {
+            int half = here.L + (here.R - here.L) / 2;
+            Put(h, how == "left" ? here with { R = half } : here with { L = half });
+            return true;
+        }
+        var all = Display.All().OrderBy(m => Of(m).monitor.L).ToList();
+        if (all.Count < 2) return false;
+        var there = Of(all[(all.IndexOf(on) + 1) % all.Count]).work;
+        bool full = IsZoomed(h);
+        if (full) ShowWindow(h, 9);
+        if (!GetWindowRect(h, out var r)) return true;
+        double sx = (there.R - there.L) / (double)Math.Max(1, here.R - here.L), sy = (there.B - there.T) / (double)Math.Max(1, here.B - here.T);
+        Put(h, new() { L = there.L + (int)((r.L - here.L) * sx), T = there.T + (int)((r.T - here.T) * sy), R = there.L + (int)((r.R - here.L) * sx), B = there.T + (int)((r.B - here.T) * sy) });
+        if (full) ShowWindow(h, 3);
+        return true;
+    }
+
+    /// Every window down, or back up.
+    public static bool All(bool up) { Late.Call(Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")!)!, up ? "UndoMinimizeALL" : "MinimizeAll"); return true; }
+
     static void Put(IntPtr h, Native.Rc to)
     {
         if (IsZoomed(h) || IsIconic(h)) ShowWindow(h, 9);
