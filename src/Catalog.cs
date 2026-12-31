@@ -16,11 +16,11 @@ static class Catalog
     [
         new(Apps, "Quit an app", "quit chrome", "close exit end kill stop program", Glyphs.Cross),
         new(Apps, "Open several at once", "open spotify and discord", "launch start two apps together", Glyphs.Layers),
-        new(Apps, "Bring back what you closed", "reopen", "undo restore last closed window app", Glyphs.Again),
+        new(Apps, "Reopen what you closed", "reopen", "undo bring back restore last closed window app", Glyphs.Again),
         new(Apps, "Put a window in a corner or a third", "put chrome in the top right", "snap move resize tile split half left right layout position", Glyphs.Tiles),
         new(Apps, "Save where your windows are", "save this layout as work", "remember arrange positions window layouts", Glyphs.Tiles),
         new(Apps, "Close everything else", "close everything except spotify", "quit all windows apps only", Glyphs.Windows),
-        new(Apps, "Set up for a game in one go", "scenes", "scene gaming mode hdr refresh rate routine", Glyphs.Pad),
+        new(Apps, "Start a scene, like one for a game", "scenes", "scene gaming mode hdr refresh rate routine", Glyphs.Pad),
 
         new(Sounds, "Set the volume", "volume 30", "louder quieter sound level turn up down", Glyphs.Speaker),
         new(Sounds, "Mute one app, or set its volume", "mute discord", "silence quiet app volume mixer", Glyphs.Muted),
@@ -31,8 +31,8 @@ static class Catalog
         new(Sounds, "Turn HDR on or off", "turn off hdr", "display color monitor", Glyphs.Sun),
 
         new(Time, "Set a timer", "10m tea", "countdown minutes alarm", Glyphs.Clock),
-        new(Time, "Remind you of something", "remind me to stretch in 20 min", "reminder reminders alert remember later", Glyphs.Bell),
-        new(Time, "Remind you again and again", "remind me every weekday at 9 to stretch", "repeat daily weekly recurring reminder", Glyphs.Again),
+        new(Time, "Set a reminder", "remind me to stretch in 20 min", "reminder reminders alert remember later", Glyphs.Bell),
+        new(Time, "Set a reminder that repeats", "remind me every weekday at 9 to stretch", "repeat daily weekly recurring reminder", Glyphs.Again),
         new(Time, "Count days", "90 days from today", "date dates until between weeks business", Glyphs.Clock),
         new(Time, "See what time it is elsewhere", "3pm pst in est", "time zone timezone world clock city convert", Glyphs.Web),
 
@@ -47,11 +47,11 @@ static class Catalog
 
         new(Writing, "Jot something down", "note call the supplier back", "notes remember write save idea", Glyphs.File),
         new(Writing, "Look through what you copied", "clipboard", "clipboard history paste copied pictures", Glyphs.Clip),
-        new(Writing, "Turn a few letters into text, in any app", "when i type ;addr write 12 Main Street", "snippet snippets text expander shortcut abbreviation template signature", Glyphs.Caret),
+        new(Writing, "Add a snippet, letters that turn into text", "when i type ;addr write 12 Main Street", "snippet snippets text shortcuts expander shortcut abbreviation template signature", Glyphs.Caret),
         new(Writing, "Put in an emoji or a symbol", "emoji fire", "smiley special character arrow degree sign", Glyphs.Smile),
 
         new(Look, "Take a screenshot", "screenshot", "capture snip picture print screen", Glyphs.Camera),
-        new(Look, "Copy text from the screen", "select text", "ocr read picture image capture scan", Glyphs.Scan),
+        new(Look, "Select text from the screen", "select text", "ocr read copy picture image capture scan", Glyphs.Scan),
         new(Look, "Record the screen", "record", "video capture recording clip", Glyphs.Film),
         new(Look, "Pick a color", "pick a color", "hex eyedropper colour code", Glyphs.Bulb),
         new(Look, "Find a file by when you had it", "files i downloaded today", "downloads yesterday recent pdf document date", Glyphs.File),

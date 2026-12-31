@@ -3,6 +3,16 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.46.0 (Dec 31, 2026)
+- One word for everything Winnow does: command. The rest is gone
+- What you taught Winnow is now under `your commands`
+- Not understood? Choose Make it a command, and say what it does
+- A command can also open an app, a setting or a scene: `add a command`
+- Text shortcuts are called snippets, so a shortcut is always keys: `snippets`
+- Your commands also leads to your snippets, scenes and rules: `your commands`
+- Deleting something you made asks once more, everywhere
+- The same button always has the same name, and menus have all their icons
+
 ## 0.45.0 (Dec 31, 2026)
 - Everything Winnow can do, in one list: `?`
 - That list is also the light bulb at the bottom

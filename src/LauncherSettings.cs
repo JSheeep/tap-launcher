@@ -75,8 +75,8 @@ sealed partial class Launcher
             Add(KeyRow(4, Glyphs.Clip), "hotkey keys paste win v");
         }
         Add(Page(CityPage, Weather.Glyph(2), cfg.City?.Name ?? "Not set"), "weather forecast location place zip");
-        if (cfg.City != null) Add(Choice("Weather in", Weather.Glyph(0), ["Fahrenheit", "Celsius"], (cfg.Celsius ?? System.Globalization.RegionInfo.CurrentRegion.IsMetric) ? 1 : 0, i => cfg.Celsius = i == 1), "temperature degrees units forecast");
-        Add(Page(Snips, Glyphs.Caret, cfg.Snips.Count > 0 ? cfg.Snips.Count.ToString() : ""), "snippets text expander expansion abbreviation typing");
+        if (cfg.City != null) Add(Choice("Weather units", Weather.Glyph(0), ["Fahrenheit", "Celsius"], (cfg.Celsius ?? System.Globalization.RegionInfo.CurrentRegion.IsMetric) ? 1 : 0, i => cfg.Celsius = i == 1), "temperature degrees units forecast");
+        Add(Page(Snips, Glyphs.Caret, cfg.Snips.Count > 0 ? cfg.Snips.Count.ToString() : ""), "text shortcuts expander expansion abbreviation typing");
         Add(Flip("Find bookmarks", Glyphs.Marker, cfg.FindBookmarks, v => { cfg.FindBookmarks = v; bookmarksAt = -10_000_000; FindBookmarks(); }), "browser favorites chrome edge firefox zen search");
         Add(Flip("Find tabs in Zen and Firefox", Glyphs.Web, cfg.FoxTabs, v => (cfg.FoxTabs, tabsAsked, tabs) = (v, false, [])), "browser librewolf waterfox floorp search open");
         Add(Flip("Find tabs in Chrome and Edge", Glyphs.Web, cfg.FindTabs, v => (cfg.FindTabs, tabsAsked, tabs) = (v, false, [])), "browser brave vivaldi opera arc search open");
@@ -112,7 +112,7 @@ sealed partial class Launcher
         foreach (var item in SettingsOn(Options)) yield return item;
         yield return Page(LookPage, Glyphs.Picture, "Colors, icons and what shows", true);
         yield return Page(WindowsPage, Glyphs.Windows, "Win key, alerts");
-        yield return Page(SearchPage, Glyphs.Search, "Web and AI, your commands, clipboard");
+        yield return Page(SearchPage, Glyphs.Search, "Web, AI, commands, copies");
         yield return Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys");
         yield return UpdateItem();
         yield return NewsPage();

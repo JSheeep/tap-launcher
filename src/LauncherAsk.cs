@@ -111,9 +111,9 @@ sealed partial class Launcher
         foreach (var (text, times) in all.Take(60))
             yield return new()
             {
-                Key = "miss:" + text, Title = text, Glyph = Glyphs.Search, Right = times > 1 ? times + " times" : "", Gap = text == all[0].text, Verb = "Try it again",
+                Key = "miss:" + text, Title = text, Glyph = Glyphs.Search, Right = times > 1 ? times + " times" : "", Gap = text == all[0].text, Verb = "Try it",
                 Run = () => { Go(Home); box.Text = text; box.CaretIndex = text.Length; return false; },
-                More = [("Teach what it means", () => Teach(text)), ("Remove", () => { Misses.Remove(text); moved = true; Render(false); })]
+                More = [(MakeCommand, () => NameFirst(text)), ("Remove", () => { Misses.Remove(text); moved = true; Render(false); })]
             };
         if (all.Count > 0) yield return new() { Key = "miss:clear", Title = "Clear the list", Glyph = Glyphs.Cross, Gap = true, Verb = "Clear", Confirm = "Press Enter again to clear it", Run = () => { Misses.Clear(); Render(true); return false; } };
     }

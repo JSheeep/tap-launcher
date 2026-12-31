@@ -700,7 +700,7 @@ sealed partial class Launcher : Window
 
     void Go(string to)
     {
-        if (!goingBack && to != view) { if (InSettings && to != Options) up[to] = view; else up.Remove(to); }
+        if (!goingBack && to != view) { if ((InSettings || view is Links or AllCommands) && to is not (Options or Home or Inside)) up[to] = view; else up.Remove(to); }
         view = to;
         expanded = wasList; // back to where you came from, the bar or the list
         notice = "";
@@ -920,7 +920,7 @@ sealed partial class Launcher : Window
 
     void Run(Item item, bool admin = false)
     {
-        if (item.Run == null || Learned(item)) return;
+        if (item.Run == null) return;
         if (item.Confirm != null && awaitingConfirm != item)
         {
             awaitingConfirm = item;
@@ -1188,7 +1188,7 @@ sealed partial class Launcher : Window
         var w = windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault();
         return new()
         {
-            Key = a.Id, Title = a.Name, Right = a.Id.StartsWith(Steam.Run) ? "Steam" : a.Name == Options && view == Home && Query != "" ? "Windows settings" : "", IconPath = a.Path, AppId = a.Id, Learn = a.Id, Verb = w != null ? "Switch to it" : "Open",
+            Key = a.Id, Title = a.Name, Right = a.Id.StartsWith(Steam.Run) ? "Steam" : a.Name == Options && view == Home && Query != "" ? "Windows settings" : "", IconPath = a.Path, AppId = a.Id, Learn = a.Id, Verb = w != null ? "Switch" : "Open",
             Run = () => { if (w == null || !Native.IsWindow(w.Handle)) return Shell.Open(a.Path); OpenWindows.Focus(w.Handle); return true; }
         };
     }
@@ -1203,7 +1203,7 @@ sealed partial class Launcher : Window
 
     Item WindowItem(OpenWindow w, AppEntry? app = null) => new()
     {
-        Key = "w:" + w.Handle, Title = w.Title, Right = w.App, Glyph = Glyphs.Windows, IconPath = w.Path == "" ? null : w.Path, Verb = "Switch to it", Learn = app?.Id,
+        Key = "w:" + w.Handle, Title = w.Title, Right = w.App, Glyph = Glyphs.Windows, IconPath = w.Path == "" ? null : w.Path, Verb = "Switch", Learn = app?.Id,
         AppOf = () => app ?? apps.FirstOrDefault(a => OpenWindows.Belongs(w, a)),
         Run = () =>
         {
@@ -1306,7 +1306,7 @@ sealed partial class Launcher : Window
     /// A speaker or headset. Choosing it sends the sound there, and the list stays so you see the check move.
     Item OutputItem(AudioDevice o) => new()
     {
-        Key = o.Id, Learn = o.Id, Title = NameOf(o), Glyph = Glyphs.Outputs.FirstOrDefault(g => g.name == IconOf(o)).path ?? Glyphs.Output, OutputId = o.Id, Tick = o.Current, Verb = "Use this output", Back = () => outputs.FirstOrDefault(x => x.Current) is { } was && was.Id != o.Id ? "sound to " + NameOf(was).ToLowerInvariant() : null,
+        Key = o.Id, Learn = o.Id, Title = NameOf(o), Glyph = Glyphs.Outputs.FirstOrDefault(g => g.name == IconOf(o)).path ?? Glyphs.Output, OutputId = o.Id, Tick = o.Current, Verb = "Use", Back = () => outputs.FirstOrDefault(x => x.Current) is { } was && was.Id != o.Id ? "sound to " + NameOf(was).ToLowerInvariant() : null,
         Run = o.Current ? null : () =>
         {
             if (!Audio.SetOutput(o.Id)) Say("Windows didn't allow that change");
@@ -1376,7 +1376,7 @@ sealed partial class Launcher : Window
         if (Query != "") return Results(Query);
         if (view == Home)
         {
-            if (media != null && cfg.ShowMusic) res.Add(new() { Key = "media", Title = media.Title, By = media.Artist, IsMedia = true, Verb = "Open app", Run = () => { OpenPlaying(); return false; } });
+            if (media != null && cfg.ShowMusic) res.Add(new() { Key = "media", Title = media.Title, By = media.Artist, IsMedia = true, Verb = "Open", Run = () => { OpenPlaying(); return false; } });
             foreach (var t in Coming()) res.Add(TimerItem(t));
             res.AddRange(ToastRows());
             if (cfg.AsTaskbar)
@@ -1450,12 +1450,12 @@ sealed partial class Launcher : Window
         else if (view == PickIcon && editing is { } which)
         {
             foreach (var (name, path) in Glyphs.Outputs)
-                res.Add(new() { Key = name, Title = name, Glyph = path, Tick = name == IconOf(which), Verb = "Use this icon", Run = () => { cfg.OutputIcons[which.Id] = name; cfg.Save(); GoBack(); return false; } });
+                res.Add(new() { Key = name, Title = name, Glyph = path, Tick = name == IconOf(which), Verb = "Use", Run = () => { cfg.OutputIcons[which.Id] = name; cfg.Save(); GoBack(); return false; } });
         }
         else if (view == Hidden)
         {
             foreach (var (path, name) in cfg.HiddenVolumes)
-                res.Add(new() { Key = path, Title = name, IconPath = path, Verb = "Show again", Run = () => { cfg.HiddenVolumes.Remove(path); cfg.Save(); if (cfg.HiddenVolumes.Count == 0) GoBack(); else Render(false); return false; } });
+                res.Add(new() { Key = path, Title = name, IconPath = path, Verb = "Show", Run = () => { cfg.HiddenVolumes.Remove(path); cfg.Save(); if (cfg.HiddenVolumes.Count == 0) GoBack(); else Render(false); return false; } });
         }
         else if (view == Screen)
         {
@@ -1477,7 +1477,7 @@ sealed partial class Launcher : Window
             bool gap = trial != null;
             foreach (int hz in rates)
             {
-                res.Add(new() { Key = hz.ToString(), Title = hz + " Hz", Glyph = Glyphs.Screen, Gap = gap, Tick = hz == rate, Verb = "Use this rate", Run = () => { TryRate(hz); return false; } });
+                res.Add(new() { Key = hz.ToString(), Title = hz + " Hz", Glyph = Glyphs.Screen, Gap = gap, Tick = hz == rate, Verb = "Use", Run = () => { TryRate(hz); return false; } });
                 gap = false;
             }
         }
@@ -1494,7 +1494,7 @@ sealed partial class Launcher : Window
         else if (view == SystemPage) res.AddRange(StatRows());
         else if (view == Languages) res.AddRange(LanguageRows());
         else if (view == RulesPage) res.AddRange(RuleRows());
-        else if (view == MissedPage) { res.AddRange(MissedRows()); res.AddRange(TaughtRows()); }
+        else if (view == MissedPage) res.AddRange(MissedRows());
         else
         {
             res.AddRange((devices ?? []).Select(DeviceItem));
@@ -1507,7 +1507,7 @@ sealed partial class Launcher : Window
 
     IEnumerable<Item> Commands()
     {
-        static Item C(string name, string? confirm, Action run) => new() { Key = "c:" + name, Title = name, Right = "Command", Glyph = EntryGlyph(name) ?? Glyphs.Power, Confirm = confirm, Verb = "Run", Run = () => { run(); return true; } };
+        static Item C(string name, string? confirm, Action run) => new() { Key = "c:" + name, Title = name, Glyph = EntryGlyph(name) ?? Glyphs.Power, Confirm = confirm, Verb = "Run", Run = () => { run(); return true; } };
         if (cfg.AsTaskbar) yield return C(ShowTaskbar, null, () => { lent = true; Taskbar.Return(false); });
         yield return C("Lock", null, () => Native.LockWorkStation());
         yield return C("Sleep", null, () => Task.Run(() => { Thread.Sleep(400); Native.SetSuspendState(false, false, false); }));
@@ -1532,7 +1532,6 @@ sealed partial class Launcher : Window
         var res = new List<Item>();
         string q = text.ToLowerInvariant();
         string asked = text;
-        if (Taught(q) is { } known) return known;
         if (!seeking) KeepSum(q);
         bool dollars = false;
         string typed = q;
@@ -1556,14 +1555,14 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && "volume".StartsWith(q) && VolumeItem() is { } loud) res.Add(loud);
         if (q.Length > 3 && "brightness".StartsWith(q) && BrightnessItem() is { } bright) res.Add(bright);
         if ((Units.Convert(text) ?? Units.Convert(Sayings.Digits(text)) ?? (Sums.HowMany(text) is { } many1 ? Units.Convert(many1) : null)) is { } unit)
-            res.Add(new() { Key = "unit", Title = unit.answer, By = unit.from, Right = "Conversion", Glyph = Glyphs.Swap, Verb = "Copy", Run = () => Copy(unit.answer) });
+            res.Add(new() { Key = "unit", Title = unit.answer, By = unit.from, Glyph = Glyphs.Swap, Verb = "Copy", Run = () => Copy(unit.answer) });
         else if (Worked(text) is { } worked) res.Add(worked);
         else if (Search.Calculate(dollars ? text.Replace("$", "") : text) is { } plain && (dollars ? Sums.Dollars(plain) : plain) is var answer)
-            res.Add(new() { Key = "calc", Title = answer, By = text, Right = "Answer", Glyph = Glyphs.Calc, Verb = "Copy", Run = () => Copy(answer.Replace(",", "").Replace("$", "")) });
+            res.Add(new() { Key = "calc", Title = answer, By = text, Glyph = Glyphs.Calc, Verb = "Copy", Run = () => Copy(answer.Replace(",", "").Replace("$", "")) });
         else if (said.Count == 0 && (Sums.Read(text, DateTime.Now) ?? Sayings.Sum(text, Search.Calculate)) is { } sum)
         {
             if (dollars) sum.answer = Sums.Dollars(sum.answer);
-            res.Add(new() { Key = "calc", Title = sum.answer, By = sum.by, Right = "Answer", Glyph = Glyphs.Calc, Verb = "Copy", Run = () => Copy((sum.answer.Contains("hour") && sum.answer.Contains("min") ? sum.answer : sum.answer.Split(' ')[0].Replace(",", ""))) });
+            res.Add(new() { Key = "calc", Title = sum.answer, By = sum.by, Glyph = Glyphs.Calc, Verb = "Copy", Run = () => Copy((sum.answer.Contains("hour") && sum.answer.Contains("min") ? sum.answer : sum.answer.Split(' ')[0].Replace(",", ""))) });
         }
         if (Timers.Read(text) == null && Timers.Short(text) is { } quick)
             res.Add(new() { Key = "timer", Title = $"Start a timer for {Timers.Words(quick.length)}", By = quick.name, Glyph = Glyphs.Clock, Verb = "Start", Run = () => { timers.Add(quick.name, quick.length); return true; } });
@@ -1651,7 +1650,7 @@ sealed partial class Launcher : Window
         }
         if (q.Length > 4 && Words(WhatsNew, "changelog changes version versions updated release notes news update whats") is > 0 and var nw) scored.Add((nw + 40, NewsPage()));
         if (q.Length > 2 && Words(ReportPage, "bug issue feedback broken error contact support log") is > 0 and var rp) scored.Add((rp + 40, Page(ReportPage, Glyphs.Info, "")));
-        if (q.Length > 2 && (cfg.KeepMisses || q.Length > 5) && Words(MissedPage, "misses missed unknown list winnow") is > 0 and var ms && Misses.All().Count + cfg.Taught.Count is > 0 and var many) scored.Add((ms + 60, Page(MissedPage, Glyphs.File, many.ToString())));
+        if (q.Length > 2 && (cfg.KeepMisses || q.Length > 5) && Words(MissedPage, "misses missed unknown list winnow") is > 0 and var ms && Misses.All().Count is > 0 and var many) scored.Add((ms + 60, Page(MissedPage, Glyphs.File, many.ToString())));
         if (q.Length > 2 && Words(SystemPage, "stats performance hardware monitor cpu gpu ram memory temperature temps fans processor graphics usage specs info information pc") is > 0 and var sy) scored.Add((sy + 80 + ours, SystemRow()));
         if (Words(AllCommands, "help how what can guide tips actions features list tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(AllCommands, Glyphs.Bulb, "What Winnow can do")));
         if (q.Length > 2 && Words(RulesPage, "rules automations automatic triggers whenever") is > 0 and var ru) scored.Add((ru + 60, Page(RulesPage, Glyphs.Spark, cfg.Rules.Count > 0 ? cfg.Rules.Count.ToString() : "")));
@@ -1662,7 +1661,7 @@ sealed partial class Launcher : Window
         foreach (var s in cfg.Scenes)
             if (Search.Score(s.Name, q) is > 0 and var fit) scored.Add((fit + 260, SceneItem(s)));
         if (Words(Scenes, "setup mode routine") is > 0 and var sc) scored.Add((sc + 60 + ours, Page(Scenes, Glyphs.Layers, cfg.Scenes.Count > 0 ? cfg.Scenes.Count.ToString() : "")));
-        if (q.Length > 2 && Words(SaveScene, "new scene how things are now") is > 0 and var ns) scored.Add((ns + 30, NewSceneItem()));
+        if (q.Length > 2 && Words(SaveScene, "new save scene how things are now create") is > 0 and var ns) scored.Add((ns + 30, NewSceneItem()));
         if (Words(AllApps, "programs installed list browse") is > 0 and var ap) scored.Add((ap + 60 + ours, AllPage()));
         if (Words(Switcher, "switch windows alt tab") is > 0 and var sw) scored.Add((sw + 60 + ours + (q == "windows" ? 600 : 0), Page(Switcher, Glyphs.Windows, "")));
         if (cfg.KeepClips && Words(Clipboards, "clipboard copy copied paste") is > 0 and var cl) scored.Add((cl + 60 + ours, Page(Clipboards, Glyphs.Clip, "")));
@@ -1678,7 +1677,7 @@ sealed partial class Launcher : Window
                 scored.Add((Math.Min(200, Search.Score(it.Title, q)), it)); // after what it's usually about
             }
         }
-        if (q.Length > 2 && Words(Snips, "snippets text expander expansion abbreviation replace typing shortcuts") is > 0 and var sn) scored.Add((sn + 60, Page(Snips, Glyphs.Caret, cfg.Snips.Count > 0 ? cfg.Snips.Count.ToString() : "")));
+        if (q.Length > 2 && Words(Snips, "text shortcuts expander expansion abbreviation replace typing shortcuts") is > 0 and var sn) scored.Add((sn + 60, Page(Snips, Glyphs.Caret, cfg.Snips.Count > 0 ? cfg.Snips.Count.ToString() : "")));
         if (q.Length > 1) foreach (var s in cfg.Snips.Select(s => (s, n: Math.Max(Search.Score(s.Word, q), q.Length > 3 ? Search.Score(s.Text.Length > 200 ? s.Text[..200] : s.Text, q) - 200 : 0))).Where(x => x.n > 0).OrderByDescending(x => x.n).Take(3))
             scored.Add((s.n, new() { Key = "snip:" + s.s.Word, Title = Clips.Line(s.s.Text), By = "", Right = s.s.Word, Glyph = Glyphs.Caret, Verb = "Paste", Run = () => { Paste(Typist.Fill(s.s.Text, DateTime.Now).Replace("{cursor}", "").Replace("{clipboard}", "")); return false; } }));
         if (cfg.AsTaskbar && Tray.Icons.Count > 0 && Words("Tray", "hidden icons menu bar system notification") is > 0 and var ty) scored.Add((ty + 60 + ours, TrayPage()));
@@ -1745,9 +1744,9 @@ sealed partial class Launcher : Window
         }
         found = found.Where(f => best.All(b => b.Key != f.Path)).ToList();
         if (!seeking && res.Count + best.Count + found.Count == 0) missed = asked.Trim();
-        if (!seeking && teaching == "" && res.Count + best.Count + found.Count == 0 && q switch { "reopen" => "Nothing to bring back yet", "eject" => "There's no drive to unplug", _ => null } is { } none) { best.Add(new() { Key = "none", Title = none, Glyph = q == "eject" ? Glyphs.Drive : Glyphs.Again, Verb = "" }); missed = ""; }
+        if (!seeking && res.Count + best.Count + found.Count == 0 && q switch { "reopen" => "Nothing to reopen yet", "eject" => "There's no drive to unplug", _ => null } is { } none) { best.Add(new() { Key = "none", Title = none, Glyph = q == "eject" ? Glyphs.Drive : Glyphs.Again, Verb = "" }); missed = ""; }
         // What it can do that sounds like this. One, quietly at the end, or a few when there's nothing else.
-        var could = seeking || teaching != "" || q.Length < 3 || said.Count + daily.Count + res.Count > 0 ? [] : Catalog.Find(asked, 3).Where(c => !c.Try.Equals(q) && best.All(b => b.Title != c.Title)).Take(best.Count + found.Count == 0 ? 3 : q.Length > 3 ? 1 : 0).Select(CanItem).ToList();
+        var could = seeking || q.Length < 3 || said.Count + daily.Count + res.Count > 0 ? [] : Catalog.Find(asked, 3).Where(c => !c.Try.Equals(q) && best.All(b => b.Title != c.Title)).Take(best.Count + found.Count == 0 ? 3 : q.Length > 3 ? 1 : 0).Select(CanItem).ToList();
         if (could.Count > 0) missed = "";
         var last = FallbackRows(asked, res.Count + best.Count + found.Count + could.Count == 0);
         if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && (res[0].Key is "timer" or "unit" or "calc" || res[0].Key.StartsWith("pc") || res[0].Key.StartsWith("wx"))) last = last.Take(1).ToList(); // it was understood
@@ -1764,7 +1763,7 @@ sealed partial class Launcher : Window
         res.AddRange(could);
         if (res.Count > 0 && res[0].SceneOf != null) res[0].Chips = true;
         res.AddRange(last);
-        if (missed != "" && teaching == "" && missed.Length > 3 && missed == Query) res.Add(TeachRow(missed));
+        if (missed != "" && missed.Length > 3 && missed == Query) res.Add(MakeRow(missed));
         return res;
     }
 
@@ -1774,7 +1773,7 @@ sealed partial class Launcher : Window
         string keep = fromTop || selected >= rows.Count ? "" : rows[selected].Item.Key;
         if (fromTop) moved = false;
         awaitingConfirm = null;
-        hint.Text = view switch { Home => teaching != "" ? $"What should “{Short(teaching)}” do?" : expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => "What should it do?", AllCommands => "Search commands", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
+        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
@@ -2258,9 +2257,9 @@ sealed partial class Launcher : Window
     static string? EntryGlyph(string text) => text switch
     {
         "Lock" => Glyphs.Lock, "Sleep" => Glyphs.Moon, "Restart" => Glyphs.Again, "Shut down" => Glyphs.Power, "Sign out" => Glyphs.Leave,
-        "Open" or "Switch to it" or "Show" or "Start" => Glyphs.Out, "Use this output" => Glyphs.Check, "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Letter, "Open another" => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
-        "Move up" or "Move down" or "Move left" or "Move right" or "Move to the top" => Glyphs.Swap, "Open file location" or "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
-        "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Hide from the clock" or "Keep by the clock" => Glyphs.Pin, "Show the app's own menu" => Glyphs.More, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") ? Glyphs.Back : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" ? Glyphs.Trash : null
+        "Open" or "Switch" or "Show" or "Start" or "Next" or "Try it" => Glyphs.Out, "Use" or "Check off" or "Not done" => Glyphs.Check, "Run" => Glyphs.Play, "Search" => Glyphs.Search, "Run without a window" or "Show its window" => Glyphs.Windows, MakeSnip => Glyphs.Caret, MakeCommand => Glyphs.Plus, "Open the file" => Glyphs.File, "Open the folder" => Glyphs.Folder, "Compare with Google" => Glyphs.Web,  "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Pencil, "Open another" => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
+        "Move up" or "Move down" or "Move left" or "Move right" or "Move to the top" => Glyphs.Swap, "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
+        "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Hide from the clock" or "Keep by the clock" => Glyphs.Pin, "Show the app's own menu" => Glyphs.More, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") || text.StartsWith("Back to ") ? Glyphs.Back : text.StartsWith("Never keep from ") ? Glyphs.Lock : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" or "Clear all but the pinned" ? Glyphs.Trash : null
     };
 
     void PowerMenu(FrameworkElement at, PlacementMode where)
@@ -2339,7 +2338,7 @@ sealed partial class Launcher : Window
     {
         void ShowMenu(FrameworkElement at, List<Entry> all, PlacementMode where)
         {
-            if (rest) all.RemoveAll(e => e.Text is "Open" or "Switch to it" or "Quit" or "Pin" or "Unpin" or "Keep on top" || e.Text.StartsWith("Move "));
+            if (rest) all.RemoveAll(e => e.Text is "Open" or "Switch" or "Quit" or "Pin" or "Unpin" or "Keep on top" || e.Text.StartsWith("Move "));
             if (all.Count == 0) { Say("Nothing more for this one"); return; }
             all[0] = all[0] with { Gap = false };
             this.ShowMenu(at, all, where);
@@ -2348,7 +2347,7 @@ sealed partial class Launcher : Window
         if (item.SceneOf is { } scene) { SceneMenu(at, item, scene); return; }
         if (item.More is { } extra)
         {
-            var all = extra.Select(x => new Entry(x.text, x.run)).Prepend(new Entry(item.Verb, () => Run(item))).ToList();
+            var all = extra.Select(x => new Entry(x.text, x.run, Confirm: x.text == "Delete" ? "Press again to delete" : null)).Prepend(new Entry(item.Verb, () => Run(item))).ToList();
             // A window's menu has everything its app's own row would, since that row isn't shown while it's open.
             if (item.AppOf?.Invoke() is { } owner) AppEntries(all, owner.Id, owner.Name, owner.Path);
             ShowMenu(at, all, PlacementMode.Bottom);
@@ -2358,7 +2357,7 @@ sealed partial class Launcher : Window
         {
             ShowMenu(at,
             [
-                ("Use this output", dev.Current, () => Run(item)),
+                ("Use", dev.Current, () => Run(item)),
                 ("Rename", false, () => { editing = dev; Go(Rename); box.Text = NameOf(dev); box.SelectAll(); }),
                 ("Choose an icon", false, () => { editing = dev; Go(PickIcon); })
             ], PlacementMode.Bottom);
@@ -2400,7 +2399,7 @@ sealed partial class Launcher : Window
             e.Add((there ? "Hide its icon by the clock" : "Keep its icon by the clock", false, () => { PinTray(small, there ? null : TrayPinned().Count); Say(there ? "It's behind the arrow now" : "It's by the clock now"); }));
         }
         if (path == null) return;
-        if (exe != "") e.Add(new("Open file location", () => { if (game) Shell.Open(exe); else Shell.Reveal(exe); Dismiss(false); }, Gap: true));
+        if (exe != "") e.Add(new("Show in folder", () => { if (game) Shell.Open(exe); else Shell.Reveal(exe); Dismiss(false); }, Gap: true));
         if (windows) return;
         var remove = game ? null : Remover.Find(name, exe);
         if (game) e.Add(new("Uninstall", () => { Shell.Open("steam://uninstall/" + id[Steam.Run.Length..]); Leaving(id, name, "", false); Dismiss(false); })); // Steam asks for itself

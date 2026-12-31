@@ -14,7 +14,7 @@ namespace Winnow;
 /// What you copied, and letters that turn into text.
 sealed partial class Launcher
 {
-    const string ClipSkips = "Apps to leave out", Snips = "Text shortcuts", AddSnip = "Add a text shortcut", SnipWord = "Letters for it", ClipKeys = "Clipboard history shortcut";
+    const string ClipSkips = "Apps to leave out", Snips = "Snippets", AddSnip = "Add a snippet", SnipWord = "Letters for it", MakeSnip = "Make it a snippet", ClipKeys = "Clipboard history shortcut";
 
     static string ProgramName(string exe) => exe == "" ? "" : char.ToUpper(exe[0]) + exe[1..];
     string ClipApp(Clip c) => cfg.ClipSkip.GetValueOrDefault(c.App) ?? windows.FirstOrDefault(w => Path.GetFileNameWithoutExtension(w.Path).Equals(c.App, StringComparison.OrdinalIgnoreCase))?.App ?? ProgramName(c.App);
@@ -29,7 +29,7 @@ sealed partial class Launcher
         {
             var it = ClipItem(c);
             if (pins && c.Pin && first) (it.Heading, first) = ("Pinned", false);
-            if (pins && !c.Pin && rest) (it.Heading, rest) = ("Lately", false);
+            if (pins && !c.Pin && rest) (it.Heading, rest) = ("Recent", false);
             yield return it;
         }
     }
@@ -38,7 +38,7 @@ sealed partial class Launcher
     {
         void Keep() { c.Pin = !c.Pin; Clips.Touch(); moved = true; Render(false); }
         var more = new List<(string, Action)> { ("Copy", () => { if (CopyClip(c)) Say("Copied"); }) };
-        if (!c.IsPicture) more.Add(("Make it a text shortcut", () => { newSnip = c.Text; Go(SnipWord); }));
+        if (!c.IsPicture) more.Add((MakeSnip, () => { newSnip = c.Text; Go(SnipWord); }));
         more.Add(("Remove", () => { Clips.Remove(c); Render(false); }));
         if (c.App != "" && !cfg.ClipSkip.ContainsKey(c.App)) more.Add(("Never keep from " + ClipApp(c), () => { string name = ClipApp(c); SkipApp(c.App, name); Render(true); Say($"Nothing from {name} is kept anymore"); }));
         more.Add(("Clear all but the pinned", () => { Clips.Clear(); Render(true); }));
@@ -183,14 +183,14 @@ sealed partial class Launcher
     Item? SnipSaid(string text)
     {
         if (Sayings.Forgets(text) is { } gone && cfg.Snips.FirstOrDefault(s => s.Word.Equals(gone, StringComparison.OrdinalIgnoreCase)) is { } old)
-            return new() { Key = "snip:gone", Title = $"Remove the text shortcut {old.Word}", By = Clips.Line(old.Text), Glyph = Glyphs.Caret, Verb = "Remove", Back = () => old.Text.Contains('\n') ? null : $"when i type {old.Word} write {old.Text}", Run = () => { cfg.Snips.Remove(old); cfg.Save(); Typist.Use(cfg.Snips); return true; } };
+            return new() { Key = "snip:gone", Title = $"Delete the snippet {old.Word}", By = Clips.Line(old.Text), Glyph = Glyphs.Caret, Verb = "Delete", Back = () => old.Text.Contains('\n') ? null : $"when i type {old.Word} write {old.Text}", Run = () => { cfg.Snips.Remove(old); cfg.Save(); Typist.Use(cfg.Snips); return true; } };
         if (Sayings.Snip(text) is not var (word, becomes)) return null;
         string wrong = SnipTrouble(word);
-        if (wrong != "") return new() { Key = "snip:new", Title = $"{word} can't be a text shortcut", By = wrong, Glyph = Glyphs.Caret, Verb = "" };
+        if (wrong != "") return new() { Key = "snip:new", Title = $"{word} can't be a snippet", By = wrong, Glyph = Glyphs.Caret, Verb = "" };
         bool has = cfg.Snips.Any(s => s.Word.Equals(word, StringComparison.OrdinalIgnoreCase));
         return new()
         {
-            Key = "snip:new", Title = $"{(has ? "Change" : "Turn")} {word} {(has ? "to" : "into")} “{Short(becomes)}”", Right = Typist.AtOnce(word) ? "In any app" : "After a space", Glyph = Glyphs.Caret, Verb = "Save", Back = has ? null : () => "remove text shortcut " + word,
+            Key = "snip:new", Title = $"{(has ? "Change" : "Turn")} {word} {(has ? "to" : "into")} “{Short(becomes)}”", Right = Typist.AtOnce(word) ? "In any app" : "After a space", Glyph = Glyphs.Caret, Verb = "Save", Back = has ? null : () => "delete snippet " + word,
             Run = () => { oldSnip = ""; KeepSnip(word, becomes); return true; }
         };
     }
@@ -201,8 +201,8 @@ sealed partial class Launcher
         foreach (var s in cfg.Snips.OrderBy(s => s.Word))
             yield return new()
             {
-                Key = "snip:" + s.Word, Title = s.Word, By = Clips.Line(s.Text), Glyph = Glyphs.Caret, Right = Typist.AtOnce(s.Word) ? "" : "After a space", Verb = "Change the text", Run = () => { oldSnip = s.Word; newSnip = s.Text; Go(AddSnip); box.Text = s.Text.Contains('\n') ? "" : s.Text; box.CaretIndex = box.Text.Length; return false; },
-                More = [("Change the letters", () => { oldSnip = s.Word; newSnip = s.Text; Go(SnipWord); box.Text = s.Word; box.CaretIndex = s.Word.Length; }), ("Copy", () => { if (Copy(s.Text)) Say("Copied"); }), ("Remove", () => { cfg.Snips.Remove(s); cfg.Save(); Typist.Use(cfg.Snips); Render(false); Say("Removed " + s.Word); })]
+                Key = "snip:" + s.Word, Title = s.Word, By = Clips.Line(s.Text), Glyph = Glyphs.Caret, Right = Typist.AtOnce(s.Word) ? "" : "After a space", Verb = "Edit", Run = () => { oldSnip = s.Word; newSnip = s.Text; Go(AddSnip); box.Text = s.Text.Contains('\n') ? "" : s.Text; box.CaretIndex = box.Text.Length; return false; },
+                More = [("Rename", () => { oldSnip = s.Word; newSnip = s.Text; Go(SnipWord); box.Text = s.Word; box.CaretIndex = s.Word.Length; }), ("Copy", () => { if (Copy(s.Text)) Say("Copied"); }), ("Delete", () => { cfg.Snips.Remove(s); cfg.Save(); Typist.Use(cfg.Snips); Render(false); Say("Deleted " + s.Word); })]
             };
         yield return new() { Key = AddSnip, Title = AddSnip, Glyph = Glyphs.Plus, Gap = any, Verb = "Add", Run = () => { oldSnip = newSnip = ""; Go(AddSnip); return false; } };
         if (!any) yield return new() { Key = "snip:eg", Title = "when i type ;addr write 214 Harbor Street", Glyph = Glyphs.Bulb, Heading = "Or say it", Verb = "Try it", Run = () => { Go(Home); box.Text = "when i type ;addr write "; box.CaretIndex = box.Text.Length; return false; } };
@@ -220,7 +220,7 @@ sealed partial class Launcher
             if (t != "") yield break;
             string had = "";
             try { if (Clipboard.ContainsText()) had = Clipboard.GetText().Trim(); } catch (COMException) { }
-            if (had != "" && had.Length <= 20_000) yield return new() { Key = "next:clip", Title = "Use what you copied", By = Clips.Line(had), Glyph = Glyphs.Clip, Verb = "Use it", Run = () => { if (oldSnip != "") { string w = oldSnip; KeepSnip(w, had); Go(Snips); Say("Saved"); } else { newSnip = had; Go(SnipWord); } return false; } };
+            if (had != "" && had.Length <= 20_000) yield return new() { Key = "next:clip", Title = "Use what you copied", By = Clips.Line(had), Glyph = Glyphs.Clip, Verb = "Use", Run = () => { if (oldSnip != "") { string w = oldSnip; KeepSnip(w, had); Go(Snips); Say("Saved"); } else { newSnip = had; Go(SnipWord); } return false; } };
             yield break;
         }
         string wrong = t == "" ? "" : SnipTrouble(t);

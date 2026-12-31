@@ -133,6 +133,9 @@ sealed class Config
             {
                 var c = JsonSerializer.Deserialize<Config>(File.ReadAllText(FilePath)) ?? new();
                 c.Welcomed ??= true; // someone who was here before there was one
+                foreach (var (word, t) in c.Taught) // these used to be kept by themselves
+                    if (c.Shortcuts.TrueForAll(s => s.Word != word)) c.Shortcuts.Add(new() { Word = word, Name = word, Link = Own.Say + t.Phrase, Pick = t.Pick, PickTitle = t.Title });
+                c.Taught.Clear();
                 return c;
             }
         }
