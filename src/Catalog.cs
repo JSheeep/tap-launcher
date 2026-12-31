@@ -98,7 +98,7 @@ static class Catalog
             { About = "Copies the code of any color on your screen, like #E8744A.", Section = "capture" },
         new(Look, "Find a file by when you had it", "files i downloaded today", "downloads yesterday recent pdf document date", Glyphs.File)
             { About = "Looks through your own folders by date and kind.", Also = ["the pdf i downloaded yesterday", "screenshots from today", "files i edited last week"], Note = "It goes by names and dates, never by what's inside the files." },
-        new(Look, "Ask Claude something", "claude plan my week", "ai chat assistant question chatgpt", Glyphs.Chat)
+        new(Look, "Ask Claude something", "claude plan my week", "ai chat assistant question", Glyphs.Chat)
             { About = "Opens Claude with your question already in it.", Also = ["claude"], Note = "Tab after a few letters of its name goes inside it. Nothing is sent until you press Enter.", Section = "inside-an-app" },
         new(Look, "Search one site", "yt lofi beats", "youtube maps amazon reddit website", Glyphs.Search)
             { About = "Goes straight to the results on YouTube, Maps, Amazon, Reddit, GitHub or Wikipedia.", Also = ["maps coffee near me", "wiki tide pools", "your commands"], Note = "Add other sites under Your commands.", Section = "your-own-commands" },

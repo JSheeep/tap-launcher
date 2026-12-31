@@ -146,7 +146,7 @@ sealed partial class Launcher
         if (Sayings.Undoes(text))
         {
             if (did.LastOrDefault(d => time - d.At < 3_600_000) is { } last && Undo(last) is { } it) yield return it;
-            else if (text.Contains("undo", StringComparison.OrdinalIgnoreCase)) yield return new() { Key = "undo", Title = "Nothing to undo", By = "Volume, mute, dark mode, settings and timers can be", Glyph = Glyphs.Again, Verb = "" };
+            else if (text.Contains("undo", StringComparison.OrdinalIgnoreCase)) yield return new() { Key = "undo", Title = "Nothing to undo", By = "Works for volume, dark mode, settings, timers and more", Glyph = Glyphs.Again, Verb = "" };
             yield break;
         }
         if (lastSaid.said == null || time - lastSaid.at > 600_000 || Sayings.Meant(text) is not { } meant) yield break;

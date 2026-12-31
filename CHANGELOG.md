@@ -3,6 +3,12 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.49.0 (Dec 31, 2026)
+- Quitting Winnow itself now asks once more: `quit winnow`
+- Claude and ChatGPT by name, in your browser if there's no app: `chatgpt`
+- An amount in your own currency shows what it is in euros: `100 usd`
+- Pages where nothing matches offer to search everything instead
+
 ## 0.48.0 (Dec 31, 2026)
 - Your whole setup in one file, for another PC: `back up settings`
 - And back from that file, with a way to undo it: `restore settings`

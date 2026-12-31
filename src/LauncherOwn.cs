@@ -46,6 +46,9 @@ sealed partial class Launcher
         yield return new() { Key = "about:more", Title = "Read more", Glyph = Glyphs.Web, Right = "On GitHub", Gap = c.Note == "", Run = () => Shell.Open("https://github.com/JSheeep/winnow/blob/main/docs/" + (c.Section != "" ? "guide.md#" + c.Section : "commands.md#" + c.Anchor)) };
     }
 
+    /// The way out of a page that doesn't have it.
+    Item Everywhere(string q, bool gap = false) => new() { Key = "can:all", Title = $"Search everything for “{Short(q)}”", Glyph = Glyphs.Search, Gap = gap, Verb = "Search", Run = () => { Go(Home); box.Text = q; box.CaretIndex = q.Length; return false; } };
+
     IEnumerable<Item> CommandRows()
     {
         string q = box.Text.Trim();
@@ -65,7 +68,7 @@ sealed partial class Launcher
         }
         if (q != "")
         {
-            yield return new() { Key = "can:all", Title = $"Search everything for “{Short(q)}”", Glyph = Glyphs.Search, Gap = n > 0, Verb = "Search", Run = () => { Go(Home); box.Text = q; box.CaretIndex = q.Length; return false; } };
+            yield return Everywhere(q, n > 0);
             yield break;
         }
         Item Know(string what, string glyph, string how, bool keys = false) => new() { Key = "tip:" + what, Title = what, Glyph = glyph, Right = how, Verb = "", Keys = keys };
@@ -198,7 +201,7 @@ sealed partial class Launcher
         try { return Results(text).Where(i => i.Run != null && !passing.Any(i.Key.StartsWith)).ToList(); } finally { seeking = was; }
     }
 
-    static readonly string[] passing = ["w:", "tab:", "gone:", "can:", "fall:", "link:", "web", "calc", "unit", "wx", "pc", "make", "deed:", "city:", "tip:", "timer", "note:"];
+    static readonly string[] passing = ["w:", "tab:", "gone:", "can:", "fall:", "link:", "web", "calc", "unit", "wx", "pc", "make", "deed:", "asker:", "city:", "tip:", "timer", "note:"];
 
     Item? Means(string text) => Said(text).rows.FirstOrDefault(i => i.Run != null) ?? Act(text);
 
