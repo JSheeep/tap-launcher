@@ -113,6 +113,8 @@ sealed class Config
     public DateTime SceneAt { get; set; }
     public List<string>? Pins { get; set; }
     public List<string> TrayPins { get; set; } = new(); // tray icons that are always beside the time, in order
+    public List<string> TrayOrder { get; set; } = new(); // the rest of them, once you've put those in an order
+    public string TranslateTo { get; set; } = "es";  // what English goes to when you don't say
     public Dictionary<string, int> Uses { get; set; } = new();
 
     public static Config Load()

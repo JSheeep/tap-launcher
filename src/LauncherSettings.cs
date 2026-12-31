@@ -19,7 +19,7 @@ sealed partial class Launcher
     ];
 
     const string LookPage = "Look", WindowsPage = "Windows", SearchPage = "Search", CapturePage = "Capture and shortcuts";
-    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks;
+    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages;
 
     /// Everything that can be set, with other words people might type for it, and the page it's on.
     List<(Item item, string words, string page)> AllSettings()
@@ -51,10 +51,10 @@ sealed partial class Launcher
         if (cfg.News > 0) Add(Flip("Hide Windows' own popups", Glyphs.Cross, cfg.OwnPopups, v => { cfg.OwnPopups = v; if (v) HidePopups(); else LendPopups(); }), "notification banners toast twice double corner");
         int[] stays = [3, 6, 10, 20, 0];
         if (cfg.News > 0 || cfg.Alerts) Add(Choice("Alerts stay for", Glyphs.Clock, ["3 seconds", "6 seconds", "10 seconds", "20 seconds", "Until I look"], Array.IndexOf(stays, cfg.AlertTime), i => WantsTab.Stay = cfg.AlertTime = stays[i]), "how long notification notifications attention duration time seconds bottom tab show up longer shorter");
-        Add(Flip("Low battery alerts", Glyphs.Battery, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v), "headset mouse controller notifications warnings notify low");
+        Add(Flip("Alert when a battery is low", Glyphs.Battery, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v), "headset mouse controller notifications warnings notify low");
 
         page = SearchPage;
-        Add(new() { Key = Fallbacks, Title = Fallbacks, Glyph = Glyphs.Search, Right = string.Join(", ", ChosenFallbacks().Select(f => f.name)), Verb = "Change", Opens = true, Run = () => { Go(Fallbacks); return false; } }, "web search engine google duckduckgo bing brave startpage fallback commands ask claude chatgpt gpt perplexity gemini grok copilot ai question else");
+        Add(new() { Key = Fallbacks, Title = Fallbacks, Glyph = Glyphs.Search, Right = string.Join(", ", ChosenFallbacks().Select(f => f.name)), Verb = "Open", Opens = true, Run = () => { Go(Fallbacks); return false; } }, "web search engine google duckduckgo bing brave startpage fallback commands ask claude chatgpt gpt perplexity gemini grok copilot ai question else");
         var sites = Page(Links, Glyphs.Link, "");
         sites.Right = string.Join(", ", cfg.Shortcuts.Take(3).Select(s => s.Word)) + (cfg.Shortcuts.Count > 3 ? "…" : "");
         Add(sites, "shortcuts links quicklinks keywords websites add");
@@ -67,19 +67,19 @@ sealed partial class Launcher
         Add(Flip("Find tabs in Zen and Firefox", Glyphs.Web, cfg.FoxTabs, v => (cfg.FoxTabs, tabsAsked, tabs) = (v, false, [])), "browser librewolf waterfox floorp search open");
         Add(Flip("Find tabs in Chrome and Edge", Glyphs.Web, cfg.FindTabs, v => (cfg.FindTabs, tabsAsked, tabs) = (v, false, [])), "browser brave vivaldi opera arc search open");
 
-        Add(OfflineItem(), "translate translation spanish english language download español");
+        Add(LanguagesPage(), "translate translation languages spanish french german italian portuguese english language download offline español");
 
         Add(Flip("Keep a list of what isn't understood", Glyphs.File, cfg.KeepMisses, v => { cfg.KeepMisses = v; Say(v ? "Only on this PC. Type “not understood” to see it" : "Nothing new is added. The list stays until you clear it"); }), "misses missed unknown improve learn sentences private");
 
         page = CapturePage;
         Add(KeyRow(0, Glyphs.Camera), "capture hotkey keys snip print screen");
-        Add(KeyRow(1, Glyphs.Letter), "capture hotkey keys ocr");
+        Add(KeyRow(1, Glyphs.Scan), "capture hotkey keys ocr copy");
         Add(KeyRow(2, Glyphs.Film), "capture hotkey keys video recording");
+        Add(KeyRow(3, Glyphs.Caret), "capture hotkey keys selection highlight ask claude");
         Add(FolderRow(false), "folder location where path pictures screenshot capture change");
         Add(FolderRow(true), "folder location where path videos recording capture change");
         Add(Flip("Record sound", Glyphs.Speaker, cfg.RecordSound, v => cfg.RecordSound = v), "video recording audio");
-        Add(KeyRow(3, Glyphs.Chat), "capture hotkey keys selection highlight ask claude");
-
+        
         page = ""; // under More, and found by typing it
         Add(Flip("Get test versions", Glyphs.Tool, cfg.TestVersions, SetTests), "beta preview early updates pre-release");
         return res;
@@ -102,23 +102,17 @@ sealed partial class Launcher
         yield return Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys");
         yield return UpdateItem();
         yield return NewsPage();
-        yield return new()
-        {
-            Key = "more", Title = "More", Glyph = Glyphs.More, Verb = "Show", Run = () =>
-            {
-                ShowMenu(rows.First(r => r.Item.Key == "more").Box,
-                [
-                    new(ReportPage, () => Go(ReportPage)),
-                    new("Get test versions", () => { SetTests(!cfg.TestVersions); cfg.Save(); }, cfg.TestVersions),
-                    new("Open on GitHub", () => { if (Shell.Open(Updates.Page)) Dismiss(false); }),
-                    new("Open the settings folder", () => { Directory.CreateDirectory(Config.Folder); if (Shell.Open(Config.Folder)) Dismiss(false); }),
-                    new("Forget what I pick most", () => { cfg.Uses.Clear(); cfg.Habits.Clear(); cfg.Save(); Say("Forgotten"); }, Confirm: "Press again to forget"),
-                    new("Quit Winnow", () => Application.Current.Shutdown(), Gap: true)
-                ], PlacementMode.Bottom);
-                return false;
-            }
-        };
+        yield return new() { Key = "more", Title = moreOpen ? "Less" : "More", Glyph = moreOpen ? Glyphs.Back : Glyphs.More, Verb = moreOpen ? "Close" : "Show", Run = () => { moreOpen = !moreOpen; moved = true; Render(false); return false; } };
+        if (!moreOpen) yield break;
+        yield return Page(ReportPage, Glyphs.Info, "");
+        yield return AllSettings().First(s => s.item.Title == "Get test versions").item;
+        yield return new() { Key = "more:github", Title = "Open on GitHub", Glyph = Glyphs.Web, Right = "In your browser", Run = () => Shell.Open(Updates.Page) };
+        yield return new() { Key = "more:folder", Title = "Open the settings folder", Glyph = Glyphs.Folder, Run = () => { Directory.CreateDirectory(Config.Folder); return Shell.Open(Config.Folder); } };
+        yield return new() { Key = "more:forget", Title = "Forget what I pick most", Glyph = Glyphs.Trash, Verb = "Forget", Confirm = "Press Enter again to forget", Run = () => { cfg.Uses.Clear(); cfg.Habits.Clear(); cfg.Save(); Say("Forgotten"); Render(false); return false; } };
+        yield return new() { Key = "more:quit", Title = "Quit Winnow", Glyph = Glyphs.Power, Verb = "Quit", Run = () => { Application.Current.Shutdown(); return false; } };
     }
+
+    bool moreOpen;
 
     /// New versions come here first, a while before everyone gets them.
     void SetTests(bool on)

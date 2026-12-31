@@ -131,7 +131,7 @@ sealed partial class Launcher
             e.Add(new("Volume", () => Motion.Soon(() => OpenMix(at.IsLoaded ? at : appButtons.GetValueOrDefault(key) ?? at, a => paths.Contains(a.Path, StringComparer.OrdinalIgnoreCase)), 70), Glyph: Glyphs.Gear));
         }
         if (mine.Count > 0) e.Add(("Quit", false, () => QuitApp(item.Title, mine)));
-        if (item.AppId != null || item.More != null || item.AppOf?.Invoke() != null) e.Add(new("More…", () => Motion.Soon(() => { if (open) ItemMenu(at.IsLoaded ? at : appButtons.GetValueOrDefault(key) ?? at, item, true); }, 70), Gap: true, Glyph: Glyphs.More));
+        if (item.AppId != null || item.More != null || item.AppOf?.Invoke() != null) e.Add(new("More", () => Motion.Soon(() => { if (open) ItemMenu(at.IsLoaded ? at : appButtons.GetValueOrDefault(key) ?? at, item, true); }, 70), Gap: true, Glyph: Glyphs.More));
         MenuWithRecents(key, at, e, apps.FirstOrDefault(a => a.Id == id), mine);
     }
 
@@ -161,6 +161,9 @@ sealed partial class Launcher
         foreach (var n in new[] { name, w.App })
             foreach (var dash in new[] { " - ", " – ", " — ", " | " })
                 if (n != "" && t.EndsWith(dash + n, StringComparison.OrdinalIgnoreCase)) t = t[..^(dash.Length + n.Length)];
+        // "Zen" calls itself "Zen Browser" there.
+        foreach (var dash in new[] { " - ", " – ", " — " })
+            if (t.LastIndexOf(dash, StringComparison.Ordinal) is > 0 and var at && t[(at + dash.Length)..] is var last && (last.StartsWith(name + " ", StringComparison.OrdinalIgnoreCase) || name.StartsWith(last + " ", StringComparison.OrdinalIgnoreCase))) t = t[..at];
         return t == name || t == w.App ? "" : t;
     }
 

@@ -3,6 +3,9 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.39.2 (Dec 30, 2026)
+- Winnow's settings come before Windows' own: `settings`
+
 ## 0.39.1 (Dec 30, 2026)
 - An update that was found stays found, and downloads right away
 - Closing Winnow doesn't stop an update, and now it says so

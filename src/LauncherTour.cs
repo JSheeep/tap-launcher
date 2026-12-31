@@ -145,7 +145,7 @@ sealed partial class Launcher
             Flips("Show music", "What's playing, with its cover and colors", Glyphs.Note, cfg.ShowMusic, v => cfg.ShowMusic = v);
             Flips("Show notifications", "Messages slide up on one line, instead of Windows' popups", Glyphs.Bell, cfg.News > 0, v => { cfg.News = v ? 1 : 0; cfg.OwnPopups = v; FollowToasts(true); });
             if (cfg.PictureKeys != 0) Row("Capture the screen", "A screenshot, its text or a video", Glyphs.Camera, Keys(cfg.PictureKeys));
-            if (cfg.SelectKeys != 0) Row("Use text you've selected", "Ask Claude about it, look it up, convert it", Glyphs.Letter, Keys(cfg.SelectKeys));
+            if (cfg.SelectKeys != 0) Row("Use text you've selected", "Ask Claude about it, look it up, convert it", Glyphs.Caret, Keys(cfg.SelectKeys));
             var tip = TourWindow.Line("Type [tips] in Winnow to see more", 13, "Mut");
             tip.VerticalAlignment = VerticalAlignment.Center;
             var done = TourWindow.Press("Done", 0, w.Close);
@@ -199,8 +199,8 @@ sealed partial class Launcher
         var first = Type("Ask Claude something", Glyphs.Chat, "claude ", "claude, then your question");
         first.Heading = "When you want to";
         yield return first;
-        yield return Type("Take a screenshot, copy text or record", Glyphs.Camera, "screenshot", Or("screenshot", cfg.PictureKeys));
-        if (cfg.SelectKeys != 0) yield return Know("Do something with text you've selected", Glyphs.Letter, KeyName(cfg.SelectKeys));
+        yield return Type("Take a screenshot, select text or record", Glyphs.Camera, "screenshot", Or("screenshot", cfg.PictureKeys));
+        if (cfg.SelectKeys != 0) yield return Know("Use text you've selected", Glyphs.Caret, KeyName(cfg.SelectKeys));
         yield return Type("Set a timer", Glyphs.Clock, "10m tea");
         yield return Type("Shut down later", Glyphs.Power, "shut down in 30m");
         yield return Type("Work something out", Glyphs.Calc, "15% of 240");

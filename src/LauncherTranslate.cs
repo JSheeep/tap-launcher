@@ -8,7 +8,7 @@ namespace Winnow;
 /// Something typed or selected, in the other language.
 sealed partial class Launcher
 {
-    const string Offline = "Offline translation";
+    const string Languages = "Translation";
     (string words, string code, string answer) said = ("", "", "");
     Translation.Request? asking; // the latest one that's still to be done
     bool translating;
@@ -22,7 +22,7 @@ sealed partial class Launcher
         translating = true;
         InBackground(() =>
         {
-            try { return Translation.Do(r.Words, r.Code); }
+            try { return Translation.Do(r.Words, r.From, r.Code); }
             catch (Exception ex) { Log.Write("translate", ex); return ""; }
         }, answer =>
         {
@@ -39,10 +39,10 @@ sealed partial class Launcher
 
     IEnumerable<Item> Translated(Translation.Request r)
     {
-        if (!r.Ours || r.Words.Length > 10_000) { yield return WithGoogle(r); yield break; }
-        if (!Translation.Here)
+        if (r.Missing is not { } missing || r.Words.Length > 10_000) { yield return WithGoogle(r); yield break; }
+        if (missing.Count > 0)
         {
-            yield return GetTranslation($"Translate to {r.To} on this PC");
+            foreach (var code in missing) yield return LanguageRow(code, $"Get {Translation.NameOf(code)} on this PC");
             yield return WithGoogle(r);
             yield break;
         }
@@ -62,43 +62,71 @@ sealed partial class Launcher
         yield return new() { Key = "translate", Title = said.code == r.Code && said.answer != "" && r.Words.StartsWith(said.words) ? said.answer : "Translating", Wraps = true, Right = r.To, Glyph = Glyphs.Swap, Verb = "" };
     }
 
-    /// Selected text that's in Spanish is nearly always there to be understood. For English it's one of the choices.
+    /// Selected text in another language is nearly always there to be understood. For English it's one of the choices.
     IEnumerable<Item> TranslateTaken(string text, bool first)
     {
         var r = Translation.Guess(takenWhole);
-        bool spanish = r.Code == "en", now = spanish && Translation.Here || askedFor == text;
-        if ((spanish || now) != first || !Regex.IsMatch(text, @"\p{L}{2}")) yield break;
+        bool foreign = r.Code == "en", now = foreign && r.Missing is { Count: 0 } || askedFor == text;
+        if ((foreign || now) != first || !Regex.IsMatch(text, @"\p{L}{2}")) yield break;
         if (now) foreach (var i in Translated(r)) yield return i;
         else yield return new() { Key = "translate", Title = $"Translate to {r.To}", Glyph = Glyphs.Swap, Verb = "Translate", Run = () => { askedFor = text; Render(true); return false; } };
     }
 
-    Item GetTranslation(string title) => new()
+    // ---------- the languages ----------
+    Item LanguagesPage()
     {
-        Key = "translate:get", Title = Translation.Fetching ? "Downloading" : title, By = Translation.Fetching ? "" : "Nothing you translate is sent anywhere", Glyph = Glyphs.Swap,
-        Right = Translation.Fetching ? "" : Translation.SizeText, ReadRight = Translation.Fetching ? () => Translation.Fetching ? Translation.Percent + "%" : "" : null,
-        Verb = Translation.Fetching ? "" : "Download",
-        Run = Translation.Fetching ? null : () =>
-        {
-            _ = GetIt();
-            Render(false);
-            return false;
-        }
-    };
-
-    async System.Threading.Tasks.Task GetIt()
-    {
-        try { await Translation.Fetch(); }
-        catch (Exception ex) { Log.Write("translate download", ex); if (open) Say("Couldn't download it. Try again later"); }
-        Refresh(open);
+        var have = Translation.Packs.Where(p => Translation.Have.Contains(p.code)).Select(p => p.name).ToList();
+        return Page(Languages, Glyphs.Swap, have.Count == 0 ? "On this PC, once downloaded" : have.Count < 4 ? string.Join(", ", have) : have.Count + " languages");
     }
 
-    Item OfflineItem()
+    /// One language: to download, on its way, or here and to remove.
+    Item LanguageRow(string code, string? title = null)
     {
-        if (!Translation.Here || Translation.Fetching) { var get = GetTranslation(Offline); if (!Translation.Fetching) get.By = "English and Spanish"; get.Key = Offline; return get; }
-        return new()
+        var (_, name, mb) = Translation.Packs.First(p => p.code == code);
+        var it = new Item { Key = "lang:" + code, Title = title ?? name, By = title != null ? "Nothing you translate is sent anywhere" : "", Glyph = Glyphs.Swap, Right = $"{mb} MB", Verb = "Download", Run = () => { GetLanguages([code]); return false; } };
+        if (Translation.Now == code) (it.Right, it.ReadRight, it.Verb, it.Run) = (Translation.Percent + "%", () => Translation.Now == code ? Translation.Percent + "%" : "", "", null);
+        else if (Translation.Waits(code)) (it.Right, it.Verb, it.Run) = ("Next", "", null);
+        else if (Translation.Have.Contains(code)) (it.Right, it.Verb, it.Confirm, it.Run) = ("Downloaded", "Remove", "Press Enter again to remove " + name, () =>
         {
-            Key = Offline, Title = Offline, By = "English and Spanish", Glyph = Glyphs.Swap, Right = "Downloaded", Verb = "Remove", Confirm = "Press Enter again to remove it",
-            Run = () => { try { Translation.Remove(); Say("Removed"); } catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { Log.Write("translate", ex); Say("Couldn't remove it"); } Render(false); return false; }
-        };
+            try { Translation.Remove(code); Say("Removed " + name); } catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { Log.Write("translate", ex); Say("Couldn't remove it"); }
+            Render(false);
+            return false;
+        });
+        return it;
+    }
+
+    void GetLanguages(IEnumerable<string> codes)
+    {
+        Translation.Fetch(codes, (code, wrong) =>
+        {
+            if (wrong != null) { Log.Write("translate download", wrong); Translation.Stop(); if (open) Say($"Couldn't download {Translation.NameOf(code)}. Try again later"); }
+            Refresh(open);
+        });
+        moved = true;
+        Render(false);
+    }
+
+    IEnumerable<Item> LanguageRows()
+    {
+        var here = Translation.Packs.Where(p => Translation.Have.Contains(p.code)).ToList();
+        if (here.Count > 1) yield return UsualLanguage();
+        var basic = Translation.Basic.Where(c => !Translation.Have.Contains(c) && !Translation.Waits(c) && Translation.Now != c).ToList();
+        if (basic.Count > 1)
+            yield return new() { Key = "lang:basic", Title = "Get the basic pack", By = string.Join(", ", basic.Select(Translation.NameOf)), Glyph = Glyphs.Down, Right = Translation.Packs.Where(p => basic.Contains(p.code)).Sum(p => p.mb) + " MB", Verb = "Download", Run = () => { GetLanguages(basic); return false; } };
+        bool first = true;
+        foreach (var p in here.Concat(Translation.Packs.Except(here)))
+        {
+            var it = LanguageRow(p.code);
+            if (first) it.Heading = "To and from English";
+            first = false;
+            yield return it;
+        }
+    }
+
+    /// Which one plain English goes to, when it isn't said.
+    Item UsualLanguage()
+    {
+        var here = Translation.Packs.Where(p => Translation.Have.Contains(p.code)).ToList();
+        return Choice("Translate English to", Glyphs.Swap, here.Select(p => p.name).ToArray(), here.FindIndex(p => p.code == cfg.TranslateTo), i => Translation.Usual = cfg.TranslateTo = here[i].code);
     }
 }

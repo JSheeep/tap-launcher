@@ -45,6 +45,7 @@ sealed partial class Launcher
         Wants.Called += h => { if (cfg.Alerts && !open) { calls.Add(h); Call(); } };
         later.Tick += (_, _) => Call();
         WantsTab.Stay = cfg.AlertTime;
+        Translation.Usual = cfg.TranslateTo;
         HearToasts();
     }
 
@@ -188,6 +189,7 @@ sealed partial class Launcher
             (tidy.Glyph, tidy.Title, tidy.Right, tidy.Key) = (Glyphs.Spark, "Have Claude tidy it up", "", "taken:tidy");
             yield return tidy;
         }
+        yield return new() { Key = "taken:note", Title = "Save it as a note", Glyph = Glyphs.File, Verb = "Save", Run = () => { if (!Notes.Add(takenWhole)) { Say("Couldn't save it"); return false; } Dismiss(true); CaughtTab.Show("Saved in your notes", null, () => { Open(); Go(NotesPage); }); return false; } };
         foreach (var i in TranslateTaken(text, false)) yield return i;
         if (cfg.TodoistKey == "" || InTodoist(text).FirstOrDefault() is not { } add) yield break;
         (add.Title, add.Right, add.Key) = ("Add it to Todoist", "", "taken:todoist");

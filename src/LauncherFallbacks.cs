@@ -7,7 +7,7 @@ namespace Winnow;
 /// What to do with something that isn't an app, a file or a setting: search for it, or ask someone. You choose which, and in what order.
 sealed partial class Launcher
 {
-    const string Fallbacks = "When nothing is found";
+    const string Fallbacks = "Search elsewhere";
 
     /// Link: where your words go in place of %s. Paste: these don't take them from a link, so they're copied for you.
     static readonly (string id, string name, string link, bool paste)[] askers =
@@ -55,7 +55,7 @@ sealed partial class Launcher
             yield return new()
             {
                 Key = "use:" + id, Title = name, Switch = used, Sorted = used, Gap = !used && first, Heading = id == on.FirstOrDefault().id ? "Offer these, in this order" : null, Verb = used ? "Turn off" : "Turn on",
-                Glyph = id == "web" || id.StartsWith("s:") ? Glyphs.Web : id == "todoist" ? Glyphs.Check : Glyphs.Chat, By = id == "web" ? "Web search" : "", IconPath = id == "web" || id.StartsWith("s:") ? null : apps.FirstOrDefault(a => a.Name == name)?.Path,
+                Glyph = id == "web" || id.StartsWith("s:") ? Glyphs.Web : id == "todoist" ? Glyphs.Check : Glyphs.Chat, By = id == "web" ? "Web search" : "", 
                 Run = () =>
                 {
                     if (used && on.Count == 1) { Say("Keep at least one"); return false; }
@@ -70,6 +70,8 @@ sealed partial class Launcher
         }
         yield return new() { Key = "use:add", Title = "Add your own", Right = "A link with %s for your words", Glyph = Glyphs.Plus, Gap = true, Verb = "Add", Run = () => { Go(AddLink); return false; } };
     }
+
+    void MoveSorted(int from, int to) { if (view == Fallbacks) MoveFallback(from, to); else MoveTrayRest(from, to); }
 
     void MoveFallback(int from, int to)
     {

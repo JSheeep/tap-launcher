@@ -90,8 +90,8 @@ sealed partial class Launcher
         return (name, rest);
     }
 
-    /// By name. The ones you always want to see can be pinned.
-    List<TrayIcon> TrayRest() => Tray.Icons.Except(TrayPinned()).OrderBy(i => TrayWords(i).name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    /// In your order, and by name until you've chosen one. New ones go last.
+    List<TrayIcon> TrayRest() => Tray.Icons.Except(TrayPinned()).OrderBy(i => cfg.TrayOrder.IndexOf(i.Exact) is >= 0 and var at ? at : int.MaxValue).ThenBy(i => TrayWords(i).name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     /// What the arrow shows: pinned ones that don't fit beside the time, then the rest.
     List<TrayIcon> TrayBehind() => [.. TrayPinned().Skip(MostPinned), .. TrayRest()];
@@ -124,6 +124,25 @@ sealed partial class Launcher
         Render(false);
     }
 
+    /// Puts one that's behind the arrow in this place there. Ones that aren't running now keep theirs.
+    void PlaceTray(TrayIcon i, int place)
+    {
+        var shown = TrayRest();
+        if (!shown.Remove(i)) return;
+        shown.Insert(Math.Clamp(place, 0, shown.Count), i);
+        var names = shown.Select(o => o.Exact).ToList();
+        cfg.TrayOrder = [.. names, .. cfg.TrayOrder.Except(names)];
+        cfg.Save();
+        if (trayOpen) FillTray();
+        Render(false);
+    }
+
+    void MoveTrayRest(int from, int to)
+    {
+        var shown = TrayRest();
+        if (from >= 0 && from < shown.Count && to >= 0 && to < shown.Count) { moved = true; PlaceTray(shown[from], to); }
+    }
+
     (TrayIcon, BitmapSource?, string)[] drawnPins = [];
     string drawnLook = "";
     void FillPinned()
@@ -143,6 +162,7 @@ sealed partial class Launcher
     TrayIcon? heldIcon;
     FrameworkElement? heldFrom, heldGhost;
     int? heldTo; // its new place, or -1 for back behind the arrow
+    int? heldAt; // and where there
 
     void Holdable(Button b, TrayIcon i)
     {
@@ -176,7 +196,7 @@ sealed partial class Launcher
     {
         if (heldIcon == null || heldGhost == null) return;
         heldGhost.Margin = new Thickness(p.X - 10, p.Y - 10, -60, -60);
-        heldTo = null;
+        heldTo = heldAt = null;
         dropMark.Visibility = Visibility.Collapsed;
         Rect Where(FrameworkElement e) => new(e.TranslatePoint(new Point(0, 0), stage), e.TranslatePoint(new Point(e.ActualWidth, e.ActualHeight), stage));
         var row = Where(corner);
@@ -188,17 +208,30 @@ sealed partial class Launcher
             heldTo = from >= 0 && gap > from ? gap - 1 : gap;
             Mark(left + gap * step, row);
         }
-        else if (near && p.X >= Where(trayBox).Left - 6 && p.X <= left - 5) heldTo = -1;
+        else if (near && p.X >= Where(trayBox).Left - 6 && p.X <= left - 5)
+        {
+            heldTo = -1;
+            var lane = Where(trayLane); // the first one is at its right end
+            int over = Math.Max(0, TrayPinned().Count - MostPinned), room = trayIcons.Children.OfType<Button>().Count(b => b.Content is not TextBlock);
+            if (trayOpen && p.X < lane.Right + 4 && room > over)
+            {
+                int gap = Math.Clamp((int)Math.Round((lane.Right - p.X) / step), over, room);
+                heldAt = gap - over;
+                if (TrayRest().IndexOf(heldIcon) is >= 0 and var was && heldAt > was) heldAt--;
+                Mark(lane.Right - gap * step, row);
+            }
+        }
         heldGhost.Opacity = heldTo == null ? 0.5 : 1;
     }
 
     void DropHeld(object s, MouseButtonEventArgs e)
     {
         e.Handled = true;
-        var (i, to, was) = (heldIcon, heldTo, heldFrom != null && trayPins.Children.Contains(heldFrom));
+        var (i, to, at, was) = (heldIcon, heldTo, heldAt, heldFrom != null && trayPins.Children.Contains(heldFrom));
         LetHeldGo();
-        if (i == null || to == null || to < 0 && !was) return;
-        PinTray(i, to < 0 ? null : to);
+        if (i == null || to == null || to < 0 && !was && at == null) return;
+        if (to >= 0 || TrayPinned().Contains(i)) PinTray(i, to < 0 ? null : to);
+        if (to < 0 && at is { } there) PlaceTray(i, there);
     }
 
     void LoseHeld(object s, MouseEventArgs e) { if (e.OriginalSource == stage) LetHeldGo(); }
@@ -338,7 +371,7 @@ sealed partial class Launcher
         {
             Key = key, Title = name, Right = says, Picture = () => TrayPicture(i, 19),
             Run = () => { Press(i, name); return false; },
-            Pinned = place >= 0, TogglePin = Pin,
+            Pinned = place >= 0, Sorted = place < 0, TogglePin = Pin,
             More = [(place >= 0 ? "Hide from the clock" : "Keep by the clock", Pin), ("Show the app's own menu", Own)]
         };
     }
