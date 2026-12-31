@@ -63,7 +63,7 @@ sealed partial class Launcher
     void HidePopups()
     {
         if (cfg.News == 0 || !cfg.OwnPopups || toastWatch == null) return;
-        InBackground(Popups.Known, known => { if (cfg.News > 0 && cfg.OwnPopups && Popups.Hide(cfg.HidPopups, known.Append(SystemLink.Sender).Where(Hideable))) cfg.Save(); });
+        InBackground(Popups.Known, known => { if (cfg.News > 0 && cfg.OwnPopups && Popups.Hide(cfg.HidPopups, known.Where(Hideable))) cfg.Save(); });
     }
 
     /// Alarms and phone calls have buttons you need, so Windows goes on showing those.
@@ -134,20 +134,6 @@ sealed partial class Launcher
             else if (m.Of.AppId != "") Shell.Open("shell:AppsFolder\\" + m.Of.AppId);
         });
     }
-
-    const string TestName = "Send a test notification";
-
-    /// Closes Winnow and sends one, so you see it the way it'll look.
-    Item TestToast() => new()
-    {
-        Key = TestName, Title = TestName, Glyph = Glyphs.Bell, By = "", Verb = cfg.News > 0 ? "Send" : "Turn on and send", Run = () =>
-        {
-            if (cfg.News == 0) { cfg.News = 1; cfg.Save(); FollowToasts(true); }
-            if (Wants.Quiet()) { Say("Do not disturb is on, so it would stay quiet"); return false; }
-            Motion.Soon(() => link.SendToast("This is a test", "Messages from your apps look like this", ok => { if (!ok) Dispatcher.BeginInvoke(() => Notice.Ask("Couldn't send it", _ => "Windows didn't take the test notification", 10, () => { }, ("OK", null))); }), 900);
-            return true;
-        }
-    };
 
     void ClearToasts(Func<Missed, bool> which)
     {

@@ -50,48 +50,6 @@ sealed unsafe partial class SystemLink
     /// Takes one out of Windows' list too, the same as opening it there.
     public void ForgetToast(uint id) => work.Add(() => { var l = Listener(); if (l != IntPtr.Zero) ((delegate* unmanaged[Stdcall]<IntPtr, uint, int>)Slot(l, 13))(l, id); });
 
-    static Guid ToastMaker = new("50ac103f-d235-4598-bbef-98fe4d1a3ad4"), ToastFactory = new("04124b20-82c6-4229-b109-fd9ed4662b53"), XmlText = new("6cd0e74e-ee65-4489-9ebf-ca43e87ba637"), Xml = new("f7f3a506-1e87-42d6-bcfb-b8c809fa5494");
-    [DllImport("combase")] static extern int RoActivateInstance(IntPtr cls, out IntPtr made);
-    public const string Sender = "Winnow.App", SenderKey = @"Software\Classes\AppUserModelId\" + Sender;
-
-    /// Sends a real one, the way any app would, so you see what happens with them. Answers on another thread.
-    public void SendToast(string title, string text, Action<bool> done) => work.Add(() =>
-    {
-        bool sent = false;
-        IntPtr maker = 0, notifier = 0, factory = 0, page = 0, words = 0, content = 0, toast = 0;
-        try
-        {
-            using (var key = Registry.CurrentUser.CreateSubKey(SenderKey)) // who it's from
-            {
-                key.SetValue("DisplayName", "Winnow");
-                key.SetValue("IconUri", System.IO.Path.Combine(AppContext.BaseDirectory, "winnow.ico"));
-            }
-            const string cls = "Windows.Data.Xml.Dom.XmlDocument";
-            WindowsCreateString(cls, cls.Length, out var name);
-            int hr = RoActivateInstance(name, out page);
-            WindowsDeleteString(name);
-            if (hr < 0 || Marshal.QueryInterface(page, in XmlText, out words) < 0 || Marshal.QueryInterface(page, in Xml, out content) < 0) return;
-            string xml = $"<toast><visual><binding template='ToastGeneric'><text>{System.Security.SecurityElement.Escape(title)}</text><text>{System.Security.SecurityElement.Escape(text)}</text></binding></visual></toast>";
-            WindowsCreateString(xml, xml.Length, out var said);
-            hr = ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int>)Slot(words, 6))(words, said);
-            WindowsDeleteString(said);
-            if (hr < 0) return;
-            maker = Factory("Windows.UI.Notifications.ToastNotificationManager", ref ToastMaker);
-            factory = Factory("Windows.UI.Notifications.ToastNotification", ref ToastFactory);
-            if (maker == 0 || factory == 0) return;
-            WindowsCreateString(Sender, Sender.Length, out var id);
-            hr = ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr*, int>)Slot(maker, 7))(maker, id, &notifier);
-            WindowsDeleteString(id);
-            if (hr < 0 || ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, IntPtr*, int>)Slot(factory, 6))(factory, content, &toast) < 0) return;
-            sent = ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int>)Slot(notifier, 6))(notifier, toast) >= 0;
-        }
-        finally
-        {
-            foreach (var o in new[] { toast, content, words, page, factory, notifier, maker }) if (o != 0) Marshal.Release(o);
-            done(sent);
-        }
-    });
-
     List<Toast>? Toasts()
     {
         var l = Listener();

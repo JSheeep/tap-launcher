@@ -209,7 +209,7 @@ In Settings, **Start button** can open Winnow instead of Start. Choose **Opens W
 
 ## Updates
 
-They arrive by themselves, and nothing is installed until you say so. When one is ready, press the download icon in the bar, or **Update to** in Settings, and Winnow restarts with it. To look for one yourself, type `updates` and choose **Check for updates**.
+They arrive by themselves, and nothing is installed until you say so. When one is ready, press the download icon in the bar, or **Update to** in Settings, and Winnow restarts with it. To look for one yourself, type `updates` and choose **Check for updates**. You can close Winnow while it updates: the bar shows how far it is, and Winnow opens again when it's done.
 
 Each new version is a test version first, and comes to everyone once it has proven itself. To be among the first, turn on **Get test versions** in Settings, under **More**. If one misbehaves, type `report a problem`.
 

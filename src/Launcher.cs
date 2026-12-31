@@ -599,7 +599,6 @@ sealed partial class Launcher : Window
         ForgetUseful();
         ShowTray(false, true);
         HidePeek();
-        if (!BarOnly && view == Home && Query == "") ClearToasts(m => m.Of.AppId == SystemLink.Sender); // the test has been seen
         open = justUpdated = older = false;
         ClosedAt = Environment.TickCount64;
         closedFor.Stop(); closedFor.Start();
