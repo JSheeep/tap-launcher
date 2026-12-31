@@ -10,15 +10,41 @@ namespace Winnow;
 /// Everything Winnow can do in one list, and commands of your own.
 sealed partial class Launcher
 {
-    const string AllCommands = "All commands", Links = "Your commands", AddLink = "Add a command", AddWord = "Name for it", MakeCommand = "Make it a command";
+    const string AllCommands = "All commands", AboutPage = "About this command", Links = "Your commands", AddLink = "Add a command", AddWord = "Name for it", MakeCommand = "Make it a command";
 
     // ---------- everything it can do ----------
     /// Pressing it only puts the words in the box, so nothing happens before you've seen what it would do.
     Item CanItem(Can c) => new()
     {
-        Key = "can:" + c.Title, Title = c.Title, Glyph = c.Glyph, Right = c.Try, Verb = "Try it",
+        Key = "can:" + c.Title, CanOf = c, Title = c.Title, Glyph = c.Glyph, Right = c.Try, Verb = "Try it",
         Run = () => { if (view != Home) Go(Home); box.Text = c.Try; box.CaretIndex = c.Try.Length; return false; }
     };
+
+    Can? about;
+    string cameWith = ""; // what was typed before going there
+
+    void Explain(Can c)
+    {
+        cameWith = box.Text;
+        about = c;
+        string from = view;
+        Go(AboutPage);
+        up[AboutPage] = from;
+    }
+
+    IEnumerable<Item> AboutRows()
+    {
+        if (about is not { } c) yield break;
+        yield return new() { Key = "about", Title = c.About, Glyph = c.Glyph, Wraps = true, Verb = "" };
+        bool first = true;
+        foreach (string t in c.Also.Prepend(c.Try))
+        {
+            yield return new() { Key = "can:try:" + t, Title = t, Glyph = Glyphs.Play, Heading = first ? "Try" : null, Verb = "Try it", Run = () => { Go(Home); box.Text = t; box.CaretIndex = t.Length; return false; } };
+            first = false;
+        }
+        if (c.Note != "") yield return new() { Key = "about:note", Title = c.Note, Glyph = Glyphs.Info, Wraps = true, Gap = true, Verb = "" };
+        yield return new() { Key = "about:more", Title = "Read more", Glyph = Glyphs.Web, Right = "On GitHub", Gap = c.Note == "", Run = () => Shell.Open("https://github.com/JSheeep/winnow/blob/main/docs/" + (c.Section != "" ? "guide.md#" + c.Section : "commands.md#" + c.Anchor)) };
+    }
 
     IEnumerable<Item> CommandRows()
     {
@@ -55,7 +81,7 @@ sealed partial class Launcher
         yield return Know("Drop a file in another app", Glyphs.File, "Drag it, press Win, hold it there");
         yield return TourRow(true);
         yield return Page(ReportPage, Glyphs.Info, "");
-        yield return new() { Key = "tip:guide", Title = "Read the whole guide", Glyph = Glyphs.Web, Right = "On GitHub", Run = () => Shell.Open("https://github.com/JSheeep/winnow/blob/main/docs/guide.md") };
+        yield return new() { Key = "tip:guide", Title = "Read the guide", Glyph = Glyphs.Web, Right = "On GitHub", Run = () => Shell.Open("https://github.com/JSheeep/winnow/blob/main/docs/guide.md") };
     }
 
     // ---------- your own ----------

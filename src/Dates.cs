@@ -105,8 +105,8 @@ static class Dates
             string weeks = n >= 7 ? n % 7 == 0 ? Many(n / 7, "week") : $"{Many(n / 7, "week")}, {Many(n % 7, "day")}" : Many(n, "day");
             return m.Groups["u"].Value.StartsWith("day") ? (Many(n, "day"), says) : (weeks, says);
         }
-        m = Regex.Match(q, "^(?:what|which) (?:day|weekday)(?: of the week)? (?:is|was)(?: it on)? (?<d>.+)$");
-        if (m.Success && Day(m.Groups["d"].Value, today, Near.Any, dayFirst) is { } on) return (Long(on), "");
+        m = Regex.Match(q, "^(?:what|which) (?:day|weekday)(?: of the week)? (?<t>is|was)(?: it on)? (?<d>.+)$");
+        if (m.Success && Day(m.Groups["d"].Value, today, m.Groups["t"].Value == "is" ? Near.Ahead : Near.Behind, dayFirst) is { } on) return (Long(on), "");
         return null;
     }
 

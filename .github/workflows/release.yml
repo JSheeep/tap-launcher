@@ -56,6 +56,12 @@ jobs:
         if: startsWith(github.ref_name, 'try/')
         shell: pwsh
         run: tools\measure.ps1 publish\Winnow.exe
+      - name: Take pictures for the project page
+        if: startsWith(github.ref_name, 'try/')
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: pwsh
+        run: tools\shots.ps1 publish\Winnow.exe "$pwd\check"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

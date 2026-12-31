@@ -1,6 +1,6 @@
 # Winnow guide
 
-Everything Winnow does, in detail. New here? Start with the [README](../README.md).
+Everything Winnow does, in detail. New here? Start with the [README](../README.md). Looking for one thing? See [every command](commands.md).
 
 **On this page:** [Keys](#keys) · [All commands](#all-commands) · [Your own commands](#your-own-commands) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [System](#system) · [Notes](#notes) · [Weather](#weather) · [Clipboard](#clipboard) · [Snippets](#snippets) · [Window layouts](#window-layouts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
@@ -29,6 +29,8 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 ## All commands
 
 Type `?`, or click the light bulb at the bottom, to see everything Winnow can do. Type there to search it. Enter puts the example in the search box, so you can see what it would do and change it first. Nothing happens until you press Enter again.
+
+Press Tab on a command, or right-click it, for what it does, other ways to say it and what to know first. [The same is here](commands.md) on one page.
 
 You don't have to go there, though. Type part of what you want, like `mortgage` or `split`, and Winnow suggests a command that fits.
 
@@ -182,7 +184,7 @@ Enter copies one. Ctrl+K checks it off, edits it or deletes it. They're lines in
 
 Type `weather`. The first time, choose your city by name or ZIP code. After that you can ask things like `weather friday`, `weather at 5pm`, `will it rain tomorrow`, `do i need a jacket`, `when is sunset` or `weather this week`, and add any other place: `temperature in miami`.
 
-Forecasts come from [Open-Meteo.com](https://open-meteo.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), only when you ask, and last twenty minutes. It gets the place, rounded to about a kilometer, and like any site it sees your internet address. Change the city or switch to Celsius under **Weather city** and **Weather in** in Settings. Don't rely on it for storm warnings.
+Forecasts come from [Open-Meteo.com](https://open-meteo.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), only when you ask, and last twenty minutes. It gets the place, rounded to about a kilometer, and like any site it sees your internet address. Change the city or switch to Celsius under **Weather city** and **Weather units** in Settings. Don't rely on it for storm warnings.
 
 ## Clipboard
 

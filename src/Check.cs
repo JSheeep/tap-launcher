@@ -122,6 +122,9 @@ static class Check
         foreach (bool tests in new[] { false, true })
             try { var r = System.Threading.Tasks.Task.Run(() => Updates.Newest(tests)).GetAwaiter().GetResult(); report.Add($"info newest {(tests ? "with test versions" : "for everyone")}: {r?.Version}, {r?.Size} bytes, checksum {r?.Sha256 != null}, {r?.Notes.Count} notes"); }
             catch (Exception ex) { report.Add("info newest: " + ex.Message); }
+        string page = System.IO.Path.Combine("docs", "commands.md");
+        if (File.Exists(page)) Say("commands page", File.ReadAllText(page).ReplaceLineEndings("\n") == Catalog.Page(), "docs/commands.md says the same as the app");
+        File.WriteAllText(System.IO.Path.Combine(folder, "commands.md"), Catalog.Page());
         try
         {
             string at = System.IO.Path.Combine(folder, "own test"), out1 = System.IO.Path.Combine(at, "said.txt"), bat = System.IO.Path.Combine(at, "say it.bat"), ps = System.IO.Path.Combine(at, "say it.ps1");

@@ -3,6 +3,12 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.47.0 (Dec 31, 2026)
+- What each command does, other ways to say it and its limits: `?`
+- Press Tab on any command for those details, also on suggestions
+- The same on GitHub, on a page of its own: docs/commands.md
+- Fixed: a day without a year is the next one: `what day is july 4`
+
 ## 0.46.0 (Dec 31, 2026)
 - One word for everything Winnow does: command. The rest is gone
 - What you taught Winnow is now under `your commands`
