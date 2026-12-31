@@ -72,7 +72,7 @@ static class Program
         try { Config.RepairStartup(); } catch (Exception ex) { Log.Write("startup entry", ex); }
         new Thread(() => { while (show.WaitOne()) app.Dispatcher.BeginInvoke(() => w.Open()); }) { IsBackground = true }.Start();
         if (!quiet) app.Dispatcher.BeginInvoke(() => w.Start(updated), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        app.Exit += (_, _) => { Keeper.Leave(); w.FinishRecording(); w.LendPopups(); Taskbar.Return(true); Tray.Stop(); };
+        app.Exit += (_, _) => { Keeper.Leave(); Clips.Finish(); w.FinishRecording(); w.LendPopups(); Taskbar.Return(true); Tray.Stop(); };
         int code = app.Run();
         GC.KeepAlive(key);
         GC.KeepAlive(start);

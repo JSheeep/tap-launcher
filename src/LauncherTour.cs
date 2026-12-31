@@ -213,6 +213,7 @@ sealed partial class Launcher
         yield return Type("Switch between speakers and headset", Glyphs.Speaker, "speakers");
         yield return Type("See messages without Windows' popups", Glyphs.Bell, "show notifications");
         yield return Type("Jot something down", Glyphs.File, "note ", "note, then what to remember");
+        yield return Type("Turn a few letters into text, in any app", Glyphs.Caret, "when i type ", "when i type ;addr write …");
         yield return Type("Free up some space", Glyphs.Trash, "clean up");
         yield return Type("Bring back what you closed", Glyphs.Again, "reopen");
         yield return Type("Set up for a game in one go", Glyphs.Layers, "scene");

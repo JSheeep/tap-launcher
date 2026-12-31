@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md).
 
-**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [Teach it](#teach-it) · [System](#system) · [Notes](#notes) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [Teach it](#teach-it) · [System](#system) · [Notes](#notes) · [Clipboard](#clipboard) · [Text shortcuts](#text-shortcuts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -156,7 +156,29 @@ Windows doesn't know every number. The graphics card's temperature and fan come 
 
 For the small things you'd otherwise put on a scrap of paper. Type `note` and what to remember, and press Enter. `notes` shows them all, newest first. Type there to search them, or to add another.
 
-Enter copies one. Ctrl+K checks it off, edits it or deletes it. They're lines in a plain text file, `%APPDATA%\Winnow\notes.txt`, that you can open and change yourself. They stay when you shut down. What you copied doesn't: `clipboard` starts empty each time Winnow does. It isn't encrypted, so it's no place for passwords or anything private about other people.
+Enter copies one. Ctrl+K checks it off, edits it or deletes it. They're lines in a plain text file, `%APPDATA%\Winnow\notes.txt`, that you can open and change yourself. They stay when you shut down.
+
+## Clipboard
+
+Type `clipboard` for the texts and pictures you copied. Enter pastes one where you were, and Ctrl+P pins it to the top. You can give it keys of its own with **Clipboard history shortcut** in Settings.
+
+- **How long it stays:** until Winnow quits, unless you choose a day, a week or a month under **Keep what you copy**. What you pin always stays, except when that's set to **Off**.
+- **By when and where:** `what did i copy yesterday`, `what did i copy from chrome`
+- **What's left out:** password managers, and any app you turn on under **Apps to leave out**. Or press Ctrl+K on something you copied and choose **Never keep from** that app.
+- **Where it is:** in `%APPDATA%\Winnow`, encrypted for your Windows account, and only if you keep it longer or pin something. Other people who use this PC can't read it, but programs that run as you could.
+
+If you copy private things at work, like records of clients or patients, leave out the app they're in, or turn it off there.
+
+## Text shortcuts
+
+Say it: `when i type ;addr write 214 Harbor Street`. From then on, `;addr` turns into that in any app.
+
+- **More than one line:** copy the text, type `text shortcuts`, choose **Add a text shortcut** and then **Use what you copied**.
+- **With a sign in front,** like `;addr`, it turns right away. Plain letters, like `omw`, wait for the space after them, so they don't go off inside other words.
+- **Filled in for you:** `{date}`, `{time}`, `{clipboard}`, and `{cursor}` for where to go on typing.
+- **To change or remove one:** type `text shortcuts`. Typing its letters in Winnow finds it too.
+- **It doesn't work** in full-screen games, and in programs that run as administrator.
+- They're saved as plain text with Winnow's settings, so don't put passwords in them.
 
 ## Scenes
 
@@ -265,7 +287,7 @@ Winnow used to be called Tap Launcher. Updating from it keeps your settings, pin
 - Uninstalling runs the app's own uninstaller, after a second press.
 - It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it in Settings, under **More**.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
-- Clipboard history holds the last 60 pieces of text you copied. It stays in memory, is never saved to disk, clears when the app quits, and skips what password managers mark as private. You can turn it off in Settings.
+- **Clipboard history** is explained [above](#clipboard).
 - It goes online for four things: looking for a new version here every four hours and downloading it (not during full-screen games, or on connections Windows marks as metered), getting exchange rates once you type a currency, downloading what it needs to translate if you ask for that, and adding a task to Todoist when you ask it to. Everything else opens in your browser or the app itself. Your Todoist key is kept encrypted for your Windows account.
 - Settings and a log are in `%APPDATA%\Winnow`.
 

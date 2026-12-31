@@ -19,7 +19,7 @@ sealed partial class Launcher
     ];
 
     const string LookPage = "Look", WindowsPage = "Windows", SearchPage = "Search", CapturePage = "Capture and shortcuts";
-    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages or RulesPage;
+    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages or RulesPage or ClipSkips or Snips;
 
     /// Everything that can be set, with other words people might type for it, and the page it's on.
     List<(Item item, string words, string page)> AllSettings()
@@ -60,11 +60,21 @@ sealed partial class Launcher
         var sites = Page(Links, Glyphs.Link, "");
         sites.Right = string.Join(", ", cfg.Shortcuts.Take(3).Select(s => s.Word)) + (cfg.Shortcuts.Count > 3 ? "…" : "");
         Add(sites, "shortcuts links quicklinks keywords websites add");
-        Add(Flip("Keep clipboard history", Glyphs.Clip, cfg.KeepClips, v =>
+        int[] days = [-1, 0, 1, 7, 30];
+        // What that lets go of is only gone once you close Winnow, so going past "Off" on the way to another one does no harm.
+        Add(Choice("Keep what you copy", Glyphs.Clip, ["Off", "Until Winnow quits", "For a day", "For a week", "For a month"], cfg.KeepClips ? Array.IndexOf(days, cfg.ClipDays) : 0, i =>
         {
-            cfg.KeepClips = v;
-            if (v) Clips.AddClipboardFormatListener(hwnd); else { Clips.RemoveClipboardFormatListener(hwnd); Clips.All.Clear(); }
-        }), "copy paste copied remember save");
+            bool was = cfg.KeepClips;
+            (cfg.KeepClips, cfg.ClipDays) = (i > 0, Math.Max(0, days[i]));
+            clipsSet = true;
+            if (cfg.KeepClips && !was) Clips.AddClipboardFormatListener(hwnd); else if (!cfg.KeepClips) Clips.RemoveClipboardFormatListener(hwnd);
+        }), "clipboard history paste copied remember save restart shut down encrypted");
+        if (cfg.KeepClips)
+        {
+            Add(Page(ClipSkips, Glyphs.Lock, cfg.ClipSkip.Count == 0 ? "Password managers" : string.Join(", ", cfg.ClipSkip.Values.Take(3))), "clipboard private exclude ignore apps password leave out");
+            Add(KeyRow(4, Glyphs.Clip), "hotkey keys paste win v");
+        }
+        Add(Page(Snips, Glyphs.Caret, cfg.Snips.Count > 0 ? cfg.Snips.Count.ToString() : ""), "snippets text expander expansion abbreviation typing");
         Add(Flip("Find bookmarks", Glyphs.Marker, cfg.FindBookmarks, v => { cfg.FindBookmarks = v; bookmarksAt = -10_000_000; FindBookmarks(); }), "browser favorites chrome edge firefox zen search");
         Add(Flip("Find tabs in Zen and Firefox", Glyphs.Web, cfg.FoxTabs, v => (cfg.FoxTabs, tabsAsked, tabs) = (v, false, [])), "browser librewolf waterfox floorp search open");
         Add(Flip("Find tabs in Chrome and Edge", Glyphs.Web, cfg.FindTabs, v => (cfg.FindTabs, tabsAsked, tabs) = (v, false, [])), "browser brave vivaldi opera arc search open");
@@ -87,7 +97,7 @@ sealed partial class Launcher
         return res;
     }
 
-    IEnumerable<(Item item, string words)> Preferences() => AllSettings().Where(s => s.item.Key != Links).Select(s => (s.item, s.words)); // that page is already found by itself
+    IEnumerable<(Item item, string words)> Preferences() => AllSettings().Where(s => s.item.Key is not (Links or Snips)).Select(s => (s.item, s.words)); // that page is already found by itself
 
     IEnumerable<Item> SettingsOn(string page) => AllSettings().Where(s => s.page == page).Select(s => s.item);
 
@@ -114,7 +124,7 @@ sealed partial class Launcher
         yield return new() { Key = "more:quit", Title = "Quit Winnow", Glyph = Glyphs.Power, Verb = "Quit", Run = () => { Application.Current.Shutdown(); return false; } };
     }
 
-    bool moreOpen;
+    bool moreOpen, clipsSet;
 
     /// New versions come here first, a while before everyone gets them.
     void SetTests(bool on)

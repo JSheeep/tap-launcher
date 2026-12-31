@@ -158,7 +158,7 @@ sealed partial class Launcher
             {
                 cfg.TodoistKey = Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(t), null, DataProtectionScope.CurrentUser));
                 cfg.Save();
-                Clips.All.RemoveAll(c => c.Text.Trim() == t); // it was just copied, and shouldn't sit in the history
+                Clips.All.RemoveAll(c => c.Text.Trim() == t); Clips.Touch(); // it was just copied, and shouldn't sit in the history
                 EnterGuest(GuestOf(guest!.App!)!);
                 Say("Saved. Type a task");
                 return false;

@@ -3,6 +3,14 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.42.0 (Dec 31, 2026)
+- What you copy can stay for a day, a week or a month, encrypted: `keep what you copy`
+- Pictures you copy are in the clipboard history too: `clipboard history`
+- Pin what you paste often, and it always stays
+- Find something by when you copied it: `what did i copy yesterday`
+- Choose apps it never keeps anything from: `apps to leave out`
+- A few letters can turn into text in any app: `when i type ;addr write 214 Harbor Street`
+
 ## 0.41.0 (Dec 31, 2026)
 - Say two or more things at once: `dark mode and volume 20`
 - Or for a while, and then it goes back: `volume 30 for an hour`

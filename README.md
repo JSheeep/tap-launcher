@@ -48,9 +48,9 @@ It can also take the taskbar's place, tray icons included: turn on **Replace the
 - **No account, no tracking.** Settings, and what it learns from your picks, stay on your PC.
 - **It goes online for four things:** to look for updates on GitHub, to download languages from GitHub and Mozilla if you want it to translate on your PC, to get exchange rates once you type a currency, and to add a task to Todoist if you connected that. Rates come as a whole list, at most once a day, so the amount you typed is never sent. Searching the web or asking Claude opens your browser or the app, with what you typed.
 - **Updates download by themselves,** except on a connection you pay for by the amount. Nothing is installed until you press the button. Each download is checked against what GitHub says it should be.
-- **It listens to the keyboard** to notice the Windows key, which Windows offers no other way for. What you type in other apps isn't kept or sent.
+- **It listens to the keyboard** to notice the Windows key, which Windows offers no other way for. If you make text shortcuts, it also remembers the last few letters you typed, to spot them. They're never written down or sent, and without text shortcuts it doesn't look at them at all.
 - **It reads other apps' notifications only if you turn that on**, keeps them in memory, and never sends them anywhere.
-- **It remembers the last 60 texts you copied** until you quit, in memory only, and leaves out what password managers mark as private. Turn off **Keep clipboard history** in Settings to stop that.
+- **It remembers what you copied** until you quit, in memory only. If you choose to keep it longer, or pin something, that's saved on your PC, encrypted for your Windows account. It leaves out password managers and any app you choose. Set **Keep what you copy** to **Off** in Settings to stop it.
 - **It reads your browsers' bookmarks,** so you can search them. They stay on your PC. Turn off **Find bookmarks** in Settings to stop that.
 - **It finds your open tabs in Zen and Firefox,** from a list those keep on your PC. Nothing is sent anywhere. Turn off **Find tabs in Zen and Firefox** to stop that. For Chrome and Edge it's off until you turn it on.
 - **Screenshots and recordings** are only made when you ask for one, and stay on your PC.

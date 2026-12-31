@@ -219,6 +219,20 @@ static class Sayings
     /// "When Steam opens", "While Steam is open"
     public static string Says(Rule r) => r.Back ? $"While {r.Name} is {(r.On == "plug" ? "connected" : "open")}" : $"{(r.Once ? "Next time" : "When")} {r.Name} {r.On switch { "open" => "opens", "close" => "closes", "plug" => "connects", _ => "disconnects" }}";
 
+    // ---------- letters that turn into text ----------
+    /// "when i type ;addr write 214 Harbor Street"
+    public static (string word, string text)? Snip(string s)
+    {
+        var m = Regex.Match(s.Trim(), @"^(?:when(?:ever)? i (?:type|write)|if i type|turn|expand) [""“']?(?<w>\S+?)[""”']?,? (?:then )?(?:(?:it )?(?:should )?(?:write|type|insert|put(?: in)?|say|become|expand to|turn into|make it)|to|into) (?<t>\S.*)$|^(?<w>\S+) (?:=>|->|expands to|turns into|should become) (?<t>\S.*)$", Any | RegexOptions.Singleline);
+        if (!m.Success) return null;
+        string w = m.Groups["w"].Value;
+        // "turn volume to 30" is something else, so there it has to look like one.
+        if (!M(s, "^(?:when(?:ever)?|if) ").Success && char.IsLetterOrDigit(w[0]) && char.IsLetterOrDigit(w[^1]) && !s.Contains("->") && !s.Contains("=>")) return null;
+        return (w, m.Groups["t"].Value.Trim());
+    }
+
+    public static string? Forgets(string s) => M(s.Trim(), @"^(?:remove|delete|forget)(?: the)? (?:text shortcut|shortcut|snippet) (?<w>\S+)$|^stop (?:expanding|turning) (?<w>\S+)$") is { Success: true } m ? m.Groups["w"].Value : null;
+
     // ---------- windows ----------
     /// pair, left, right, max, min, other: with the apps they're about. all: every app except these. each: all of one kind.
     public static (string deed, string[] names)? Windows(string s)

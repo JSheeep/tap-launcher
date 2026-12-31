@@ -38,6 +38,7 @@ sealed partial class Launcher
             res.Add(p.when.Any ? Later(p.what, p.what, p.what == "Lock" ? Glyphs.Lock : EntryGlyph(p.what) ?? Glyphs.Power, p.when, now) : atOnce);
             return (res, true);
         }
+        if (SnipSaid(text) is { } snip) return ([snip], false);
         if (TakenBack(text, now).ToList() is { Count: > 0 } undone) return (undone, false);
         if (RuleItem(text) is { } rule) return ([rule], false);
         if (Repeated(text, now) is { } again) return ([again], false);

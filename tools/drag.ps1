@@ -10,13 +10,14 @@ public static class D {
   [DllImport("user32", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string n);
   static void Key(byte k, bool up) { keybd_event(k, 0, up ? 2u : 0u, UIntPtr.Zero); Thread.Sleep(30); }
   public static void Shortcut(byte n) { Key(0x12, false); Key(0x10, false); Key(n, false); Key(n, true); Key(0x10, true); Key(0x12, true); }
+  public static void Type(string s) { foreach (char c in s) { byte k = c == ';' ? (byte)0xBA : c == ' ' ? (byte)0x20 : (byte)char.ToUpper(c); Key(k, false); Key(k, true); } Thread.Sleep(500); }
   static void To(int x, int y) { SetCursorPos(x, y); mouse_event(1, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(25); }
   public static void Drag(int x, int y, int x2, int y2) { To(x, y); mouse_event(2, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(80); for (int i = 1; i <= 12; i++) To(x + (x2 - x) * i / 12, y + (y2 - y) * i / 12); Thread.Sleep(80); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
   public static void Click(int x, int y) { To(x, y); To(x + 1, y); mouse_event(2, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(60); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
 }
 '@
 $cfg = "$env:APPDATA\Winnow"; Remove-Item $cfg -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force $cfg | Out-Null
-'{"Welcomed":true}' | Set-Content $cfg\config.json
+'{"Welcomed":true,"ClipDays":7,"Snips":[{"Word":";addr","Text":"214 Harbor Street"},{"Word":"omw","Text":"On my way"},{"Word":";two","Text":"first\nsecond"}]}' | Set-Content $cfg\config.json
 $dir = [Environment]::GetFolderPath('MyPictures'); $said = @()
 $n = Start-Process notepad.exe -PassThru; Start-Sleep 3; (New-Object -ComObject WScript.Shell).SendKeys('% x'); Start-Sleep 1
 $p = Start-Process (Resolve-Path $exe).Path '--quiet' -PassThru; Start-Sleep 8
@@ -49,5 +50,18 @@ $said += 'pasted: ' + (((Get-Clipboard -Raw).ToCharArray() | ForEach-Object { '{
 # A note, and what's left of it.
 Start-Process (Resolve-Path $exe).Path; Start-Sleep 2; $keys.SendKeys('note call the supplier'); Start-Sleep 1; $keys.SendKeys('{ENTER}'); Start-Sleep 1
 $said += "note: $(Get-Content $cfg\notes.txt -Raw)".Trim(); $said += "log: $((Get-Content $cfg\log.txt -ErrorAction SilentlyContinue | Select-Object -Last 3) -join ' / ')"
-Start-Process (Resolve-Path $exe).Path '--quit'; Start-Sleep 3; Stop-Process -Id $n.Id -Force -ErrorAction SilentlyContinue
+# Letters that turn into text, typed into Notepad with real keys. The two lines are pasted, and what was copied before comes back.
+[D]::Click(400, 300); Start-Sleep 1; $keys.SendKeys('^a'); Start-Sleep 1; Set-Clipboard 'copied before'; Start-Sleep 1
+[D]::Type('see ;addr omw omwards ;two'); Start-Sleep 2; $back = Get-Clipboard -Raw
+$keys.SendKeys('^a'); Start-Sleep 1; $keys.SendKeys('^c'); Start-Sleep 1
+$said += "typed: $(((Get-Clipboard -Raw) -replace "`r?`n|`r", ' / ')), clipboard after: $back"
+# What was copied, after quitting and in a file nobody else can read.
+$pic = New-Object Drawing.Bitmap 320, 200; [Windows.Forms.Clipboard]::SetImage($pic); Start-Sleep 3
+Start-Process (Resolve-Path $exe).Path '--quit'; Start-Sleep 4; Add-Type -AssemblyName System.Security
+if (Test-Path $cfg\clips.dat) {
+  $raw = [IO.File]::ReadAllBytes("$cfg\clips.dat"); $hidden = -not [Text.Encoding]::UTF8.GetString($raw).Contains('copied before')
+  $all = [Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect($raw, $null, 'CurrentUser')) | ConvertFrom-Json
+  $said += "kept: $($all.Count), pictures $(@($all | Where-Object Picture).Count) of $(($all | Where-Object Picture | Select-Object -First 1).W), files $(@(Get-ChildItem $cfg\clips).Count), unreadable $hidden, has it $(@($all | Where-Object Text -eq 'copied before').Count -eq 1)"
+} else { $said += 'kept: nothing' }
+Stop-Process -Id $n.Id -Force -ErrorAction SilentlyContinue
 "::notice title=Drag::$who%0A" + ($said -join '%0A'); exit 0
