@@ -2219,11 +2219,11 @@ sealed partial class Launcher : Window
         bool pictures = entries.Any(e => (e.Glyph ?? EntryGlyph(e.Text)) != null);
         foreach (var e in entries)
         {
-            var label = new TextBlock { Text = e.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+            var label = new TextBlock { Text = e.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 3, 0) }; // as much room after the words as before the icons, so the menu looks as centered as it is
             var icon = new Grid { Width = 16, Height = 16, Margin = new Thickness(0, 0, 11, 0) };
             if ((e.Glyph ?? EntryGlyph(e.Text)) is { } g) icon.Children.Add(Draw(g, 15, "Mut"));
             var key = Text(e.Key, 12, "Mut");
-            key.Margin = new Thickness(18, 0, 0, 0);
+            key.Margin = new Thickness(e.Key == "" ? 0 : 18, 0, 0, 0);
             DockPanel.SetDock(icon, Dock.Left);
             DockPanel.SetDock(key, Dock.Right);
             var i = new MenuItem { Header = new DockPanel { Children = { icon, key, label } }, IsChecked = e.Ticked, StaysOpenOnClick = e.Confirm != null, Margin = new Thickness(0, e.Gap ? 7 : 0, 0, 0) };

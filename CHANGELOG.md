@@ -3,6 +3,10 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.38.1 (Dec 30, 2026)
+- Long song titles rest at the start again, without jumping
+- Right-click menus are as wide as their words, and look centered
+
 ## 0.38.0 (Dec 30, 2026)
 - Menus and the volume panel take the cover's colors
 - The volume panel always opens, with the main volume on top
