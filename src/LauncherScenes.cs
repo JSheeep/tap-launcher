@@ -24,6 +24,8 @@ sealed partial class Launcher
         public required Action<Scene, int> Put;
     }
 
+    const string LayoutPart = "Where the windows are";
+    Dictionary<string, List<Place>> placed = []; // for the scene that's being saved
     List<Part> parts = [];
     string sceneName = "", sceneWas = ""; // being typed, and the one being edited
     (string name, int done, bool back)? running;
@@ -39,7 +41,7 @@ sealed partial class Launcher
         return new()
         {
             Key = "scene:" + s.Name, Learn = "scene:" + s.Name, Title = s.Name, Glyph = s.Glyph(), SceneOf = s, Right = "Scene", By = busy ? running!.Value.back ? "Putting it back" : "Setting up" : on ? "On now" : "",
-            ChipsDone = busy ? running!.Value.back ? 0 : running.Value.done : on ? int.MaxValue : 0, Verb = on ? "Put it back" : "Start", Back = on || !s.HasSettings ? null : () => "put the scene back", Run = () => { if (on) PutBack(); else StartScene(s); return false; }
+            ChipsDone = busy ? running!.Value.back ? 0 : running.Value.done : on ? int.MaxValue : 0, Verb = on ? "Put it back" : "Start", Back = on || !s.HasSettings && !s.HasLayout ? null : () => !s.HasLayout ? "put the scene back" : !s.HasSettings ? "put the windows back" : "put the scene back and put the windows back", Run = () => { if (on) PutBack(); else StartScene(s); return false; }
         };
     }
 
@@ -99,7 +101,7 @@ sealed partial class Launcher
     void DraftScene(Scene? s, bool fresh)
     {
         var (mon, known, was) = (monitor, apps, before);
-        InBackground(() => (now: Scene.Now(mon), all: OpenWindows.All(), rates: Display.Rates(mon), sounds: Audio.Outputs()), r =>
+        InBackground(() => (now: Scene.Now(mon), all: OpenWindows.All(), rates: Display.Rates(mon), sounds: Audio.Outputs(), places: Layouts.Now(OpenWindows.All(), known)), r =>
         {
             if (!open) return;
             var now = r.now;
@@ -125,6 +127,9 @@ sealed partial class Launcher
             }
             Set("Volume", Glyphs.Speaker, s?.Volume, now.Volume, false, Enumerable.Range(0, 11).Select(n => n * 10), v => v + "%", (x, v) => x.Volume = v);
             Set("Dark mode", Glyphs.Moon, s?.Dark, now.Dark, false, either, v => v ? "On" : "Off", (x, v) => x.Dark = v);
+            placed = r.places;
+            if (s != null && !fresh) foreach (var a in s.Apps) if (a.Places.Count > 0) placed[a.Id] = a.Places;
+            if (placed.Count > 0) parts.Add(new() { Key = LayoutPart, Title = LayoutPart, Glyph = Glyphs.Tiles, On = s == null || s.HasLayout, Put = (_, _) => { } });
             foreach (var a in s?.Apps ?? []) AddPart(known.FirstOrDefault(k => k.Id == a.Id) ?? new(a.Id, a.Name, ""), true);
             foreach (var a in known.Where(k => r.all.Any(w => OpenWindows.Belongs(w, k))))
                 AddPart(a, s == null && !a.Id.StartsWith(Steam.Run) && a.Name != "File Explorer");
@@ -164,6 +169,7 @@ sealed partial class Launcher
     {
         var s = new Scene { Name = name, Monitor = Display.Device(monitor) };
         foreach (var p in parts.Where(p => p.On)) p.Put(s, p.At);
+        if (parts.Any(p => p.Key == LayoutPart && p.On)) foreach (var a in s.Apps) a.Places = placed.GetValueOrDefault(a.Id) ?? [];
         int at = cfg.Scenes.FindIndex(x => x.Name == sceneWas);
         cfg.Scenes.RemoveAll(x => x.Name == sceneWas || x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         cfg.Scenes.Insert(Math.Clamp(at < 0 ? cfg.Scenes.Count : at, 0, cfg.Scenes.Count), s);

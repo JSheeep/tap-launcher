@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md).
 
-**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [Teach it](#teach-it) · [System](#system) · [Notes](#notes) · [Clipboard](#clipboard) · [Text shortcuts](#text-shortcuts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [Teach it](#teach-it) · [System](#system) · [Notes](#notes) · [Clipboard](#clipboard) · [Text shortcuts](#text-shortcuts) · [Window layouts](#window-layouts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -48,7 +48,7 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Taking it back:** `undo`, or `no, i meant discord`. Works for volume, mute, dark mode, HDR, settings, pins, timers and what you quit. `undo` reaches back an hour, a correction ten minutes
 - **Again and again:** `remind me every weekday at 9 to stretch`, `dark mode on every night at 8`. `reminders` shows them all
 - **When something happens:** `volume 20 while steam is open`. [More about that](#when-something-happens)
-- **Windows:** `put spotify on the left and discord on the right`, `move chrome to the other monitor`, `minimize everything`, `close everything except spotify`
+- **Windows:** `put chrome in the top right`, `spotify left third and discord right third`, `move chrome to the other monitor`, [and saved layouts](#window-layouts). Also `minimize everything`, `close everything except spotify`
 - **Files by date:** `the pdf i downloaded yesterday`, `screenshots from today`, `files i edited last week`. It looks at names and dates in your own folders, never inside the files
 - **Bills and percentages:** `split 84.50 three ways with 20% tip`, `50 is what percent of 200`, `average of 3, 5 and 10`
 - **About your PC:** `how much space is left`, `what's using my memory`, `how much battery does my mouse have`, `how long has my pc been on`, `what song is this`
@@ -180,9 +180,20 @@ Say it: `when i type ;addr write 214 Harbor Street`. From then on, `;addr` turns
 - **It doesn't work** in full-screen games, and in programs that run as administrator.
 - They're saved as plain text with Winnow's settings, so don't put passwords in them.
 
+## Window layouts
+
+Say where windows should go: `put chrome in the top right`, or several at once, like `chrome left two thirds, slack right third`.
+
+- **Places:** left, right, `top half`, `bottom half`, the four corners, `left third`, `middle third`, `right third`, `left two thirds`, `right two thirds` and `middle`. Leave out the app and say `this` for the window you're in.
+- **Save one:** arrange your windows and type `save this layout as work`. From then on, `work` opens those apps and puts each one back, on the monitor it was on.
+- **It's a scene,** so the same word can change your sound, volume and dark mode too. Saving a layout under the name of a scene you have adds it to that one.
+- `undo` puts the windows back where they were.
+
+Games aren't saved in a layout, and Windows doesn't let Winnow move programs that run as administrator.
+
 ## Scenes
 
-A scene sets up everything for something with one word: HDR, refresh rate, sound output, volume, dark mode and the apps to open.
+A scene sets up everything for something with one word: HDR, refresh rate, sound output, volume, dark mode, the apps to open and [where their windows go](#window-layouts).
 
 1. Set things the way you like them, type `scene` and choose **Save how things are now**.
 2. Name it, and untick what it should leave alone.

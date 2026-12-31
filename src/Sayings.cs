@@ -238,6 +238,7 @@ static class Sayings
     public static (string deed, string[] names)? Windows(string s)
     {
         s = Tidy(Cut(s, @"\b(?:app|window)\b(?= (?:on|to|beside|next|and|left|right))", ""));
+        if (Spots(s) is { } spots && spots.Any(x => x.spot is not ("left" or "right"))) return ("spots", [.. spots.Select(x => x.name + "=" + x.spot)]);
         const string put = "(?:put|move|snap|place|show|have|arrange|dock|stick|send|open) ", side = @"(?:,? ?(?:on|to|at|in))?(?: the| my)? (?<{0}>left|right)(?: side| half)?", side2 = @"(?:(?:,? ?(?:on|to|at|in))?(?: the| my)? (?<{0}>left|right)(?: side| half)?|,? on the other(?: side| half| one)?)";
         var m = M(s, $"^(?:{put})?(?<a>.+?){string.Format(side, "l")}(?:,| and| with|, and)? (?:{put})?(?<b>.+?){string.Format(side2, "r")}$");
         if (m.Success && m.Groups["l"].Value != m.Groups["r"].Value) return ("pair", m.Groups["l"].Value.Equals("left", StringComparison.OrdinalIgnoreCase) ? [Name(m, "a"), Name(m, "b")] : [Name(m, "b"), Name(m, "a")]);
@@ -262,6 +263,36 @@ static class Sayings
         return null;
         static string Name(Match m, string g) => Bare(m.Groups[g].Value);
         static string Bare(string x) => Cut(x.Trim(' ', ','), "^(?:the|my) |(?: window| app)$");
+    }
+
+    const string Spot = @"(?<v>top|upper|bottom|lower)[ -](?<h>left|right)|(?<t>left|right|middle|center|centre|first|last)[ -]third|(?<d>left|right) (?:two|2)[ -]thirds|(?:two|2)[ -]thirds (?:on |to |at )?(?:the )?(?<d>left|right)|(?<b>top|bottom) half|(?<=(?:at|to) the )(?<b>top|bottom)|(?<c>middle|center|centre)|(?<s>left|right)";
+
+    /// "chrome left third, slack in the top right": each with its spot, in Layouts' words. One alone needs a word like "put".
+    public static List<(string name, string spot)>? Spots(string s)
+    {
+        var res = new List<(string, string)>();
+        string rest = Tidy(s);
+        bool said = M(rest, "^(?:put|move|snap|place|have|arrange|dock|stick|send) ").Success;
+        while (rest != "")
+        {
+            var m = M(rest, $@"^(?:(?:put|move|snap|place|have|arrange|dock|stick|send) )?(?<a>\S.*?),?(?: (?:on|to|at|in|into|as|takes?|gets?|using))?(?: (?:the|my))? (?:{Spot})(?: (?:corner|half|side|quarter))?(?: of (?:the |my )?(?:screen|monitor|display))?(?:$|,? and |, ?| with )(?<rest>.*)$");
+            if (!m.Success) return null;
+            string G(string g) => m.Groups[g].Value.ToLowerInvariant();
+            string spot = G("v") != "" ? (G("v") is "top" or "upper" ? "top " : "bottom ") + G("h") : G("t") != "" ? G("t") switch { "left" or "first" => "left", "right" or "last" => "right", _ => "middle" } + " third"
+                : G("d") != "" ? G("d") + " two thirds" : G("b") != "" ? G("b") : G("c") != "" ? "middle" : G("s");
+            string name = Cut(G("a").Trim(' ', ','), "^(?:the|my) |(?: window| app)$");
+            if (name == "" || M(name, @"\b(?:left|right|third|thirds)\b").Success) return null;
+            res.Add((name, spot));
+            rest = m.Groups["rest"].Value.Trim();
+        }
+        return res.Count == 0 || res.Count == 1 && !said ? null : res;
+    }
+
+    /// "save this layout as work". Nothing after it yet: an empty name.
+    public static string? Layout(string s)
+    {
+        var m = M(Tidy(s), "^(?:save|remember|keep|store) (?:(?:this|my|the|these|current|window|windows) )*(?:layout|arrangement|positions|windows(?= as| for| like)|window layout)(?: like this)?(?: (?:as|for|called|named)(?: (?:a )?(?:scene|layout)(?: called| named)?)? (?<n>.+))?$");
+        return m.Success ? m.Groups["n"].Value.Trim() : null;
     }
 
     // ---------- never mind ----------

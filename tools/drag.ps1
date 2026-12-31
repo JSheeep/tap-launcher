@@ -8,6 +8,9 @@ public static class D {
   [DllImport("user32")] static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
   [DllImport("user32")] static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
   [DllImport("user32", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string n);
+  [StructLayout(LayoutKind.Sequential)] struct R { public int L, T, R2, B; }
+  [DllImport("dwmapi")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out R r, int size);
+  public static string At(IntPtr h) { R r; return DwmGetWindowAttribute(h, 9, out r, 16) == 0 ? r.L + "," + r.T + " to " + r.R2 + "," + r.B : "nowhere"; }
   static void Key(byte k, bool up) { keybd_event(k, 0, up ? 2u : 0u, UIntPtr.Zero); Thread.Sleep(30); }
   public static void Shortcut(byte n) { Key(0x12, false); Key(0x10, false); Key(n, false); Key(n, true); Key(0x10, true); Key(0x12, true); }
   public static void Type(string s) { foreach (char c in s) { byte k = c == ';' ? (byte)0xBA : c == ' ' ? (byte)0x20 : (byte)char.ToUpper(c); Key(k, false); Key(k, true); } Thread.Sleep(500); }
@@ -55,6 +58,13 @@ $said += "note: $(Get-Content $cfg\notes.txt -Raw)".Trim(); $said += "log: $((Ge
 [D]::Type('see ;addr omw omwards ;two'); Start-Sleep 2; $back = Get-Clipboard -Raw
 $keys.SendKeys('^a'); Start-Sleep 1; $keys.SendKeys('^c'); Start-Sleep 1
 $said += "typed: $(((Get-Clipboard -Raw) -replace "`r?`n|`r", ' / ')), clipboard after: $back"
+# A window in a corner, that place saved, and back there after the app was closed.
+function Say2($t) { Start-Process (Resolve-Path $exe).Path; Start-Sleep 2; $keys.SendKeys($t); Start-Sleep 2; $keys.SendKeys('{ENTER}'); Start-Sleep 3 }
+function Pad { $w = Get-Process notepad -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0 | Select-Object -First 1; if ($w) { [D]::At($w.MainWindowHandle) } else { 'closed' } }
+$start = Pad; Say2 'put notepad in the top right'; $corner = Pad; Say2 'undo'; $undone = Pad; Say2 'put notepad on the left third'; $third = Pad
+Say2 'save this layout as desk'; Stop-Process -Name notepad -Force; Start-Sleep 2; $gone = Pad; Say2 'desk'; Start-Sleep 5; $again = Pad
+$said += "layout: at first $start, top right $corner, undone $undone, left third $third, then $gone, scene $again, work area $([Windows.Forms.Screen]::PrimaryScreen.WorkingArea)"
+Stop-Process -Name notepad -Force -ErrorAction SilentlyContinue
 # What was copied, after quitting and in a file nobody else can read.
 $pic = New-Object Drawing.Bitmap 320, 200; [Windows.Forms.Clipboard]::SetImage($pic); Start-Sleep 3
 Start-Process (Resolve-Path $exe).Path '--quit'; Start-Sleep 4; Add-Type -AssemblyName System.Security

@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Winnow;
 
-sealed class SceneApp { public string Id { get; set; } = ""; public string Name { get; set; } = ""; }
+sealed class SceneApp { public string Id { get; set; } = ""; public string Name { get; set; } = ""; public List<Place> Places { get; set; } = new(); }
 
 /// How the PC should be set for something, like playing or working. What's null is left alone.
 sealed class Scene
@@ -21,6 +21,7 @@ sealed class Scene
     public List<SceneApp> Apps { get; set; } = new();
 
     public bool IsEmpty => Hdr == null && Rate == null && Output == null && Volume == null && Dark == null && Apps.Count == 0;
+    public bool HasLayout => Apps.Any(a => a.Places.Count > 0);
     public bool HasSettings => Hdr != null || Rate != null || Output != null || Volume != null || Dark != null;
 
     /// What it does, in the order it does it.
@@ -33,6 +34,7 @@ sealed class Scene
         if (Volume is { } v) res.Add(("Volume " + v, Glyphs.Speaker));
         if (Dark is { } d) res.Add((d ? "Dark mode" : "Light mode", d ? Glyphs.Moon : Glyphs.Sun));
         foreach (var a in Apps) res.Add((a.Name, Glyphs.Windows));
+        if (HasLayout) res.Add(("Window layout", Glyphs.Tiles));
         return res;
     }
 
@@ -91,6 +93,7 @@ sealed class Scene
                 return windows.Any(w => OpenWindows.Belongs(w, app)) || Shell.Open(app.Path) ? null : "Couldn't open " + a.Name;
             });
         }
+        if (HasLayout) Step(() => Layouts.Restore(Apps.Where(a => a.Places.Count > 0).Select(a => (app: known.FirstOrDefault(k => k.Id == a.Id), a.Places)).Where(x => x.app != null).Select(x => (x.app!, x.Places)).ToList()));
         return bad;
     }
 }

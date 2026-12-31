@@ -28,7 +28,7 @@ sealed partial class Launcher
         if (Asked(text).FirstOrDefault(i => i.Run != null) is { } it) return it;
         string q = Phrases.Plain(text).ToLowerInvariant();
         if (Regex.IsMatch(q, "^(?:switch|change|use|move|put)\\b") && OutputRows(q).OrderByDescending(o => o.Item1).Select(o => o.Item2).FirstOrDefault(o => o.Run != null) is { } sound) return sound;
-        string scene = Regex.Replace(q, "^(?:start|turn on|switch to|set up|use) (?:the |my )?| (?:scene|mode)$", "");
+        string scene = Regex.Replace(q, "^(?:start|turn on|switch to|set up|use) (?:the |my )?| (?:scene|mode|layout)$", "");
         return cfg.Scenes.FirstOrDefault(s => s.Name.Equals(scene, StringComparison.OrdinalIgnoreCase)) is { } sc ? SceneItem(sc) : null;
     }
 
@@ -274,20 +274,84 @@ sealed partial class Launcher
     // ---------- windows ----------
     static Item No(string title, string by = "") => new() { Key = "no", Title = title, By = by, Glyph = Glyphs.Windows, Verb = "" };
 
-    OpenWindow? WindowOf(string name)
+    OpenWindow? WindowOf(string name, List<OpenWindow>? among = null)
     {
+        var windows = among ?? this.windows;
         if (name is "it" or "this" or "that" or "this window" or "this one") return windows.FirstOrDefault(w => w.Handle == before);
         return Named(name, true) is { } app ? windows.Where(w => OpenWindows.Belongs(w, app)).OrderByDescending(w => OpenWindows.LastInFront(w.Handle)).FirstOrDefault() : windows.FirstOrDefault(w => Search.Score(w.Title, name.ToLowerInvariant()) >= 600);
     }
 
     string Called(OpenWindow w) => apps.FirstOrDefault(a => OpenWindows.Belongs(w, a))?.Name ?? (w.App != "" ? w.App : w.Title);
 
+    const string WindowsBack = "put the windows back";
+
+    Item Moves(string title, List<OpenWindow> which, Action move, string verb = "Arrange") => new()
+    {
+        Key = "win:spots", Title = title, Right = "Action", Glyph = Glyphs.Tiles, Verb = verb, Back = () => WindowsBack,
+        Run = () =>
+        {
+            for (int i = which.Count - 1; i >= 0; i--) OpenWindows.Focus(which[i].Handle);
+            Dismiss(false);
+            InBackground(() => { Layouts.Remember(which.Select(w => w.Handle)); move(); return which.Where(w => Native.Admins(w.Handle)).Select(Called).ToList(); }, stuck => { if (stuck.Count > 0) CaughtTab.Show($"{stuck[0]} runs as administrator, so it can't be moved", null, null); });
+            return false;
+        }
+    };
+
+    /// Which windows are where, as a scene: the apps open again, each in its place.
+    Item KeepLayout(string name)
+    {
+        var mine = apps.Where(a => !a.Id.StartsWith(Steam.Run) && windows.Any(w => OpenWindows.Belongs(w, a))).ToList();
+        string names = string.Join(", ", mine.Take(5).Select(a => a.Name)) + (mine.Count > 5 ? $" and {mine.Count - 5} more" : "");
+        if (mine.Count == 0) return No("No windows are open", "Arrange some first");
+        if (name == "") return new() { Key = "layout", Title = "Save this layout", By = names, Right = "Add a name, like as work", Glyph = Glyphs.Tiles, Verb = "" };
+        name = First(name);
+        var had = cfg.Scenes.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return new()
+        {
+            Key = "layout", Title = had == null ? $"Save this layout as “{name}”" : had.HasLayout ? $"Change the layout of “{had.Name}”" : $"Add this layout to “{had.Name}”", By = names, Glyph = Glyphs.Tiles, Verb = "Save",
+            Run = () =>
+            {
+                InBackground(() => Layouts.Now(OpenWindows.All(), mine), places =>
+                {
+                    if (places.Count == 0) { CaughtTab.Show("Those windows are all minimized", null, null); return; }
+                    var s = cfg.Scenes.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+                    if (s == null) cfg.Scenes.Add(s = new() { Name = name });
+                    foreach (var a in s.Apps) a.Places = [];
+                    foreach (var (id, where) in places)
+                    {
+                        var a = s.Apps.FirstOrDefault(a => a.Id == id);
+                        if (a == null) s.Apps.Add(a = new() { Id = id, Name = mine.First(x => x.Id == id).Name });
+                        a.Places = where;
+                    }
+                    cfg.Save();
+                    CaughtTab.Show($"Saved. Type “{s.Name.ToLowerInvariant()}” to get it back", null, () => { Open(); Go(Scenes); });
+                });
+                return true;
+            }
+        };
+    }
+
     List<Item> Arranged(string text)
     {
+        if (Sayings.Layout(text) is { } called) return [KeepLayout(called)];
+        if (text.Trim().Equals(WindowsBack, StringComparison.OrdinalIgnoreCase)) return Layouts.CanGoBack ? [Do("Put the windows back", Glyphs.Tiles, () => InBackground(() => { Layouts.GoBack(); return true; }, _ => { }), "Put back", () => WindowsBack)] : [];
+        if (Regex.Match(text.Trim(), "^(?:(?:open|start|use|restore|go to|switch to|load|bring back|get) )?(?:the |my )?(?<n>.+?) (?:window )?layout$", RegexOptions.IgnoreCase) is { Success: true } l && cfg.Scenes.FirstOrDefault(s => s.Name.Equals(l.Groups["n"].Value, StringComparison.OrdinalIgnoreCase)) is { } scene) return [SceneItem(scene)];
         if (Sayings.Windows(text) is not { } x) return [];
         Item W(string title, Func<bool> run, string verb = "Do it", string? icon = null) => new() { Key = "win:" + x.deed, Title = title, Right = "Action", Glyph = Glyphs.Windows, IconPath = icon, Verb = verb, Run = run };
         if (x.deed == "down") { var it = W("Minimize everything", () => { Dismiss(false); InBackground(() => Others.All(false), _ => { }); return false; }, "Minimize"); it.Back = () => "restore everything"; return [it]; }
         if (x.deed == "up") return [W("Bring the windows back", () => { Dismiss(false); InBackground(() => Others.All(true), _ => { }); return false; }, "Bring back")];
+        if (x.deed == "spots")
+        {
+            var all = new List<(OpenWindow w, string spot)>();
+            foreach (var n in x.names)
+            {
+                var (name, spot) = (n[..n.LastIndexOf('=')], n[(n.LastIndexOf('=') + 1)..]);
+                if (windows.Where(w => all.All(o => o.w.Handle != w.Handle)).ToList() is var left && WindowOf(name, left) is { } w) all.Add((w, spot));
+                else return Named(name) is { } app ? [No(app.Name + (all.Any(o => OpenWindows.Belongs(o.w, app)) ? " has no other window" : " isn't open"), "Open it first, then say this again"), AppItem(app)] : [];
+            }
+            string At(string spot) => spot is "middle" ? "in the middle" : "in the " + spot;
+            return [Moves(all.Count == 1 ? $"Put {Called(all[0].w)} {At(all[0].spot)}" : string.Join(", ", all.Select(a => $"{Called(a.w)} {a.spot}")), all.Select(a => a.w).ToList(), () => { foreach (var (w, spot) in Enumerable.Reverse(all)) Layouts.Put(w.Handle, spot); }, all.Count == 1 ? "Move" : "Arrange")];
+        }
         if (x.deed == "pair")
         {
             var (a, b) = (WindowOf(x.names[0]), WindowOf(x.names[1]));
@@ -296,17 +360,19 @@ sealed partial class Launcher
                 string missing = x.names[a == null ? 0 : 1];
                 return Named(missing) is { } app ? [No(app.Name + " isn't open", "Open it first, then say this again"), AppItem(app)] : [];
             }
-            return a.Handle == b.Handle ? [] : [W($"Put {Called(a)} left and {Called(b)} right", () => { Arrange(a.Handle, b.Handle, 0.5); return false; }, "Arrange")];
+            return a.Handle == b.Handle ? [] : [Moves($"Put {Called(a)} left and {Called(b)} right", [a, b], () => { Layouts.Put(b.Handle, "right"); Layouts.Put(a.Handle, "left"); })];
         }
         if (x.deed is "left" or "right" or "max" or "min" or "other")
         {
             if (WindowOf(x.names[0]) is not { } w) return Named(x.names[0]) is { } app && x.deed != "min" ? [No(app.Name + " isn't open"), AppItem(app)] : [];
             string name = Called(w);
+            if (x.deed is "left" or "right") return [Moves($"Put {name} on the {x.deed}", [w], () => Layouts.Put(w.Handle, x.deed), "Move")];
             Item it = x.deed switch
             {
                 "max" => W("Maximize " + name, () => Put(w, "max"), "Maximize", w.Path), "min" => W("Minimize " + name, () => Put(w, "min"), "Minimize", w.Path),
-                "other" => W($"Move {name} to the other screen", () => Put(w, "other"), "Move", w.Path), _ => W($"Put {name} on the {x.deed}", () => Put(w, x.deed), "Move", w.Path)
+                _ => W($"Move {name} to the other screen", () => Put(w, "other"), "Move", w.Path)
             };
+            it.Back = () => x.deed == "min" ? null : WindowsBack;
             return [it];
         }
         // Quitting a lot at once
@@ -337,7 +403,7 @@ sealed partial class Launcher
         {
             Dismiss(false);
             if (how != "min") OpenWindows.Focus(w.Handle);
-            InBackground(() => Others.Place(w.Handle, how), ok => { if (!ok) CaughtTab.Show("There's only one screen", null, null); });
+            InBackground(() => { if (how != "min") Layouts.Remember([w.Handle]); return Others.Place(w.Handle, how); }, ok => { if (!ok) CaughtTab.Show("There's only one screen", null, null); });
             return false;
         }
     }

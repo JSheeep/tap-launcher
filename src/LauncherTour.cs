@@ -217,6 +217,8 @@ sealed partial class Launcher
         yield return Type("Free up some space", Glyphs.Trash, "clean up");
         yield return Type("Bring back what you closed", Glyphs.Again, "reopen");
         yield return Type("Set up for a game in one go", Glyphs.Layers, "scene");
+        yield return Type("Put a window in a corner or a third", Glyphs.Tiles, "put chrome in the top right", "put chrome in the top right");
+        yield return Type("Save where your windows are", Glyphs.Tiles, "save this layout as work", "save this layout as work");
         yield return Know("Put two windows side by side", Glyphs.Screen, "Ctrl+click both in the bar");
         yield return Know("Mute one noisy app", Glyphs.Speaker, "Right-click it in the bar");
         yield return Know("Drop a file in another app", Glyphs.File, "Drag it, press Win, hold it there");
