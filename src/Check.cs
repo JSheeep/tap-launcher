@@ -150,10 +150,10 @@ static class Check
         var sheet = new RenderTargetBitmap(640, 640, 96, 96, PixelFormats.Pbgra32);
         sheet.Render(all);
         File.WriteAllBytes(System.IO.Path.Combine(folder, "icons.png"), Shot.Png(sheet));
-        // A tile fills more of the space than the loose parts do.
+        // A tile fills more of the space than the loose parts do. An icon that's in one piece never gets one.
         string got = "";
-        foreach (var (tone, _) in rows) foreach (var icon in new[] { white, black }) got += Pixels(tone.Paint(icon)).Count(p => p.a > 200) > 13000 ? "tile " : "plain ";
-        say("app icons in one color", got == "tile tile plain plain tile tile plain plain ", got);
+        foreach (var (tone, _) in rows) foreach (var icon in new[] { white, black, round }) got += Pixels(tone.Paint(icon)).Count(p => p.a > 200) > 13000 ? "tile " : "plain ";
+        say("app icons in one color", got == string.Concat(System.Linq.Enumerable.Repeat("tile tile plain ", 4)), got);
     }
 
     static void Everyday(string folder, Action<string, bool, string> say)
