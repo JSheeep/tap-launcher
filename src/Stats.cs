@@ -113,6 +113,24 @@ static unsafe class Stats
         return res;
     }
 
+    [StructLayout(LayoutKind.Sequential)] struct Sizes { public ulong own, fromPc, shared; }
+    /// How much memory the largest graphics card has of its own.
+    public static long VideoSize()
+    {
+        var all = stackalloc Adapter[16];
+        var list = new Adapters { count = 16, all = all };
+        if (D3DKMTEnumAdapters2(ref list) != 0) return 0;
+        ulong most = 0;
+        for (int i = 0; i < list.count; i++)
+        {
+            var z = new Sizes();
+            var q = new Question { adapter = all[i].handle, type = 3, data = &z, size = (uint)sizeof(Sizes) };
+            if (D3DKMTQueryAdapterInfo(ref q) == 0) most = Math.Max(most, z.own);
+            D3DKMTCloseAdapter(ref all[i].handle);
+        }
+        return (long)most;
+    }
+
     /// MSI Afterburner shares what it measures with any program that wants to show it.
     static List<(string name, string unit, float value)> Afterburner()
     {

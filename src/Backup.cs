@@ -51,6 +51,9 @@ sealed class Backup
         c.Shortcuts.RemoveAll(s => string.IsNullOrWhiteSpace(s.Word) || string.IsNullOrWhiteSpace(s.Link));
         c.Welcomed = true;
         c.TodoistKey = here.TodoistKey;
+        c.Model = here.Model; // that's a download
+        (c.Feeds, c.ExtensionsOff) = (Whole(c.Feeds), Whole(c.ExtensionsOff));
+        c.Feeds.RemoveAll(f => string.IsNullOrWhiteSpace(f.Name) || !Feeds.Fine(f.Link));
         c.HidPopups = [];
         c.TaskbarHid = here.AsTaskbar ? here.TaskbarHid : tucked;
         (c.SceneOn, c.SceneBack, c.SceneAt) = (here.SceneOn, here.SceneBack, here.SceneAt);

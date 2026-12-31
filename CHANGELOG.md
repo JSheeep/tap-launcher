@@ -3,6 +3,15 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.51.0 (Dec 31, 2026)
+- Headlines from the sites you choose: `news`
+- An AI that runs on your own PC, as an optional download: `ask ai`
+- It can sum up, fix, shorten or explain text you copied or selected
+- Cap the frame rate of a game, with RivaTuner: `cap 60`
+- Frame rate caps also work in scenes, rules and for a while
+- One page for the apps Winnow works with: `app extensions`
+- Give your own commands a shortcut: Ctrl+K, then Set a shortcut
+
 ## 0.50.0 (Dec 31, 2026)
 - The weather where you are, if you turn on Use my location: `weather city`
 

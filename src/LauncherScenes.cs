@@ -67,8 +67,8 @@ sealed partial class Launcher
             var bad = new List<string>();
             try
             {
-                if (!back) before = s.Before(Scene.Now(mon), older);
-                bad = s.Apply(mon, known, on => Dispatcher.Invoke(() => { Config.WindowsIsDark = on; ApplyTheme(); }), n => Dispatcher.BeginInvoke(() => { if (running != null) running = (name, n, back); if (open) Render(false); }));
+                if (!back) { var now = Scene.Now(mon); now.Does = Dispatcher.Invoke(() => s.Does.Select(d => Act(d)?.Back?.Invoke()).OfType<string>().ToList()); before = s.Before(now, older); }
+                bad = s.Apply(mon, known, on => Dispatcher.Invoke(() => { Config.WindowsIsDark = on; ApplyTheme(); }), what => Dispatcher.Invoke(() => DoInScene(what)), n => Dispatcher.BeginInvoke(() => { if (running != null) running = (name, n, back); if (open) Render(false); }));
             }
             catch (Exception ex) { Log.Write("scene", ex); bad.Add("That didn't work"); }
             return (before, bad);
@@ -94,6 +94,18 @@ sealed partial class Launcher
             Render(false);
             Motion.Soon(() => { if (open && running == null) Dismiss(true); }, 650); // long enough to see it's done
         });
+    }
+
+    /// One sentence of a scene. Says what went wrong.
+    string? DoInScene(string what)
+    {
+        if (Act(what) is not { Run: { } run }) return $"Couldn't do “{what}”";
+        string was = notice;
+        notice = "";
+        run();
+        string wrong = notice; // the row said why
+        notice = was;
+        return wrong == "" ? null : wrong;
     }
 
     // ---------- saving one ----------
@@ -127,6 +139,12 @@ sealed partial class Launcher
             }
             Set("Volume", Glyphs.Speaker, s?.Volume, now.Volume, false, Enumerable.Range(0, 11).Select(n => n * 10), v => v + "%", (x, v) => x.Volume = v);
             Set("Dark mode", Glyphs.Moon, s?.Dark, now.Dark, false, either, v => v ? "On" : "Off", (x, v) => x.Dark = v);
+            foreach (var x in On)
+                if (x.InScene?.Invoke() is var (title, choices, at))
+                {
+                    int saved = s == null ? -1 : Array.FindIndex(choices, c => s.Does.Contains(c.says));
+                    parts.Add(new() { Key = "ext:" + x.Id, Title = title, Glyph = x.Glyph, Options = [.. choices.Select(c => c.shown)], At = saved >= 0 && !fresh ? saved : at, On = saved >= 0, Put = (scene, i) => scene.Does.Add(choices[i].says) });
+                }
             placed = r.places;
             if (s != null && !fresh) foreach (var a in s.Apps) if (a.Places.Count > 0) placed[a.Id] = a.Places;
             if (placed.Count > 0) parts.Add(new() { Key = LayoutPart, Title = LayoutPart, Glyph = Glyphs.Tiles, On = s == null || s.HasLayout, Put = (_, _) => { } });

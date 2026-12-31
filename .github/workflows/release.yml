@@ -42,6 +42,12 @@ jobs:
           "::notice title=Check::" + ($report -join '%0A')
           Get-Content "$env:APPDATA\Winnow\log.txt" -ErrorAction SilentlyContinue
           if ($p.ExitCode) { exit 1 }
+      - name: Try the news, frame rate caps and the AI
+        if: startsWith(github.ref_name, 'try/')
+        timeout-minutes: 25
+        continue-on-error: true
+        shell: pwsh
+        run: tools\online.ps1 publish\Winnow.exe "$pwd\check"
       - name: Draw a box to capture
         if: startsWith(github.ref_name, 'try/')
         timeout-minutes: 5

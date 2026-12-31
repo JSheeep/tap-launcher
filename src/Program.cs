@@ -15,6 +15,7 @@ static class Program
         try { Native.SetProcessDpiAwarenessContext(-4); } catch { } // sharp on every monitor
         if (args.Contains("--quit")) { StopRunning(); return 0; }
         if (args is ["--check", var folder]) return Check.Run(folder);
+        if (args is ["--check-online", var there]) return Check.Online(there);
         if (args is ["--guard", var pid] && int.TryParse(pid, out int main)) return Keeper.Run(main);
         if (args.Contains("--restore")) { Taskbar.Rescue(true); Popups.Return(Config.Load().HidPopups); return 0; } // before it's uninstalled
         if (args is ["--end", var programs]) { End(programs); return 0; }
@@ -72,7 +73,7 @@ static class Program
         try { Config.RepairStartup(); } catch (Exception ex) { Log.Write("startup entry", ex); }
         new Thread(() => { while (show.WaitOne()) app.Dispatcher.BeginInvoke(() => w.Open()); }) { IsBackground = true }.Start();
         if (!quiet) app.Dispatcher.BeginInvoke(() => { w.Start(updated); if (restored) w.Restored(); }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        app.Exit += (_, _) => { Keeper.Leave(); Clips.Finish(); w.FinishRecording(); w.LendPopups(); Taskbar.Return(true); Tray.Stop(); };
+        app.Exit += (_, _) => { Keeper.Leave(); Clips.Finish(); Brain.LetGo(); w.FinishRecording(); w.LendPopups(); Taskbar.Return(true); Tray.Stop(); };
         int code = app.Run();
         GC.KeepAlive(key);
         GC.KeepAlive(start);

@@ -76,11 +76,56 @@ static class Check
                 "while" => Sayings.While(said, now) is { } w ? $"{w.does}; {(w.app != "" ? w.app : At(w.until))}" : null, "every" => Sayings.Every(said, now) is { } e ? $"{e.rest}; {e.every}; {At(e.first)}" : null,
                 "when" => Sayings.When(said).Select(r => $"{Sayings.Says(r)}: {r.Does}").FirstOrDefault(), "win" => Sayings.Windows(said) is { } x ? string.Join("; ", x.names.Prepend(x.deed)) : null,
                 "files" => Sayings.Files(said, now) is { } f ? $"{f.Words}; {f.Kind}; {f.From?.ToString("MM-dd", us)}..{f.To?.ToString("MM-dd", us)}; {f.Did}" : null, "sum" => Sayings.Sum(said, Search.Calculate)?.answer, "spots" => Sayings.Spots(said) is { } sp ? string.Join("; ", sp.Select(x => $"{x.name}: {x.spot}{(Layouts.Knows(x.spot) ? "" : " (unknown)")}")) : null, "layout" => Sayings.Layout(said) is { } ln ? ln == "" ? "?" : ln : null, "calc" => Search.Calculate(said), "money" => Sums.Read(said, now)?.answer, "units" => Sums.HowMany(said), "ans" => Sums.Onward(said, 50), "wx" => Weather.Read(said, now) is { } wx ? $"{wx.Kind}; {wx.When}; {wx.Place}" : null, "say" => Weather.Read(said, now) is { } asks ? Weather.Say(asks, Sample(now), now)[0] is var a ? $"{a.title} | {a.by}" : null : null,
-                "snip" => Sayings.Snip(said) is { } n ? $"{n.word}; {n.text}" : null, "type" => Typed(said), "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
+                "snip" => Sayings.Snip(said) is { } n ? $"{n.word}; {n.text}" : null, "type" => Typed(said), "cap" => Rtss.Read(said) is { } cap ? $"{(cap.fps is { } fps ? Rtss.Say(fps) : "ask")}; {cap.where}" : null, "ai" => Brain.Read(said) is { } about ? $"{about.does}; {about.words}" : null, "news" => Feeds.Read(said), "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
             }) ?? "-";
             if (got == meant) right++; else wrong.Add($"{l} (got {got})");
         }
         return (right, wrong);
+    }
+
+    /// What depends on other people's servers and programs, so it's only for trying things out and never stops a release.
+    public static int Online(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        var report = new List<string>();
+        void Say(string s) { report.Add(s); File.WriteAllLines(System.IO.Path.Combine(folder, "online.txt"), report); }
+        foreach (var g in Feeds.Known)
+        {
+            var (stories, silent) = Feeds.All([new() { Name = g.name, Link = g.link }]).GetAwaiter().GetResult();
+            var first = stories.FirstOrDefault();
+            Say($"{(silent.Count > 0 ? "BAD " : "ok  ")} {g.name}: {stories.Count}, newest {(first == null ? "none" : Feeds.Ago(first.At, DateTime.UtcNow))}, without a date {stories.Count(s => s.At == DateTime.MinValue)}");
+        }
+        foreach (var site in new[] { "xkcd.com", "blogs.windows.com" })
+            try { Say($"feed of {site}: {(Feeds.Find(site).GetAwaiter().GetResult() is { } f ? f.Name + " " + f.Link : "none")}"); } catch (Exception ex) { Say($"feed of {site}: {ex.Message}"); }
+        Say($"RivaTuner at “{Rtss.Path}”, running {Rtss.Running}");
+        if (Rtss.Path != "")
+            foreach (var (game, fps) in new[] { ("", 60.0), ("", 59.94), ("game.exe", 117.0), ("", 0.0) })
+                Say($"cap {(game == "" ? "all" : game)} {fps}: was {Rtss.Get(game)}, {Rtss.Set(game, fps) ?? "set"}, now {Rtss.Get(game)}, the other {Rtss.Get(game == "" ? "game.exe" : "")}");
+        var pc = Brain.Look();
+        Say($"this PC: {pc.Memory >> 20} MB memory, {pc.Video >> 20} MB video, {pc.Free >> 30} GB free, best {Brain.Best(pc)?.Name ?? "none"}");
+        foreach (var m in Brain.Models.Skip(1))
+            try
+            {
+                var t = System.Diagnostics.Stopwatch.StartNew();
+                var get = Brain.Get(m);
+                if (m == Brain.Models[1]) { while (Brain.Partly(m) < 200_000_000 && !get.IsCompleted) Thread.Sleep(100); Brain.Pause(); try { get.GetAwaiter().GetResult(); Say("BAD  it didn't pause"); } catch (OperationCanceledException) { Say($"ok   paused at {Brain.Partly(m) >> 20} MB"); } get = Brain.Get(m); }
+                get.GetAwaiter().GetResult();
+                Say($"ok   {m.Name} in {t.Elapsed.TotalSeconds:0} s, {new FileInfo(m.File).Length} bytes, said {m.Size}");
+                foreach (var (asks, light) in new[] { ("Why is the sky blue? One sentence.", false), (Brain.Jobs[1].says + "\n\nThe text:\n\nhi sam, their is a meeting on tuesday at 3 and i cant make it, can you go insted", true) })
+                {
+                    t.Restart();
+                    string all = "";
+                    long began = 0;
+                    Brain.Ask(m, [("user", asks)], light, b => { if (began == 0) began = t.ElapsedMilliseconds; all += b; }, default).GetAwaiter().GetResult();
+                    Say($"ok   {(light ? "light" : "usual")}: first word after {began} ms, done after {t.ElapsedMilliseconds} ms: {Brain.Clean(all).Replace("\n", " / ")}");
+                }
+                Brain.LetGo();
+                Say($"ok   awake {Brain.Awake}, left {System.Diagnostics.Process.GetProcessesByName("llama-server").Length}");
+                Brain.Remove(m);
+            }
+            catch (Exception ex) { Say($"BAD  {m.Name}: {ex.Message.Replace("\n", " / ")} | {Brain.Said.Replace("\n", " / ")}"); }
+        Say($"left behind: {Directory.Exists(Brain.Folder)}");
+        return 0;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

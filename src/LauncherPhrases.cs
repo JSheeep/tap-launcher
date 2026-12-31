@@ -212,6 +212,9 @@ sealed partial class Launcher
             else { var it = InSpotify(find).First(); it.Title = $"Search Spotify for “{Short(find)}”"; yield return it; }
             yield break;
         }
+        bool its = false;
+        foreach (var i in ToApps(text)) { its = true; yield return i; }
+        if (its) yield break;
         foreach (var i in Chosen(q)) yield return i;
         foreach (var i in OnApp(q)) yield return i;
     }

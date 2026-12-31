@@ -125,6 +125,25 @@ It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call 
 
 **Site searches** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. You can add [your own](#your-own-commands).
 
+### App extensions
+
+These are the apps Winnow knows more about: Claude, Spotify, Steam, RivaTuner, Todoist, Fantastical, File Explorer and your browsers. They're only there when you have the app. Type `app extensions` to see them, or to turn one off.
+
+**RivaTuner Statistics Server** holds games to a frame rate. It comes with MSI Afterburner.
+
+| Type | What it does |
+|---|---|
+| `cap 60` | Caps the game you're in. Outside a game, it caps all of them |
+| `cap 60 everywhere` | Every game, also from inside one |
+| `cap off` | Takes the cap off again |
+| `cap 60 for an hour` | And then back to how it was |
+| `cap 60 while elden ring is open` | A rule: back again when you close it |
+| `fps cap` | The cap you have now, and a few to pick from |
+
+A scene can set a cap too. To change it without opening Winnow, [make a command](#your-own-commands) of `cap 60`, press Ctrl+K on it and choose **Set a shortcut**.
+
+Winnow only changes RivaTuner's own settings, and never touches the game. RivaTuner does, and a few anti-cheats object to that. If Winnow says that only an administrator can change the settings, Windows is protecting RivaTuner's folder.
+
 ### When it doesn't understand
 
 Winnow reads sentences with fixed rules, not with AI, so it's quick, and nothing you type leaves your PC for it. That also means some wording won't work.
@@ -179,6 +198,36 @@ Windows doesn't know every number. The graphics card's temperature and fan come 
 For the small things you'd otherwise put on a scrap of paper. Type `note` and what to remember, and press Enter. `notes` shows them all, newest first. Type there to search them, or to add another.
 
 Enter copies one. Ctrl+K checks it off, edits it or deletes it. They're lines in a plain text file, `%APPDATA%\Winnow\notes.txt`, that you can open and change yourself. They stay when you shut down.
+
+## News
+
+Type `news` for the latest headlines. The first time, choose your sites: there are about twenty to pick from, and you can add any other site or blog that has a feed. Enter opens a headline in your browser.
+
+Type a word to search the headlines, or ask for `tech news` or `news about nvidia` right away. Winnow gets them when you ask, and keeps them for ten minutes.
+
+## AI on this PC
+
+An optional download. Type `ai on this pc` to see which models your PC can run, and how well.
+
+| Model | Download | Good for | Made by |
+|---|---|---|---|
+| [Qwen3.5 9B](https://huggingface.co/unsloth/Qwen3.5-9B-GGUF) | 5.7 GB | The best answers. Wants a graphics card with 8 GB | Alibaba, Apache 2.0 |
+| [Qwen3.5 4B](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF) | 2.7 GB | Half the size, and faster | Alibaba, Apache 2.0 |
+| [Phi-4 mini](https://huggingface.co/unsloth/Phi-4-mini-instruct-GGUF) | 2.5 GB | Older PCs | Microsoft, MIT |
+
+| Type | What it does |
+|---|---|
+| `ai why is the sky blue` | Asks it something |
+| `ask ai` | Opens the chat, where it remembers what came before |
+| `sum up what i copied` | Also `fix`, `shorten` and `explain` |
+
+When you use [text you've selected](#with-text-youve-selected), the same four are in the list. The news page can sum up the headlines.
+
+It only writes text: it can't run commands, open things or go online, and nothing you ask leaves your PC. It can also be wrong, so check what matters.
+
+It loads when you ask something and gives its memory back five minutes later. When a game starts, that's right away. If you ask during a game, it works on the processor instead, slower, and leaves the graphics card alone.
+
+The models run in [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT), a separate program that is only there while it's needed. Both are in `%LOCALAPPDATA%\Winnow\ai`, and removing the last model there removes everything.
 
 ## Weather
 

@@ -18,13 +18,14 @@ sealed partial class Launcher
     ];
 
     /// Each of them, also the ones that are off. Your own come from Shortcuts.
-    List<(string id, string name)> AllFallbacks() => [("web", Array.Find(Engines, e => e.url == cfg.WebSearch).name ?? "Web search"), .. askers.Select(a => (a.id, a.name)), .. cfg.TodoistKey != "" ? [("todoist", "Todoist")] : Array.Empty<(string, string)>(), .. cfg.Shortcuts.Where(s => s.Link.Contains("%s") && Own.Kind(s.Link) == "web").Select(s => ("s:" + s.Word, s.Name))];
+    List<(string id, string name)> AllFallbacks() => [("web", Array.Find(Engines, e => e.url == cfg.WebSearch).name ?? "Web search"), .. askers.Select(a => (a.id, a.name)), .. Brain.Ready(cfg.Model) ? [("local", "AI on this PC")] : Array.Empty<(string, string)>(), .. cfg.TodoistKey != "" ? [("todoist", "Todoist")] : Array.Empty<(string, string)>(), .. cfg.Shortcuts.Where(s => s.Link.Contains("%s") && Own.Kind(s.Link) == "web").Select(s => ("s:" + s.Word, s.Name))];
 
     List<(string id, string name)> ChosenFallbacks() { var all = AllFallbacks(); return cfg.Fallbacks.Select(id => all.FirstOrDefault(a => a.id == id)).Where(a => a.id != null).ToList(); }
 
     Item? Fallback(string id, string text)
     {
         if (id == "web") return new() { Key = "web", Title = $"Search the web for “{text}”", Glyph = Glyphs.Web, Verb = "Search", Run = () => Shell.Open(cfg.WebSearch.Replace("{0}", Esc(text))) };
+        if (id == "local") return new() { Key = "fall:local", Title = $"Ask the AI on this PC “{text}”", Glyph = Glyphs.Spark, Verb = "Ask", Run = () => { AskHere(text); return false; } };
         if (id == "todoist") { var add = InTodoist(text).FirstOrDefault(); if (add != null) (add.Key, add.Title, add.Right) = ("fall:todoist", $"Add “{text}” to Todoist", ""); return add; }
         if (id.StartsWith("s:")) return cfg.Shortcuts.FirstOrDefault(s => s.Word == id[2..]) is { } own ? new() { Key = "fall:" + id, Title = $"Search {own.Name} for “{text}”", Glyph = Glyphs.Web, Verb = "Search", Run = () => Shell.Open(own.Link.Replace("%s", Esc(text))) } : null;
         var a = askers.FirstOrDefault(a => a.id == id);
@@ -55,7 +56,7 @@ sealed partial class Launcher
             yield return new()
             {
                 Key = "use:" + id, Title = name, Switch = used, Sorted = used, Gap = !used && first, Heading = id == on.FirstOrDefault().id ? "Offer these, in this order" : null, Verb = used ? "Turn off" : "Turn on",
-                Glyph = id == "web" || id.StartsWith("s:") ? Glyphs.Web : id == "todoist" ? Glyphs.Check : Glyphs.Chat, By = id == "web" ? "Web search" : "", 
+                Glyph = id == "web" || id.StartsWith("s:") ? Glyphs.Web : id == "todoist" ? Glyphs.Check : id == "local" ? Glyphs.Spark : Glyphs.Chat, By = id == "web" ? "Web search" : "", 
                 Run = () =>
                 {
                     if (used && on.Count == 1) { Say("Keep at least one"); return false; }

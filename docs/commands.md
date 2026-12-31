@@ -296,6 +296,22 @@ Opens Claude with your question already in it.
 
 Tab after a few letters of its name goes inside it. Nothing is sent until you press Enter. [More in the guide](guide.md#inside-an-app)
 
+### Read the news
+
+The latest headlines from sites you choose. Enter opens one in your browser.
+
+`news` · `tech news` · `news about nvidia` · `news sites`
+
+It only gets them when you ask. You can add any site or blog that has a feed. [More in the guide](guide.md#news)
+
+### Ask an AI on this PC
+
+Answers questions and works on your text, without sending it anywhere.
+
+`ai why is the sky blue` · `sum up what i copied` · `fix what i copied` · `ask ai`
+
+An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters. [More in the guide](guide.md#ai-on-this-pc)
+
 ### Search one site
 
 Goes straight to the results on YouTube, Maps, Amazon, Reddit, GitHub or Wikipedia.
@@ -321,6 +337,14 @@ Your processor, graphics card, memory, fans and drives. It keeps up while it's o
 `system` · `gpu temp` · `cpu usage` · `fan speed`
 
 The processor's temperature needs MSI Afterburner. [More in the guide](guide.md#system)
+
+### Cap the frame rate of a game
+
+Holds the game you're in to that many frames a second. Outside a game, it's for all of them.
+
+`cap 60` · `cap off` · `cap 60 for an hour` · `cap 60 everywhere` · `fps cap`
+
+Needs RivaTuner Statistics Server, which comes with MSI Afterburner. [More in the guide](guide.md#app-extensions)
 
 ### Ask what's using it up
 
