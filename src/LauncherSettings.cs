@@ -102,7 +102,7 @@ sealed partial class Launcher
         yield return Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys");
         yield return UpdateItem();
         yield return NewsPage();
-        yield return new() { Key = "more", Title = moreOpen ? "Less" : "More", Glyph = moreOpen ? Glyphs.Back : Glyphs.More, Verb = moreOpen ? "Close" : "Show", Run = () => { moreOpen = !moreOpen; moved = true; Render(false); return false; } };
+        yield return new() { Key = "more", Title = moreOpen ? "Less" : "More", Glyph = moreOpen ? "M6 15l6-6 6 6" : Glyphs.More, Verb = moreOpen ? "Close" : "Show", Run = () => { moreOpen = !moreOpen; moved = true; Render(false); return false; } };
         if (!moreOpen) yield break;
         yield return Page(ReportPage, Glyphs.Info, "");
         yield return AllSettings().First(s => s.item.Title == "Get test versions").item;

@@ -901,7 +901,7 @@ sealed partial class Launcher : Window
         var into = view == Home ? GuestOf(cur) : null;
         if (cur.Sorted) Add("Move", "Ctrl Up or Down");
         if (cur.TogglePin != null) Add(cur.Key.StartsWith("tray:") ? cur.Pinned ? "Hide from the clock" : "Keep by the clock" : cur.Pinned ? "Unpin" : "Pin", "Ctrl P");
-        if (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null) Add("More", "Ctrl K");
+        if (!(cur.Sorted && cur.TogglePin != null) && (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null)) Add("More", "Ctrl K");
         if (cur.Options.Length > 1) Add("Change", "Left or Right");
         if (into != null) Add(into.Tab, "Tab");
         if (cur.IsMedia) { Add("Skip", "Left or Right"); Add(media?.Playing == true ? "Pause" : "Play", "Space"); }

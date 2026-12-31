@@ -179,6 +179,7 @@ sealed partial class Launcher
     {
         if (taken == "" || text != taken) yield break;
         if (takenLines > 0) yield return new() { Key = "taken:copied", Title = takenLines == 1 ? "Copied" : $"Copied, {takenLines} lines", Glyph = Glyphs.Check, Verb = "Done", Run = () => true };
+        if (takenLines > 0) yield return SaveTaken();
         foreach (var i in TranslateTaken(text, true)) yield return i;
         var ask = AskClaude(text).First();
         (ask.Glyph, ask.Title, ask.Right, ask.Key) = (Glyphs.Chat, "Ask Claude about it", "", "taken:claude");
@@ -189,12 +190,14 @@ sealed partial class Launcher
             (tidy.Glyph, tidy.Title, tidy.Right, tidy.Key) = (Glyphs.Spark, "Have Claude tidy it up", "", "taken:tidy");
             yield return tidy;
         }
-        yield return new() { Key = "taken:note", Title = "Save it as a note", Glyph = Glyphs.File, Verb = "Save", Run = () => { if (!Notes.Add(takenWhole)) { Say("Couldn't save it"); return false; } Dismiss(true); CaughtTab.Show("Saved in your notes", null, () => { Open(); Go(NotesPage); }); return false; } };
+        if (takenLines == 0) yield return SaveTaken();
         foreach (var i in TranslateTaken(text, false)) yield return i;
         if (cfg.TodoistKey == "" || InTodoist(text).FirstOrDefault() is not { } add) yield break;
         (add.Title, add.Right, add.Key) = ("Add it to Todoist", "", "taken:todoist");
         yield return add;
     }
+
+    Item SaveTaken() => new() { Key = "taken:note", Title = "Save it as a note", Glyph = Glyphs.File, Verb = "Save", Run = () => { if (!Notes.Add(takenWhole)) { Say("Couldn't save it"); return false; } Dismiss(true); CaughtTab.Show("Saved in your notes", null, () => { Open(); Go(NotesPage); }); return false; } };
 
     // ---------- side by side ----------
     readonly List<(string key, OpenWindow window)> pair = [];

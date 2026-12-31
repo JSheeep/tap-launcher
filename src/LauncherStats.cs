@@ -47,7 +47,7 @@ sealed partial class Launcher
     Item RamRow() => StatItem("ram", "Memory", "", Glyphs.Rows, s => $"{Bytes(s.MemoryUsed)} of {Bytes(s.Memory)}   {s.MemoryUsed * 100 / Math.Max(1, s.Memory)}%");
     Item VideoRow() => StatItem("vram", "Graphics memory", "", Glyphs.Rows, s => s.VideoUsed is { } v ? Bytes(v) + " used" : "Not known");
     Item FanRow(string name) => StatItem("fan:" + name, name + " fan", "", Glyphs.Fan, s => s.Fans.FirstOrDefault(f => f.name == name) is { rpm: > 0 } f ? $"{f.rpm:#,0} rpm" : "Standing still");
-    Item NeedsAfterburner(string what) => new() { Key = "stat:why", Title = what, By = "", Right = "Needs MSI Afterburner to be running", Glyph = Glyphs.Info, Verb = "" };
+    Item NeedsAfterburner(string what) => new() { Key = "stat:why", Title = what, By = "", Right = "Needs MSI Afterburner", Glyph = Glyphs.Info, Verb = "" };
 
     /// In search: the two numbers most people want, without opening it.
     Item SystemRow() { var p = Page(SystemPage, Glyphs.Chip, ""); p.Right = "Use, temperatures and fans"; return p; }

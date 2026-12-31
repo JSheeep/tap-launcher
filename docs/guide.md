@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md).
 
-**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [Notes](#notes) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [System](#system) · [Notes](#notes) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -16,7 +16,7 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
 | Esc | Clear, go back, then close |
 | Ctrl+1 to 9 | Open one of the first nine apps in the bar, or switch to it if it's open |
-| Alt+Shift+1, 2, 3 | From anywhere: take a screenshot, copy text from the screen, or record it |
+| Alt+Shift+1, 2, 3 | From anywhere: take a screenshot, select text from the screen, or record it |
 | Alt+Shift+4 | From anywhere: bring the text you've selected into Winnow |
 | Ctrl+Shift+T | Bring back what you closed last |
 | Ctrl+click | Two open apps in the bar, to put them side by side |
@@ -44,13 +44,14 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **With an app:** `quit chrome`, `mute discord`, `spotify volume 40`, `pin figma`, `open steam`
 - **In your own words:** `make spotify a bit quieter`, `it's too loud`, `skip this song`, `stop showing recent files`, `bigger text`, `don't let me forget to call mom at 5`
 - **About your PC:** `how much space is left`, `what's using my memory`, `how much battery does my mouse have`, `how long has my pc been on`, `what song is this`
+- **How your PC is doing:** `system`, `cpu temp`, `gpu usage`, `fan speed`. [More about that](#system)
 - **Finding a setting:** `how do i change my wallpaper`, `where are my bluetooth settings`
 - **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `site searches`, `sound`, `display`, `devices`
 - **Tips:** `tips` for a short list of what Winnow can do, and `tour` to see the welcome again
 - **What's new:** `what's new` for what changed in every version, also in Settings
-- **Capture:** `screenshot`, `copy text`, `record`, `pick a color`
+- **Capture:** `screenshot`, `select text`, `record`, `pick a color`
 - **Bring back or unplug:** `reopen` for what you closed, `eject` for a USB drive or a card
-- **Settings:** `winnow settings`. Plain `settings` finds Windows' own first, until you've picked Winnow's twice
+- **Settings:** `settings`. Winnow's own come first, and Windows' are below them
 - **Any setting:** `theme`, `size` or `start button`, then change it right there. Or say it: `theme light`, `turn off show music`
 
 ### Later, instead of now
@@ -64,11 +65,11 @@ Add a time to shut down, restart, sleep, sign out or lock: `shut down in 90 min`
 - An app with unsaved work can still hold up a shutdown, like it always can in Windows. Nothing is forced closed.
 - `11` without am or pm is whichever comes first. The row always says the time it understood.
 
-### When nothing is found
+### Search elsewhere
 
 Type a question, or anything Winnow can't find, and it offers to search the web, ask Claude or ask ChatGPT. Enter takes the first one. When something is found, only the first of them stays, at the end of the list.
 
-You choose which ones, and their order: type `nothing is found`, or in Settings go to **Search**, then **When nothing is found**. That's also where you choose between Google, DuckDuckGo and others. Turn on what you want and drag it into place, or use Ctrl+Up and Ctrl+Down. There's also Perplexity, Grok, Google AI Mode, Gemini, Copilot, Todoist if you've connected it, and all of your **Site searches**, so any site with a search works. Gemini and Copilot don't take a question from a link: Winnow copies it and opens them, and you paste it.
+You choose which ones, and their order: type `search elsewhere`, or in Settings go to **Search**, then **Search elsewhere**. That's also where you choose between Google, DuckDuckGo and others. Turn on what you want and drag it into place, or use Ctrl+Up and Ctrl+Down. There's also Perplexity, Grok, Google AI Mode, Gemini, Copilot, Todoist if you've connected it, and all of your **Site searches**, so any site with a search works. Gemini and Copilot don't take a question from a link: Winnow copies it and opens them, and you paste it.
 
 ## Inside an app
 
@@ -96,10 +97,10 @@ To help with that, turn on **Keep a list of what isn't understood** in Settings,
 
 ## Capture
 
-Press Alt+Shift+1 for a screenshot, Alt+Shift+2 to copy text or Alt+Shift+3 to record. Or type `screenshot`, `copy text`, `record` or `pick a color`. The screen freezes: click a window, or drag over any part. Press Enter for the whole screen, and Esc or right-click to leave. Press 1 to 4, or Tab, to switch between them.
+Press Alt+Shift+1 for a screenshot, Alt+Shift+2 to select text or Alt+Shift+3 to record. Or type `screenshot`, `select text`, `record` or `pick a color`. The screen freezes: click a window, or drag over any part. Press Enter for the whole screen, and Esc or right-click to leave. Press 1 to 4, or Tab, to switch between them.
 
 - **Screenshot:** copied, and saved in **Pictures\Screenshots**, or the folder you choose.
-- **Copy text:** read off the screen and copied, then put in the search box in case you want to do more with it. It's read on your PC, by Windows itself.
+- **Select text:** read off the screen and copied, then put in the search box, where you can save it as a note, translate it or ask about it. It's read on your PC, by Windows itself.
 - **Record:** saved in **Videos\Screen Recordings**, or the folder you choose, as an MP4, with whatever the PC is playing unless you turn off **Record sound**. Your microphone isn't recorded. Press **Stop**, or the same shortcut again. The red line and the button aren't in the video. It records that part of the screen, so it doesn't follow a window you move.
 - **Pick a color:** the pixels around the mouse are shown larger, with the color's code, like `#E8744A`. Click to copy the code.
 
@@ -109,19 +110,28 @@ To change a shortcut, choose it in Settings under **Capture and shortcuts** and 
 
 ## Translate
 
-Type `translate` and what to say, `how do you say good night in spanish`, or just `good night in spanish`. Winnow sees by itself whether something is English or Spanish. Enter pastes the answer where you were typing. Ctrl+K copies it, or compares it with Google.
+Type `translate` and what to say, `how do you say good night in spanish`, or just `good night in spanish`. Winnow works out by itself which language something is in. Enter pastes the answer where you were typing. Ctrl+K copies it, or compares it with Google.
 
-It works on text from anywhere too: select it and press Alt+Shift+4. Spanish is translated right away. For English, choose **Translate to Spanish**. Enter then puts the translation in place of what you selected.
+It works on text from anywhere too: select it and press Alt+Shift+4. Another language is translated to English right away. For English, choose **Translate to Spanish**, or whichever language you've set. Enter then puts the translation in place of what you selected.
 
-- **English and Spanish are translated on your PC,** and nothing you translate is sent anywhere. The first time, choose **Download** for that: 46 MB, for both ways. Remove it again under **Offline translation** in Settings.
-- **Other languages** open in Google Translate, in your browser, once you press Enter. That does send Google your text.
+- **These are translated on your PC,** and nothing you translate is sent anywhere: Spanish, French, German, Italian, Portuguese, Dutch, Polish, Russian, Ukrainian, Turkish, Swedish and Greek. Each is a download of 36 to 65 MB, for both ways.
+- **Type `translation`,** or go to **Search** in Settings, to download and remove them. **Get the basic pack** gets the first five at once. With more than one, **Translate English to** sets where English goes when you don't say.
+- Between two other languages it goes by way of English, which is a little less exact.
+- The languages come straight from Mozilla, which makes them for Firefox. Spanish comes with Winnow's releases on GitHub.
+- **All other languages** open in Google Translate, in your browser, once you press Enter. That does send Google your text.
 - It's the same kind of translation Firefox does: good for understanding something and for everyday messages. It makes mistakes, so have someone check anything medical, legal or otherwise important.
+
+## System
+
+Type `system` for how busy your processor, graphics card and memory are, how warm they are, how fast the fans turn and how full your drives are. It keeps up while it's open. `gpu temp` or `cpu usage` answers just that. Enter copies the number.
+
+Windows doesn't know every number. The graphics card's temperature and fan come from its driver. For the processor's temperature, have MSI Afterburner running with that turned on under its monitoring: Winnow reads what it shares. Case fans aren't shown.
 
 ## Notes
 
 For the small things you'd otherwise put on a scrap of paper. Type `note` and what to remember, and press Enter. `notes` shows them all, newest first. Type there to search them, or to add another.
 
-Enter copies one. Ctrl+K checks it off, edits it or deletes it. They're lines in a plain text file, `%APPDATA%\Winnow\notes.txt`, that you can open and change yourself. It isn't encrypted, so it's no place for passwords or anything private about other people.
+Enter copies one. Ctrl+K checks it off, edits it or deletes it. They're lines in a plain text file, `%APPDATA%\Winnow\notes.txt`, that you can open and change yourself. They stay when you shut down. What you copied doesn't: `clipboard` starts empty each time Winnow does. It isn't encrypted, so it's no place for passwords or anything private about other people.
 
 ## Scenes
 
@@ -195,9 +205,9 @@ Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away 
 - Press Down for every open window. The one you used before this one is first, so Win, Down, Enter goes back and forth.
 - The date and time are at the top right.
 - Point at the bar, and the arrow beside them shows the tray's icons. Click and right-click them like you're used to. Drag the ones you always want to see to the right of the arrow, and drag them there to sort them. Drag one back over the arrow to unpin it. Or search for the app: its tray icon is in the results too, and Ctrl+P or a right-click hides it from the clock or keeps it there. That's apart from pinning the app.
-- When there are many behind the arrow, **+12** or so at the end lists all of them by name. Typing `tray` does that too, and there you can pin with Ctrl+P and sort by dragging or with Ctrl+Up and Ctrl+Down.
+- When there are many behind the arrow, **+12** or so at the end lists all of them by name. Typing `tray` does that too, and there you can pin with Ctrl+P and sort by dragging or with Ctrl+Up and Ctrl+Down. You can also drag the ones behind the arrow into another order.
 - Sound, network and battery belong to the taskbar itself, so they aren't there. If you need it for a moment, type `taskbar` and choose **Show the taskbar**. It stays until the next time you open Winnow.
-- Right-click an app in the bar to pin, move or quit it. **More…** has the rest, like uninstalling it. To quit one that runs as administrator, Windows asks you first.
+- Right-click an app in the bar to pin, move or quit it. **More** has the rest, like uninstalling it. To quit one that runs as administrator, Windows asks you first.
 
 Turning it off brings the taskbar back. So does quitting Winnow, though it's then tucked away until you push the mouse against the edge of the screen. Uninstalling Winnow undoes that too.
 

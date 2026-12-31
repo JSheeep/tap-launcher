@@ -21,7 +21,7 @@ static class Translation
     static readonly string[] files = ["en-es.bin", "es-en.bin", "words.spm"];
 
     /// What can be downloaded, and about how many MB that is.
-    public static readonly (string code, string name, int mb)[] Packs = [("es", "Spanish", 46), ("fr", "French", 64), ("de", "German", 64), ("it", "Italian", 64), ("pt", "Portuguese", 64), ("nl", "Dutch", 64), ("pl", "Polish", 64), ("ru", "Russian", 64), ("uk", "Ukrainian", 64), ("tr", "Turkish", 64), ("sv", "Swedish", 64), ("el", "Greek", 64)];
+    public static readonly (string code, string name, int mb)[] Packs = [("es", "Spanish", 46), ("fr", "French", 65), ("de", "German", 65), ("it", "Italian", 65), ("pt", "Portuguese", 65), ("nl", "Dutch", 65), ("pl", "Polish", 65), ("ru", "Russian", 65), ("uk", "Ukrainian", 51), ("tr", "Turkish", 36), ("sv", "Swedish", 36), ("el", "Greek", 36)];
     public static readonly string[] Basic = ["es", "fr", "de", "it", "pt"];
     public static string NameOf(string code) => code == "en" ? "English" : Packs.FirstOrDefault(p => p.code == code).name ?? code;
 
@@ -75,20 +75,20 @@ static class Translation
     /// To the other language than it's in.
     public static Request Guess(string words) => Detect(words) is var from && from != "en" ? new(words.Trim(), "English", "en", from) : new(words.Trim(), NameOf(Usual), Usual, "en");
 
-    static readonly HashSet<string> es = [.. "el la los las un una unos unas de del al que y e o u en es son está estan están soy eres somos por para con sin sobre como cómo cuando cuándo donde dónde quien quién qué se su sus mi mis tu tus te lo le les nos ya muy más mas pero si sí hay ser tiene tengo hola gracias buenos buenas días tardes noches hasta mañana hoy ayer usted ustedes ella ellos esto esta este ese esa eso porque también favor señor señora ahora casa agua tiempo todo todos nada algo bien puede puedo quiero necesito".Split(' ')];
+    static readonly HashSet<string> es = [.. "el la los las un una unos unas de del al que y e o u en es son está estan están soy eres somos por para con sin sobre como cómo cuando cuándo donde dónde quien quién qué se su sus mi mis tu tus te lo le les nos ya muy más mas pero si sí hay ser tiene tengo hola gracias buenos buenas días tardes noches hasta mañana hoy ayer usted ustedes ella ellos esto esta este ese esa eso porque también favor señor señora ahora casa agua tiempo todo todos nada algo bien puede puedo quiero necesito no entiendo sé".Split(' ')];
     static readonly HashSet<string> en = [.. "the a an of to and or in is are was were be been i you he she it we they my your his her its our their this that these those for with without on at by from as if but not do does did have has had will would can could should what when where who how why which there here please thanks thank hello good morning night tomorrow today yesterday yes him them us so just about out up now need want".Split(' ')];
 
     // Small words that give the other ones away, and letters that few of the others have.
     static readonly (string code, HashSet<string> words, string letters)[] marks =
     [
-        ("fr", [.. "le la les un une des du de et est sont je tu il elle nous vous ils elles que qui quoi dans pour avec sur pas ne ce cette mon ma mes ton ta tes son sa ses au aux mais où comment pourquoi quand bonjour merci très bien oui non été avoir être fait c'est j'ai d'accord s'il n'est qu'il l'heure".Split(' ')], "çœèêëùû"),
+        ("fr", [.. "le la les un une des du de et est sont je tu il elle nous vous ils elles que qui quoi dans pour avec sur pas ne ce cette mon ma mes ton ta tes son sa ses au aux mais où comment pourquoi quand bonjour merci très bien oui été avoir être fait c'est j'ai d'accord s'il n'est qu'il l'heure".Split(' ')], "çœèêëùû"),
         ("de", [.. "der die das ein eine einen einem und ist sind ich du er sie es wir ihr nicht mit für auf von zu im in den dem des wie was wer wo wann warum guten tag danke bitte ja nein haben sein auch aber oder wenn dass mein dein kein sehr gut heute morgen".Split(' ')], "ßäöü"),
-        ("it", [.. "il lo la gli le un uno una di del della dei e è sono io tu lui lei noi voi loro che chi cosa dove quando come perché per con su non mi ti si ci mio mia tuo tua buongiorno ciao grazie prego sì molto bene questo questa oggi domani ho hai ha abbiamo".Split(' ')], "ìò"),
+        ("it", [.. "il lo la gli le un uno una di del della dei e è sono sei siamo dov'è c'è cos'è com'è capisco voglio posso può puoi io tu lui lei noi voi loro che chi cosa dove quando come perché per con su non mi ti si ci mio mia tuo tua buongiorno ciao grazie prego sì molto bene questo questa oggi domani ho hai ha abbiamo".Split(' ')], "ìòè"),
         ("pt", [.. "o a os as um uma de do da dos das e é são eu tu você ele ela nós eles que quem onde quando como porque por para com em no na nos nas não meu minha seu sua bom dia obrigado obrigada sim muito bem este esta hoje amanhã está estou tenho tem olá".Split(' ')], "ãõçâ"),
-        ("nl", [.. "de het een en is zijn ik jij je hij zij wij jullie niet met voor op van naar in dat dit die wat wie waar wanneer waarom hoe goedemorgen dank bedankt alstublieft ja nee hebben ook maar of als mijn jouw geen heel goed vandaag morgen".Split(' ')], ""),
+        ("nl", [.. "de het een en is zijn kunt kan kunnen u na uur wil willen ben bent heb heeft gaat gaan begrijp ik jij je hij zij wij jullie niet met voor op van naar in dat dit die wat wie waar wanneer waarom hoe goedemorgen dank bedankt alstublieft ja nee hebben ook maar of als mijn jouw geen heel goed vandaag morgen".Split(' ')], ""),
         ("pl", [.. "i w na z do nie to jest są ja ty on ona my wy oni że co kto gdzie kiedy dlaczego jak dzień dobry dziękuję proszę tak mój moja twój bardzo dobrze dziś jutro się o po za od ale czy mam".Split(' ')], "ąęłśżźćń"),
         ("tr", [.. "ve bir bu şu ben sen o biz siz onlar değil ile için ne kim nerede zaman neden nasıl merhaba teşekkür ederim lütfen evet hayır çok iyi bugün yarın var yok benim senin mi mı da de ama".Split(' ')], "ğışİ"),
-        ("sv", [.. "och en ett är jag du han hon vi ni de inte med för på av till i att det den som vad vem var när varför hur god morgon tack ja nej har också men eller om min din mycket bra idag imorgon".Split(' ')], "å")
+        ("sv", [.. "och en ett är jag du han hon vi ni kan de inte med för på av till i att det den som vad vem var när varför hur god morgon tack ja nej har också men eller om min din mycket bra idag imorgon".Split(' ')], "å")
     ];
 
     /// The language something is in, going by its letters and small words. What's unclear counts as English.
@@ -96,8 +96,9 @@ static class Translation
     {
         if (text.Count(c => c is >= '\u0370' and <= '\u03FF') * 2 > text.Count(char.IsLetter)) return "el";
         if (text.Count(c => c is >= '\u0400' and <= '\u04FF') * 2 > text.Count(char.IsLetter)) return text.Any(c => "іїєґІЇЄҐ".Contains(c)) ? "uk" : "ru";
-        var words = Regex.Matches(text.ToLowerInvariant(), @"\p{L}+(?:['’]\p{L}+)?").Select(m => m.Value.Replace('’', '\'')).ToList();
-        int english = words.Sum(w => en.Contains(w) || w.EndsWith("'s") || w.EndsWith("n't") ? 2 : 0), best = 0;
+        var words = Regex.Matches(text.ToLowerInvariant(), @"\p{L}+(?:['’]\p{L}+)?").Select(m => m.Value.Replace('’', '\'')).Distinct().ToList();
+        if (words is ["no"]) return "en";
+        int english = words.Sum(w => en.Contains(w) || w is "hard" or "land" or "me" || w.EndsWith("'s") || w.EndsWith("n't") ? 2 : 0), best = 0;
         string res = "en";
         void Try(string code, HashSet<string> small, string letters)
         {

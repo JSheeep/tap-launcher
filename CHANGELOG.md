@@ -3,8 +3,17 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
-## 0.39.2 (Dec 30, 2026)
-- Winnow's settings come before Windows' own: `settings`
+## 0.40.0 (Dec 30, 2026)
+- How busy and warm your PC is, and its fans: `system`
+- 12 languages, translated on your PC: `translation`
+- Five of them in one go, with the basic pack
+- Text you select on the screen can be saved as a note
+- Tray icons can be put in any order: drag them, or type `tray`
+- Winnow's own pages and settings come before Windows': `settings`
+- More opens in the list instead of a menu: `winnow settings`
+- Keyboard shortcuts are easier to find: `shortcuts`
+- The list of what wasn't understood is back: `not understood`
+- Clearer names and icons in many places
 
 ## 0.39.1 (Dec 30, 2026)
 - An update that was found stays found, and downloads right away
