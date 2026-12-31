@@ -8,7 +8,7 @@ A minimal launcher that replaces the Windows 11 Start menu. One box for your app
 
 **[Download for Windows 11](../../releases/latest/download/WinnowSetup.exe)** · free, open source, no account
 
-[Commands](docs/commands.md) · [Guide](docs/guide.md) · [What's new](CHANGELOG.md) · [Privacy](#what-it-does-on-your-pc)
+[Commands](docs/commands.md) · [Guide](docs/guide.md) · [What's new](CHANGELOG.md) · [Privacy](PRIVACY.md)
 
 ## Find anything, or just ask
 
@@ -79,18 +79,23 @@ Windows may warn that it doesn't recognize the app, because the installer isn't 
 
 - **No account, no tracking.** Settings, and what it learns from your picks, stay on your PC.
 - **It goes online for five things:** to look for updates on GitHub, to download languages from GitHub and Mozilla if you want it to translate on your PC, to get exchange rates once you type a currency, to get the forecast when you ask about the weather, and to add a task to Todoist if you connected that. The forecast comes from [Open-Meteo](https://open-meteo.com), which gets the place, rounded to about a kilometer, and no account. Rates come as a whole list, at most once a day, so the amount you typed is never sent. Searching the web or asking Claude opens your browser or the app, with what you typed.
-- **Updates download by themselves,** except on a connection you pay for by the amount. Nothing is installed until you press the button. Each download is checked against what GitHub says it should be.
+- **Updates download by themselves,** except on a connection you pay for by the amount, or when you set **Updates** to **Only when I check**. Nothing is installed until you press the button. Each download is checked against what GitHub says it should be.
 - **It listens to the keyboard** to notice the Windows key, which Windows offers no other way for. If you make snippets, it also remembers the last few letters you typed, to spot them. They're never written down or sent, and without snippets it doesn't look at them at all.
 - **It reads other apps' notifications only if you turn that on**, keeps them in memory, and never sends them anywhere.
 - **It remembers what you copied** until you quit, in memory only. If you choose to keep it longer, or pin something, that's saved on your PC, encrypted for your Windows account. It leaves out password managers and any app you choose. Set **Keep what you copy** to **Off** in Settings to stop it.
 - **It reads your browsers' bookmarks,** so you can search them. They stay on your PC. Turn off **Find bookmarks** in Settings to stop that.
 - **It finds your open tabs in Zen and Firefox,** from a list those keep on your PC. Nothing is sent anywhere. Turn off **Find tabs in Zen and Firefox** to stop that. For Chrome and Edge it's off until you turn it on.
 - **Screenshots and recordings** are only made when you ask for one, and stay on your PC.
+- **Everything it keeps and sends** is in the [privacy policy](PRIVACY.md).
 - **It never needs administrator rights.** Uninstall it like any other app. Your settings stay in `%APPDATA%\Winnow`, in case you come back.
 
 ## Something wrong?
 
 Type `report a problem` in Winnow, or [open the form here](../../issues/new/choose). [What's new](CHANGELOG.md) lists every version.
+
+## Code signing policy
+
+Releases aren't signed yet. [How that will work](docs/code-signing.md), and who is responsible for it.
 
 ## Credits
 

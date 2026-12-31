@@ -707,6 +707,7 @@ sealed partial class Launcher : Window
         if (box.Text != "") { box.Text = ""; view = to; }
         Render(true);
         LoadState();
+        if (to == BackupPage) toRestore = null;
         if (to == CleanUp) { (inBin, inTemp) = (null, null); Weigh(); }
         box.Focus();
     }
@@ -1488,6 +1489,7 @@ sealed partial class Launcher : Window
         else if (view is LookPage or WindowsPage or SearchPage or CapturePage) res.AddRange(SettingsOn(view));
         else if (view == Fallbacks) res.AddRange(FallbackPage());
         else if (view == AllCommands) res.AddRange(CommandRows());
+        else if (view == BackupPage) res.AddRange(BackupRows());
         else if (view == AboutPage) res.AddRange(AboutRows());
         else if (view == Emojis) res.AddRange(EmojiRows());
         else if (view == NotesPage) res.AddRange(NoteRows());
@@ -1658,6 +1660,7 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && Words(SystemPage, "stats performance hardware monitor cpu gpu ram memory temperature temps fans processor graphics usage specs info information pc") is > 0 and var sy) scored.Add((sy + 80 + ours, SystemRow()));
         if (Words(AllCommands, "help how what can guide tips actions features list tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(AllCommands, Glyphs.Bulb, "What Winnow can do")));
         if (q.Length > 2 && Words(RulesPage, "rules automations automatic triggers whenever") is > 0 and var ru) scored.Add((ru + 60, Page(RulesPage, Glyphs.Spark, cfg.Rules.Count > 0 ? cfg.Rules.Count.ToString() : "")));
+        if (q.Length > 2 && Words(BackupPage, "backup settings export import save copy move another new pc computer transfer setup reinstall sync") is > 0 and var bk) scored.Add((bk + 60 + ours, Page(BackupPage, Glyphs.Disk, "Your setup in one file")));
         if (q.Length > 2 && Words("Take the tour", "welcome opening intro") is > 0 and var tr) scored.Add((tr + 50, TourRow()));
         if (q.Length > 2 && Words(CapturePage, "hotkeys keyboard keys") is > 0 and var kp) scored.Add((kp + 70 + ours, Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys")));
         if (Words(Links, "own custom shortcuts links quicklinks keywords websites site searches sites scripts aliases") is > 0 and var lk) scored.Add((lk + 40 + ours, Page(Links, Glyphs.Link, "")));
@@ -1754,6 +1757,7 @@ sealed partial class Launcher : Window
         if (could.Count > 0) missed = "";
         var last = FallbackRows(asked, res.Count + best.Count + found.Count + could.Count == 0);
         if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && (res[0].Key is "timer" or "unit" or "calc" || res[0].Key.StartsWith("pc") || res[0].Key.StartsWith("wx"))) last = last.Take(1).ToList(); // it was understood
+        else if (best.Count > 0 && !asked.EndsWith('?')) last = last.Take(1).ToList(); // three words can be a name as well
         int room = MaxRows - Math.Max(1, last.Count) - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
         if (res.Count > 0 && res[0] is { Key: "calc" or "unit", Verb: "Copy" }) res[0].Big = true;
         if (res.Count > 0 && res[0].Big) room--;
@@ -2214,6 +2218,7 @@ sealed partial class Launcher : Window
         else if (wash.Opacity == 1 && open && cfg.Animate) wash.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(140)));
         else if (!open || !cfg.Animate) { wash.BeginAnimation(OpacityProperty, null); wash.Opacity = 0; }
         // Gray text and lines get lost on color.
+        Look.Quiet(Application.Current.Resources, ((SolidColorBrush)Application.Current.Resources["Bg"]).Color.R < 128, on);
         hint.SetResourceReference(TextBlock.ForegroundProperty, on ? "Text" : "Mut");
         hint.Opacity = on ? 0.86 : 1;
         foreach (var line in new[] { dock, listArea })
@@ -2425,7 +2430,7 @@ sealed partial class Launcher : Window
             if (updating) return;
             Found(found, found != null && await Updates.Have(found));
             updateState = update != null ? "" : $"{Updates.Current} is the newest";
-            if (update != null && !ready) { nextLook = default; KeepUpToDate(); } // gets it already, so there's no wait once you say yes
+            if (update != null && !ready) { nextLook = default; KeepUpToDate(true); } // gets it already, so there's no wait once you say yes
         }
         catch (Exception ex)
         {
@@ -2439,9 +2444,9 @@ sealed partial class Launcher : Window
     void Found(Release? found, bool got) { if (found == null || update != null && found.Version < update.Version) return; (update, ready) = (found, got || ready && update?.Version == found.Version); }
 
     /// By itself: looks every four hours and downloads what it finds, but never during a full-screen game. Installing is always up to you.
-    async void KeepUpToDate()
+    async void KeepUpToDate(bool asked = false)
     {
-        if (updating || quiet || DateTime.Now < nextLook || WinKey.GameIsFullScreen()) return;
+        if (cfg.AskForUpdates && !asked || updating || quiet || DateTime.Now < nextLook || WinKey.GameIsFullScreen()) return;
         quiet = true;
         nextLook = DateTime.Now.AddMinutes(30); // sooner than usual when it doesn't work
         try

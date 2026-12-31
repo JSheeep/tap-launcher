@@ -122,6 +122,31 @@ static class Check
         foreach (bool tests in new[] { false, true })
             try { var r = System.Threading.Tasks.Task.Run(() => Updates.Newest(tests)).GetAwaiter().GetResult(); report.Add($"info newest {(tests ? "with test versions" : "for everyone")}: {r?.Version}, {r?.Size} bytes, checksum {r?.Sha256 != null}, {r?.Notes.Count} notes"); }
             catch (Exception ex) { report.Add("info newest: " + ex.Message); }
+        try
+        {
+            var mine = new Config { TodoistKey = "secret", AsTaskbar = true, TaskbarHid = true, SceneOn = "Game", Size = 2, Pins = ["a", "b"], PictureFolder = @"Q:\nowhere" };
+            mine.Snips.Add(new() { Word = ";x", Text = "über “hi”" }); mine.Shortcuts.Add(new() { Word = "gone", Name = "Gone", Link = @"C:\no such\file.bat" });
+            mine.Timers.Add(new() { Name = "once", End = DateTime.Now }); mine.Timers.Add(new() { Name = "daily", Every = "day", End = DateTime.Now });
+            string file = Backup.Make(mine, true, ["[ ] 2026-12-29 17:40  call"]);
+            var b = Backup.Read(file)!;
+            var there = new Config { TodoistKey = "theirs", PictureFolder = "", OutputNames = { ["o"] = "Desk" } };
+            var got = b.For(there, false);
+            Say("backup", !file.Contains("secret") && got.TodoistKey == "theirs" && got is { AsTaskbar: true, TaskbarHid: false, SceneOn: "", Size: 2, PictureFolder: "", Welcomed: true } && got.Timers.Count == 1 && got.Snips[0].Text == "über “hi”" && got.OutputNames["o"] == "Desk" && b.Notes!.Count == 1 && b.StartsWithWindows, b.Holds() + ". Missing: " + string.Join(", ", b.Missing(["a"])));
+            // For real, with files, and back again.
+            var live = new Config { Size = 0, Pins = ["was here"] };
+            live.Save(); Notes.Add("already here");
+            b.Restore(live, false);
+            live.Size = 1; live.Save(); // too late to have any effect
+            var after = Config.Load();
+            var notes = Notes.All().Select(n => n.Text).ToList();
+            Config.Closed = false;
+            Backup.Swap(after);
+            var back = Config.Load();
+            Config.Closed = false;
+            Say("restore and back", after.Size == 2 && after.Snips.Count == 1 && notes.Contains("call") && notes.Contains("already here") && back.Size == 0 && back.Pins![0] == "was here" && Notes.All().All(n => n.Text != "call"), $"{after.Size}, {string.Join("/", notes)}, {back.Size}, {Notes.All().Count}");
+            Say("backup of something else", Backup.Read("{}") == null && Backup.Read("[1]") == null && Backup.Read("hello") == null && Backup.Read("{\"Winnow\":\"1\",\"Settings\":{\"Shortcuts\":null,\"Pins\":[null]}}")!.For(there, false).Shortcuts.Count == 0);
+        }
+        catch (Exception ex) { Say("backup", false, ex.ToString()); }
         string page = System.IO.Path.Combine("docs", "commands.md");
         if (File.Exists(page)) Say("commands page", File.ReadAllText(page).ReplaceLineEndings("\n") == Catalog.Page(), "docs/commands.md says the same as the app");
         File.WriteAllText(System.IO.Path.Combine(folder, "commands.md"), Catalog.Page());
