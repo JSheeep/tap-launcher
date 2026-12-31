@@ -63,7 +63,7 @@ static class Catalog
             { About = "Turns a time in one place into another, or tells you the time there now.", Also = ["3pm in tokyo", "time in london"] },
 
         new(Answers, "See the weather", "weather", "forecast rain temperature umbrella sunset snow", Glyphs.Sun)
-            { About = "The forecast for your city, or anywhere you name. It asks for your city once.", Also = ["do i need an umbrella tomorrow", "weather in tokyo this weekend", "weather this week", "when is sunset"], Note = "Comes from Open-Meteo, which only gets the place. Don't rely on it for storm warnings.", Section = "weather" },
+            { About = "The forecast for your city, or anywhere you name. It asks for your city once, or uses your location.", Also = ["do i need an umbrella tomorrow", "weather in tokyo this weekend", "weather this week", "when is sunset"], Note = "Comes from Open-Meteo, which only gets the place. Don't rely on it for storm warnings.", Section = "weather" },
         new(Answers, "Work something out", "15% of 240", "math calculator calculate sum percentage percent", Glyphs.Calc)
             { About = "Any sum, as you type it. Start the next one with a sign to go on from the last answer.", Also = ["(12+8)*3", "50 + 20%", "50 is what percent of 200", "average of 3, 5 and 10"] },
         new(Answers, "Split a bill", "split 84.50 three ways with 20% tip", "tip restaurant share check divide", Glyphs.Calc)

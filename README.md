@@ -78,7 +78,7 @@ Windows may warn that it doesn't recognize the app, because the installer isn't 
 ## What it does on your PC
 
 - **No account, no tracking.** Settings, and what it learns from your picks, stay on your PC.
-- **It goes online for five things:** to look for updates on GitHub, to download languages from GitHub and Mozilla if you want it to translate on your PC, to get exchange rates once you type a currency, to get the forecast when you ask about the weather, and to add a task to Todoist if you connected that. The forecast comes from [Open-Meteo](https://open-meteo.com), which gets the place, rounded to about a kilometer, and no account. Rates come as a whole list, at most once a day, so the amount you typed is never sent. Searching the web or asking Claude opens your browser or the app, with what you typed.
+- **It goes online for five things:** to look for updates on GitHub, to download languages from GitHub and Mozilla if you want it to translate on your PC, to get exchange rates once you type a currency, to get the forecast when you ask about the weather, and to add a task to Todoist if you connected that. The forecast comes from [Open-Meteo](https://open-meteo.com), which gets the place, rounded to about a kilometer, and no account. Winnow only asks Windows for your location if you turn that on. Rates come as a whole list, at most once a day, so the amount you typed is never sent. Searching the web or asking Claude opens your browser or the app, with what you typed.
 - **Updates download by themselves,** except on a connection you pay for by the amount, or when you set **Updates** to **Only when I check**. Nothing is installed until you press the button. Each download is checked against what GitHub says it should be.
 - **It listens to the keyboard** to notice the Windows key, which Windows offers no other way for. If you make snippets, it also remembers the last few letters you typed, to spot them. They're never written down or sent, and without snippets it doesn't look at them at all.
 - **It reads other apps' notifications only if you turn that on**, keeps them in memory, and never sends them anywhere.
@@ -98,6 +98,8 @@ Type `report a problem` in Winnow, or [open the form here](../../issues/new/choo
 Releases aren't signed yet. [How that will work](docs/code-signing.md), and who is responsible for it.
 
 ## Credits
+
+The names of towns come from [GeoNames](https://www.geonames.org) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), shortened to the ones with 5,000 people or more.
 
 Weather forecasts come from [Open-Meteo](https://open-meteo.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), and exchange rates from [Frankfurter](https://frankfurter.dev).
 
