@@ -26,8 +26,11 @@ static class Weather
     static readonly CultureInfo en = CultureInfo.InvariantCulture;
     static readonly string[] days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
+    static readonly string[] about = ["weather", "forecast", "temp", "hot", "cold", "warm", "chilly", "nice", "windy", "sunny", "high", "low", "rain", "snow", "umbrella", "jacket", "coat", "sweater", "hoodie", "sun"];
+
     public static WeatherAsk? Read(string text, DateTime now)
     {
+        if (!about.Any(w => text.Contains(w, StringComparison.OrdinalIgnoreCase))) return null; // most of what's typed, so the patterns below are never even read
         string q = " " + Regex.Replace(Wishes.Loosen(text).ToLowerInvariant().TrimEnd('?', ' ', '.'), @"\s+", " ") + " ";
         string when = "";
         bool Take(string pattern, Func<Match, string> to)
@@ -224,7 +227,9 @@ static class Weather
     public static async Task<List<City>> Find(string place)
     {
         var (name, where) = Split(place);
-        using var doc = JsonDocument.Parse(await web.GetStringAsync($"https://geocoding-api.open-meteo.com/v1/search?name={Uri.EscapeDataString(name)}&count=10&language=en&format=json").ConfigureAwait(false));
+        // Other countries have five-digit codes too, and 07010 is also in Spain.
+        string only = Regex.IsMatch(name, @"^\d{5}$") && where == "" && RegionInfo.CurrentRegion.TwoLetterISORegionName == "US" ? "&countryCode=US" : "";
+        using var doc = JsonDocument.Parse(await web.GetStringAsync($"https://geocoding-api.open-meteo.com/v1/search?name={Uri.EscapeDataString(name)}&count=10&language=en&format=json{only}").ConfigureAwait(false));
         if (!doc.RootElement.TryGetProperty("results", out var all)) return [];
         string S(JsonElement e, string p) => e.TryGetProperty(p, out var v) ? v.GetString() ?? "" : "";
         var res = all.EnumerateArray().Select(e => (city: new City { Name = S(e, "name"), Region = string.Join(", ", new[] { S(e, "admin1"), S(e, "country") }.Where(x => x != "")), Lat = Math.Round(e.GetProperty("latitude").GetDouble(), 2), Lon = Math.Round(e.GetProperty("longitude").GetDouble(), 2) }, code: S(e, "country_code"))).ToList();

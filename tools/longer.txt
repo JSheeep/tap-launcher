@@ -151,3 +151,7 @@ say | do i need a jacket = Yes | 39° to 41° today
 say | weather at 5pm = 40° and cloudy | Today at 5 PM
 say | when is sunset = 4:38 PM | Sunset today, in 2 h 38 min
 say | will it snow tomorrow = Probably not | No snow in the forecast tomorrow
+calc | 50 + 20% = 60
+calc | 80 - 25% = 60
+calc | 10% + 5% = 0.15
+calc | 100 + 5 = 105

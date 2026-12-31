@@ -24,6 +24,7 @@ static class Sums
 
     public static (string answer, string by)? Read(string text, DateTime now)
     {
+        if (!text.Any(char.IsDigit) || text.Length < 5) return null;
         string q = Regex.Replace(Sayings.Digits(text).ToLowerInvariant().Trim().TrimEnd('?'), @"(?<=\d),(?=\d{3}\b)", "");
         q = Regex.Replace(q, @"\s+", " ");
         q = Regex.Replace(q, @"^(?:what(?:'s|s| is| would)(?: the| a| my)? |how much is(?: a)? |calculate(?: a)? |a |the )+", "");
@@ -114,8 +115,11 @@ static class Sums
     }
 
     /// "how many ounces in a pound" as "1 pound in ounces", which Units reads.
-    public static string? HowMany(string s) =>
+    public static string? HowMany(string s) => !s.Contains("how many", StringComparison.OrdinalIgnoreCase) ? null :
         Regex.Match(s.Trim().TrimEnd('?'), @"^how many (?<a>[a-z .]+?)(?: are)?(?: there)? in (?:(?<n>\d+(?:\.\d+)?)|an?|one) (?<b>[a-z .]+)$", Any) is { Success: true } m ? $"{(m.Groups["n"].Success ? m.Groups["n"].Value : "1")} {m.Groups["b"].Value} in {m.Groups["a"].Value}" : null;
+
+    /// What goes on from dollars is dollars.
+    public static string Dollars(string answer) => double.TryParse(answer, NumberStyles.Number, en, out double v) ? (v < 0 ? "-$" : "$") + Math.Abs(v).ToString("#,0.00", en).Replace(".00", "") : answer;
 
     /// "* 2", "+ 20", "half of that", "20% of that": with the last answer in it. Null when it isn't about that.
     public static string? Onward(string s, double last, bool money = false)

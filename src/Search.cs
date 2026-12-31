@@ -222,6 +222,8 @@ static class Search
         {
             s = System.Text.RegularExpressions.Regex.Replace(s, @"(\d+(?:\.\d+)?)\s*%\s*of\s+", "$1/100*", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             s = System.Text.RegularExpressions.Regex.Replace(s, @"^(\d+(?:\.\d+)?)\s*%\s*off\s+(.+)$", "($2)*(1-$1/100)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            // 50 + 20% is 60, like on any calculator.
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"^(.*[\d)])\s*([+-])\s*(\d+(?:\.\d+)?)\s*%$", "($1)*(1$2$3/100)");
             var p = new Parser(s.Replace(" ", "").Replace(",", "").ToLowerInvariant());
             double v = p.All();
             if (p.Operations == 0 || double.IsNaN(v) || double.IsInfinity(v)) return null;

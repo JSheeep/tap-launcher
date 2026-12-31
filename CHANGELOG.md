@@ -11,6 +11,7 @@ Newest first. Winnow shows this too: type `what's new`.
 - Raises, and what a salary is an hour: `15% raise on 82k`
 - Hours worked: `8:30am to 5:15pm minus 30 min lunch`
 - Go on from the last answer by starting with a sign: `* 2`
+- Adding a percentage works like on a calculator, so this is 60: `50 + 20%`
 
 ## 0.43.0 (Dec 31, 2026)
 - Put windows in corners, halves and thirds: `put chrome in the top right`

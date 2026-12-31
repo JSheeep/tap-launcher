@@ -114,19 +114,21 @@ sealed partial class Launcher
     }
 
     // ---------- on from the last answer ----------
-    (string q, double v, bool money)? shownSum; // the one that's on screen
+    (string q, double v, bool money, bool on)? shownSum; // the one that's on screen
     (double v, bool money)? lastSum;
 
     /// Once you type something else, it's the last answer.
     void KeepSum(string q)
     {
+        // Going back over "/ 2" to make it "/ 5" is still about the answer before.
+        if (shownSum is { on: true } was && q != "" && q.Length < was.q.Length && was.q.StartsWith(q, StringComparison.OrdinalIgnoreCase)) shownSum = null;
         if (shownSum is not { } s || q.StartsWith(s.q, StringComparison.OrdinalIgnoreCase) || q != "" && s.q.StartsWith(q, StringComparison.OrdinalIgnoreCase)) return;
         (lastSum, shownSum) = ((s.v, s.money), null);
     }
 
-    void ShowsSum(string q, string answer, string by)
+    void ShowsSum(string q, string answer, string by, bool on)
     {
         if (answer.Contains(" min") || answer.Contains(" hour") && by.Contains(" hours")) answer = by; // "8 hours 15 min" is 8.25
-        if (Regex.Match(answer.Replace(",", ""), @"^\$?(-?\d+(?:\.\d+)?)(?!\S*/)") is { Success: true } m && double.TryParse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double v)) shownSum = (q, v, answer.StartsWith('$'));
+        if (Regex.Match(answer.Replace(",", ""), @"^(-?)\$?(\d+(?:\.\d+)?)(?!\S*/)") is { Success: true } m && double.TryParse(m.Groups[1].Value + m.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double v)) shownSum = (q, v, answer.Contains('$'), on);
     }
 }
