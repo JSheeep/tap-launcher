@@ -105,7 +105,7 @@ sealed partial class Launcher
         string Says(double n) => $"cap {(n > 0 ? Rtss.Say(n) : "off")} {(game == "" ? "everywhere" : "in " + game)}";
         return new()
         {
-            Key = $"cap:{fps}:{game}", Title = fps > 0 ? $"Cap {what} at {Rtss.Say(fps)} fps" : $"No fps cap on {what}", By = has is > 0 and var h && h != fps ? $"Now {Rtss.Say(h)}" : has == fps ? "Already so" : "", Right = on ? "RivaTuner" : "Also opens RivaTuner", Glyph = Glyphs.Pad, Verb = fps > 0 ? "Cap" : "Remove",
+            Key = $"cap:{fps}:{game}", Title = fps > 0 ? $"Cap {what} at {Rtss.Say(fps)} fps" : $"No fps cap on {(game == "" ? "any game" : name)}", By = has is > 0 and var h && h != fps ? $"Now {Rtss.Say(h)}" : has == fps ? "Already so" : "", Right = on ? "RivaTuner" : "Also opens RivaTuner", Glyph = Glyphs.Pad, Verb = fps > 0 ? "Cap" : "Remove",
             Back = () => Rtss.Get(game) is { } was && was != fps ? Says(was) : null,
             Run = () =>
             {

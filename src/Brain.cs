@@ -31,7 +31,7 @@ static class Brain
     public static readonly Model[] Models =
     [
         new("qwen-9b", "Qwen3.5 9B", "Alibaba", "The best answers", Shelf + "Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf", 5_680_000_000, "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"),
-        new("qwen-4b", "Qwen3.5 4B", "Alibaba", "Half the size, and faster", Shelf + "Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf", 2_740_000_000, "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"),
+        new("qwen-4b", "Qwen3.5 4B", "Alibaba", "Half the size, and faster", Shelf + "Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf", 2_740_937_888, "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"),
         new("phi-4-mini", "Phi-4 mini", "Microsoft", "For older PCs", Shelf + "Phi-4-mini-instruct-GGUF/resolve/main/Phi-4-mini-instruct-Q4_K_M.gguf", 2_490_000_000, "88c00229914083cd112853aab84ed51b87bdf6b9ce42f532d8c85c7c63b1730a")
     ];
 
@@ -213,7 +213,7 @@ static class Brain
         string key = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
         int port = FreePort();
         var start = new ProcessStartInfo(Server) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true, WorkingDirectory = EngineFolder };
-        var args = new List<string> { "-m", m.File, "--host", "127.0.0.1", "--port", port.ToString(), "-c", "8192", "-np", "1", "--jinja", "--offline", "--no-webui", "--no-slots" };
+        var args = new List<string> { "-m", m.File, "--host", "127.0.0.1", "--port", port.ToString(), "-c", "8192", "-np", "1", "--jinja", "--offline", "--no-ui", "--no-slots" };
         if (m.Id.StartsWith("qwen")) args.AddRange(["--reasoning", "off"]); // straight to the answer
         if (light) args.AddRange(["-ngl", "0", "--device", "none", "-t", Math.Max(2, Environment.ProcessorCount / 4).ToString()]);
         foreach (var a in args) start.ArgumentList.Add(a);
@@ -253,7 +253,7 @@ static class Brain
     {
         if (now is not { } r) return;
         now = null;
-        try { if (!r.P.HasExited) r.P.Kill(); } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        try { if (!r.P.HasExited) { r.P.Kill(); r.P.WaitForExit(3000); } } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
         r.P.Dispose();
     }
 

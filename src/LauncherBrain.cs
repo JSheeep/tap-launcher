@@ -18,14 +18,13 @@ sealed partial class Launcher
     string brainWrong = "";
 
     string BrainState() => Brain.Getting != "" ? Percent() : Brain.Of(cfg.Model) is { } m && Brain.Ready(m.Id) ? m.Name : "Optional download";
-    static string Percent() => Brain.Checking ? "Checking" : Math.Floor(Brain.Done * 100) + "%";
+    static string Percent() => Brain.Checking ? "Checking it" : Math.Floor(Brain.Done * 100) + "%";
     Item BrainRow() => Page(BrainPage, Glyphs.Spark, BrainState());
     Item ChatRow() { var p = Page(Chat, Glyphs.Spark, Brain.Ready(cfg.Model) ? OnThisPc : "On this PC, once downloaded"); p.Run = () => { Go(Brain.Ready(cfg.Model) ? Chat : BrainPage); return false; }; return p; }
 
     IEnumerable<Item> BrainRows()
     {
         if (pc == null) InBackground(Brain.Look, p => { pc = p; Refresh(open && view == BrainPage); });
-        yield return new() { Key = "ai:about", Title = "Answers questions and works on your text, without sending it anywhere. It can't run anything, and it can be wrong.", Glyph = Glyphs.Info, Wraps = true, Verb = "" };
         if (Brain.Ready(cfg.Model)) yield return new() { Key = "ai:go", Title = "Ask it something", Glyph = Glyphs.Chat, Run = () => { Go(Chat); return false; } };
         if (pc is not { } has) { yield return new() { Key = "ai:look", Title = "Looking at what this PC can run", Glyph = Glyphs.Chip, Verb = "" }; yield break; }
         var best = Brain.Best(has);
@@ -37,7 +36,7 @@ sealed partial class Launcher
             string how = fits == 2 ? "Runs well here" : fits == 1 ? "Slow here, on the processor" : "Too big for this PC";
             var it = new Item { Key = "ai:" + m.Id, Title = m.Name, By = $"{m.For}. {how}", Glyph = Glyphs.Spark, Right = (m == best && !here ? "Best for you, " : "") + m.Gb, Verb = "Download", Heading = first ? $"This PC has {Bytes(has.Memory)} of memory{(has.Video > 1L << 29 ? $" and {Bytes(has.Video)} on its graphics card" : "")}" : null };
             first = false;
-            if (Brain.Getting == m.Id) (it.Right, it.ReadRight, it.Verb, it.Full, it.Run) = (Percent(), () => Brain.Getting == m.Id ? Percent() : "", "Pause", Brain.Done, () => { Brain.Pause(); return false; });
+            if (Brain.Getting == m.Id) (it.Right, it.ReadRight, it.Verb, it.Run) = (Percent(), () => Brain.Getting == m.Id ? Percent() : "", "Pause", () => { Brain.Pause(); return false; });
             else if (here)
             {
                 (it.Right, it.Check, it.Verb) = ("Downloaded", used, used ? "" : "Use this one");
@@ -54,7 +53,8 @@ sealed partial class Launcher
             yield return it;
         }
         if (brainWrong != "") yield return new() { Key = "ai:wrong", Title = brainWrong, Glyph = Glyphs.Info, Gap = true, Wraps = true, Verb = "" };
-        yield return new() { Key = "ai:mem", Title = "Loads when you ask something, and gives its memory back 5 minutes later, or right away when a game starts", Glyph = Glyphs.Chip, Gap = brainWrong == "", Wraps = true, Verb = "" };
+        yield return new() { Key = "ai:about", Title = "Answers questions and works on your text, without sending it anywhere. It can't run anything, and it can be wrong.", Glyph = Glyphs.Info, Gap = brainWrong == "", Wraps = true, Verb = "" };
+        yield return new() { Key = "ai:mem", Title = "Loads when you ask something, and gives its memory back 5 minutes later, or right away when a game starts", Glyph = Glyphs.Chip, Wraps = true, Verb = "" };
         if (Brain.Models.FirstOrDefault(m => m.Id == cfg.Model && Brain.Ready(m.Id)) is { } mine) yield return new() { Key = "ai:remove", Title = $"Remove {mine.Name}", Glyph = Glyphs.Trash, Right = "Frees " + mine.Gb, Verb = "Remove", Confirm = "Press Enter again to remove it", Run = () => { Forget(mine); return false; } };
         yield return new() { Key = "ai:who", Title = "Who makes these", Glyph = Glyphs.Web, Right = "On GitHub", Run = () => Shell.Open("https://github.com/JSheeep/winnow/blob/main/docs/guide.md#ai-on-this-pc") };
     }
@@ -120,7 +120,7 @@ sealed partial class Launcher
     long drawnAt;
 
     bool Thinking => talk.Count > 0 && !talk[^1].Done;
-    string ChatHint => Thinking ? "" : talk.Count == 0 ? "Ask anything" : talk[^1].Pastes ? "Say what to change, or ask something else" : "Ask something else";
+    string ChatHint => Thinking ? "Answering" : talk.Count == 0 ? "Ask anything" : talk[^1].Pastes ? "Say what to change, or ask something else" : "Ask something else";
 
     void AskHere(string text) { talk.Clear(); Begin(new() { Shown = text, Asks = text }); }
 
@@ -165,6 +165,7 @@ sealed partial class Launcher
         catch (Exception ex) { Log.Write("ai", ex); Brain.LetGo(); t.Wrong = "The AI couldn't start. There may not be enough free memory right now"; }
         t.Done = true;
         if (hush == stop) hush = null;
+        if (!open && t.Answer != "") CaughtTab.Show("Your answer is ready", null, () => { Open(); Go(Chat); });
         Refresh(open && view == Chat);
     }
 

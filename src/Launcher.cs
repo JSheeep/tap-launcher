@@ -1672,6 +1672,7 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && Words(ExtensionsPage, "extension extensions apps integrations plugins connect works with rivatuner rtss") is > 0 and var ex) scored.Add((ex + 40, ExtensionsRow()));
         if (q.Length > 2 && (Feeds.Read(q) == null || !q.Contains(' ')) && Words(Headlines, "headlines stories latest today rss feeds articles") is > 0 and var hl) scored.Add((hl + 80 + ours, NewsRow()));
         if (q.Length > 2 && Words(Sources, "rss feed feeds headlines add site choose") is > 0 and var so2) scored.Add((so2 + 20, Page(Sources, Glyphs.Rows, "")));
+        if (q.Length > 5 && Search.Score(AddFeed, q) is > 0 and var af) scored.Add((af, new() { Key = AddFeed, Title = AddFeed, Glyph = Glyphs.Plus, Right = "Any site or blog with a feed", Verb = "Add", Run = () => { Go(AddFeed); return false; } }));
         if (Words(Chat, "chat local model private offline assistant question llm") is > 0 and var ch) scored.Add((ch + 60 + ours, ChatRow()));
         if (q.Length > 2 && Words(BrainPage, "model download local llm qwen phi private offline chat") is > 0 and var br) scored.Add((br + 30, BrainRow()));
         if (q.Length > 2 && Words(BackupPage, "backup settings export import save copy move another new pc computer transfer setup reinstall sync") is > 0 and var bk) scored.Add((bk + 60 + ours, Page(BackupPage, Glyphs.Disk, "Your setup in one file")));
