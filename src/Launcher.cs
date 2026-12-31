@@ -722,6 +722,7 @@ sealed partial class Launcher : Window
         Go(to);
         goingBack = false;
         if (from is Rename or PickIcon) from = editing?.Id ?? "";
+        if (from == AboutPage && about != null) { box.Text = cameWith; box.CaretIndex = cameWith.Length; from = "can:" + about.Title; }
         int i = rows.FindIndex(r => r.Item.Key == from);
         if (i < 0 && footFrom >= 0 && feet[footFrom].name == from && view == Home && !BarOnly) { FootPick(footFrom); return; }
         if (i >= 0) Pick(i);
@@ -781,6 +782,7 @@ sealed partial class Launcher : Window
             else if (right) link.Next();
             else link.Previous();
         }
+        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && cur?.Item.CanOf is { } can) Explain(can);
         else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && view == Home && !BarOnly && GuestOf(cur?.Item) is { } g) EnterGuest(g);
         else if (e.Key == Key.Right && view == Home && box.Text == "" && !BarOnly && GuestOf(cur?.Item) is { } pinned) EnterGuest(pinned);
         else if (e.Key == Key.Tab) { } // it only ever goes inside an app
@@ -913,6 +915,7 @@ sealed partial class Launcher : Window
         if (!(cur.Sorted && cur.TogglePin != null) && (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null)) Add("More", "Ctrl K");
         if (cur.Options.Length > 1) Add("Change", "Left or Right");
         if (into != null) Add(into.Tab, "Tab");
+        if (cur.CanOf != null) Add("Details", "Tab");
         if (cur.IsMedia) { Add("Skip", "Left or Right"); Add(media?.Playing == true ? "Pause" : "Play", "Space"); }
         if (cur.Level != null) { Add("Adjust", "Left or Right"); if (cur.Run != null) Add(cur.Verb, "Enter"); }
         else if (cur.Run != null) Add(cur.Verb, "Enter");
@@ -1485,6 +1488,7 @@ sealed partial class Launcher : Window
         else if (view is LookPage or WindowsPage or SearchPage or CapturePage) res.AddRange(SettingsOn(view));
         else if (view == Fallbacks) res.AddRange(FallbackPage());
         else if (view == AllCommands) res.AddRange(CommandRows());
+        else if (view == AboutPage) res.AddRange(AboutRows());
         else if (view == Emojis) res.AddRange(EmojiRows());
         else if (view == NotesPage) res.AddRange(NoteRows());
         else if (view == EditNote) res.AddRange(NoteDraft());
@@ -1773,7 +1777,7 @@ sealed partial class Launcher : Window
         string keep = fromTop || selected >= rows.Count ? "" : rows[selected].Item.Key;
         if (fromTop) moved = false;
         awaitingConfirm = null;
-        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
+        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", AboutPage => about?.Title ?? "", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
@@ -1825,7 +1829,7 @@ sealed partial class Launcher : Window
         if (at < 0 && view is PickIcon or Rates or Sound) at = rows.FindIndex(r => r.Item.Tick);
         // Start on the first app, past the music and timers.
         if (view == Rates && trial != null && !moved) at = 0;
-        Select(at >= 0 ? at : view == Home && Query == "" ? FirstPick() : 0);
+        Select(at >= 0 ? at : view == AboutPage && rows.Count > 1 ? 1 : view == Home && Query == "" ? FirstPick() : 0);
         Fit();
     }
 
@@ -2343,6 +2347,7 @@ sealed partial class Launcher : Window
             all[0] = all[0] with { Gap = false };
             this.ShowMenu(at, all, where);
         }
+        if (item.CanOf is { } can) { Explain(can); return; }
         if (item.Options.Length > 1 && rows.FirstOrDefault(r => r.Item == item) is { } chosen) { OptionMenu(chosen); return; }
         if (item.SceneOf is { } scene) { SceneMenu(at, item, scene); return; }
         if (item.More is { } extra)

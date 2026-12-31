@@ -25,6 +25,7 @@ sealed class Item
     public Func<AppEntry?>? AppOf; // the app a window belongs to
     public Scene? SceneOf;
     public Shortcut? LinkOf;
+    public Can? CanOf;
     public bool Chips;            // spelled out under the row, with this many done
     public int ChipsDone;
     public bool? Check;           // a checkbox in front

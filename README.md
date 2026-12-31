@@ -4,44 +4,76 @@
 
 **Press Win. Find it now.**
 
-A minimal launcher that replaces the Windows 11 Start menu. One box for your apps, games, files, open windows and the settings you actually change.
+A minimal launcher that replaces the Windows 11 Start menu. One box for your apps, games, files, open windows and settings. Or say what you want done, and it does it.
 
-**[Download for Windows 11](../../releases/latest/download/WinnowSetup.exe)** · free, [MIT License](LICENSE)
+**[Download for Windows 11](../../releases/latest/download/WinnowSetup.exe)** · free, open source, no account
 
-| One box for everything | Go inside an app | Scenes |
-|---|---|---|
-| Apps, Steam games, files, open windows, settings, math, conversions and timers. | Press Tab on Claude, Spotify or Todoist and keep typing. | Type `game` to set HDR, refresh rate, sound and apps at once. |
+[Commands](docs/commands.md) · [Guide](docs/guide.md) · [What's new](CHANGELOG.md) · [Privacy](#what-it-does-on-your-pc)
 
-| Find anything | Or just say it |
-|---|---|
-| <img src="assets/search.png" alt="Winnow with “not” typed: an open Notepad window, then other apps, the tray and a web search"> | <img src="assets/sentence.png" alt="Winnow with “shut down in 90 min” typed: Shut down at 9:37 PM, in 1 hour 30 minutes"> |
+## Find anything, or just ask
+
+<p><img width="49%" src="assets/search.png" alt="“note” typed: Notes, an open Notepad window, other apps and a file called winnow notes.txt">
+<img width="49%" src="assets/weather.png" alt="“weather” typed: 39° and cloudy in New York, and the days after it"></p>
+
+Apps, Steam games, files, open windows, browser tabs, bookmarks and settings. Weather, math, conversions, dates and time zones too, right as you type.
+
+## Say what you want done
+
+<p><img width="49%" src="assets/sentence.png" alt="“shut down in 90 min” typed: Shut down, in 1 hour 30 minutes">
+<img width="49%" src="assets/loan.png" alt="“mortgage 400k with 20% down at 6.5% for 30 years” typed: $2,022.62 a month"></p>
+
+In plain words, now, later or when something happens. Winnow shows exactly what it understood, and nothing happens until you press Enter.
+
+- `dark mode and volume 20`
+- `mute until 5pm`
+- `put chrome in the top right`
+- `volume 20 while steam is open`
+- `remind me every weekday at 9 to stretch`
+
+It works with fixed rules on your PC, not with AI, so it's instant and nothing you say leaves your PC to be understood.
+
+## Every command in one list
+
+<p><img width="49%" src="assets/commands.png" alt="The list of all commands, grouped by topic, each with an example">
+<img width="49%" src="assets/details.png" alt="The details of the weather command: what it does, five ways to ask it, and what to know"></p>
+
+Type `?` to see everything Winnow can do. Press Tab on a command for what it does and other ways to say it. [The same list is here](docs/commands.md).
+
+**Make your own, too.** Give a link, a file, a script or a sentence a name, then type that name to run it.
+
+## Take the taskbar's place, if you like
+
+<img src="assets/bar.png" alt="Winnow's bar with pinned and open apps, and the date and time">
+
+Pinned and open apps, tray icons, music controls and the time, in a bar that's only there when you press Win. Turn on **Replace the taskbar** in Settings. Turn it off, and everything is back as it was.
+
+## And the small things
+
+- **Scenes:** one word sets HDR, refresh rate, sound, volume and the apps you need, and puts it all back after
+- **Window layouts:** save where your windows are, and bring them all back
+- **Clipboard history, notes and snippets**
+- **Screenshots,** screen recordings, text from any picture, and a color picker
+- **Emoji and symbols,** pasted where you were typing
+- **Translation** in 12 languages, on your PC
+- **Inside your apps:** press Tab on Claude, Spotify, Todoist or your browser and keep typing
 
 ## Install
 
-Download **WinnowSetup.exe** and run it. It installs just for you, without administrator rights. It needs Windows 11.
+Download **[WinnowSetup.exe](../../releases/latest/download/WinnowSetup.exe)** and run it. It installs just for you, without administrator rights. It needs Windows 11.
 
-Windows may warn that it doesn't recognize the app, because the installer isn't signed. If you trust it, choose **More info**, then **Run anyway**.
+Windows may warn that it doesn't recognize the app, because the installer isn't signed yet. If you trust it, choose **More info**, then **Run anyway**.
 
-## Start here
+## First keys
 
-| Press or type | What happens |
+| Press | What happens |
 |---|---|
-| Win | Winnow opens. Press it again to close |
-| Any name | Finds apps, games, files, open windows and settings |
-| Down | Your pinned and open apps, with sound, display and devices at the bottom |
-| `claude` then Tab | Whatever you type next goes to Claude |
-| `15% of 240`, `180 lb in kg`, `10m tea` | Math, conversions and timers |
-| `emoji fire`, `note call the supplier` | Pastes an emoji where you were typing, or saves a note |
-| `translate see you tomorrow` | 12 languages, translated on your PC |
-| `shut down in 90 min`, `mute discord` | Plain sentences, now or later. The row says exactly what will happen |
-| Alt+Shift+1 | Screenshot a window or an area, copy its text, or record it |
-| Alt+Shift+4 | Use the text you've selected, anywhere |
-| `?` | Everything it can do, in one list, and your own commands |
+| Win | Opens Winnow. Press it again to close |
+| Down | Everything open and pinned |
+| Tab | Goes inside an app, or shows a command's details |
+| Ctrl+K | More for the selected row |
+| Alt+Shift+1 | Screenshot, text from the screen, or a recording |
+| Alt+Shift+4 | Does something with the text you've selected |
 | Ctrl+Esc | The regular Start menu, always |
-
-It can also take the taskbar's place, tray icons included: turn on **Replace the taskbar** in Settings.
-
-**[The full guide](docs/guide.md)** has every key, app and setting.
 
 ## What it does on your PC
 
@@ -61,6 +93,8 @@ It can also take the taskbar's place, tray icons included: turn on **Replace the
 Type `report a problem` in Winnow, or [open the form here](../../issues/new/choose). [What's new](CHANGELOG.md) lists every version.
 
 ## Credits
+
+Weather forecasts come from [Open-Meteo](https://open-meteo.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), and exchange rates from [Frankfurter](https://frankfurter.dev).
 
 How each receiver reports its battery was worked out by [Battery Hub](https://github.com/DORON177/Battery-Hub) (MIT License, Battery Hub contributors) and the projects it credits.
 
