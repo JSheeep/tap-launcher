@@ -1352,7 +1352,7 @@ sealed partial class Launcher : Window
             if (cfg.AsTaskbar)
             {
                 // The pins that aren't open, as icons, so what is open has the room.
-                foreach (var a in ListPins()) { var i = AppItem(a); i.Cell = true; res.Add(i); }
+                foreach (var a in ListPins()) { var i = AppItem(a); i.Cell = true; if (unread.Count > 0 && res.Count > 0 && !res[^1].Cell) i.Heading = "Pinned"; res.Add(i); }
                 int first = res.Count;
                 res.AddRange(OpenRows());
                 if (res.Count > first) res[first].Heading = "Open";

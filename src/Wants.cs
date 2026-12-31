@@ -168,7 +168,7 @@ sealed class WantsTab : Window
         from.Margin = new Thickness(11, 0, 0, 0);
         row.Children.Add(from);
         if (text != "") { var says = Words(text, "Mut", 340); says.Margin = new Thickness(8, 0, 0, 0); row.Children.Add(says); }
-        var press = new Button { Style = (Style)Application.Current.Resources["Flat"], Height = 38, HorizontalContentAlignment = HorizontalAlignment.Left, HorizontalAlignment = HorizontalAlignment.Stretch, Content = row };
+        var press = new Button { Style = (Style)Application.Current.Resources["Row"], Height = 38, HorizontalContentAlignment = HorizontalAlignment.Left, HorizontalAlignment = HorizontalAlignment.Stretch, Content = row };
         global::System.Windows.Automation.AutomationProperties.SetName(press, $"{name}: {title}, {text}");
         press.Click += (_, _) => { Close(); open(); };
         lines.Children.Add(press);

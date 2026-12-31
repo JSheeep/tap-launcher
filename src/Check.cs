@@ -72,6 +72,13 @@ static class Check
             catch (Exception ex) { report.Add("info newest: " + ex.Message); }
         try { var r = System.Threading.Tasks.Task.Run(Money.Fetch).GetAwaiter().GetResult(); report.Add($"info rates: {r.PerDollar.Count} of {r.Date}, 150 CNY is {Money.Show(150 / r.PerDollar["CNY"], "USD")}, missing {string.Join(" ", Money.Codes.Where(c => !r.PerDollar.ContainsKey(c)))}"); }
         catch (Exception ex) { report.Add("info rates: " + ex.Message); }
+        {
+            var reader = new SystemLink();
+            using var heard = new ManualResetEventSlim();
+            reader.MayReadToasts(may => { report.Add("info notifications allowed: " + may); if (!may) heard.Set(); });
+            reader.ReadToasts(all => { report.Add($"info notifications: {(all == null ? "none given" : string.Join(" / ", all.Select(t => $"{t.Id} {t.App} [{t.AppId}] {t.Title}: {t.Text} at {t.At:HH:mm:ss}")))}"); heard.Set(); });
+            heard.Wait(8000);
+        }
         var noon = new DateTime(2026, 12, 29, 12, 0, 0);
         var east = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
         string lost = string.Join(", ", Dates.Places.Where(p => Dates.Elsewhere("time in " + p, noon, east) == null));
