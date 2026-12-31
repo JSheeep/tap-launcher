@@ -227,7 +227,7 @@ static class Sayings
         if (!m.Success) return null;
         string w = m.Groups["w"].Value;
         // "turn volume to 30" is something else, so there it has to look like one.
-        if (!M(s, "^(?:when|if) ").Success && char.IsLetterOrDigit(w[0]) && char.IsLetterOrDigit(w[^1]) && !s.Contains("->") && !s.Contains("=>")) return null;
+        if (!M(s, "^(?:when(?:ever)?|if) ").Success && char.IsLetterOrDigit(w[0]) && char.IsLetterOrDigit(w[^1]) && !s.Contains("->") && !s.Contains("=>")) return null;
         return (w, m.Groups["t"].Value.Trim());
     }
 
