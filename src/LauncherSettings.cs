@@ -19,7 +19,7 @@ sealed partial class Launcher
     ];
 
     const string LookPage = "Look", WindowsPage = "Windows", SearchPage = "Search", CapturePage = "Capture and shortcuts";
-    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages or RulesPage or ClipSkips or Snips or CityPage or BackupPage or ExtensionsPage or Sources or BrainPage;
+    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages or RulesPage or ClipSkips or Snips or CityPage or BackupPage or OverlayPage or ExtensionsPage or Sources or BrainPage;
 
     /// Everything that can be set, with other words people might type for it, and the page it's on.
     List<(Item item, string words, string page)> AllSettings()
@@ -74,6 +74,7 @@ sealed partial class Launcher
             Add(Page(ClipSkips, Glyphs.Lock, cfg.ClipSkip.Count == 0 ? "Password managers" : string.Join(", ", cfg.ClipSkip.Values.Take(3))), "clipboard private exclude ignore apps password leave out");
             Add(KeyRow(4, Glyphs.Clip), "hotkey keys paste win v");
         }
+        Add(OverlayRow(), "fps counter frame rate monitor hud games");
         Add(ExtensionsRow(), "extension integrations plugins connect rivatuner rtss spotify steam todoist");
         Add(BrainRow(), "local model chat private offline llm download qwen phi");
         Add(Page(Sources, Glyphs.Rows, cfg.Feeds.Count == 0 ? "None yet" : string.Join(", ", cfg.Feeds.Take(3).Select(f => f.Name))), "headlines rss feeds sites");
@@ -103,7 +104,7 @@ sealed partial class Launcher
         return res;
     }
 
-    IEnumerable<(Item item, string words)> Preferences() => AllSettings().Where(s => s.item.Key is not (Links or Snips or ExtensionsPage or BrainPage or Sources)).Select(s => (s.item, s.words)); // that page is already found by itself
+    IEnumerable<(Item item, string words)> Preferences() => AllSettings().Where(s => s.item.Key is not (Links or Snips or OverlayPage or ExtensionsPage or BrainPage or Sources)).Select(s => (s.item, s.words)); // that page is already found by itself
 
     IEnumerable<Item> SettingsOn(string page) => AllSettings().Where(s => s.page == page).Select(s => s.item);
 

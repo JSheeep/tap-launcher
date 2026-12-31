@@ -322,7 +322,7 @@ sealed partial class Launcher : Window
             if (msg == 0x312)
             {
                 Native.Send(Native.Key(WinKey.Unassigned, false), Native.Key(WinKey.Unassigned, true)); // or letting go of Alt would open that app's menu
-                if ((int)w >= OwnKeys) { if ((int)w - OwnKeys < ownKeys.Count) PressOwn(ownKeys[(int)w - OwnKeys]); } else if ((int)w == 4) UseSelected(); else Catch((Catch)((int)w - 1));
+                if ((int)w >= OwnKeys) { if ((int)w - OwnKeys < ownKeys.Count) PressOwn(ownKeys[(int)w - OwnKeys]); } else if ((int)w == 6) ExpandOverlay(); else if ((int)w == 4) UseSelected(); else Catch((Catch)((int)w - 1));
                 done = true;
             }
             if (msg == 0x31D && cfg.KeepClips && Environment.TickCount64 > ownClip) TakeClip(4); // something was copied
@@ -336,6 +336,7 @@ sealed partial class Launcher : Window
         WatchClosing();
         Mind();
         MindBrain();
+        MindOverlay();
         WatchDownloads();
         if (cfg.KeepClips) Clips.AddClipboardFormatListener(hwnd);
         Clips.Start(cfg);
@@ -1500,6 +1501,7 @@ sealed partial class Launcher : Window
         else if (view == WhatsNew) res.AddRange(News());
         else if (view == ReportPage) res.AddRange(ReportRows());
         else if (view == SystemPage) res.AddRange(StatRows());
+        else if (view == OverlayPage) res.AddRange(OverlayRows());
         else if (view == ExtensionsPage) res.AddRange(ExtensionRows());
         else if (view == Headlines) res.AddRange(HeadlineRows());
         else if (view == Sources) res.AddRange(SourceRows());
@@ -1669,6 +1671,7 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && Words(SystemPage, "stats performance hardware monitor cpu gpu ram memory temperature temps fans processor graphics usage specs info information pc") is > 0 and var sy) scored.Add((sy + 80 + ours, SystemRow()));
         if (Words(AllCommands, "help how what can guide tips actions features list tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(AllCommands, Glyphs.Bulb, "What Winnow can do")));
         if (q.Length > 2 && Words(RulesPage, "rules automations automatic triggers whenever") is > 0 and var ru) scored.Add((ru + 60, Page(RulesPage, Glyphs.Spark, cfg.Rules.Count > 0 ? cfg.Rules.Count.ToString() : "")));
+        if (q.Length > 2 && Words(OverlayPage, "fps counter frame rate monitor monitoring hud osd rivatuner afterburner stats in games gaming") is > 0 and var ov) scored.Add((ov + 60 + ours, OverlayRow()));
         if (q.Length > 2 && Words(ExtensionsPage, "extension extensions apps integrations plugins connect works with rivatuner rtss") is > 0 and var ex) scored.Add((ex + 40, ExtensionsRow()));
         if (q.Length > 2 && (Feeds.Read(q) == null || !q.Contains(' ')) && Words(Headlines, "headlines stories latest today rss feeds articles") is > 0 and var hl) scored.Add((hl + 80 + ours, NewsRow()));
         if (q.Length > 2 && Words(Sources, "rss feed feeds headlines add site choose") is > 0 and var so2) scored.Add((so2 + 20, Page(Sources, Glyphs.Rows, "")));
@@ -1786,6 +1789,7 @@ sealed partial class Launcher : Window
         res.AddRange(could);
         if (res.Count > 0 && res[0].SceneOf != null) res[0].Chips = true;
         res.AddRange(last);
+        if (!seeking && said.Count + daily.Count == 0 && best.Count + found.Count == 0 && asked != taken && (missed != "" || could.Count > 0)) res.InsertRange(res.Count - last.Count, Guessed(asked.Trim()));
         if (missed != "" && missed.Length > 3 && missed == Query) res.Add(MakeRow(missed));
         return res;
     }

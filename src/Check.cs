@@ -76,7 +76,7 @@ static class Check
                 "while" => Sayings.While(said, now) is { } w ? $"{w.does}; {(w.app != "" ? w.app : At(w.until))}" : null, "every" => Sayings.Every(said, now) is { } e ? $"{e.rest}; {e.every}; {At(e.first)}" : null,
                 "when" => Sayings.When(said).Select(r => $"{Sayings.Says(r)}: {r.Does}").FirstOrDefault(), "win" => Sayings.Windows(said) is { } x ? string.Join("; ", x.names.Prepend(x.deed)) : null,
                 "files" => Sayings.Files(said, now) is { } f ? $"{f.Words}; {f.Kind}; {f.From?.ToString("MM-dd", us)}..{f.To?.ToString("MM-dd", us)}; {f.Did}" : null, "sum" => Sayings.Sum(said, Search.Calculate)?.answer, "spots" => Sayings.Spots(said) is { } sp ? string.Join("; ", sp.Select(x => $"{x.name}: {x.spot}{(Layouts.Knows(x.spot) ? "" : " (unknown)")}")) : null, "layout" => Sayings.Layout(said) is { } ln ? ln == "" ? "?" : ln : null, "calc" => Search.Calculate(said), "money" => Sums.Read(said, now)?.answer, "units" => Sums.HowMany(said), "ans" => Sums.Onward(said, 50), "wx" => Weather.Read(said, now) is { } wx ? $"{wx.Kind}; {wx.When}; {wx.Place}" : null, "say" => Weather.Read(said, now) is { } asks ? Weather.Say(asks, Sample(now), now)[0] is var a ? $"{a.title} | {a.by}" : null : null,
-                "snip" => Sayings.Snip(said) is { } n ? $"{n.word}; {n.text}" : null, "type" => Typed(said), "cap" => Rtss.Read(said) is { } cap ? $"{(cap.fps is { } fps ? Rtss.Say(fps) : "ask")}; {cap.where}" : null, "ai" => Brain.Read(said) is { } about ? $"{about.does}; {about.words}" : null, "news" => Feeds.Read(said), "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
+                "snip" => Sayings.Snip(said) is { } n ? $"{n.word}; {n.text}" : null, "type" => Typed(said), "cap" => Rtss.Read(said) is { } cap ? $"{(cap.fps is { } fps ? Rtss.Say(fps) : "ask")}; {cap.where}" : null, "ai" => Brain.Read(said) is { } about ? $"{about.does}; {about.words}" : null, "news" => Feeds.Read(said), "obs" => Obs.Read(said) is { } o ? $"{o.does}; {o.name}" : null, "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
             }) ?? "-";
             if (got == meant) right++; else wrong.Add($"{l} (got {got})");
         }
@@ -97,6 +97,19 @@ static class Check
         }
         foreach (var site in new[] { "xkcd.com", "blogs.windows.com" })
             try { Say($"feed of {site}: {(Feeds.Find(site).GetAwaiter().GetResult() is { } f ? f.Name + " " + f.Link : "none")}"); } catch (Exception ex) { Say($"feed of {site}: {ex.Message}"); }
+        try
+        {
+            using var f = System.IO.MemoryMappedFiles.MemoryMappedFile.OpenExisting("RTSSSharedMemoryV2", System.IO.MemoryMappedFiles.MemoryMappedFileRights.Read);
+            using var v = f.CreateViewAccessor(0, 0, System.IO.MemoryMappedFiles.MemoryMappedFileAccess.Read);
+            uint size = v.ReadUInt32(8), from = v.ReadUInt32(12), n = v.ReadUInt32(16);
+            var ids = Enumerable.Range(0, (int)Math.Min(n, 256)).Select(i => v.ReadUInt32(from + (long)size * i)).Where(i => i != 0).ToList();
+            var fr = new Frames();
+            Say($"RivaTuner's numbers: version {v.ReadUInt32(4):x}, {n} places of {size}, programs {string.Join(", ", ids.Select(i => { fr.Read(v, i, (uint)Environment.TickCount); return $"{i} {Native.ProcessPath(i)} {fr.Fps} fps"; }))}");
+        }
+        catch (Exception ex) { Say("RivaTuner's numbers: " + ex.Message); }
+        foreach (var (does, name) in new[] { ("record", ""), ("record", ""), ("scene", "nope"), ("mute", ""), ("replay", ""), ("stop", "") })
+            try { Say($"obs {does}: {Obs.Run(does, name).GetAwaiter().GetResult()}"); if (does == "record") Thread.Sleep(2000); } catch (Exception ex) { Say($"obs {does} refused: {Obs.Says(ex)}"); }
+        try { var (now, all) = Obs.Scenes().GetAwaiter().GetResult(); Say($"obs scenes: {now} of {string.Join(", ", all)}"); } catch (Exception ex) { Say("obs scenes: " + Obs.Says(ex)); }
         Say($"RivaTuner at “{Rtss.Path}”, running {Rtss.Running}");
         if (Rtss.Path != "")
             foreach (var (game, fps) in new[] { ("", 60.0), ("", 59.94), ("game.exe", 117.0), ("", 0.0) })
@@ -119,6 +132,8 @@ static class Check
                     Brain.Ask(m, [("user", asks)], light, b => { if (began == 0) began = t.ElapsedMilliseconds; all += b; }, default).GetAwaiter().GetResult();
                     Say($"ok   {(light ? "light" : "usual")}: first word after {began} ms, done after {t.ElapsedMilliseconds} ms: {Brain.Clean(all).Replace("\n", " / ")}");
                 }
+                foreach (var asks in new[] { "make everything dark once the sun goes down around 7", "my pc feels like an oven", "the sound is coming out of the wrong thing", "stop my game from going over 90 frames", "put my browser and spotify next to each other", "get rid of the junk on my drive", "what is 18 percent of 64 dollars", "write me a poem about frogs", "nudge me about laundry in 40 minutes", "order me a pizza" })
+                    try { t.Restart(); var guess = Brain.Guess(m, asks, ["Movie night"], false).GetAwaiter().GetResult(); Say($"guess {asks} -> {(guess == "" ? "none" : guess)} ({t.ElapsedMilliseconds} ms)"); } catch (Exception ex) { Say($"BAD  guess {asks}: {ex.Message}"); }
                 Brain.LetGo();
                 Say($"ok   awake {Brain.Awake}, left {System.Diagnostics.Process.GetProcessesByName("llama-server").Length}");
                 Brain.Remove(m);

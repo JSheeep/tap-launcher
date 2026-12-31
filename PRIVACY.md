@@ -26,6 +26,8 @@ It listens to the keyboard to notice the Windows key and your own shortcuts. If 
 
 Like any website, these see your internet address. They have their own privacy policies: [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), [Mozilla](https://www.mozilla.org/privacy/), [Frankfurter](https://frankfurter.dev), [Open-Meteo](https://open-meteo.com/en/terms), [Todoist](https://doist.com/privacy), [Hugging Face](https://huggingface.co/privacy).
 
+Winnow talks to OBS on your own PC only, with the password OBS keeps there. The game overlay reads what RivaTuner and MSI Afterburner measure, and keeps none of it.
+
 The AI on this PC never goes online. What you ask it, and its answers, are only in memory until Winnow quits.
 
 Nothing you type is sent anywhere to understand it. Winnow does that with fixed rules on your PC.

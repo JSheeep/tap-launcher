@@ -23,12 +23,12 @@ sealed partial class Launcher
     [DllImport("user32")] static extern bool UnregisterHotKey(IntPtr h, int id);
 
     const string PictureKeys = "Screenshot shortcut", TextKeys = "Select text from the screen shortcut", VideoKeys = "Record the screen shortcut", SelectKeys = "Use selected text shortcut";
-    static readonly string[] keyRows = [PictureKeys, TextKeys, VideoKeys, SelectKeys, ClipKeys];
+    static readonly string[] keyRows = [PictureKeys, TextKeys, VideoKeys, SelectKeys, ClipKeys, OverlayKeys];
     readonly HashSet<int> keysTaken = []; // another app was first
     string binding = ""; // the shortcut that's waiting for its keys
 
-    int KeysFor(int i) => i switch { 0 => cfg.PictureKeys, 1 => cfg.TextKeys, 2 => cfg.VideoKeys, 4 => cfg.ClipKeys, _ => cfg.SelectKeys };
-    void SetKeys(int i, int k) { if (i == 0) cfg.PictureKeys = k; else if (i == 1) cfg.TextKeys = k; else if (i == 2) cfg.VideoKeys = k; else if (i == 4) cfg.ClipKeys = k; else cfg.SelectKeys = k; }
+    int KeysFor(int i) => i switch { 0 => cfg.PictureKeys, 1 => cfg.TextKeys, 2 => cfg.VideoKeys, 4 => cfg.ClipKeys, 5 => cfg.OverlayKey, _ => cfg.SelectKeys };
+    void SetKeys(int i, int k) { if (i == 0) cfg.PictureKeys = k; else if (i == 1) cfg.TextKeys = k; else if (i == 2) cfg.VideoKeys = k; else if (i == 4) cfg.ClipKeys = k; else if (i == 5) cfg.OverlayKey = k; else cfg.SelectKeys = k; }
 
     /// Alt+Shift+1 to 4: the same numbers as on the capture screen, and one more. Only once, and never over one you chose.
     void GiveKeys()
@@ -90,7 +90,7 @@ sealed partial class Launcher
             bool say = Own.Kind(s.Link) == "say", asks = s.Link.Contains("%s");
             if (say && !asks && s.Pick == "" && Means(s.Link[Own.Say.Length..]) is { Run: { } run, Confirm: null, Opens: false } it)
             {
-                if (run() && !Regex.IsMatch(it.Key, "^cap:not")) CaughtTab.Show(Deeds(it), null, null);
+                if (run() && !Regex.IsMatch(it.Key, "^cap:not")) { if (!it.Key.StartsWith("obs:") && !NoteInGame(it.Key.StartsWith("cap:") ? Regex.Replace(it.Title, "^Cap .* at (.+) fps$", "Capped at $1") : Deeds(it))) CaughtTab.Show(Deeds(it), null, null); }
                 return;
             }
             if (!say && !asks) { RunOwn(s, ""); return; }

@@ -146,7 +146,33 @@ Winnow only changes RivaTuner's own settings, and never touches the game. RivaTu
 
 RivaTuner keeps its settings where only administrators can write. So the first time, for all games and then once for each game you cap by itself, Windows asks whether that's OK. From then on you can change that one file without being asked, and nothing else in RivaTuner's folder.
 
+**OBS Studio** can be controlled without leaving your game.
+
+| Type | What it does |
+|---|---|
+| `obs record`, `obs stop` | Starts and stops recording |
+| `save replay` | Saves the last moments, with OBS's replay buffer |
+| `obs scene gaming` | Switches to that scene |
+| `obs mute` | Mutes your microphone in OBS |
+| `go live`, `end the stream` | Going live asks once more |
+
+Turn on OBS's own remote control once: in OBS, **Tools**, **WebSocket Server Settings**, **Enable WebSocket server**. Winnow reads its password from OBS's settings on this PC, so there's nothing to copy. Make a command of any of these and give it a shortcut, and it works during a game.
+
+### Game overlay
+
+The frame rate over the game you're in. Type `game overlay` to turn it on.
+
+- **Slim** is a small bar with the frame rate. Add what else you want to see all the time: lows, frame times, temperatures, use, memory, video memory or the fan.
+- **Expanded** has all of it. `Alt+Shift+5` switches between the two, and you can change those keys.
+- **Messages** show when the graphics card stays at 90° or the processor at 95° for ten seconds, or when video memory is almost full while the game has run badly for about twenty seconds. Never for stutter by itself, never in a game's first minute, and each at most once every ten minutes. You can turn them off.
+
+It needs RivaTuner Statistics Server, which counts the frames. A processor's temperature and the power also need MSI Afterburner. Clicks go through it to the game.
+
+It works in borderless and windowed games. A game in exclusive full screen covers it: use borderless there. On some PCs, anything drawn over a game can add a little delay or stop FreeSync or G-Sync. If a game feels different with it on, turn it off.
+
 ### When it doesn't understand
+
+With [an AI on this PC](#ai-on-this-pc), choose **Work out what I mean** under something it didn't get. It suggests a command, and nothing happens until you press Enter on it. **Always do this for it**, under Ctrl+K, remembers it.
 
 Winnow reads sentences with fixed rules, not with AI, so it's quick, and nothing you type leaves your PC for it. That also means some wording won't work.
 

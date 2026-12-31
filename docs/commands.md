@@ -346,6 +346,22 @@ Holds the game you're in to that many frames a second. Outside a game, it's for 
 
 Needs RivaTuner Statistics Server, which comes with MSI Afterburner. [More in the guide](guide.md#app-extensions)
 
+### Show the frame rate over games
+
+A slim bar with the frame rate and whatever else you pick, over the game you're in. A shortcut opens the full view.
+
+`game overlay` · `fps cap`
+
+Needs RivaTuner Statistics Server. Off until you turn it on. [More in the guide](guide.md#game-overlay)
+
+### Record with OBS
+
+Starts and stops OBS, switches its scenes and saves a replay, without leaving your game.
+
+`obs record` · `obs stop` · `save replay` · `obs scene gaming` · `obs mute`
+
+Turn on OBS's own remote control once: Tools, WebSocket Server Settings. [More in the guide](guide.md#app-extensions)
+
 ### Ask what's using it up
 
 Finds what takes the most memory, or how much space and battery is left.
