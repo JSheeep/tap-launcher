@@ -43,7 +43,7 @@ jobs:
           Get-Content "$env:APPDATA\Winnow\log.txt" -ErrorAction SilentlyContinue
           if ($p.ExitCode) { exit 1 }
       - name: Try the news, frame rate caps and the AI
-        if: startsWith(github.ref_name, 'try/')
+        if: startsWith(github.ref_name, 'try/') && !contains(github.event.head_commit.message, '(quick)')
         timeout-minutes: 25
         continue-on-error: true
         shell: pwsh

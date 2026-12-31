@@ -322,6 +322,7 @@ static class Brain
     public static (string does, string words)? Read(string text)
     {
         text = text.Trim();
+        if (!text.Contains(' ') || !text.Contains("ai", StringComparison.OrdinalIgnoreCase) && !text.Contains("copied", StringComparison.OrdinalIgnoreCase) && !text.Contains("clipboard", StringComparison.OrdinalIgnoreCase)) return null;
         if (Regex.Match(text, @"^(?:ai|ask (?:the )?(?:local )?ai|local ai)[,:]?\s+(?!on this pc$|chat$|model)(\S.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline) is { Success: true } a) return ("ask", a.Groups[1].Value.Trim());
         var m = Regex.Match(text.TrimEnd('?', '.'), @"^(?:please )?(?<d>sum up|summari[sz]e|fix|correct|proofread|shorten|explain|make)\s+(?:the )?(?:what(?: i|'s| is)?(?: just| have)? (?:copied|on my clipboard|on the clipboard)|(?:text|thing) i(?: just)? copied|(?:my |the )?clipboard)(?<s> shorter)?$", RegexOptions.IgnoreCase);
         if (!m.Success) return null;

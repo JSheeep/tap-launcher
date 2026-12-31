@@ -146,6 +146,7 @@ static class Obs
     /// record, stop, pause, resume, replay, stream, unstream, mute, unmute, open, or "scene" with its name.
     public static (string does, string name)? Read(string text)
     {
+        if (!new[] { "obs", "replay", "clip", "stream", "live" }.Any(w => text.Contains(w, StringComparison.OrdinalIgnoreCase))) return null; // most of what's typed, so the patterns below are never even read
         string q = Regex.Replace(text.Trim().ToLowerInvariant().TrimEnd('.', '!'), @"\s+", " ");
         bool Is(string p) => Regex.IsMatch(q, "^(?:please )?(?:" + p + ")$", RegexOptions.CultureInvariant);
         if (Is("obs (?:start )?record(?:ing)?|start obs(?: recording)?|(?:start )?record(?:ing)? (?:with|in|on) obs|start (?:an )?obs recording")) return ("record", "");
