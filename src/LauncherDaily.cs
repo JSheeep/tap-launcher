@@ -29,8 +29,8 @@ sealed partial class Launcher
         int size = (int)Math.Ceiling(wide * System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX * cfg.Zoom());
         var face = new Border { Width = wide, Height = wide };
         void Fill() => face.Child = Emoji.Picture(s.Text, size) is { } p ? new Image { Source = p } : Plain();
-        // Drawing one takes a moment, so a list of them shows first and fills in right after.
-        if (Emoji.Drawn(s.Text, size)) Fill(); else Dispatcher.BeginInvoke(Fill, System.Windows.Threading.DispatcherPriority.Background);
+        // Drawing one takes a moment, so a list of them shows first and they come in as they're done.
+        if (Emoji.Drawn(s.Text, size)) Fill(); else Emoji.Ask(s.Text, size, () => Dispatcher.BeginInvoke(Fill));
         return face;
 
         FrameworkElement Plain()
@@ -45,6 +45,7 @@ sealed partial class Launcher
     IEnumerable<Item> EmojiRows()
     {
         signsLeft.Clear();
+        Emoji.Never();
         if (Filter != "") return Emoji.Find(Filter, false).Take(Across * 12).Select(SignCell);
         var mine = cfg.Signs.OrderByDescending(x => x.Value).Take(Across).Select(x => Emoji.All.FirstOrDefault(s => s.Text == x.Key)).OfType<Sign>().ToList();
         foreach (var s in Emoji.All.Where(s => !s.Symbol).Concat(Emoji.All.Where(s => s.Symbol))) signsLeft.Enqueue(s);

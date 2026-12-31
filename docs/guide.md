@@ -145,7 +145,7 @@ When the row gets full, the song title makes way first and only the cover stays.
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **When the list opens** to **Grow downward**.
 
-Point at the music for shuffle, back, play, next and repeat, as far as the player allows them, or click the cover to go to the app. Point at the line along the bottom to see the time, and click or drag it to jump. A small battery icon means something is running low: point at it to see what.
+Point at the music for shuffle, back, play, next and repeat, as far as the player allows them, or click the cover to go to the app. If that's a browser and it's playing in another tab, Winnow goes to that tab: in Zen and Firefox by itself, and in Chrome and Edge with **Find tabs in Chrome and Edge** on. Point at the line along the bottom to see the time, and click or drag it to jump. A small battery icon means something is running low: point at it to see what.
 
 While something plays, the cover's colors wash down from the top. Turn that off with **Cover colors**.
 

@@ -309,7 +309,7 @@ sealed partial class Launcher : Window
         };
         lookOut.Tick += (_, _) => { if (cfg.AsTaskbar && !lent) Taskbar.Remove(); KeepUpToDate(); if (cfg.BatteryAlerts && !open) LoadDevices(TimeSpan.FromMinutes(4)); };
         lookOut.Start();
-        closedFor.Tick += (_, _) => { closedFor.Stop(); Translation.LetGo(); GiveBack(); };
+        closedFor.Tick += (_, _) => { closedFor.Stop(); Translation.LetGo(); Emoji.Forget(); GiveBack(); };
         closedFor.Start();
         link.Media += m => Dispatcher.BeginInvoke(() => ShowMedia(m));
 
@@ -664,7 +664,20 @@ sealed partial class Launcher : Window
         InBackground(() => OpenWindows.Playing(m.Source, m.Title, known), h =>
         {
             if (!open) return;
-            if (h != IntPtr.Zero) { OpenWindows.Focus(h); Dismiss(false); return; }
+            if (h != IntPtr.Zero)
+            {
+                OpenWindows.Focus(h);
+                Dismiss(false);
+                var (fox, other) = (cfg.FoxTabs, cfg.FindTabs);
+                InBackground(() =>
+                {
+                    // It may be in another tab than the one that's showing.
+                    if (OpenWindows.All().FirstOrDefault(w => w.Handle == h) is { } w && Others.Browser(w) && !w.Title.Contains(m.Title, StringComparison.OrdinalIgnoreCase)
+                        && Others.Playing(Others.Tabs([w], fox, other), m.Title, m.Artist) is { } tab) Others.Go(tab);
+                    return true;
+                }, _ => { });
+                return;
+            }
             // No window, like Spotify closed to the tray: open the app itself.
             string exe = System.IO.Path.GetFileNameWithoutExtension(m.Source);
             var app = known.FirstOrDefault(a => a.Id.Equals(m.Source, StringComparison.OrdinalIgnoreCase)) ?? known.FirstOrDefault(a => a.Name.Equals(exe, StringComparison.OrdinalIgnoreCase));

@@ -79,6 +79,11 @@ static class Check
             reader.ReadToasts(all => { report.Add($"info notifications: {(all == null ? "none given" : string.Join(" / ", all.Select(t => $"{t.Id} {t.App} [{t.AppId}] {t.Title}: {t.Text} at {t.At:HH:mm:ss}")))}"); heard.Set(); });
             heard.Wait(8000);
         }
+        {
+            var of = new OpenWindow(0, "x", "Zen", "zen.exe");
+            var tabs = new[] { ("Inbox", "Inbox (3)"), ("Yours", "(12) Night Drive  Live Set - YouTube"), ("", "Night Drive by Cavern - Tidal") }.Select(t => new Others.Tab(0, t.Item1, null, of, "https://a.example/" + t.Item1, t.Item2)).ToList();
+            Say("the tab that's playing", Others.Playing(tabs, "night drive live set", "Someone")?.Title == "Yours" && Others.Playing(tabs, "Night Drive", "Cavern")?.Title == "" && Others.Playing(tabs, "Another", "") == null);
+        }
         var noon = new DateTime(2026, 12, 29, 12, 0, 0);
         var east = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
         string lost = string.Join(", ", Dates.Places.Where(p => Dates.Elsewhere("time in " + p, noon, east) == null));
@@ -166,6 +171,12 @@ static class Check
         foreach (var s in Emoji.All.Where(s => !s.Symbol).Take(300))
             if (Emoji.Picture(s.Text, 36) is not { } p || !Pixels(p).Any(x => x.a > 0)) blank++;
         say("emoji", fire != null && (colored = Pixels(fire).Count(x => x.a > 200 && x.r > x.b + 80)) > 200 && blank == 0, $"{Emoji.All.Count} in all, {colored} warm pixels in fire, {blank} of 300 blank, first {first} ms, 300 in {clock.ElapsedMilliseconds} ms");
+        using (var each = new CountdownEvent(300))
+        {
+            clock.Restart();
+            foreach (var s in Emoji.All.Where(s => !s.Symbol).Take(300)) Emoji.Ask(s.Text, 37, () => { lock (each) if (!each.IsSet) each.Signal(); });
+            say("emoji in the background", each.Wait(20000), $"300 in {clock.ElapsedMilliseconds} ms with {Environment.ProcessorCount} processors");
+        }
         if (fire != null) File.WriteAllBytes(System.IO.Path.Combine(folder, "emoji.png"), Shot.Png(fire));
 
         // The symbols are ordinary text, in Winnow's font or whichever Windows finds for them.
