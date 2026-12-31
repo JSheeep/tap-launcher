@@ -23,10 +23,19 @@ sealed partial class Launcher
 
     void Used(Sign s) { cfg.Signs[s.Text] = cfg.Signs.GetValueOrDefault(s.Text) + 1; cfg.Save(); }
 
+    int SignSize(double wide) => (int)Math.Ceiling(wide * System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX * cfg.Zoom());
+
+    /// Starts on the first ones as soon as the page is in the results, so they're there when it opens.
+    void WarmSigns()
+    {
+        int size = SignSize(27);
+        InBackground(() => { foreach (var s in Emoji.All.Where(s => !s.Symbol).Take(Across * 14)) if (!Emoji.Drawn(s.Text, size)) Emoji.Ask(s.Text, size, () => { }); return true; }, _ => { });
+    }
+
     FrameworkElement SignFace(Sign s, double wide = 24)
     {
         if (s.Symbol) return Plain();
-        int size = (int)Math.Ceiling(wide * System.Windows.Media.VisualTreeHelper.GetDpi(this).DpiScaleX * cfg.Zoom());
+        int size = SignSize(wide);
         var face = new Border { Width = wide, Height = wide };
         void Fill() => face.Child = Emoji.Picture(s.Text, size) is { } p ? new Image { Source = p } : Plain();
         // Drawing one takes a moment, so a list of them shows first and they come in as they're done.
@@ -160,7 +169,7 @@ sealed partial class Launcher
     IEnumerable<(int score, Item item)> DailyPages(string q)
     {
         int W(string name, string words) => q.Length < 3 ? 0 : Search.Words(name, words, q);
-        if (W("Emoji and symbols", "emojis smiley special characters") is > 0 and var e) yield return (e + 80, Page(Emojis, Glyphs.Smile, ""));
+        if (W("Emoji and symbols", "emojis smiley special characters") is > 0 and var e) { WarmSigns(); yield return (e + 80, Page(Emojis, Glyphs.Smile, "")); }
         if (W("Notes", "write down jot memo") is > 0 and var n) yield return (n + 60, Page(NotesPage, Glyphs.File, "note, then what to remember"));
         if (W("Clean up", "recycle bin trash empty temp temporary files disk space free storage delete") is > 0 and var c) yield return (c + 100, Page(CleanUp, Glyphs.Trash, "Recycle Bin and temporary files"));
         if (q.Length > 2)

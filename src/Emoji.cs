@@ -101,12 +101,16 @@ static class Emoji
         get
         {
             if (all != null) return all;
+            lock (signs)
+            {
+            if (all != null) return all;
             var res = signs.ToList();
             using var s = typeof(Emoji).Assembly.GetManifestResourceStream("emoji.txt");
             if (s != null)
                 foreach (var line in new StreamReader(s).ReadToEnd().Split('\n'))
                     if (line.Split('\t') is [var text, var name, var words]) res.Add(new(text, name, words.Trim(), false));
             return all = Drawable(res);
+            }
         }
     }
 
@@ -200,8 +204,8 @@ static class Emoji
 
     /// What was asked for and isn't on show anymore.
     public static void Never() { lock (asked) asked.Clear(); }
-    /// Winnow has been closed for a while.
-    public static void Forget() { lock (drawn) drawn.Clear(); }
+    /// Winnow has been closed for a while. The ones at the top are kept, for next time.
+    public static void Forget() { lock (drawn) if (drawn.Count > 500) drawn.Clear(); }
 
     static readonly Pen own = new(); // the interface's
 
@@ -235,7 +239,7 @@ static class Emoji
     public BitmapSource Draw(string text, int size)
     {
         if (draws == 0) Ok(D2D1CreateFactory(0, new("06152247-6f50-465a-9245-118bfd3b6007"), 0, out draws));
-        if (writes == 0) Ok(DWriteCreateFactory(0, new("b859ee5a-d838-4b5b-a2e8-1adc7d93db48"), out writes));
+        if (writes == 0) Ok(DWriteCreateFactory(1, new("b859ee5a-d838-4b5b-a2e8-1adc7d93db48"), out writes));
         if (makes == 0) Ok(CoCreateInstance(new("cacaf262-9370-4615-a13b-9f5539da4c0a"), 0, 1, new("ec5ec8a9-c395-4314-9c77-54d7a935ff70"), out makes));
         // One surface for all of them. Making one takes far longer than drawing on it.
         if (surface != size)

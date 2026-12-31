@@ -9,7 +9,7 @@ Newest first. Winnow shows this too: type `what's new`.
 - Choose how long they and other alerts stay: `alerts stay for`
 - Clicking what's playing goes to its browser tab
 - Switching to a Zen or Firefox tab no longer shows Winnow typing
-- Emoji show up much faster: `emoji`
+- Emoji show up faster: `emoji`
 - Icons with a loose white part get a tile on the dark theme too
 
 ## 0.38.1 (Dec 30, 2026)
