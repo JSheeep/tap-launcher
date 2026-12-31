@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md).
 
-**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [Teach it](#teach-it) · [System](#system) · [Notes](#notes) · [Clipboard](#clipboard) · [Text shortcuts](#text-shortcuts) · [Window layouts](#window-layouts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [Teach it](#teach-it) · [System](#system) · [Notes](#notes) · [Weather](#weather) · [Clipboard](#clipboard) · [Text shortcuts](#text-shortcuts) · [Window layouts](#window-layouts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -34,7 +34,8 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Money:** `150 yuan to usd`, `€40`, `5k yen in euros`. These are reference rates from [Frankfurter](https://frankfurter.dev), so your bank or card will differ a little
 - **Dates:** `90 days from today`, `6 weeks from jan 5`, `10 business days from today`, `days until march 3`, `what day is july 4`. Business days skip weekends, not holidays
 - **Time elsewhere:** `3pm pst in est`, `3pm in tokyo`, `time in london`
-- **Math:** `64 * 18%`, `(12+8)*3`
+- **Weather:** `weather`, `do i need an umbrella tomorrow`, `weather in tokyo this weekend`. [More about that](#weather)
+- **Math:** `64 * 18%`, `(12+8)*3`. Start with a sign to go on from the last answer, like `* 2`, or say `half of that`
 - **Emoji and symbols:** `emoji fire`, `degree sign`, `symbol arrow`, or `emoji` to look through all of them with the arrow keys. The name of the one you're on is at the bottom. Enter puts it where you were typing, and the ones you use most come first
 - **Translate:** `translate see you tomorrow`, `how do you say thank you in spanish`. [More about translating](#translate)
 - **Notes:** `note call the supplier back` saves it, `notes` shows them. [More about notes](#notes)
@@ -51,6 +52,8 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Windows:** `put chrome in the top right`, `spotify left third and discord right third`, `move chrome to the other monitor`, [and saved layouts](#window-layouts). Also `minimize everything`, `close everything except spotify`
 - **Files by date:** `the pdf i downloaded yesterday`, `screenshots from today`, `files i edited last week`. It looks at names and dates in your own folders, never inside the files
 - **Bills and percentages:** `split 84.50 three ways with 20% tip`, `50 is what percent of 200`, `average of 3, 5 and 10`
+- **Loans, pay and savings:** `mortgage 400k with 20% down at 6.5% for 30 years`, `car loan 25k at 7% over 5 years`, `15% raise on 82k`, `82k a year hourly`, `save 200 a month at 5% for 10 years`. These are plain sums, without taxes, insurance or fees
+- **Hours worked:** `8:30am to 5:15pm minus 30 min lunch`
 - **About your PC:** `how much space is left`, `what's using my memory`, `how much battery does my mouse have`, `how long has my pc been on`, `what song is this`
 - **How your PC is doing:** `system`, `cpu temp`, `gpu usage`, `fan speed`. [More about that](#system)
 - **Finding a setting:** `how do i change my wallpaper`, `where are my bluetooth settings`
@@ -157,6 +160,12 @@ Windows doesn't know every number. The graphics card's temperature and fan come 
 For the small things you'd otherwise put on a scrap of paper. Type `note` and what to remember, and press Enter. `notes` shows them all, newest first. Type there to search them, or to add another.
 
 Enter copies one. Ctrl+K checks it off, edits it or deletes it. They're lines in a plain text file, `%APPDATA%\Winnow\notes.txt`, that you can open and change yourself. They stay when you shut down.
+
+## Weather
+
+Type `weather`. The first time, choose your city by name or ZIP code. After that you can ask things like `weather friday`, `weather at 5pm`, `will it rain tomorrow`, `do i need a jacket`, `when is sunset` or `weather this week`, and add any other place: `temperature in miami`.
+
+Forecasts come from [Open-Meteo.com](https://open-meteo.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), only when you ask, and last twenty minutes. It gets the place, rounded to about a kilometer, and like any site it sees your internet address. Change the city or switch to Celsius under **Weather city** and **Weather in** in Settings. Don't rely on it for storm warnings.
 
 ## Clipboard
 

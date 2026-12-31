@@ -208,6 +208,7 @@ sealed partial class Launcher
         yield return Page(RulesPage, Glyphs.Spark, "Volume 20 while a game is open");
         yield return Type("Shut down later", Glyphs.Power, "shut down in 30m");
         yield return Type("Work something out", Glyphs.Calc, "15% of 240");
+        yield return Type("See the weather", Weather.Glyph(2), "weather");
         yield return Type("Put in an emoji or a symbol", Glyphs.Smile, "emoji ", "emoji, then what it shows");
         yield return Type("Say it in Spanish, or in English", Glyphs.Swap, "translate ", "translate, then the words");
         yield return Type("Switch between speakers and headset", Glyphs.Speaker, "speakers");

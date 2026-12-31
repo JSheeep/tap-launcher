@@ -163,7 +163,7 @@ sealed partial class Launcher : Window
         box.SetResourceReference(TextBoxBase.CaretBrushProperty, "Text");
         box.TextChanged += (_, _) =>
         {
-            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord)) view = Home; // elsewhere, typing searches everything
+            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage)) view = Home; // elsewhere, typing searches everything
             notice = "";
             settle.Stop();
             looking = false;
@@ -347,7 +347,7 @@ sealed partial class Launcher : Window
         link.RefreshMedia();
     }
 
-    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord ? "" : box.Text.Trim();
+    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage ? "" : box.Text.Trim();
     string Filter => box.Text.Trim().ToLowerInvariant();
 
     /// Size, font and behavior that can change while it's running.
@@ -1420,6 +1420,7 @@ sealed partial class Launcher : Window
         {
             res.AddRange(ClipRows());
         }
+        else if (view == CityPage) res.AddRange(CityRows());
         else if (view == ClipSkips) res.AddRange(SkipRows());
         else if (view == Snips) res.AddRange(SnipRows());
         else if (view is AddSnip or SnipWord) res.AddRange(SnipDraft());
@@ -1531,6 +1532,10 @@ sealed partial class Launcher : Window
         string q = text.ToLowerInvariant();
         string asked = text;
         if (Taught(q) is { } known) return known;
+        if (!seeking) KeepSum(q);
+        bool dollars = false;
+        string typed = q;
+        if (lastSum is { } had && Sums.Onward(text, had.v, had.money) is { } more) (text, q, dollars) = (more, more.ToLowerInvariant(), had.money);
         text = Phrases.Timer(q.Contains("timer") ? Sayings.Digits(text) : text);
         if (Timers.Read(text) is { } timer && !Regex.IsMatch(text, @"^timer (until|till|til|at)\b", RegexOptions.IgnoreCase))
             res.Add(timer.length > TimeSpan.Zero
@@ -1549,15 +1554,19 @@ sealed partial class Launcher : Window
         if (whole) { res.AddRange(FallbackRows(text, false).Take(1)); return res; }
         if (q.Length > 2 && "volume".StartsWith(q) && VolumeItem() is { } loud) res.Add(loud);
         if (q.Length > 3 && "brightness".StartsWith(q) && BrightnessItem() is { } bright) res.Add(bright);
-        if ((Units.Convert(text) ?? Units.Convert(Sayings.Digits(text))) is { } unit)
+        if ((Units.Convert(text) ?? Units.Convert(Sayings.Digits(text)) ?? (Sums.HowMany(text) is { } many1 ? Units.Convert(many1) : null)) is { } unit)
             res.Add(new() { Key = "unit", Title = unit.answer, By = unit.from, Right = "Conversion", Glyph = Glyphs.Swap, Verb = "Copy", Run = () => Copy(unit.answer) });
         else if (Worked(text) is { } worked) res.Add(worked);
-        else if (Search.Calculate(text) is { } answer)
-            res.Add(new() { Key = "calc", Title = answer, By = text, Right = "Answer", Glyph = Glyphs.Calc, Verb = "Copy", Run = () => Copy(answer.Replace(",", "")) });
-        else if (said.Count == 0 && Sayings.Sum(text, Search.Calculate) is { } sum)
-            res.Add(new() { Key = "calc", Title = sum.answer, By = sum.by, Right = "Answer", Glyph = Glyphs.Calc, Verb = "Copy", Run = () => Copy(sum.answer.Split(' ')[0].Replace(",", "")) });
+        else if (Search.Calculate(dollars ? text.Replace("$", "") : text) is { } plain && (dollars ? Sums.Dollars(plain) : plain) is var answer)
+            res.Add(new() { Key = "calc", Title = answer, By = text, Right = "Answer", Glyph = Glyphs.Calc, Verb = "Copy", Run = () => Copy(answer.Replace(",", "").Replace("$", "")) });
+        else if (said.Count == 0 && (Sums.Read(text, DateTime.Now) ?? Sayings.Sum(text, Search.Calculate)) is { } sum)
+        {
+            if (dollars) sum.answer = Sums.Dollars(sum.answer);
+            res.Add(new() { Key = "calc", Title = sum.answer, By = sum.by, Right = "Answer", Glyph = Glyphs.Calc, Verb = "Copy", Run = () => Copy((sum.answer.Contains("hour") && sum.answer.Contains("min") ? sum.answer : sum.answer.Split(' ')[0].Replace(",", ""))) });
+        }
         if (Timers.Read(text) == null && Timers.Short(text) is { } quick)
             res.Add(new() { Key = "timer", Title = $"Start a timer for {Timers.Words(quick.length)}", By = quick.name, Glyph = Glyphs.Clock, Verb = "Start", Run = () => { timers.Add(quick.name, quick.length); return true; } });
+        if (!seeking && res.Count > 0 && res[^1].Key == "calc") ShowsSum(typed, res[^1].Title, res[^1].By, typed != q);
         string path = Environment.ExpandEnvironmentVariables(text.Trim('"'));
         if (path.Length > 2 && path[1] == ':' && (Directory.Exists(path) || File.Exists(path)))
             res.Add(FileItem(new(path, path, Directory.Exists(path))));
@@ -1734,9 +1743,10 @@ sealed partial class Launcher : Window
         found = found.Where(f => best.All(b => b.Key != f.Path)).ToList();
         if (!seeking && res.Count + best.Count + found.Count == 0) missed = asked.Trim();
         var last = FallbackRows(asked, res.Count + best.Count + found.Count == 0);
-        if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && (res[0].Key is "timer" or "unit" or "calc" || res[0].Key.StartsWith("pc"))) last = last.Take(1).ToList(); // it was understood
+        if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && (res[0].Key is "timer" or "unit" or "calc" || res[0].Key.StartsWith("pc") || res[0].Key.StartsWith("wx"))) last = last.Take(1).ToList(); // it was understood
         int room = MaxRows - Math.Max(1, last.Count) - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
-        if (res.Count > 0 && res[0] is { Key: "calc" or "unit", Verb: "Copy" }) { res[0].Big = true; room--; }
+        if (res.Count > 0 && res[0] is { Key: "calc" or "unit", Verb: "Copy" }) res[0].Big = true;
+        if (res.Count > 0 && res[0].Big) room--;
         if (found.Count > 0 && res.Count + best.Count > 0) room--; // for the word above them
         res.AddRange(best.Take(room - res.Count - Math.Min(3, found.Count)));
         var shownFiles = found.Take(room - res.Count).Select(FileItem).ToList();
@@ -1754,7 +1764,7 @@ sealed partial class Launcher : Window
         string keep = fromTop || selected >= rows.Count ? "" : rows[selected].Item.Key;
         if (fromTop) moved = false;
         awaitingConfirm = null;
-        hint.Text = view switch { Home => teaching != "" ? $"What should “{Short(teaching)}” do?" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => "Paste a link", AddSnip => "What it turns into", SnipWord => "Letters to type for it", AddWord => "Word to type for it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
+        hint.Text = view switch { Home => teaching != "" ? $"What should “{Short(teaching)}” do?" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => "Paste a link", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", AddWord => "Word to type for it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
