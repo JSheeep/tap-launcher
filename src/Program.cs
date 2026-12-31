@@ -15,7 +15,7 @@ static class Program
         if (args.Contains("--quit")) { StopRunning(); return 0; }
         if (args is ["--check", var folder]) return Check.Run(folder);
         if (args is ["--guard", var pid] && int.TryParse(pid, out int main)) return Keeper.Run(main);
-        if (args.Contains("--restore")) { Taskbar.Rescue(true); Popups.Return(Config.Load().HidPopups); return 0; } // before it's uninstalled
+        if (args.Contains("--restore")) { Taskbar.Rescue(true); Popups.Return(Config.Load().HidPopups); try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(SystemLink.SenderKey, false); } catch { } return 0; } // before it's uninstalled
         if (args is ["--end", var programs]) { End(programs); return 0; }
         using var one = new Mutex(true, "Winnow.Single", out bool first);
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Winnow.Show");
