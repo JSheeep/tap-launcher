@@ -81,21 +81,26 @@ static class Wants
 sealed class WantsTab : Window
 {
     static WantsTab? now;
-    readonly StackPanel icons = new() { Orientation = Orientation.Horizontal };
+    public const int Lines = 3;
+    readonly StackPanel lines = new(), icons = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
     readonly Border box;
     readonly DispatcherTimer end = new() { Interval = TimeSpan.FromSeconds(4) };
-    readonly List<(string name, Func<FrameworkElement?> icon, Action open)> who = [];
+    readonly List<(string name, Func<FrameworkElement?> icon, Action open, string? title, string text)> who = [];
 
     /// Another app joins the ones already there, in a new window that's the right size from the start.
-    public static void Show(string name, Func<FrameworkElement?> icon, Action open)
+    /// With a title it's a notification, on a line of its own. Otherwise only its icon shows.
+    public static void Show(string name, Func<FrameworkElement?> icon, Action open, string? title = null, string text = "")
     {
         bool first = now == null;
         var all = now?.who.ToList() ?? [];
-        if (all.Any(w => w.name == name)) return;
-        all.Add((name, icon, open));
+        if (title == null ? all.Any(w => w.name == name) : all.Contains((name, icon, open, title, text))) return;
+        if (title != null) all.RemoveAll(w => w.name == name && (w.title == null || w.title == title)); // the same person again, or the app's own call for attention
+        all.Add((name, icon, open, title, text));
+        while (all.Count(w => w.title != null) > Lines) all.Remove(all.First(w => w.title != null));
         now?.Close();
         now = new WantsTab();
-        foreach (var w in all) now.Add(w.name, w.icon, w.open);
+        foreach (var w in all) now.Add(w.name, w.icon, w.open, w.title, w.text);
+        if (all.Any(w => w.title != null)) now.end.Interval = TimeSpan.FromSeconds(6); // there's something to read
         if (first) now.Slide(true);
         now.Show();
         now.end.Start();
@@ -119,7 +124,7 @@ sealed class WantsTab : Window
         ShowInTaskbar = ShowActivated = false;
         Topmost = true;
         SizeToContent = SizeToContent.WidthAndHeight;
-        box = new Border { CornerRadius = new CornerRadius(12, 12, 0, 0), BorderThickness = new Thickness(1, 1, 1, 0), Padding = new Thickness(8, 6, 8, 0), HorizontalAlignment = HorizontalAlignment.Center, Child = icons };
+        box = new Border { CornerRadius = new CornerRadius(12, 12, 0, 0), BorderThickness = new Thickness(1, 1, 1, 0), Padding = new Thickness(6, 6, 6, 0), HorizontalAlignment = HorizontalAlignment.Center, Child = new StackPanel { Children = { lines, icons } } };
         box.SetResourceReference(Border.BackgroundProperty, "Bg");
         box.SetResourceReference(Border.BorderBrushProperty, "Edge");
         Content = box;
@@ -140,9 +145,10 @@ sealed class WantsTab : Window
         way.BeginAnimation(TranslateTransform.YProperty, move);
     }
 
-    void Add(string name, Func<FrameworkElement?> icon, Action open)
+    void Add(string name, Func<FrameworkElement?> icon, Action open, string? title, string text)
     {
-        who.Add((name, icon, open));
+        who.Add((name, icon, open, title, text));
+        if (title != null) { AddLine(name, icon, open, title, text); return; }
         var line = Launcher.Mark();
         line.Margin = new Thickness(0, 5, 0, 2);
         var face = icon() ?? new TextBlock { Text = name[..1].ToUpperInvariant(), FontFamily = Look.Font, FontSize = 16, Height = 26, HorizontalAlignment = HorizontalAlignment.Center };
@@ -150,5 +156,21 @@ sealed class WantsTab : Window
         global::System.Windows.Automation.AutomationProperties.SetName(press, name + " wants you");
         press.Click += (_, _) => { Close(); open(); };
         icons.Children.Add(press);
+    }
+
+    void AddLine(string name, Func<FrameworkElement?> icon, Action open, string title, string text)
+    {
+        TextBlock Words(string s, string color, double most) { var t = new TextBlock { Text = s, FontFamily = Look.Font, FontSize = 14, MaxWidth = most, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }; t.SetResourceReference(TextBlock.ForegroundProperty, color); return t; }
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 10, 0) };
+        if (icon() is { } face) { face.VerticalAlignment = VerticalAlignment.Center; row.Children.Add(face); }
+        var from = Words(title, "Text", text == "" ? 460 : 180);
+        from.FontWeight = FontWeights.SemiBold;
+        from.Margin = new Thickness(11, 0, 0, 0);
+        row.Children.Add(from);
+        if (text != "") { var says = Words(text, "Mut", 340); says.Margin = new Thickness(8, 0, 0, 0); row.Children.Add(says); }
+        var press = new Button { Style = (Style)Application.Current.Resources["Flat"], Height = 38, HorizontalContentAlignment = HorizontalAlignment.Left, HorizontalAlignment = HorizontalAlignment.Stretch, Content = row };
+        global::System.Windows.Automation.AutomationProperties.SetName(press, $"{name}: {title}, {text}");
+        press.Click += (_, _) => { Close(); open(); };
+        lines.Children.Add(press);
     }
 }

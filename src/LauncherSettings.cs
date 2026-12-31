@@ -47,6 +47,8 @@ sealed partial class Launcher
         if (!cfg.AsTaskbar) Add(Choice("Start button", Glyphs.Tiles, ["Opens Start", "Opens Winnow", "Opens Winnow, with its icon"], cfg.TakeStart ? cfg.StartIcon ? 2 : 1 : 0, i => (cfg.TakeStart, cfg.StartIcon) = (i > 0, i == 2)), "taskbar icon logo menu admin");
         Add(Choice("Win key in full-screen games", Glyphs.Pad, ["Left to Windows", "Opens Winnow"], cfg.InGames ? 1 : 0, i => cfg.InGames = i == 1), "windows gaming fullscreen");
         Add(Flip("Alert when an app needs you", Glyphs.Chat, cfg.Alerts, v => cfg.Alerts = v), "flash attention message notification notify popup bottom orange tab wants bother warnings");
+        Add(Choice("Show notifications", Glyphs.Bell, ["Off", "On", "On, without the text"], cfg.News, i => { cfg.News = i; FollowToasts(true); }), "notification notify toast message popup alerts bottom private hide text discord mail");
+        if (cfg.News > 0) Add(Flip("Hide Windows' own popups", Glyphs.Cross, cfg.OwnPopups, v => { cfg.OwnPopups = v; if (v) HidePopups(); else LendPopups(); }), "notification banners toast twice double corner");
         Add(Flip("Low battery alerts", Glyphs.Battery, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v), "headset mouse controller notifications warnings notify low");
 
         page = SearchPage;

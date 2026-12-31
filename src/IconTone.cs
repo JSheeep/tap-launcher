@@ -15,19 +15,19 @@ sealed class IconTone
     public string Key { get; }
 
     readonly double mid; // where between dark and light the biggest part of every icon goes
-    bool bright;         // for the light theme, where a loose light part of an icon can't be seen
+    bool dim;            // for the dark theme, where a loose dark part of an icon can't be seen
 
     IconTone(string key, double mid, params (double, double, double)[] steps) => (Key, this.mid, this.steps) = (key, mid, steps);
 
     /// For the light theme, with enough gray left in them to stand out on it.
-    public static readonly IconTone Light = new("light", 0.42, (112, 112, 119), (160, 160, 167), (230, 230, 234)) { bright = true };
+    public static readonly IconTone Light = new("light", 0.42, (112, 112, 119), (160, 160, 167), (230, 230, 234));
     /// For the dark theme, the same way around.
-    public static readonly IconTone Dark = new("dark", 0.42, (42, 42, 47), (86, 86, 92), (190, 190, 195));
+    public static readonly IconTone Dark = new("dark", 0.42, (42, 42, 47), (86, 86, 92), (190, 190, 195)) { dim = true };
 
     public static IconTone Of(Color c, bool dark)
     {
         (double, double, double) To(double k, double white) => (c.R * k + (255 - c.R * k) * white, c.G * k + (255 - c.G * k) * white, c.B * k + (255 - c.B * k) * white);
-        return new($"{c.R} {c.G} {c.B} {dark}", 0.25, To(0.28, 0.02), To(0.86, 0), To(1, 0.82)) { bright = !dark };
+        return new($"{c.R} {c.G} {c.B} {dark}", 0.25, To(0.28, 0.02), To(0.86, 0), To(1, 0.82)) { dim = dark };
     }
 
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BitmapSource, BitmapSource>[] quiet = [new(), new(), new(), new()];
@@ -88,7 +88,7 @@ sealed class IconTone
             t = (flip ? 1 - t : t) - body;
             part[i] = Math.Clamp(mid + t * (t < 0 ? down : up), 0, 1) * 2;
         }
-        bool tile = bright && IconTile.Needed(px, part, w, h);
+        bool tile = IconTile.Needed(px, part, w, h, dim);
         for (int i = 0; i < n; i++)
         {
             var c = Shade(tile ? 1.2 + part[i] * 0.4 : part[i]); // on a tile everything is lighter than the tile

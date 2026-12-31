@@ -2,12 +2,13 @@ using System;
 
 namespace Winnow;
 
-/// Puts an icon on a tile of its own when a loose part of it would vanish on the light theme, like a white bar with nothing dark around it.
-/// Light parts that touch something darker are fine as they are.
+/// Puts an icon on a tile of its own when a loose part of it would vanish or float on its own, like a white bar with nothing dark around it.
+/// The same on both themes, so an icon doesn't change shape between them. Light parts that touch something darker are fine as they are.
 static class IconTile
 {
-    /// Whether a noticeable part stands on its own and is light all over. Shade goes from 0, the darkest, to 2, the lightest.
-    public static bool Needed(byte[] px, double[] shade, int w, int h)
+    /// Whether a noticeable part stands on its own and is light all over. Dim: on the dark theme, where one that's dark all over can't be seen either.
+    /// Shade goes from 0, the darkest, to 2, the lightest.
+    public static bool Needed(byte[] px, double[] shade, int w, int h, bool dim)
     {
         var seen = new bool[w * h];
         var todo = new int[w * h];
@@ -15,13 +16,13 @@ static class IconTile
         for (int start = 0; start < seen.Length; start++)
         {
             if (seen[start] || px[start * 4 + 3] <= 128) continue;
-            int count = 1, light = 0;
+            int count = 1, light = 0, dark = 0;
             todo[0] = start;
             seen[start] = true;
             for (int at = 0; at < count; at++)
             {
                 int i = todo[at], x = i % w, y = i / w;
-                if (shade[i] > 1.6) light++;
+                if (shade[i] > 1.6) light++; else if (shade[i] < 0.35) dark++;
                 void Next(int nx, int ny)
                 {
                     if (nx < 0 || ny < 0 || nx >= w || ny >= h) return;
@@ -33,7 +34,7 @@ static class IconTile
                 Next(x - 1, y); Next(x + 1, y); Next(x, y - 1); Next(x, y + 1);
             }
             solid += count;
-            if (light > count * 0.8) lost += count;
+            if (light > count * 0.8 || dim && dark > count * 0.8) lost += count;
         }
         return lost > solid * 0.08;
     }

@@ -44,6 +44,7 @@ sealed partial class Launcher
         Wants.Changed += () => { calls.RemoveWhere(h => !Wants.Has(h)); called |= !open; Refresh(open && view == Home && Query == ""); };
         Wants.Called += h => { if (cfg.Alerts && !open) { calls.Add(h); Call(); } };
         later.Tick += (_, _) => Call();
+        HearToasts();
     }
 
     /// Shows the tab, or waits with it while a game or a video has the whole screen.

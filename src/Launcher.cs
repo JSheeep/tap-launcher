@@ -479,6 +479,7 @@ sealed partial class Launcher : Window
             backdrop.Animate = cfg.Animate;
             link.Watch();
             LoadState();
+            if (cfg.News > 0 && toastWatch == null) FollowToasts(false); // it may be allowed by now
             if (apps.Count == 0 || DateTime.Now - appsAt > TimeSpan.FromSeconds(20)) LoadApps();
             Show();
             tick.Start();
@@ -1347,6 +1348,7 @@ sealed partial class Launcher : Window
         {
             if (media != null && cfg.ShowMusic) res.Add(new() { Key = "media", Title = media.Title, By = media.Artist, IsMedia = true, Verb = "Open app", Run = () => { OpenPlaying(); return false; } });
             foreach (var t in cfg.Timers) res.Add(TimerItem(t));
+            res.AddRange(ToastRows());
             if (cfg.AsTaskbar)
             {
                 // The pins that aren't open, as icons, so what is open has the room.
@@ -1462,7 +1464,7 @@ sealed partial class Launcher : Window
         else if (view == CleanUp) res.AddRange(CleanRows());
         else if (view == WhatsNew) res.AddRange(News());
         else if (view == ReportPage) res.AddRange(ReportRows());
-        else if (view == MissedPage) res.AddRange(MissedRows());
+        else if (view == MissedPage) res.AddRange(ToastRows());
         else
         {
             res.AddRange((devices ?? []).Select(DeviceItem));

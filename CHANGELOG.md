@@ -3,6 +3,11 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.39.0 (Dec 30, 2026)
+- Notifications slide up from the bottom: `show notifications`
+- The ones you miss wait in the full list
+- Icons with a loose white part get a tile on the dark theme too
+
 ## 0.38.1 (Dec 30, 2026)
 - Long song titles rest at the start again, without jumping
 - Right-click menus are as wide as their words, and look centered
