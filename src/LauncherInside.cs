@@ -24,6 +24,7 @@ sealed class Shortcut
     public bool Quiet { get; set; } // without its window
     public string Pick { get; set; } = "";      // which of what's found it is, when it isn't a sentence
     public string PickTitle { get; set; } = "";
+    public int Keys { get; set; }               // a shortcut that runs it from anywhere
     static readonly HashSet<string> came = ["yt YouTube", "maps Google Maps", "amz Amazon", "reddit Reddit", "gh GitHub", "wiki Wikipedia"];
     [JsonIgnore] public bool Given => came.Contains(Word + " " + Name); // it came with Winnow
 }
@@ -64,17 +65,6 @@ sealed partial class Launcher
         : [LinkItem(s, t)]);
 
     static readonly Regex browser = new(@"^(Google Chrome|Microsoft Edge|Brave|Firefox|Mozilla Firefox|Zen|Vivaldi|Opera|LibreWolf|Floorp|Chromium)( Browser)?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-    Guest? GuestOf(AppEntry a) => a.Name switch
-    {
-        "Claude" => new(a.Name, "Ask Claude", "Ask Claude anything", a, Glyphs.Chat, AskClaude),
-        "Spotify" => new(a.Name, "Search Spotify", "Song, artist or album", a, Glyphs.Note, InSpotify),
-        "Todoist" => new(a.Name, "Add a task", cfg.TodoistKey == "" ? "Paste your Todoist API key" : "Call the dentist tomorrow at 9", a, Glyphs.Check, InTodoist),
-        "Fantastical" => new(a.Name, "Add an event", "Lunch with Ana Friday at 1pm", a, Glyphs.Clock, t => t == "" ? [] : [Deed($"Add “{Short(t)}”", Glyphs.Plus, () => TypeInto(a, t), "Check it in Fantastical", "Add")]),
-        "Steam" => new(a.Name, "Look in Steam", "A game you have, or one to find", a, Glyphs.Pad, InSteam),
-        "File Explorer" => new(a.Name, "Go to a folder", "Folder or file name", a, Glyphs.Folder, InFiles),
-        _ => browser.IsMatch(a.Name) ? new(a.Name, "Search with it", "Search or type an address", a, Glyphs.Web, t => InBrowser(a, t)) : null
-    };
 
     /// Fantastical for Windows has no way in for other apps: its links only work on Apple's. So this opens it, asks for a new event
     /// with its own shortcut, and types. It stops the moment another window is in front, so nothing lands in the wrong place.

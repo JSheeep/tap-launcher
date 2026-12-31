@@ -19,7 +19,7 @@ sealed partial class Launcher
     ];
 
     const string LookPage = "Look", WindowsPage = "Windows", SearchPage = "Search", CapturePage = "Capture and shortcuts";
-    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages or RulesPage or ClipSkips or Snips or CityPage or BackupPage;
+    bool InSettings => view is Options or LookPage or WindowsPage or SearchPage or CapturePage or Fallbacks or Languages or RulesPage or ClipSkips or Snips or CityPage or BackupPage or OverlayPage or ExtensionsPage or Sources or BrainPage;
 
     /// Everything that can be set, with other words people might type for it, and the page it's on.
     List<(Item item, string words, string page)> AllSettings()
@@ -74,6 +74,10 @@ sealed partial class Launcher
             Add(Page(ClipSkips, Glyphs.Lock, cfg.ClipSkip.Count == 0 ? "Password managers" : string.Join(", ", cfg.ClipSkip.Values.Take(3))), "clipboard private exclude ignore apps password leave out");
             Add(KeyRow(4, Glyphs.Clip), "hotkey keys paste win v");
         }
+        Add(OverlayRow(), "fps counter frame rate monitor hud games");
+        Add(ExtensionsRow(), "extension integrations plugins connect rivatuner rtss spotify steam todoist");
+        Add(BrainRow(), "local model chat private offline llm download qwen phi");
+        Add(Page(Sources, Glyphs.Rows, cfg.Feeds.Count == 0 ? "None yet" : string.Join(", ", cfg.Feeds.Take(3).Select(f => f.Name))), "headlines rss feeds sites");
         Add(Page(CityPage, Weather.Glyph(2), cfg.City?.Name ?? "Not set"), "weather forecast use my location where am i place zip gps");
         if (cfg.City != null) Add(Choice("Weather units", Weather.Glyph(0), ["Fahrenheit", "Celsius"], (cfg.Celsius ?? System.Globalization.RegionInfo.CurrentRegion.IsMetric) ? 1 : 0, i => cfg.Celsius = i == 1), "temperature degrees units forecast");
         Add(Page(Snips, Glyphs.Caret, cfg.Snips.Count > 0 ? cfg.Snips.Count.ToString() : ""), "text shortcuts expander expansion abbreviation typing");
@@ -100,7 +104,7 @@ sealed partial class Launcher
         return res;
     }
 
-    IEnumerable<(Item item, string words)> Preferences() => AllSettings().Where(s => s.item.Key is not (Links or Snips)).Select(s => (s.item, s.words)); // that page is already found by itself
+    IEnumerable<(Item item, string words)> Preferences() => AllSettings().Where(s => s.item.Key is not (Links or Snips or OverlayPage or ExtensionsPage or BrainPage or Sources)).Select(s => (s.item, s.words)); // that page is already found by itself
 
     IEnumerable<Item> SettingsOn(string page) => AllSettings().Where(s => s.page == page).Select(s => s.item);
 
@@ -113,7 +117,7 @@ sealed partial class Launcher
         foreach (var item in SettingsOn(Options)) yield return item;
         yield return Page(LookPage, Glyphs.Picture, "Colors, icons and what shows", true);
         yield return Page(WindowsPage, Glyphs.Windows, "Win key, alerts");
-        yield return Page(SearchPage, Glyphs.Search, "Web, AI, commands, copies");
+        yield return Page(SearchPage, Glyphs.Search, "Web, AI, news, apps, copies");
         yield return Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys");
         yield return UpdateItem();
         yield return NewsPage();

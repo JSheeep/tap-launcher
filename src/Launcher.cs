@@ -163,7 +163,7 @@ sealed partial class Launcher : Window
         box.SetResourceReference(TextBoxBase.CaretBrushProperty, "Text");
         box.TextChanged += (_, _) =>
         {
-            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage or AllCommands)) view = Home; // elsewhere, typing searches everything
+            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat)) view = Home; // elsewhere, typing searches everything
             if (box.Text == "?" && view == Home) { Go(AllCommands); return; }
             notice = "";
             settle.Stop();
@@ -310,7 +310,7 @@ sealed partial class Launcher : Window
         };
         lookOut.Tick += (_, _) => { if (cfg.AsTaskbar && !lent) Taskbar.Remove(); KeepUpToDate(); if (cfg.BatteryAlerts && !open) LoadDevices(TimeSpan.FromMinutes(4)); };
         lookOut.Start();
-        closedFor.Tick += (_, _) => { closedFor.Stop(); Translation.LetGo(); Emoji.Forget(); Stats.LetGo(); stat = null; GiveBack(); };
+        closedFor.Tick += (_, _) => { closedFor.Stop(); Translation.LetGo(); Emoji.Forget(); Stats.LetGo(); stat = null; if (Environment.TickCount64 - newsAt > 1_800_000) stories = null; GiveBack(); };
         closedFor.Start();
         link.Media += m => Dispatcher.BeginInvoke(() => ShowMedia(m));
 
@@ -322,7 +322,7 @@ sealed partial class Launcher : Window
             if (msg == 0x312)
             {
                 Native.Send(Native.Key(WinKey.Unassigned, false), Native.Key(WinKey.Unassigned, true)); // or letting go of Alt would open that app's menu
-                if ((int)w == 4) UseSelected(); else Catch((Catch)((int)w - 1));
+                if ((int)w >= OwnKeys) { if ((int)w - OwnKeys < ownKeys.Count) PressOwn(ownKeys[(int)w - OwnKeys]); } else if ((int)w == 6) ExpandOverlay(); else if ((int)w == 4) UseSelected(); else Catch((Catch)((int)w - 1));
                 done = true;
             }
             if (msg == 0x31D && cfg.KeepClips && Environment.TickCount64 > ownClip) TakeClip(4); // something was copied
@@ -335,6 +335,8 @@ sealed partial class Launcher : Window
         BuildTour();
         WatchClosing();
         Mind();
+        MindBrain();
+        MindOverlay();
         WatchDownloads();
         if (cfg.KeepClips) Clips.AddClipboardFormatListener(hwnd);
         Clips.Start(cfg);
@@ -348,7 +350,7 @@ sealed partial class Launcher : Window
         link.RefreshMedia();
     }
 
-    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage or AllCommands ? "" : box.Text.Trim();
+    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat ? "" : box.Text.Trim();
     string Filter => box.Text.Trim().ToLowerInvariant();
 
     /// Size, font and behavior that can change while it's running.
@@ -700,7 +702,7 @@ sealed partial class Launcher : Window
 
     void Go(string to)
     {
-        if (!goingBack && to != view) { if ((InSettings || view is Links or AllCommands) && to is not (Options or Home or Inside)) up[to] = view; else up.Remove(to); }
+        if (!goingBack && to != view) { if ((InSettings || view is Links or AllCommands or Headlines or Chat) && to is not (Options or Home or Inside)) up[to] = view; else up.Remove(to); }
         view = to;
         expanded = wasList; // back to where you came from, the bar or the list
         notice = "";
@@ -718,7 +720,7 @@ sealed partial class Launcher : Window
         string from = view;
         if (view == AddApp) { BackToDraft(); return; }
         if (view == Inside) { LeaveGuest(); return; }
-        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, AddSnip or SnipWord => Snips, EditNote => NotesPage, SaveScene => Scenes, Rates => Screen, Rename or PickIcon or Hidden => Sound, _ => Home };
+        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, AddSnip or SnipWord => Snips, EditNote => NotesPage, SaveScene => Scenes, AddFeed => Sources, Rates => Screen, Rename or PickIcon or Hidden => Sound, _ => Home };
         up.Remove(view);
         goingBack = true;
         Go(to);
@@ -1499,6 +1501,13 @@ sealed partial class Launcher : Window
         else if (view == WhatsNew) res.AddRange(News());
         else if (view == ReportPage) res.AddRange(ReportRows());
         else if (view == SystemPage) res.AddRange(StatRows());
+        else if (view == OverlayPage) res.AddRange(OverlayRows());
+        else if (view == ExtensionsPage) res.AddRange(ExtensionRows());
+        else if (view == Headlines) res.AddRange(HeadlineRows());
+        else if (view == Sources) res.AddRange(SourceRows());
+        else if (view == AddFeed) res.AddRange(FeedDraft());
+        else if (view == Chat) res.AddRange(ChatRows());
+        else if (view == BrainPage) res.AddRange(BrainRows());
         else if (view == Languages) res.AddRange(LanguageRows());
         else if (view == RulesPage) res.AddRange(RuleRows());
         else if (view == MissedPage) res.AddRange(MissedRows());
@@ -1662,6 +1671,13 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && Words(SystemPage, "stats performance hardware monitor cpu gpu ram memory temperature temps fans processor graphics usage specs info information pc") is > 0 and var sy) scored.Add((sy + 80 + ours, SystemRow()));
         if (Words(AllCommands, "help how what can guide tips actions features list tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(AllCommands, Glyphs.Bulb, "What Winnow can do")));
         if (q.Length > 2 && Words(RulesPage, "rules automations automatic triggers whenever") is > 0 and var ru) scored.Add((ru + 60, Page(RulesPage, Glyphs.Spark, cfg.Rules.Count > 0 ? cfg.Rules.Count.ToString() : "")));
+        if (q.Length > 2 && Words(OverlayPage, "fps counter frame rate monitor monitoring hud osd rivatuner afterburner stats in games gaming") is > 0 and var ov) scored.Add((ov + 60 + ours, OverlayRow()));
+        if (q.Length > 2 && Words(ExtensionsPage, "extension extensions apps integrations plugins connect works with rivatuner rtss") is > 0 and var ex) scored.Add((ex + 40, ExtensionsRow()));
+        if (q.Length > 2 && (Feeds.Read(q) == null || !q.Contains(' ')) && Words(Headlines, "headlines stories latest today rss feeds articles") is > 0 and var hl) scored.Add((hl + 80 + ours, NewsRow()));
+        if (q.Length > 2 && Words(Sources, "rss feed feeds headlines add site choose") is > 0 and var so2) scored.Add((so2 + 20, Page(Sources, Glyphs.Rows, "")));
+        if (q.Length > 5 && Search.Score(AddFeed, q) is > 0 and var af) scored.Add((af, new() { Key = AddFeed, Title = AddFeed, Glyph = Glyphs.Plus, Right = "Any site or blog with a feed", Verb = "Add", Run = () => { Go(AddFeed); return false; } }));
+        if (Words(Chat, "chat local model private offline assistant question llm") is > 0 and var ch) scored.Add((ch + 60 + ours, ChatRow()));
+        if (q.Length > 2 && Words(BrainPage, "model download local llm qwen phi private offline chat") is > 0 and var br) scored.Add((br + 30, BrainRow()));
         if (q.Length > 2 && Words(BackupPage, "backup settings export import save copy move another new pc computer transfer setup reinstall sync") is > 0 and var bk) scored.Add((bk + 60 + ours, Page(BackupPage, Glyphs.Disk, "Your setup in one file")));
         if (q.Length > 2 && Words("Take the tour", "welcome opening intro") is > 0 and var tr) scored.Add((tr + 50, TourRow()));
         if (q.Length > 2 && Words(CapturePage, "hotkeys keyboard keys") is > 0 and var kp) scored.Add((kp + 70 + ours, Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys")));
@@ -1773,6 +1789,7 @@ sealed partial class Launcher : Window
         res.AddRange(could);
         if (res.Count > 0 && res[0].SceneOf != null) res[0].Chips = true;
         res.AddRange(last);
+        if (!seeking && said.Count + daily.Count == 0 && best.Count + found.Count == 0 && asked != taken && (missed != "" || could.Count > 0)) res.InsertRange(res.Count - last.Count, Guessed(asked.Trim()));
         if (missed != "" && missed.Length > 3 && missed == Query) res.Add(MakeRow(missed));
         return res;
     }
@@ -1783,7 +1800,7 @@ sealed partial class Launcher : Window
         string keep = fromTop || selected >= rows.Count ? "" : rows[selected].Item.Key;
         if (fromTop) moved = false;
         awaitingConfirm = null;
-        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", AboutPage => about?.Title ?? "", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
+        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", AboutPage => about?.Title ?? "", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", Headlines => "Search the headlines", AddFeed => "The site's address", Chat => ChatHint, AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
@@ -1872,7 +1889,7 @@ sealed partial class Launcher : Window
         if (item.IsMedia) song = new Ticker(() => { var t = Text("", 14, "Text"); t.FontWeight = FontWeights.Medium; return t; }) { Text = item.Title, VerticalAlignment = VerticalAlignment.Center };
         FrameworkElement name = song != null ? song : title;
         name.MaxWidth = item.IsMedia ? 300 : 460;
-        if (item.Wraps) (title.TextWrapping, title.MaxWidth, title.MaxHeight, title.LineHeight) = (TextWrapping.Wrap, 530, 8 * 20, 20);
+        if (item.Wraps) (title.TextWrapping, title.MaxWidth, title.MaxHeight, title.LineHeight) = (TextWrapping.Wrap, 530, item.Long ? double.PositiveInfinity : 8 * 20, 20);
         name.Margin = new Thickness(12, 0, 0, 0);
         var by = Text(item.By, 14, "Mut");
         by.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -2268,7 +2285,7 @@ sealed partial class Launcher : Window
     static string? EntryGlyph(string text) => text switch
     {
         "Lock" => Glyphs.Lock, "Sleep" => Glyphs.Moon, "Restart" => Glyphs.Again, "Shut down" => Glyphs.Power, "Sign out" => Glyphs.Leave,
-        "Open" or "Switch" or "Show" or "Start" or "Next" or "Try it" => Glyphs.Out, "Use" or "Check off" or "Not done" => Glyphs.Check, "Run" => Glyphs.Play, "Search" => Glyphs.Search, "Run without a window" or "Show its window" => Glyphs.Windows, MakeSnip => Glyphs.Caret, MakeCommand => Glyphs.Plus, "Open the file" => Glyphs.File, "Open the folder" => Glyphs.Folder, "Compare with Google" => Glyphs.Web,  "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Pencil, "Open another" => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
+        "Open" or "Switch" or "Show" or "Start" or "Next" or "Try it" => Glyphs.Out, "Use" or "Check off" or "Not done" => Glyphs.Check, "Run" => Glyphs.Play, "Search" => Glyphs.Search, "Run without a window" or "Show its window" => Glyphs.Windows, MakeSnip => Glyphs.Caret, MakeCommand => Glyphs.Plus, "Open the file" => Glyphs.File, "Open the folder" => Glyphs.Folder, "Set a shortcut" or "Change its shortcut" => Glyphs.Bar, "Remove it" => Glyphs.Trash, "Always do this for it" => Glyphs.Pin, "Set" or "Cap" => Glyphs.Check, "Copy the link" => Glyphs.Copy, "Search the web for it" => Glyphs.Web, "Paste where you were" => Glyphs.Clip, "Save it as a note" => Glyphs.File, "Compare with Google" => Glyphs.Web,  "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Pencil, "Open another" => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
         "Move up" or "Move down" or "Move left" or "Move right" or "Move to the top" => Glyphs.Swap, "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
         "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Hide from the clock" or "Keep by the clock" => Glyphs.Pin, "Show the app's own menu" => Glyphs.More, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") || text.StartsWith("Back to ") ? Glyphs.Back : text.StartsWith("Never keep from ") ? Glyphs.Lock : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" or "Clear all but the pinned" ? Glyphs.Trash : null
     };

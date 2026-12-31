@@ -137,11 +137,12 @@ sealed partial class Launcher
             if (!Directory.Exists(f.path) && !asks) more.Add(("Run as administrator", () => { if (Own.Run(s.Link, "", false, true)) Dismiss(false); else Say("Couldn't start that"); }));
             more.Add(("Show in folder", () => { Shell.Reveal(f.path); Dismiss(false); }));
         }
-        more.Add(("Delete", () => { cfg.Shortcuts.Remove(s); cfg.Save(); Render(false); Say("Deleted " + s.Name); }));
+        if (!s.Given) more.Add((s.Keys == 0 ? "Set a shortcut" : "Change its shortcut", () => BindOwn(s)));
+        more.Add(("Delete", () => { cfg.Shortcuts.Remove(s); cfg.Save(); if (s.Keys != 0) ListenForKeys(); Render(false); Say("Deleted " + s.Name); }));
         return new()
         {
             Key = "link:" + s.Word, Learn = "link:" + s.Word, Title = s.Name, By = s.Given || !s.Word.Equals(s.Name, StringComparison.OrdinalIgnoreCase) ? s.Word : kind == "file" && file == null ? "Can't find " + Path.GetFileName(s.Link.Trim('"')) : kind == "say" && s.PickTitle != "" ? Short(s.PickTitle) : Short(Own.About(s.Link)),
-            Right = search && view != Links ? "Site search" : "", Glyph = kind == "say" ? Glyphs.Spark : kind == "web" ? Glyphs.Web : Glyphs.Code, IconPath = file is { } at && !Own.Script(at.path) ? at.path : s.Pick != "" ? apps.FirstOrDefault(a => a.Id == s.Pick)?.Path : null, LinkOf = s,
+            Right = binding == "own:" + s.Word ? "Press the keys" : s.Keys != 0 ? KeyName(s.Keys) : search && view != Links ? "Site search" : "", Keys = s.Keys != 0 && binding == "", Glyph = kind == "say" ? Glyphs.Spark : kind == "web" ? Glyphs.Web : Glyphs.Code, IconPath = file is { } at && !Own.Script(at.path) ? at.path : s.Pick != "" ? apps.FirstOrDefault(a => a.Id == s.Pick)?.Path : null, LinkOf = s,
             Verb = search ? "Search" : asks ? "Next" : kind == "web" || file is { } d && Directory.Exists(d.path) ? "Open" : "Run", More = [.. more],
             Run = () => { if (GuestOf(s) is not { } g) return RunOwn(s, ""); EnterGuest(g); return false; }
         };
@@ -303,9 +304,10 @@ sealed partial class Launcher
         if (old is { Given: true } && word == old.Name.ToLowerInvariant()) word = old.Word; // "yt" stays "yt" when only its link changed
         int at = old != null ? cfg.Shortcuts.IndexOf(old) : -1;
         cfg.Shortcuts.RemoveAll(s => s.Word == word || s == old);
-        cfg.Shortcuts.Insert(at < 0 ? cfg.Shortcuts.Count : Math.Min(at, cfg.Shortcuts.Count), new() { Word = word, Name = name, Link = newLink, Quiet = old?.Quiet ?? false, Pick = newPick, PickTitle = newTitle });
+        cfg.Shortcuts.Insert(at < 0 ? cfg.Shortcuts.Count : Math.Min(at, cfg.Shortcuts.Count), new() { Word = word, Name = name, Link = newLink, Quiet = old?.Quiet ?? false, Keys = old?.Keys ?? 0, Pick = newPick, PickTitle = newTitle });
         Misses.Remove(name);
         cfg.Save();
+        ListenForKeys();
         newLink = oldWord = named = newPick = newTitle = "";
         Go(Links);
         if (rows.FindIndex(r => r.Item.Key == "link:" + word) is >= 0 and var there) Pick(there);

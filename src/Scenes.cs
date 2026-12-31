@@ -18,11 +18,12 @@ sealed class Scene
     public string OutputName { get; set; } = "";
     public int? Volume { get; set; }
     public bool? Dark { get; set; }
+    public List<string> Does { get; set; } = new(); // what else, as sentences: "cap 60 everywhere"
     public List<SceneApp> Apps { get; set; } = new();
 
-    public bool IsEmpty => Hdr == null && Rate == null && Output == null && Volume == null && Dark == null && Apps.Count == 0;
+    public bool IsEmpty => Hdr == null && Rate == null && Output == null && Volume == null && Dark == null && Does.Count == 0 && Apps.Count == 0;
     public bool HasLayout => Apps.Any(a => a.Places.Count > 0);
-    public bool HasSettings => Hdr != null || Rate != null || Output != null || Volume != null || Dark != null;
+    public bool HasSettings => Hdr != null || Rate != null || Output != null || Volume != null || Dark != null || Does.Count > 0;
 
     /// What it does, in the order it does it.
     public List<(string text, string glyph)> Parts()
@@ -33,6 +34,7 @@ sealed class Scene
         if (Output != null) res.Add((OutputName, Glyphs.Output));
         if (Volume is { } v) res.Add(("Volume " + v, Glyphs.Speaker));
         if (Dark is { } d) res.Add((d ? "Dark mode" : "Light mode", d ? Glyphs.Moon : Glyphs.Sun));
+        foreach (var d2 in Does) res.Add((char.ToUpper(d2[0]) + Regex.Replace(d2[1..], " everywhere$", ""), Glyphs.Spark));
         foreach (var a in Apps) res.Add((a.Name, Glyphs.Windows));
         if (HasLayout) res.Add(("Window layout", Glyphs.Tiles));
         return res;
@@ -57,11 +59,12 @@ sealed class Scene
     {
         Monitor = Monitor, Hdr = older?.Hdr ?? (Hdr != null ? now.Hdr : null), Rate = older?.Rate ?? (Rate != null ? now.Rate : null),
         Output = older?.Output ?? (Output != null ? now.Output : null), OutputName = older?.Output != null ? older.OutputName : now.OutputName,
-        Volume = older?.Volume ?? (Volume != null ? now.Volume : null), Dark = older?.Dark ?? (Dark != null ? now.Dark : null)
+        Volume = older?.Volume ?? (Volume != null ? now.Volume : null), Dark = older?.Dark ?? (Dark != null ? now.Dark : null),
+        Does = [.. now.Does, .. older?.Does ?? []] // the older ones last, so they win
     };
 
     /// Does it all, one thing at a time, and returns what didn't work. Runs on a background thread.
-    public List<string> Apply(IntPtr monitor, List<AppEntry> known, Action<bool> dark, Action<int> did)
+    public List<string> Apply(IntPtr monitor, List<AppEntry> known, Action<bool> dark, Func<string, string?> say, Action<int> did)
     {
         var bad = new List<string>();
         int n = 0;
@@ -84,6 +87,7 @@ sealed class Scene
         });
         if (Volume is { } v) Step(() => { Audio.Set(v); return null; });
         if (Dark is { } d) Step(() => { if (Config.WindowsIsDark != d) dark(d); return null; });
+        foreach (string what in Does) Step(() => say(what));
         if (Apps.Count > 0)
         {
             var windows = OpenWindows.All();

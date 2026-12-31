@@ -140,6 +140,7 @@ Section Uninstall
   RMDir /r "$LOCALAPPDATA\Programs\Winnow"
   RMDir /r "$LOCALAPPDATA\Winnow\update"
   RMDir /r "$LOCALAPPDATA\Winnow\translate"
+  RMDir /r "$LOCALAPPDATA\Winnow\ai"
   RMDir "$LOCALAPPDATA\Winnow"
   DeleteRegKey HKCU "${UNINST}"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Winnow"

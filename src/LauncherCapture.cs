@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows;
 using System.Windows.Automation;
@@ -22,12 +23,12 @@ sealed partial class Launcher
     [DllImport("user32")] static extern bool UnregisterHotKey(IntPtr h, int id);
 
     const string PictureKeys = "Screenshot shortcut", TextKeys = "Select text from the screen shortcut", VideoKeys = "Record the screen shortcut", SelectKeys = "Use selected text shortcut";
-    static readonly string[] keyRows = [PictureKeys, TextKeys, VideoKeys, SelectKeys, ClipKeys];
+    static readonly string[] keyRows = [PictureKeys, TextKeys, VideoKeys, SelectKeys, ClipKeys, OverlayKeys];
     readonly HashSet<int> keysTaken = []; // another app was first
     string binding = ""; // the shortcut that's waiting for its keys
 
-    int KeysFor(int i) => i switch { 0 => cfg.PictureKeys, 1 => cfg.TextKeys, 2 => cfg.VideoKeys, 4 => cfg.ClipKeys, _ => cfg.SelectKeys };
-    void SetKeys(int i, int k) { if (i == 0) cfg.PictureKeys = k; else if (i == 1) cfg.TextKeys = k; else if (i == 2) cfg.VideoKeys = k; else if (i == 4) cfg.ClipKeys = k; else cfg.SelectKeys = k; }
+    int KeysFor(int i) => i switch { 0 => cfg.PictureKeys, 1 => cfg.TextKeys, 2 => cfg.VideoKeys, 4 => cfg.ClipKeys, 5 => cfg.OverlayKey, _ => cfg.SelectKeys };
+    void SetKeys(int i, int k) { if (i == 0) cfg.PictureKeys = k; else if (i == 1) cfg.TextKeys = k; else if (i == 2) cfg.VideoKeys = k; else if (i == 4) cfg.ClipKeys = k; else if (i == 5) cfg.OverlayKey = k; else cfg.SelectKeys = k; }
 
     /// Alt+Shift+1 to 4: the same numbers as on the capture screen, and one more. Only once, and never over one you chose.
     void GiveKeys()
@@ -52,7 +53,50 @@ sealed partial class Launcher
             UnregisterHotKey(hwnd, i + 1);
             if (KeysFor(i) is not 0 and var k && !RegisterHotKey(hwnd, i + 1, (uint)(k >> 16) | 0x4000, (uint)(k & 0xFFFF))) { all = false; keysTaken.Add(k); Log.Write($"shortcut {KeyName(k)} is taken"); }
         }
+        for (int i = 0; i < 60; i++) UnregisterHotKey(hwnd, OwnKeys + i);
+        ownKeys = cfg.Shortcuts.Where(s => s.Keys != 0).Take(60).ToList();
+        for (int i = 0; i < ownKeys.Count; i++)
+            if (ownKeys[i].Keys is var k && !RegisterHotKey(hwnd, OwnKeys + i, (uint)(k >> 16) | 0x4000, (uint)(k & 0xFFFF))) { all = false; keysTaken.Add(k); Log.Write($"shortcut {KeyName(k)} is taken"); }
         return all;
+    }
+
+    const int OwnKeys = 100;
+    List<Shortcut> ownKeys = [];
+
+    /// Starts waiting for the keys of one of your own commands.
+    void BindOwn(Shortcut s)
+    {
+        binding = "own:" + s.Word;
+        StopKeys();
+        moved = true;
+        Render(false);
+        Say($"Press the keys for {s.Name}. Backspace for none, Esc to leave it");
+    }
+
+    void StopKeys()
+    {
+        for (int n = 1; n <= keyRows.Length; n++) UnregisterHotKey(hwnd, n); // so one that's in use can be pressed too
+        for (int n = 0; n < 60; n++) UnregisterHotKey(hwnd, OwnKeys + n);
+    }
+
+    /// Its shortcut was pressed, maybe in the middle of a game. What it does happens without opening anything, when that's possible.
+    void PressOwn(Shortcut s)
+    {
+        if (open) { Run(ShortcutItem(s)); return; }
+        InBackground(() => (all: OpenWindows.All(), sounds: Audio.Outputs()), n =>
+        {
+            (windows, outputs) = (n.all, n.sounds);
+            before = Native.GetForegroundWindow();
+            bool say = Own.Kind(s.Link) == "say", asks = s.Link.Contains("%s");
+            if (say && !asks && s.Pick == "" && Means(s.Link[Own.Say.Length..]) is { Run: { } run, Confirm: null, Opens: false } it)
+            {
+                if (run() && !Regex.IsMatch(it.Key, "^cap:not")) { if (!it.Key.StartsWith("obs:") && !NoteInGame(it.Key.StartsWith("cap:") ? Regex.Replace(it.Title, "^Cap .* at (.+) fps$", "Capped at $1") : Deeds(it))) CaughtTab.Show(Deeds(it), null, null); }
+                return;
+            }
+            if (!say && !asks) { RunOwn(s, ""); return; }
+            Open();
+            Run(ShortcutItem(s));
+        });
     }
 
     internal static string KeyName(int k)
@@ -74,7 +118,7 @@ sealed partial class Launcher
         Run = () =>
         {
             binding = keyRows[i];
-            for (int n = 1; n <= keyRows.Length; n++) UnregisterHotKey(hwnd, n); // so one that's in use can be pressed too
+            StopKeys();
             moved = true;
             Render(false);
             Say("Backspace for none, Esc to leave it");
@@ -89,20 +133,22 @@ sealed partial class Launcher
         e.Handled = true;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin or Key.ImeProcessed or Key.DeadCharProcessed or Key.None) return true;
-        int i = Array.IndexOf(keyRows, binding), was = KeysFor(i), now = was;
+        var mine = binding.StartsWith("own:") ? cfg.Shortcuts.FirstOrDefault(s => s.Word == binding[4..]) : null;
+        int i = Array.IndexOf(keyRows, binding), was = mine?.Keys ?? KeysFor(i), now = was;
+        void Set(int k) { if (mine != null) mine.Keys = k; else SetKeys(i, k); }
         var mods = Keyboard.Modifiers;
         if (key is Key.Back or Key.Delete && mods == ModifierKeys.None) now = 0;
         else if (key != Key.Escape)
         {
             if ((mods & ~ModifierKeys.Shift) == 0 && key is not (Key.Snapshot or Key.Pause or >= Key.F1 and <= Key.F24)) { Say("Add Ctrl or Alt, or it would get in the way of typing"); return true; }
             now = (int)mods << 16 | KeyInterop.VirtualKeyFromKey(key);
-            if (Enumerable.Range(0, keyRows.Length).Any(n => n != i && KeysFor(n) == now)) { Say("Another shortcut here already uses that"); return true; }
+            if (Enumerable.Range(0, keyRows.Length).Any(n => n != i && KeysFor(n) == now) || cfg.Shortcuts.Any(s => s != mine && s.Keys == now)) { Say("Another shortcut here already uses that"); return true; }
         }
-        SetKeys(i, now);
+        Set(now);
         binding = "";
         ListenForKeys();
         bool ok = now == 0 || !keysTaken.Contains(now);
-        if (!ok && now != was) { SetKeys(i, was); ListenForKeys(); }
+        if (!ok && now != was) { Set(was); ListenForKeys(); }
         cfg.Save();
         moved = true;
         Render(false);

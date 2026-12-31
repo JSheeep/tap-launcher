@@ -100,6 +100,10 @@ static class Catalog
             { About = "Looks through your own folders by date and kind.", Also = ["the pdf i downloaded yesterday", "screenshots from today", "files i edited last week"], Note = "It goes by names and dates, never by what's inside the files." },
         new(Look, "Ask Claude something", "claude plan my week", "ai chat assistant question", Glyphs.Chat)
             { About = "Opens Claude with your question already in it.", Also = ["claude"], Note = "Tab after a few letters of its name goes inside it. Nothing is sent until you press Enter.", Section = "inside-an-app" },
+        new(Look, "Read the news", "news", "headlines rss feeds articles stories today", Glyphs.Rows)
+            { About = "The latest headlines from sites you choose. Enter opens one in your browser.", Also = ["tech news", "news about nvidia", "news sites"], Note = "It only gets them when you ask. You can add any site or blog that has a feed.", Section = "news" },
+        new(Look, "Ask an AI on this PC", "ai why is the sky blue", "local private offline model chat llm question", Glyphs.Spark)
+            { About = "Answers questions and works on your text, without sending it anywhere.", Also = ["sum up what i copied", "fix what i copied", "ask ai"], Note = "An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters.", Section = "ai-on-this-pc" },
         new(Look, "Search one site", "yt lofi beats", "youtube maps amazon reddit website", Glyphs.Search)
             { About = "Goes straight to the results on YouTube, Maps, Amazon, Reddit, GitHub or Wikipedia.", Also = ["maps coffee near me", "wiki tide pools", "your commands"], Note = "Add other sites under Your commands.", Section = "your-own-commands" },
 
@@ -107,6 +111,12 @@ static class Catalog
             { About = "Counts down in the bar, and warns you a minute before so you can cancel.", Also = ["turn off my computer at 11pm", "restart tomorrow at 7am", "sleep in 1 hour"], Note = "An app with unsaved work can still hold it up. Type cancel to stop it.", Section = "later-instead-of-now" },
         new(Pc, "See how busy and how warm it is", "system", "cpu gpu memory ram temperature fan performance", Glyphs.Chip)
             { About = "Your processor, graphics card, memory, fans and drives. It keeps up while it's open.", Also = ["gpu temp", "cpu usage", "fan speed"], Note = "The processor's temperature needs MSI Afterburner.", Section = "system" },
+        new(Pc, "Cap the frame rate of a game", "cap 60", "fps limit limiter frames rtss rivatuner gaming lock", Glyphs.Pad)
+            { About = "Holds the game you're in to that many frames a second. Outside a game, it's for all of them.", Also = ["cap off", "cap 60 for an hour", "cap 60 everywhere", "fps cap"], Note = "Needs RivaTuner Statistics Server, which comes with MSI Afterburner.", Section = "app-extensions" },
+        new(Pc, "Show the frame rate over games", "game overlay", "fps counter monitor hud osd rivatuner afterburner stats temperature", Glyphs.Pulse)
+            { About = "A slim bar with the frame rate and whatever else you pick, over the game you're in. A shortcut opens the full view.", Also = ["fps cap"], Note = "Works by itself for temperatures and memory. The frame rate needs RivaTuner, a free download.", Section = "game-overlay" },
+        new(Pc, "Record with OBS", "obs record", "obs studio recording stream scene replay clip live", Glyphs.Film)
+            { About = "Starts and stops OBS, switches its scenes and saves a replay, without leaving your game.", Also = ["obs stop", "save replay", "obs scene gaming", "obs mute"], Note = "Turn on OBS's own remote control once: Tools, WebSocket Server Settings.", Section = "app-extensions" },
         new(Pc, "Ask what's using it up", "what's using my memory", "ram storage space left slow battery disk", Glyphs.Pulse)
             { About = "Finds what takes the most memory, or how much space and battery is left.", Also = ["how much space is left", "how long has my pc been on"] },
         new(Pc, "Free up some space", "clean up", "disk storage recycle bin temp junk delete empty", Glyphs.Trash)

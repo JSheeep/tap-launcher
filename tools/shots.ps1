@@ -29,5 +29,6 @@ Fresh; Put 'mortgage 400k with 20% down at 6.5% for 30 years'; Shoot 'loan'
 Fresh; Put 'your commands'; Key '{ENTER}'; Shoot 'yours'
 Fresh; Put 'system'; Key '{ENTER}' 3500; Shoot 'system'
 Fresh; Put 'emoji'; Key '{ENTER}' 5000; Shoot 'emoji'
+Fresh; Put 'game overlay'; Key '{ENTER}' 1500; Shoot 'overlaypage'
 Get-Process Winnow -ErrorAction SilentlyContinue | Stop-Process -Force
 "::notice title=Shots::$((Get-ChildItem $to -Filter 'shot-*.png').Name -join ', ')"; exit 0

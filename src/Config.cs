@@ -126,6 +126,14 @@ sealed class Config
     public Dictionary<string, Lesson> Taught { get; set; } = new(); // words it didn't know, and what they mean
     public string TranslateTo { get; set; } = "es";  // what English goes to when you don't say
     public Dictionary<string, int> Uses { get; set; } = new();
+    public List<string> ExtensionsOff { get; set; } = new(); // apps it could work with, but shouldn't
+    public List<Feed> Feeds { get; set; } = new();   // where the headlines come from
+    public bool Overlay { get; set; }                // the frame rate over games
+    public int OverlayCorner { get; set; }           // top left, top right, bottom left, bottom right
+    public int OverlayKey { get; set; }              // expands it
+    public bool OverlayWarns { get; set; } = true;
+    public List<string> OverlayShows { get; set; } = new(); // on the slim bar, besides the frame rate
+    public string Model { get; set; } = "";          // the AI on this PC
 
     public static Config Load()
     {

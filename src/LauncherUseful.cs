@@ -181,6 +181,7 @@ sealed partial class Launcher
         if (takenLines > 0) yield return new() { Key = "taken:copied", Title = takenLines == 1 ? "Copied" : $"Copied, {takenLines} lines", Glyph = Glyphs.Check, Verb = "Done", Run = () => true };
         if (takenLines > 0) yield return SaveTaken();
         foreach (var i in TranslateTaken(text, true)) yield return i;
+        foreach (var i in BrainTaken()) yield return i;
         var ask = AskClaude(text).First();
         (ask.Glyph, ask.Title, ask.Right, ask.Key) = (Glyphs.Chat, "Ask Claude about it", "", "taken:claude");
         yield return ask;

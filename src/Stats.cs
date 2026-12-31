@@ -9,7 +9,11 @@ using System.Text.RegularExpressions;
 namespace Winnow;
 
 /// How busy and how warm this PC is. What isn't known is null.
-record Stat(int? Cpu, int? CpuHeat, int? Gpu, int? GpuHeat, List<(string name, int rpm)> Fans, long MemoryUsed, long Memory, long? VideoUsed);
+record Stat(int? Cpu, int? CpuHeat, int? Gpu, int? GpuHeat, List<(string name, int rpm)> Fans, long MemoryUsed, long Memory, long? VideoUsed, int? Power = null)
+{
+    public long RamUsed => MemoryUsed;
+    public long RamAll => Memory;
+}
 
 /// Asks Windows for what it knows, without a driver. A processor's temperature isn't part of that: it comes from MSI Afterburner while that's running.
 static unsafe class Stats
@@ -43,6 +47,7 @@ static unsafe class Stats
         {
             int? cpu = null, heat = null, gpu = null, gpuHeat = null;
             long? used = null;
+            int? power = null;
             var fans = new List<(string, int)>();
             if (GetSystemTimes(out long idle, out long kernel, out long user))
             {
@@ -59,10 +64,11 @@ static unsafe class Stats
                 int v = (int)Math.Round(value);
                 if (v is <= 0 or > 20000) continue;
                 if (name == "CPU temperature" && v < 130) heat = v;
+                else if (Regex.IsMatch(name, "^(?:GPU1? )?Power$", RegexOptions.IgnoreCase) && unit == "W" && v < 1500) power = v;
                 else if (Regex.IsMatch(name, @"^GPU1? temperature$") && v < 130) gpuHeat = v;
                 else if (Regex.IsMatch(name, @"^(?:GPU1 )?Fan tachometer$")) { fans.RemoveAll(f => f.Item1 == "Graphics"); fans.Add(("Graphics", v)); }
             }
-            return new(cpu, heat, gpu, gpuHeat, fans, (long)(ram.total - ram.free), (long)ram.total, used);
+            return new(cpu, heat, gpu, gpuHeat, fans, (long)(ram.total - ram.free), (long)ram.total, used, power);
         }
     }
 
@@ -111,6 +117,36 @@ static unsafe class Stats
             D3DKMTCloseAdapter(ref all[i].handle);
         }
         return res;
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct Sizes { public ulong own, fromPc, shared; }
+    /// How much memory the largest graphics card has of its own.
+    public static long VideoSize()
+    {
+        var all = stackalloc Adapter[16];
+        var list = new Adapters { count = 16, all = all };
+        if (D3DKMTEnumAdapters2(ref list) != 0) return 0;
+        ulong most = 0;
+        for (int i = 0; i < list.count; i++)
+        {
+            var z = new Sizes();
+            var q = new Question { adapter = all[i].handle, type = 3, data = &z, size = (uint)sizeof(Sizes) };
+            if (D3DKMTQueryAdapterInfo(ref q) == 0) most = Math.Max(most, z.own);
+            D3DKMTCloseAdapter(ref all[i].handle);
+        }
+        return (long)most;
+    }
+
+    /// Where it is, or empty.
+    public static string AfterburnerPath
+    {
+        get
+        {
+            string usual = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "MSI Afterburner", "MSIAfterburner.exe");
+            if (System.IO.File.Exists(usual)) return usual;
+            string? said = Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\MSI\Afterburner", "InstallPath", null) as string;
+            return said != null && System.IO.File.Exists(said) ? said : "";
+        }
     }
 
     /// MSI Afterburner shares what it measures with any program that wants to show it.
