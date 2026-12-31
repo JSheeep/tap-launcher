@@ -175,7 +175,7 @@ sealed partial class Launcher
         if (q.Length > 2)
             foreach (var (name, run, words) in Search.Deep)
                 if ((q.Length > 3 || name.StartsWith(q, StringComparison.OrdinalIgnoreCase)) && Search.Words(name, words, q) is > 0 and var d && !apps.Any(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-                    yield return (Math.Max(1, d - (name.StartsWith(q, StringComparison.OrdinalIgnoreCase) ? 300 : 500)), run.Contains('.') ? new() { Key = "deep:" + name, Learn = "deep:" + name, Title = name, Right = "Windows", Glyph = Glyphs.Gear, Run = () => { var p = run.Split(' ', 2); return Shell.Open(p[0], false, p.Length > 1 ? p[1] : ""); } } : Setting(name, run));
+                    yield return (Math.Max(1, d - (name.StartsWith(q, StringComparison.OrdinalIgnoreCase) ? 300 : 500)), run.Contains('.') ? new() { Key = "deep:" + name, Learn = "deep:" + name, Title = name, Right = "Windows settings", Glyph = Glyphs.Gear, Run = () => { var p = run.Split(' ', 2); return Shell.Open(p[0], false, p.Length > 1 ? p[1] : ""); } } : Setting(name, run));
         foreach (var b in BookmarkRows(q)) yield return b;
     }
 }

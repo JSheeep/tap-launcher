@@ -216,7 +216,7 @@ sealed partial class Launcher : Window
         foreach (var (name, glyph, run) in new (string, string, Action)[]
         {
             (Options, Glyphs.Gear, () => Go(Options)), ("Power", Glyphs.Power, () => PowerMenu(feet[1].button, PlacementMode.Top)),
-            (AllApps, Glyphs.Tiles, () => Go(AllApps)), (Sound, Glyphs.Speaker, () => Go(Sound)), (Screen, Glyphs.Screen, () => Go(Screen)), (Devices, Glyphs.Bluetooth, () => Go(Devices))
+            (AllApps, Glyphs.Tiles, () => Go(AllApps)), (Sound, Glyphs.Speaker, () => Go(Sound)), (Screen, Glyphs.Screen, () => Go(Screen)), (Devices, Glyphs.Devices, () => Go(Devices))
         }) feet = [.. feet, Foot(name, glyph, run)];
         feet[0].button.Margin = new Thickness(-7, 0, 0, 0);
         feet[^1].button.Margin = new Thickness(0, 0, 10, 0);
@@ -298,7 +298,7 @@ sealed partial class Launcher : Window
             if (!menuOpen && open && !carrying) { Dismiss(false); lostAt = ClosedAt; }
         };
         Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
-        tick.Tick += (_, _) => { link.RefreshMedia(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); if (view == Switcher || view == Home && !BarOnly && Query == "") LoadWindows(); Hear(); };
+        tick.Tick += (_, _) => { link.RefreshMedia(); LookAtStats(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); if (view == Switcher || view == Home && !BarOnly && Query == "") LoadWindows(); Hear(); };
         typing.Tick += (_, _) => { typing.Stop(); FindFiles(); FindTabs(); FindBookmarks(); };
         settle.Tick += (_, _) => Settle();
         guard.Tick += (_, _) => Guard();
@@ -309,7 +309,7 @@ sealed partial class Launcher : Window
         };
         lookOut.Tick += (_, _) => { if (cfg.AsTaskbar && !lent) Taskbar.Remove(); KeepUpToDate(); if (cfg.BatteryAlerts && !open) LoadDevices(TimeSpan.FromMinutes(4)); };
         lookOut.Start();
-        closedFor.Tick += (_, _) => { closedFor.Stop(); Translation.LetGo(); Emoji.Forget(); GiveBack(); };
+        closedFor.Tick += (_, _) => { closedFor.Stop(); Translation.LetGo(); Emoji.Forget(); Stats.LetGo(); stat = null; GiveBack(); };
         closedFor.Start();
         link.Media += m => Dispatcher.BeginInvoke(() => ShowMedia(m));
 
@@ -599,7 +599,7 @@ sealed partial class Launcher : Window
         ForgetUseful();
         ShowTray(false, true);
         HidePeek();
-        open = justUpdated = older = false;
+        open = justUpdated = older = moreOpen = false;
         ClosedAt = Environment.TickCount64;
         closedFor.Stop(); closedFor.Start();
         bool found = Query.Length > 1;
@@ -731,7 +731,7 @@ sealed partial class Launcher : Window
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.Sorted == true)
         {
             int at = rows.Where(r => r.Item.Sorted).ToList().IndexOf(cur);
-            MoveFallback(at, at + (e.Key == Key.Down ? 1 : -1));
+            MoveSorted(at, at + (e.Key == Key.Down ? 1 : -1));
         }
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.Pinned == true)
         {
@@ -901,7 +901,7 @@ sealed partial class Launcher : Window
         var into = view == Home ? GuestOf(cur) : null;
         if (cur.Sorted) Add("Move", "Ctrl Up or Down");
         if (cur.TogglePin != null) Add(cur.Key.StartsWith("tray:") ? cur.Pinned ? "Hide from the clock" : "Keep by the clock" : cur.Pinned ? "Unpin" : "Pin", "Ctrl P");
-        if (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null) Add("More", "Ctrl K");
+        if (!(cur.Sorted && cur.TogglePin != null) && (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null)) Add("More", "Ctrl K");
         if (cur.Options.Length > 1) Add("Change", "Left or Right");
         if (into != null) Add(into.Tab, "Tab");
         if (cur.IsMedia) { Add("Skip", "Left or Right"); Add(media?.Playing == true ? "Pause" : "Play", "Space"); }
@@ -1182,7 +1182,7 @@ sealed partial class Launcher : Window
         return new() { Key = f.Path, Title = f.Name, Right = name != "" ? name : home, IconPath = f.Path, FilePath = f.Path, Run = () => Shell.Open(f.Path) };
     }
 
-    Item Page(string name, string glyph, string right, bool gap = false) => new() { Opens = true, Key = name, Learn = name, Title = name, Glyph = glyph, Right = right, Verb = "Show", Gap = gap, Run = () => { Go(name); return false; } };
+    Item Page(string name, string glyph, string right, bool gap = false) => new() { Opens = true, Key = name, Learn = name, Title = name, Glyph = glyph, Right = right, Verb = "Open", Gap = gap, Run = () => { Go(name); return false; } };
 
     Item WindowItem(OpenWindow w, AppEntry? app = null) => new()
     {
@@ -1278,7 +1278,7 @@ sealed partial class Launcher : Window
         [
             Page(Sound, Glyphs.Speaker, outputs.FirstOrDefault(o => o.Current) is { } now ? NameOf(now) : "", true),
             Page(Screen, Glyphs.Screen, rate > 1 ? rate + " Hz" : ""),
-            Page(Devices, Glyphs.Bluetooth, devices == null ? "" : devices.Count == 0 ? "None" : on == 0 ? "None connected" : on + " connected")
+            Page(Devices, Glyphs.Devices, devices == null ? "" : devices.Count == 0 ? "None" : on == 0 ? "None connected" : on + " connected")
         ];
     }
 
@@ -1315,7 +1315,7 @@ sealed partial class Launcher : Window
         }
     }
 
-    Item? RateItem() => rate <= 1 ? null : new() { Opens = true, Key = Rates, Title = Rates, Glyph = Glyphs.Pulse, Right = rate + " Hz", Verb = "Change", Learn = Rates, Run = () => { Go(Rates); return false; } };
+    Item? RateItem() => rate <= 1 ? null : new() { Opens = true, Key = Rates, Title = Rates, Glyph = Glyphs.Pulse, Right = rate + " Hz", Verb = "Open", Learn = Rates, Run = () => { Go(Rates); return false; } };
 
     Item? HdrItem() => hdr is not { } h ? null : new() { Key = "hdr", Title = "HDR", Glyph = Glyphs.Half, Switch = h, Verb = h ? "Turn off" : "Turn on", Learn = "hdr", Run = () => { SetHdr(!h); return false; } };
 
@@ -1380,6 +1380,7 @@ sealed partial class Launcher : Window
             foreach (var a in volumes.Where(v => !cfg.HiddenVolumes.ContainsKey(v.Path)).Take(8))
                 res.Add(new() { Key = a.Path, Title = a.Name, IconPath = a.Path, VolumePath = a.Path, Level = a.Level, SetLevel = l => Audio.SetApp(a.Path, l) });
             if (cfg.HiddenVolumes.Count > 0) { var h = Page(Hidden, Glyphs.Muted, cfg.HiddenVolumes.Count.ToString(), true); res.Add(h); }
+            var more = Setting("All sound settings", "sound"); more.Gap = cfg.HiddenVolumes.Count == 0; res.Add(more);
         }
         else if (view == AllApps)
         {
@@ -1477,7 +1478,9 @@ sealed partial class Launcher : Window
         else if (view == CleanUp) res.AddRange(CleanRows());
         else if (view == WhatsNew) res.AddRange(News());
         else if (view == ReportPage) res.AddRange(ReportRows());
-        else if (view == MissedPage) res.AddRange(ToastRows());
+        else if (view == SystemPage) res.AddRange(StatRows());
+        else if (view == Languages) res.AddRange(LanguageRows());
+        else if (view == MissedPage) res.AddRange(MissedRows());
         else
         {
             res.AddRange((devices ?? []).Select(DeviceItem));
@@ -1545,6 +1548,7 @@ sealed partial class Launcher : Window
             res.Add(FileItem(new(path, path, Directory.Exists(path))));
 
         if (said.Count == 0) res.AddRange(Answers(asked));
+        if (said.Count == 0) res.AddRange(StatAnswers(q));
         var daily = Daily(asked).ToList();
         res.AddRange(daily);
         res.AddRange(WithTaken(text));
@@ -1587,7 +1591,7 @@ sealed partial class Launcher : Window
                 else aside.Add((1, it));
             }
         if (Words("Winnow settings", "preferences options") is > 0 and var own)
-            scored.Add((own + 50, new() { Opens = true, Key = Options, Learn = Options, Title = "Winnow settings", Glyph = Glyphs.Gear, Verb = "Show", Run = () => { Go(Options); return false; } }));
+            scored.Add((own + 50, new() { Opens = true, Key = Options, Learn = Options, Title = "Winnow settings", Glyph = Glyphs.Gear, Verb = "Open", Run = () => { Go(Options); return false; } }));
         // Windows' own pages come after anything that can be done without leaving.
         bool app = apps.Any(a => a.Name == Options); // then "Settings home" is that same thing twice
         foreach (var (name, uri, words) in Search.Settings)
@@ -1600,7 +1604,7 @@ sealed partial class Launcher : Window
         scored.AddRange(TabRows(q));
         scored.AddRange(DailyPages(q));
         foreach (var (it, words) in Catches())
-            if (Words(it.Title, words) is > 0 and var ct) scored.Add((ct + 320, it)); // ahead of its own shortcut's setting
+            if (Words(it.Title, words) is > 0 and var ct) scored.Add((ct + (it.Title.StartsWith(q, StringComparison.OrdinalIgnoreCase) ? 900 : 320), it)); // ahead of its own shortcut's setting, and of folders called that
         if (q.Length > 2 && Words("Reopen", "closed undo quit bring back last") is > 0 and var ro) scored.AddRange(ClosedRows().Select((it, n) => (ro + 120 - n, it)));
         if (q.Length > 2 && Words("Eject", "unplug usb drive safely remove disk stick") is > 0 and var ej) { FindDrives(); scored.AddRange(drives.Select(d => (ej + 100, DriveItem(d)))); }
         scored.AddRange(Shortcuts(text));
@@ -1613,8 +1617,10 @@ sealed partial class Launcher : Window
         if (q.Length > 4 && Words(WhatsNew, "changelog changes version versions updated release notes news update whats") is > 0 and var nw) scored.Add((nw + 40, NewsPage()));
         if (q.Length > 2 && Words(ReportPage, "bug issue feedback broken error contact support log") is > 0 and var rp) scored.Add((rp + 40, Page(ReportPage, Glyphs.Info, "")));
         if (q.Length > 2 && (cfg.KeepMisses || q.Length > 5) && Words(MissedPage, "misses missed unknown list winnow") is > 0 and var ms && Misses.All().Count is > 0 and var many) scored.Add((ms + 60, Page(MissedPage, Glyphs.File, many.ToString())));
+        if (q.Length > 2 && Words(SystemPage, "stats performance hardware monitor cpu gpu ram memory temperature temps fans processor graphics usage specs info information pc") is > 0 and var sy) scored.Add((sy + 80 + ours, SystemRow()));
         if (Words(Tips, "help how what can guide tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(Tips, Glyphs.Bulb, "What Winnow can do")));
         if (q.Length > 2 && Words("Take the tour", "welcome opening intro") is > 0 and var tr) scored.Add((tr + 50, TourRow()));
+        if (q.Length > 2 && Words(CapturePage, "hotkeys keyboard keys") is > 0 and var kp) scored.Add((kp + 70 + ours, Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys")));
         if (Words(Links, "shortcuts links quicklinks keywords websites") is > 0 and var lk) scored.Add((lk + 60 + ours, Page(Links, Glyphs.Link, "")));
         foreach (var s in cfg.Scenes)
             if (Search.Score(s.Name, q) is > 0 and var fit) scored.Add((fit + 260, SceneItem(s)));
@@ -1686,6 +1692,16 @@ sealed partial class Launcher : Window
         // Files take a moment longer. Until then, keep the ones already found that still fit.
         var found = filesFor == q ? files : filesFor != "" && q.StartsWith(filesFor) ? files.Where(f => f.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList() : [];
         var best = scored.OrderByDescending(x => x.score).Select(x => x.item).ToList();
+        // What Winnow can do itself always comes before Windows' settings with the same name, also when you pick those more often.
+        string? theirs = apps.FirstOrDefault(a => a.Name == Options)?.Id;
+        bool Theirs(Item b) => b.Right == "Windows settings" || theirs != null && (b.AppId == theirs || b.Learn == theirs);
+        bool Mine(Item b) => (b.By == "Winnow" || b.Opens || b.Key.StartsWith("c:")) && !Theirs(b) && Search.Score(b.Title, q) > 0;
+        int theirsAt = best.FindIndex(Theirs);
+        if (theirsAt >= 0 && best.Skip(theirsAt).Where(Mine).OrderBy(b => b.Switch != null).ToList() is { Count: > 0 } first) // a switch last: Enter would flip it
+        {
+            best.RemoveAll(first.Contains);
+            best.InsertRange(theirsAt, first);
+        }
         found = found.Where(f => best.All(b => b.Key != f.Path)).ToList();
         if (!seeking && res.Count + best.Count + found.Count == 0) missed = asked.Trim();
         var last = FallbackRows(asked, res.Count + best.Count + found.Count == 0);
@@ -1967,7 +1983,7 @@ sealed partial class Launcher : Window
             List<FrameworkElement> Pins() => rows.Where(r => r.Item.Pinned).Select(r => (FrameworkElement)r.Box).ToList();
             Reorder.Attach(row.Box, list, Pins, true, () => cfg.Animate, MoveTrayPin, () => Render(false));
         }
-        if (item.Sorted) Reorder.Attach(row.Box, list, () => rows.Where(r => r.Item.Sorted).Select(r => (FrameworkElement)r.Box).ToList(), true, () => cfg.Animate, MoveFallback, () => Render(false));
+        if (item.Sorted) Reorder.Attach(row.Box, list, () => rows.Where(r => r.Item.Sorted).Select(r => (FrameworkElement)r.Box).ToList(), true, () => cfg.Animate, MoveSorted, () => Render(false));
         rows.Add(row);
         into.Children.Add(row.Box);
     }
@@ -2192,7 +2208,7 @@ sealed partial class Launcher : Window
     static string? EntryGlyph(string text) => text switch
     {
         "Lock" => Glyphs.Lock, "Sleep" => Glyphs.Moon, "Restart" => Glyphs.Again, "Shut down" => Glyphs.Power, "Sign out" => Glyphs.Leave,
-        "Open" or "Switch to it" or "Show" or "Use this output" or "Start" => Glyphs.Check, "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Letter, "Open another" => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
+        "Open" or "Switch to it" or "Show" or "Start" => Glyphs.Out, "Use this output" => Glyphs.Check, "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Letter, "Open another" => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
         "Move up" or "Move down" or "Move left" or "Move right" or "Move to the top" => Glyphs.Swap, "Open file location" or "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
         "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Hide from the clock" or "Keep by the clock" => Glyphs.Pin, "Show the app's own menu" => Glyphs.More, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") ? Glyphs.Back : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" ? Glyphs.Trash : null
     };

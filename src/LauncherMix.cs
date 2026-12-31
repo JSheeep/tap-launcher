@@ -38,7 +38,7 @@ sealed partial class Launcher
         Announce("Volume of " + string.Join(", ", shown.Select(a => a.Name).Prepend("everything")));
     });
 
-    UIElement MainRow(int level, bool mute) => MixLine(new Grid { Width = 18, Children = { Draw(Glyphs.Speaker, 17, "Text") } }, "Everything", level, mute, () => { }, Audio.Set); // setting it unmutes it
+    UIElement MainRow(int level, bool mute) => MixLine(new Grid { Width = 18, Children = { Draw(Glyphs.Speaker, 17, "Text") } }, "Volume", level, mute, () => { }, Audio.Set); // setting it unmutes it
 
     UIElement MixRow(AppVolume a) => MixLine(FileIcon(new Item { Key = a.Path, Title = a.Name, IconPath = a.Path }, 18), a.Name, a.Level, a.Muted, () =>
     {

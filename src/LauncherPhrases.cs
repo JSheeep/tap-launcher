@@ -231,6 +231,7 @@ sealed partial class Launcher
         // For these it's most likely about something that's running.
         bool running = x.deed is "quit" or "mute" or "unmute" or "volume" or "shift";
         near = near.OrderByDescending(a => (running && a.open ? 2000 : 0) + a.s + Math.Min(150, cfg.Uses.GetValueOrDefault(a.a.Id) * 15)).ToList();
+        if (x.deed == "open" && Switcher.StartsWith("open " + name, StringComparison.OrdinalIgnoreCase)) yield break; // "open windows" is a page here
         if (x.deed == "open") { foreach (var (a, _, _) in near.Take(3)) yield return windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault() is { } w ? WindowItem(w, a) : AppItem(a); yield break; }
         var app = near[0].a;
         var mine = windows.Where(w => OpenWindows.Belongs(w, app)).ToList();

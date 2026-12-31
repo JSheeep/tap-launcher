@@ -21,7 +21,7 @@ sealed partial class Launcher
     [DllImport("user32")] static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint vk);
     [DllImport("user32")] static extern bool UnregisterHotKey(IntPtr h, int id);
 
-    const string PictureKeys = "Screenshot shortcut", TextKeys = "Copy text shortcut", VideoKeys = "Record shortcut", SelectKeys = "Selected text shortcut";
+    const string PictureKeys = "Screenshot shortcut", TextKeys = "Select text from the screen shortcut", VideoKeys = "Record the screen shortcut", SelectKeys = "Use selected text shortcut";
     static readonly string[] keyRows = [PictureKeys, TextKeys, VideoKeys, SelectKeys];
     readonly HashSet<int> keysTaken = []; // another app was first
     string binding = ""; // the shortcut that's waiting for its keys
@@ -120,7 +120,7 @@ sealed partial class Launcher
     {
         Item C(string name, string glyph, int keys, Action run) => new() { Key = "c:" + name, Learn = "c:" + name, Title = name, Glyph = glyph, Right = keys == 0 ? "" : KeyName(keys), Verb = "Start", Keys = true, Run = () => { Motion.Soon(run, 220); return true; } }; // once Winnow itself is out of the picture
         yield return (C("Screenshot", Glyphs.Camera, cfg.PictureKeys, () => Catch(Winnow.Catch.Picture)), "capture screen shot snip window area picture print");
-        yield return (C("Copy text from the screen", Glyphs.Letter, cfg.TextKeys, () => Catch(Winnow.Catch.Text)), "ocr read image capture words");
+        yield return (C("Select text from the screen", Glyphs.Scan, cfg.TextKeys, () => Catch(Winnow.Catch.Text)), "ocr read image capture words copy");
         yield return (C("Pick a color", Glyphs.Half, 0, () => Catch(Winnow.Catch.Color)), "color picker eyedropper dropper hex code screen pixel colour");
         if (recorder == null) yield return (C("Record the screen", Glyphs.Film, cfg.VideoKeys, () => Catch(Winnow.Catch.Video)), "video recording capture clip mp4");
         else yield return (new() { Key = "c:stop", Title = "Stop recording", Glyph = Glyphs.Film, Verb = "Stop", Run = () => { recorder?.Stop(); return true; } }, "video end finish screen");
