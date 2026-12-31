@@ -144,7 +144,7 @@ static class Others
             string find = "% " + t.Url;
             // Which space is showing may be a few seconds old, so when one order fails, the other gets a turn.
             if (!t.Away && Say(find)) return;
-            if (t.Space != "" && (Say("` " + t.Space) && There(t) || Say(find))) return;
+            if (t.Space != "" && (Try("` " + t.Space, 350, 500) && There(t) || Say(find))) return;
             if (!Front()) return; // someone went on to something else
         }
         Shell.Open(t.Of.Path, false, "\"" + t.Url.Replace("\"", "%22") + "\"");
@@ -157,9 +157,9 @@ static class Others
         static void Tap(ushort key) => Native.Send(Native.Key(key, false), Native.Key(key, true));
 
         // True once the window shows something else.
-        bool Say(string what) => Try(what, 280) || Front() && Try(what, 650);
+        bool Say(string what) => Try(what, 280, 500) || Front() && (There(t) || Try(what, 650, 1200));
 
-        bool Try(string what, int look)
+        bool Try(string what, int look, int wait)
         {
             bool caret = HasCaret();
             string was = OpenWindows.TitleOf(t.Window);
@@ -172,7 +172,7 @@ static class Others
             Thread.Sleep(look); // while it looks
             if (!Front()) return false;
             Tap(0x0D);
-            for (int i = 0; i < 24 && Front(); i++) { Thread.Sleep(50); if (OpenWindows.TitleOf(t.Window) != was) { Thread.Sleep(150); return true; } }
+            for (int i = 0; i < wait / 20 && Front(); i++) { Thread.Sleep(20); if (OpenWindows.TitleOf(t.Window) != was) { Thread.Sleep(120); return true; } }
             if (There(t)) return true;
             if (Front()) { Tap(0x1B); Tap(0x1B); Thread.Sleep(150); } // or what's typed next lands in what's still open
             return false;
