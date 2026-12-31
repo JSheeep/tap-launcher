@@ -23,7 +23,7 @@ static class Feeds
 {
     public static readonly (string group, string name, string link)[] Known =
     [
-        ("World", "BBC News", "https://feeds.bbci.co.uk/news/rss.xml"), ("World", "NPR", "https://feeds.npr.org/1001/rss.xml"), ("World", "The Guardian", "https://www.theguardian.com/international/rss"),
+        ("World", "BBC News", "https://feeds.bbci.co.uk/news/rss.xml"), ("World", "NPR", "https://feeds.npr.org/1001/rss.xml"),
         ("World", "New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"), ("World", "Wall Street Journal", "https://feeds.content.dowjones.io/public/rss/RSSWorldNews"), ("World", "Fox News", "https://moxie.foxnews.com/google-publisher/latest.xml"),
         ("World", "CBS News", "https://www.cbsnews.com/latest/rss/main"), ("World", "Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"), ("World", "BBC Mundo", "https://feeds.bbci.co.uk/mundo/rss.xml"),
         ("Tech", "Hacker News", "https://news.ycombinator.com/rss"), ("Tech", "The Verge", "https://www.theverge.com/rss/index.xml"), ("Tech", "Ars Technica", "https://feeds.arstechnica.com/arstechnica/index"), ("Tech", "TechCrunch", "https://techcrunch.com/feed/"), ("Tech", "Wired", "https://www.wired.com/feed/rss"),

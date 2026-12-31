@@ -209,6 +209,8 @@ sealed partial class Launcher
     }
 
     // ---------- your text ----------
+    static string VerbOf(string title) => title.StartsWith("Sum") ? "Sum up" : title.Split(' ')[0];
+
     void WorkOn(string does, string text, string shown)
     {
         var j = Brain.Jobs.First(j => j.does == does);
@@ -225,7 +227,7 @@ sealed partial class Launcher
         string text = takenWhole;
         foreach (var (does, title, glyph, _) in Brain.Jobs)
             if (does is not ("sum" or "short") || text.Length > 160)
-                yield return new() { Key = "taken:ai:" + does, Title = title, Glyph = glyph, Right = OnThisPc, Verb = title.Split(' ')[0], Run = () => { WorkOn(does, text, title); return false; } };
+                yield return new() { Key = "taken:ai:" + does, Title = title, Glyph = glyph, Right = OnThisPc, Verb = VerbOf(title), Run = () => { WorkOn(does, text, title); return false; } };
     }
 
     /// "ai why is the sky blue", "sum up what i copied"
@@ -243,7 +245,7 @@ sealed partial class Launcher
         if (had == "") try { if (System.Windows.Clipboard.ContainsText()) had = System.Windows.Clipboard.GetText(); } catch (System.Runtime.InteropServices.COMException) { }
         had = had.Replace("\r\n", "\n").Trim();
         yield return had == "" ? new() { Key = "ai:none", Title = "You haven't copied any text", Glyph = j.glyph, Verb = "" }
-            : new() { Key = "ai:clip", Title = j.title, By = Short(Regex.Replace(had, @"\s+", " ")), Glyph = j.glyph, Right = OnThisPc, Verb = j.title.Split(' ')[0], Run = () => { WorkOn(ask.does, had, j.title); return false; } };
+            : new() { Key = "ai:clip", Title = j.title, By = Short(Regex.Replace(had, @"\s+", " ")), Glyph = j.glyph, Right = OnThisPc, Verb = VerbOf(j.title), Run = () => { WorkOn(ask.does, had, j.title); return false; } };
     }
 
     void SumUpNews(List<Story> from)
