@@ -3,6 +3,20 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.41.0 (Dec 31, 2026)
+- Say two or more things at once: `dark mode and volume 20`
+- Or for a while, and then it goes back: `volume 30 for an hour`
+- Take back what you just did: `undo`
+- Or put it right: `no, i meant discord`
+- Find files by when and what: `the pdf i downloaded yesterday`
+- Reminders that repeat: `remind me every weekday at 9 to stretch`
+- Do something whenever an app opens or closes: `volume 20 while steam is open`
+- Arrange and close windows: `put spotify on the left and discord on the right`
+- Bills, tips and percentages: `split 84.50 three ways with 20% tip`
+- Typos and numbers in words are understood: `trun of hdr`
+- Teach Winnow words of your own: at the bottom, when it finds nothing
+- More questions it can answer: `what did i copy earlier`
+
 ## 0.40.0 (Dec 30, 2026)
 - How busy and warm your PC is, and its fans: `system`
 - 12 languages, translated on your PC: `translation`

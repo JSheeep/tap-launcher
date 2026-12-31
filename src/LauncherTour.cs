@@ -202,6 +202,10 @@ sealed partial class Launcher
         yield return Type("Take a screenshot, select text or record", Glyphs.Camera, "screenshot", Or("screenshot", cfg.PictureKeys));
         if (cfg.SelectKeys != 0) yield return Know("Use text you've selected", Glyphs.Caret, KeyName(cfg.SelectKeys));
         yield return Type("Set a timer", Glyphs.Clock, "10m tea");
+        yield return Type("Do two things at once, or for a while", Glyphs.Layers, "dark mode and volume 20", "dark mode and volume 20");
+        yield return Type("Find a file by when you had it", Glyphs.File, "files i downloaded today", "files i downloaded today");
+        yield return Type("Take back what you just did", Glyphs.Again, "undo");
+        yield return Page(RulesPage, Glyphs.Spark, "Volume 20 while a game is open");
         yield return Type("Shut down later", Glyphs.Power, "shut down in 30m");
         yield return Type("Work something out", Glyphs.Calc, "15% of 240");
         yield return Type("Put in an emoji or a symbol", Glyphs.Smile, "emoji ", "emoji, then what it shows");

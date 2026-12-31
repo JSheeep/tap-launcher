@@ -11,6 +11,7 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        System.Text.RegularExpressions.Regex.CacheSize = 600; // the sentences alone take a few hundred patterns, and reading those again for every letter is slow
         try { Native.SetProcessDpiAwarenessContext(-4); } catch { } // sharp on every monitor
         if (args.Contains("--quit")) { StopRunning(); return 0; }
         if (args is ["--check", var folder]) return Check.Run(folder);

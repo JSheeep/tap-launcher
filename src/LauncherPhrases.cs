@@ -10,12 +10,17 @@ sealed partial class Launcher
 {
     static string First(string s) => s.Length > 0 ? char.ToUpper(s[0]) + s[1..] : s;
 
-    static Item Do(string title, string? glyph, Action run, string verb = "Do it") => new() { Key = "do:" + title, Title = title, Right = "Action", Glyph = glyph, Verb = verb, Run = () => { run(); return true; } };
+    static Item Do(string title, string? glyph, Action run, string verb = "Do it", Func<string?>? back = null) => new() { Key = "do:" + title, Title = title, Right = "Action", Glyph = glyph, Verb = verb, Back = back, Run = () => { run(); return true; } };
 
     /// Rows for a sentence. `whole` is when it can't mean anything else, so nothing else should be offered beside it.
     (List<Item> rows, bool whole) Said(string text)
     {
         var said = Exactly(text);
+        if (said.rows.Any(r => r.Run != null) || text == taken || text.Length < 4) return said;
+        // Numbers in words, then slips of the finger. Only when that makes sense of it.
+        string plain = Sayings.Digits(text);
+        if (plain != text && Exactly(plain) is var n && n.rows.Any(r => r.Run != null)) return n;
+        if (said.rows.Count == 0 && Sayings.Mend(plain, w => apps.Any(a => Search.Score(a.Name, w) >= 500)) is { } mended && Exactly(mended) is var m && m.rows.Any(r => r.Run != null)) return m;
         // Not understood as it was? Then the same thing in other words.
         return said.rows.Count == 0 && text != taken && Wishes.Whole(text) is { } other && Exactly(other) is { rows.Count: > 0 } again ? again : said;
     }
@@ -33,6 +38,10 @@ sealed partial class Launcher
             res.Add(p.when.Any ? Later(p.what, p.what, p.what == "Lock" ? Glyphs.Lock : EntryGlyph(p.what) ?? Glyphs.Power, p.when, now) : atOnce);
             return (res, true);
         }
+        if (TakenBack(text, now).ToList() is { Count: > 0 } undone) return (undone, false);
+        if (RuleItem(text) is { } rule) return ([rule], false);
+        if (Repeated(text, now) is { } again) return ([again], false);
+        if (Twice(text, now) is { } twice) return ([twice], false);
         if (Phrases.Remind(text, now) is { } r)
         {
             string about = r.about == "" ? "Reminder" : r.about;
@@ -43,10 +52,11 @@ sealed partial class Launcher
         }
         if (Regex.Match(Phrases.Plain(text), @"^(?:cancel|stop|abort)(?:\s+(?:the|my))?(?:\s+(.*))?$", RegexOptions.IgnoreCase) is { Success: true } c && cfg.Timers.Count > 0)
         {
-            string which = Regex.Replace(c.Groups[1].Value.ToLowerInvariant(), @"\s|timers?$", "");
+            string which = Regex.Replace(c.Groups[1].Value.ToLowerInvariant(), @"\s|(?:timers?|reminders?|alarms?)$", "");
             res.AddRange(cfg.Timers.Where(t => (t.Name + t.Does).Replace(" ", "").ToLowerInvariant().Contains(which)).Select(TimerItem));
             if (res.Count > 0) return (res, false);
         }
+        if (ForNow(text, now) is { } brief) return ([brief], false);
         var (rest, when) = Phrases.Split(text, now);
         if (when.Any && rest != "")
         {
@@ -62,6 +72,8 @@ sealed partial class Launcher
     /// An instruction, said exactly or loosely. What was understood before always goes first, so it never changes meaning.
     List<Item> Asked(string text)
     {
+        if (Together(text) is { } all) return [all];
+        if (Arranged(text) is { Count: > 0 } moves) return moves;
         // The PC's own sound, not the setting that has "sound" in its name.
         if (Regex.Match(Wishes.Loosen(text), @"^(?:turn|switch) (?:(?<w>on|off) )?(?:the |my |all )?(?:sound|audio|volume)(?: (?:back )?(?<w>on|off))?$", RegexOptions.IgnoreCase) is { Success: true } s && s.Groups["w"].Success)
             return Orders(s.Groups["w"].Value.Equals("off", StringComparison.OrdinalIgnoreCase) ? "mute" : "unmute").ToList();
@@ -78,6 +90,7 @@ sealed partial class Launcher
     /// Money, dates and time somewhere else.
     Item? Worked(string text)
     {
+        if (Sayings.Zone(text) is { } zone) text = zone;
         text = Regex.Replace(Phrases.Plain(text), "^(?:how much is|convert) ", "", RegexOptions.IgnoreCase);
         if (Money.Read(text, Money.Home, c => Money.Known?.PerDollar.ContainsKey(c) == true) is { } m)
         {
@@ -144,29 +157,37 @@ sealed partial class Launcher
             if (level.to == null && has == null) yield break;
             int to = Math.Clamp(level.to ?? has!.Value + level.by, 0, 100);
             string way = level.to != null ? "to" : level.by > 0 ? "up to" : "down to";
-            if (level.what == "volume") yield return Do($"{(level.to != null ? "Set volume" : "Volume")} {way} {to}%", Glyphs.Speaker, () => Audio.Set(level.to ?? Math.Clamp((Audio.Get()?.level ?? has!.Value) + level.by, 0, 100)), "Set");
-            else yield return Do($"{(level.to != null ? "Set brightness" : "Brightness")} {way} {to}%", Glyphs.Sun, () => { brightness = to; var m = monitor; InBackground(() => Display.Brightness(m, to), _ => { }); }, "Set");
+            string? was = has is { } h ? $"{level.what} {h}" : null;
+            if (level.what == "volume") yield return Do($"{(level.to != null ? "Set volume" : "Volume")} {way} {to}%", Glyphs.Speaker, () => Audio.Set(level.to ?? Math.Clamp((Audio.Get()?.level ?? has!.Value) + level.by, 0, 100)), "Set", () => Audio.Get() is { } l ? "volume " + l.level : null);
+            else yield return Do($"{(level.to != null ? "Set brightness" : "Brightness")} {way} {to}%", Glyphs.Sun, () => { brightness = to; var m = monitor; InBackground(() => Display.Brightness(m, to), _ => { }); }, "Set", () => was);
             yield break;
         }
+        if (q == "put the scene back") { if (cfg.SceneBack != null) yield return Do($"Put back what “{cfg.SceneOn}” changed", Glyphs.Layers, PutBack); yield break; }
         if (q is "mute" or "unmute" or "mut" or "unmut" or "mute sound" or "unmute sound" && Audio.Get() is { } v)
         {
             bool on = q.StartsWith("mut");
-            yield return Do(on ? "Mute" : "Unmute", on ? Glyphs.Muted : Glyphs.Speaker, () => Audio.Mute(on), on ? "Mute" : "Unmute");
+            yield return Do(on ? "Mute" : "Unmute", on ? Glyphs.Muted : Glyphs.Speaker, () => Audio.Mute(on), on ? "Mute" : "Unmute", () => Audio.Get() is { } l && l.mute != on ? on ? "unmute" : "mute" : null);
             yield break;
         }
         var m = Regex.Match(q, @"^(?:(?:switch|change|go) to |(?:set )?(?:the )?refresh rate (?:to )?)?(\d{2,3})\s*(hz)?$");
-        if (m.Success && (m.Groups[2].Success || q.Contains("refresh")) && int.Parse(m.Groups[1].Value) is var hz && rates.Contains(hz) && hz != rate) { yield return Do($"Switch to {hz} Hz", Glyphs.Screen, () => TryRate(hz), "Switch"); yield break; }
-        if (q is "pause" or "pause music" or "pause the music" or "stop music" or "stop the music") { yield return Do("Pause the music", Glyphs.Pause, link.Pause, "Pause"); yield break; }
+        if (m.Success && (m.Groups[2].Success || q.Contains("refresh")) && int.Parse(m.Groups[1].Value) is var hz && rates.Contains(hz) && hz != rate) { yield return Do($"Switch to {hz} Hz", Glyphs.Screen, () => TryRate(hz), "Switch", () => rate + " hz"); yield break; }
+        if (q is "pause" or "pause music" or "pause the music" or "stop music" or "stop the music") { yield return Do("Pause the music", Glyphs.Pause, link.Pause, "Pause", () => media is { Playing: true } ? "play music" : null); yield break; }
         if (media is { } from && Regex.Match(q, @"^(pause|stop playing|resume|play|unpause) ([a-z]{4,})$") is { Success: true } pl && from.Source.Contains(pl.Groups[2].Value, StringComparison.OrdinalIgnoreCase)) { foreach (var i in Orders(pl.Groups[1].Value is "pause" or "stop playing" ? "pause" : "resume")) yield return i; yield break; }
-        if (media != null && q is "resume" or "resume music" or "play music" or "play the music") { yield return Do("Play the music", Glyphs.Play, () => { if (media is not { Playing: true }) link.PlayPause(); }, "Play"); yield break; }
-        if (media != null && q is "next song" or "skip" or "skip song" or "skip this song" or "next track") { yield return Do("Next track", Glyphs.Next, link.Next, "Skip"); yield break; }
-        if (media != null && q is "previous song" or "last song" or "previous track") { yield return Do("Previous track", Glyphs.Prev, link.Previous, "Go back"); yield break; }
+        if (media != null && q is "resume" or "resume music" or "play music" or "play the music") { yield return Do("Play the music", Glyphs.Play, () => { if (media is not { Playing: true }) link.PlayPause(); }, "Play", () => media is { Playing: false } ? "pause" : null); yield break; }
+        if (media != null && q is "next song" or "skip" or "skip song" or "skip this song" or "next track") { yield return Do("Next track", Glyphs.Next, link.Next, "Skip", () => "previous song"); yield break; }
+        if (media != null && q is "previous song" or "last song" or "previous track") { yield return Do("Previous track", Glyphs.Prev, link.Previous, "Go back", () => "next song"); yield break; }
 
         if (Phrases.Switched(q) is { } s)
         {
             string says = s.on ? "Turn on " : "Turn off ", verb = s.on ? "Turn on" : "Turn off";
-            if (s.what == "hdr") { if (hdr != null) yield return Do(says + "HDR", Glyphs.Half, () => SetHdr(s.on), verb); yield break; }
-            if (s.what is "dark mode" or "light mode") { bool dark = s.on == (s.what == "dark mode"); yield return Do(dark ? "Turn on dark mode" : "Turn off dark mode", Glyphs.Moon, () => SetDark(dark), dark ? "Turn on" : "Turn off"); yield break; }
+            if (s.what == "hdr") { if (hdr != null) yield return Do(says + "HDR", Glyphs.Half, () => SetHdr(s.on), verb, () => hdr == s.on ? null : s.on ? "turn off hdr" : "turn on hdr"); yield break; }
+            if (s.what is "dark mode" or "light mode") { bool dark = s.on == (s.what == "dark mode"); yield return Do(dark ? "Turn on dark mode" : "Turn off dark mode", Glyphs.Moon, () => SetDark(dark), dark ? "Turn on" : "Turn off", () => Config.WindowsIsDark == dark ? null : dark ? "turn off dark mode" : "turn on dark mode"); yield break; }
+            if (s.what is "notifications" or "all notifications" or "private notifications" && (cfg.News > 0) != s.on)
+            {
+                int to = !s.on ? 0 : s.what.StartsWith("private") ? 2 : 1;
+                yield return Ours($"{says}“Show notifications”", Glyphs.Bell, () => { cfg.News = to; cfg.Save(); FollowToasts(true); return true; }, verb, () => cfg.News switch { 0 => "turn off notifications", 2 => "turn on private notifications", _ => "turn on notifications" });
+                yield break;
+            }
             // The settings whose names have all these words, from the one it fits best. "alerts" can be two of them, and then both are here.
             var words = s.what.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var all = AllSettings().Select(x => x.item).Where(i => i.Switch != null).ToList();
@@ -180,13 +201,21 @@ sealed partial class Launcher
                 found = Wishes.Fits(s.what, AllSettings().Where(x => x.item.Switch != null).Select(x => (x.item.Title, app || q.StartsWith("show ") ? "" : x.words)).ToList()).Take(3).Select(n => all[n]).ToList();
             }
             foreach (var i in found)
-                yield return i.Switch == s.on ? Ours($"“{i.Title}” is {(s.on ? "on" : "off")}", i.Glyph, null, "") : Ours($"{says}“{i.Title}”", i.Glyph, i.Run, verb);
+                yield return i.Switch == s.on ? Ours($"“{i.Title}” is {(s.on ? "on" : "off")}", i.Glyph, null, "") : Ours($"{says}“{i.Title}”", i.Glyph, i.Run, verb, () => $"turn {(s.on ? "off" : "on")} {i.Title.ToLowerInvariant()}");
+        }
+        if (Regex.Match(q, "^sound to (.+)$") is { Success: true } so && outputs.FirstOrDefault(o => NameOf(o).Equals(so.Groups[1].Value, StringComparison.OrdinalIgnoreCase)) is { } to2) { yield return OutputItem(to2); yield break; }
+        if (Regex.Match(text.Trim(), "^(?:please )?(?:play|put on) (?<x>.+?) (?:on|in|with) (?<w>spotify|youtube)$", RegexOptions.IgnoreCase) is { Success: true } song)
+        {
+            string find = Regex.Replace(song.Groups["x"].Value, "^(?:some|the song|a) ", "", RegexOptions.IgnoreCase);
+            if (song.Groups["w"].Value.Equals("youtube", StringComparison.OrdinalIgnoreCase)) yield return Deed($"Search YouTube for “{Short(find)}”", Glyphs.Play, () => Shell.Open("https://www.youtube.com/results?search_query=" + Esc(find)), verb: "Search");
+            else { var it = InSpotify(find).First(); it.Title = $"Search Spotify for “{Short(find)}”"; yield return it; }
+            yield break;
         }
         foreach (var i in Chosen(q)) yield return i;
         foreach (var i in OnApp(q)) yield return i;
     }
 
-    static Item Ours(string title, string? glyph, Func<bool>? run, string verb) => new() { Key = "set", Title = title, Right = "Winnow", Glyph = glyph, Run = run, Verb = verb };
+    static Item Ours(string title, string? glyph, Func<bool>? run, string verb, Func<string?>? back = null) => new() { Key = "set", Back = back, Title = title, Right = "Winnow", Glyph = glyph, Run = run, Verb = verb };
 
     void FindBrightness() { var m = monitor; InBackground(() => Display.Brightness(m), b => { if (b == null || b == brightness) return; brightness = b; Refresh(Query != ""); }); }
 
@@ -197,7 +226,7 @@ sealed partial class Launcher
         {
             var size = AllSettings().Select(x => x.item).First(i => i.Title == "Size");
             int next = size.At + (q == "size bigger" ? 1 : -1);
-            yield return next < 0 || next >= size.Options.Length ? Ours($"“Size” is {size.Options[size.At]} already", size.Glyph, null, "") : Ours($"Set “Size” to {size.Options[next]}", size.Glyph, () => { size.Take!(next); return false; }, "Set");
+            yield return next < 0 || next >= size.Options.Length ? Ours($"“Size” is {size.Options[size.At]} already", size.Glyph, null, "") : Ours($"Set “Size” to {size.Options[next]}", size.Glyph, () => { size.Take!(next); return false; }, "Set", () => "set size to " + size.Options[size.At].ToLowerInvariant());
             yield break;
         }
         q = Regex.Replace(q, "^(?:set|change|make) (?:the )?", "");
@@ -210,7 +239,7 @@ sealed partial class Launcher
             string to = Regex.Replace(q[name.Length..], "^to ", "").Trim();
             int n = to.Length < 2 ? -1 : Array.FindIndex(i.Options, o => o.StartsWith(to, StringComparison.OrdinalIgnoreCase));
             if (n < 0) continue;
-            yield return n == i.At ? Ours($"“{i.Title}” is {i.Options[n]}", i.Glyph, null, "") : Ours($"Set “{i.Title}” to {i.Options[n]}", i.Glyph, () => { i.Take!(n); return false; }, "Set");
+            yield return n == i.At ? Ours($"“{i.Title}” is {i.Options[n]}", i.Glyph, null, "") : Ours($"Set “{i.Title}” to {i.Options[n]}", i.Glyph, () => { i.Take!(n); return false; }, "Set", () => i.At < 0 ? null : $"set {i.Title.ToLowerInvariant()} to {i.Options[i.At].ToLowerInvariant()}");
         }
     }
 
@@ -227,6 +256,7 @@ sealed partial class Launcher
             else { foreach (var i in Orders(x.deed switch { "volume" => "volume " + x.level, "shift" => $"volume {(x.level > 0 ? "up" : "down")} {Math.Abs(x.level)}", var d => d })) yield return i; yield break; }
         }
         var near = apps.Select(a => (a, s: Search.Score(a.Name, name), open: windows.Any(w => OpenWindows.Belongs(w, a)))).Where(a => a.s >= 450 && a.a.Name != "Winnow").ToList();
+        if (near.Count == 0 && x.deed != "open" && Named(name, true) is { } meant) near = [(meant, 450, windows.Any(w => OpenWindows.Belongs(w, meant)))]; // "mute spotfy"
         if (near.Count == 0) yield break;
         // For these it's most likely about something that's running.
         bool running = x.deed is "quit" or "mute" or "unmute" or "volume" or "shift";
@@ -247,6 +277,13 @@ sealed partial class Launcher
             "pin" => new() { Title = "Pin " + app.Name, Verb = "Pin", Run = () => { PinApp(app.Id, app.Name); return false; } },
             _ when cfg.Pins?.Contains(app.Id) != true => new() { Title = app.Name + " isn't pinned", Verb = "" },
             _ => new() { Title = "Unpin " + app.Name, Verb = "Unpin", Run = () => { Unpin(app.Id); Render(false); Say("Unpinned " + app.Name); return false; } }
+        };
+        string low = app.Name.ToLowerInvariant();
+        int? Now() => Audio.AppVolumes().FirstOrDefault(v => v.Path.Equals(app.Path, StringComparison.OrdinalIgnoreCase) || mine.Any(w => w.Path.Equals(v.Path, StringComparison.OrdinalIgnoreCase)) || Search.Score(app.Name, v.Name.ToLowerInvariant()) >= 600)?.Level;
+        if (item.Run != null) item.Back = x.deed switch
+        {
+            "quit" => () => "open " + low, "mute" => () => "unmute " + low, "unmute" => () => "mute " + low, "pin" => () => "unpin " + low, "unpin" => () => "pin " + low,
+            "volume" or "shift" => () => Now() is { } l ? $"{low} volume {l}" : null, _ => null
         };
         (item.Key, item.IconPath, item.Right) = ("app:" + x.deed, app.Path, "Action");
         yield return item;
@@ -287,10 +324,10 @@ sealed partial class Launcher
         }
         if (what == "Lock") { Native.LockWorkStation(); return; }
         // What's open may have changed since this was closed.
-        InBackground(OpenWindows.All, w =>
+        InBackground(() => (all: OpenWindows.All(), sounds: Audio.Outputs()), n =>
         {
-            windows = w;
-            if (Asked(what).FirstOrDefault(i => i.Run != null) is { } it) it.Run!(); else Notice.Show("Couldn't do it", t.Name);
+            (windows, outputs) = (n.all, n.sounds);
+            if (Act(what) is { } it) it.Run!(); else Notice.Show("Couldn't do it", t.Name);
         });
     }
 }

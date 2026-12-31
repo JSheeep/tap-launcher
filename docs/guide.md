@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md).
 
-**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [System](#system) · [Notes](#notes) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [Teach it](#teach-it) · [System](#system) · [Notes](#notes) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -43,6 +43,14 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **Actions:** `volume 30`, `turn volume down`, `mute`, `turn off hdr`, `120 hz`, `dark mode off`, `pause music`
 - **With an app:** `quit chrome`, `mute discord`, `spotify volume 40`, `pin figma`, `open steam`
 - **In your own words:** `make spotify a bit quieter`, `it's too loud`, `skip this song`, `stop showing recent files`, `bigger text`, `don't let me forget to call mom at 5`
+- **Two or more things:** `dark mode and volume 20`, `open spotify and discord`
+- **For a while:** `volume 30 for an hour`, `turn off notifications until 5pm`, `mute until i close steam`. It goes back by itself
+- **Taking it back:** `undo`, or `no, i meant discord`. Works for volume, mute, dark mode, HDR, settings, pins, timers and what you quit. `undo` reaches back an hour, a correction ten minutes
+- **Again and again:** `remind me every weekday at 9 to stretch`, `dark mode on every night at 8`. `reminders` shows them all
+- **When something happens:** `volume 20 while steam is open`. [More about that](#when-something-happens)
+- **Windows:** `put spotify on the left and discord on the right`, `move chrome to the other monitor`, `minimize everything`, `close everything except spotify`
+- **Files by date:** `the pdf i downloaded yesterday`, `screenshots from today`, `files i edited last week`. It looks at names and dates in your own folders, never inside the files
+- **Bills and percentages:** `split 84.50 three ways with 20% tip`, `50 is what percent of 200`, `average of 3, 5 and 10`
 - **About your PC:** `how much space is left`, `what's using my memory`, `how much battery does my mouse have`, `how long has my pc been on`, `what song is this`
 - **How your PC is doing:** `system`, `cpu temp`, `gpu usage`, `fan speed`. [More about that](#system)
 - **Finding a setting:** `how do i change my wallpaper`, `where are my bluetooth settings`
@@ -120,6 +128,23 @@ It works on text from anywhere too: select it and press Alt+Shift+4. Another lan
 - The languages come straight from Mozilla, which makes them for Firefox. Spanish comes with Winnow's releases on GitHub.
 - **All other languages** open in Google Translate, in your browser, once you press Enter. That does send Google your text.
 - It's the same kind of translation Firefox does: good for understanding something and for everyday messages. It makes mistakes, so have someone check anything medical, legal or otherwise important.
+
+## When something happens
+
+Say what should happen and when, in one sentence:
+
+- `volume 20 while steam is open` goes back when Steam closes
+- `unmute discord when spotify closes` happens every time
+- `next time i open chrome remind me to check my mail` happens once
+- `mute when my headphones disconnect` is about a sound output
+
+Type `rules` to see and remove them. An app counts as open while it has a window. `a game` stands for any game from Steam. Without rules, Winnow doesn't watch for any of this.
+
+## Teach it
+
+When Winnow finds nothing, choose **Teach Winnow what this means** at the bottom. Then type something it does know and pick it. From then on, your words do that. Type `not understood` to see what you taught it, and to make it forget.
+
+Winnow reads all of this with fixed rules on your PC. Nothing you type is sent anywhere for it. Typos and numbers in words are fine: `trun of hdr`, `volume thirty`.
 
 ## System
 

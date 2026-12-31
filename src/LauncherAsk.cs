@@ -51,12 +51,13 @@ sealed partial class Launcher
             var t = TimeSpan.FromMilliseconds(Environment.TickCount64);
             yield return Fact("On for " + (t.TotalDays >= 1 ? $"{(int)t.TotalDays} {((int)t.TotalDays == 1 ? "day" : "days")}{(t.Hours > 0 ? $" and {t.Hours} {(t.Hours == 1 ? "hour" : "hours")}" : "")}" : Timers.Words(TimeSpan.FromMinutes(Math.Max(1, Math.Floor(t.TotalMinutes))))), "Since it was last restarted", Glyphs.Clock);
         }
-        else if (Is(@"\bbattery\b.*\b(?:left|level|does|do|have|has|percent|is|low|full|dead|dying|empty)\b|\bis\b.*\bbattery\b|\b(?:much|check|which)\b.*\b(?:battery|charge)\b|\b(?:needs?|low on) charg\w*\b"))
+        else if (Is(@"\bbattery\b.*\b(?:left|level|does|do|have|has|percent|is|low|full|dead|dying|empty)\b|\bis\b.*\bbattery\b|\b(?:much|check|which)\b.*\b(?:battery|charge)\b|\b(?:needs?|low on) charg\w*\b|^(?:is|are) .+ charged$|\bhow charged\b"))
         {
             if (devices == null) LoadDevices(TimeSpan.Zero);
             // One that's named goes alone: "how much battery does my mouse have".
             var with = (devices ?? []).Where(d => d.Battery != null).ToList();
             var named = with.Where(d => (d.Name + " " + d.Kind).ToLowerInvariant().Split(' ').Any(w => w.Length > 3 && q.Contains(w))).ToList();
+            if (named.Count == 0 && with.Count > 0 && Regex.Match(q, @"\b(mouse|keyboard|headset|headphones|earbuds|controller|phone)\b") is { Success: true } kind) yield return Fact($"No {kind.Value} says how full it is", "These do", Glyphs.Battery);
             foreach (var d in (named.Count > 0 ? named : with.OrderBy(d => d.Battery).ToList()).Take(4)) { var it = DeviceItem(d); it.Key = "pc:" + it.Key; yield return it; }
             if (with.Count == 0) yield return Page(Devices, Glyphs.Battery, devices == null ? "Looking" : "None that say how full they are");
         }
@@ -97,6 +98,7 @@ sealed partial class Launcher
     void KeepMissed()
     {
         string s = missed;
+        filesAsked = "";
         missed = "";
         if (cfg.KeepMisses && s != "" && s == box.Text.Trim() && s != taken) InBackground(() => { Misses.Add(s); return true; }, _ => { });
     }
@@ -111,7 +113,7 @@ sealed partial class Launcher
             {
                 Key = "miss:" + text, Title = text, Glyph = Glyphs.Search, Right = times > 1 ? times + " times" : "", Gap = text == all[0].text, Verb = "Try it again",
                 Run = () => { Go(Home); box.Text = text; box.CaretIndex = text.Length; return false; },
-                More = [("Remove", () => { Misses.Remove(text); moved = true; Render(false); })]
+                More = [("Teach what it means", () => Teach(text)), ("Remove", () => { Misses.Remove(text); moved = true; Render(false); })]
             };
         if (all.Count > 0) yield return new() { Key = "miss:clear", Title = "Clear the list", Glyph = Glyphs.Cross, Gap = true, Verb = "Clear", Confirm = "Press Enter again to clear it", Run = () => { Misses.Clear(); Render(true); return false; } };
     }

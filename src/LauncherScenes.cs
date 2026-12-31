@@ -39,7 +39,7 @@ sealed partial class Launcher
         return new()
         {
             Key = "scene:" + s.Name, Learn = "scene:" + s.Name, Title = s.Name, Glyph = s.Glyph(), SceneOf = s, Right = "Scene", By = busy ? running!.Value.back ? "Putting it back" : "Setting up" : on ? "On now" : "",
-            ChipsDone = busy ? running!.Value.back ? 0 : running.Value.done : on ? int.MaxValue : 0, Verb = on ? "Put it back" : "Start", Run = () => { if (on) PutBack(); else StartScene(s); return false; }
+            ChipsDone = busy ? running!.Value.back ? 0 : running.Value.done : on ? int.MaxValue : 0, Verb = on ? "Put it back" : "Start", Back = on || !s.HasSettings ? null : () => "put the scene back", Run = () => { if (on) PutBack(); else StartScene(s); return false; }
         };
     }
 
