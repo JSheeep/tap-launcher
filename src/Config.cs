@@ -90,6 +90,7 @@ sealed class Config
     public Dictionary<string, string> ClipSkip { get; set; } = new(); // programs it leaves out, and what they're called
     public int ClipKeys { get; set; }
     public City? City { get; set; }                  // for the weather
+    public bool Follow { get; set; }                 // that city is wherever this PC is
     public bool? Celsius { get; set; }               // null is what's usual in this country
     public List<Snip> Snips { get; set; } = new();   // letters that turn into text
     public int CoverColors { get; set; } // 2 is off. 0 and 1 used to be different looks

@@ -47,6 +47,13 @@ sealed partial class Launcher
             }
             if (city == null) yield break; // not a place, so it's about something else
         }
+        else if (cfg.Follow && DateTime.UtcNow - foundAt > TimeSpan.FromMinutes(30) && skyFailed != "here")
+        {
+            Fetch("here", Locate);
+            yield return Wait("Finding where you are");
+            yield break;
+        }
+        city = ask.Place == "" ? cfg.City : city;
         if (city == null)
         {
             yield return new() { Key = "wx", Title = "Choose your city for the weather", By = "Only once, without an account", Glyph = Weather.Glyph(2), Verb = "Choose", Run = () => { thenAsk = text; Go(CityPage); return false; } };
@@ -69,6 +76,55 @@ sealed partial class Launcher
         }
     }
 
+    // ---------- where you are ----------
+    DateTime foundAt;
+    string hereSays = ""; // what's going on with it, on the page where you turn it on
+
+    /// Where the PC is now. When that doesn't work, the last place is still a good guess.
+    async System.Threading.Tasks.Task Locate()
+    {
+        try { cfg.City = await Here.Find(); cfg.Save(); foundAt = DateTime.UtcNow; }
+        catch (Exception ex) when (cfg.City != null) { Log.Write("location: " + ex.Message); foundAt = DateTime.UtcNow; }
+    }
+
+    async void FollowMe()
+    {
+        hereSays = "Finding where you are";
+        menuOpen = true; // Windows may come to the front to ask you
+        Render(false);
+        try
+        {
+            cfg.City = await Here.Find();
+            (cfg.Follow, foundAt, hereSays) = (true, DateTime.UtcNow, "");
+            cfg.Save();
+        }
+        catch (UnauthorizedAccessException) { hereSays = "no"; }
+        catch (Exception ex) { Log.Write("location", ex); hereSays = "Windows couldn't find it. Type your city instead"; }
+        finally
+        {
+            if (open) { Activate(); box.Focus(); }
+            Motion.Soon(() => { menuOpen = false; if (open && !IsActive) Dismiss(false); }, 400);
+        }
+        if (!open || view != CityPage) return;
+        if (cfg.Follow && hereSays == "" && cfg.City is { } c)
+        {
+            if (thenAsk != "") { Chosen(); return; }
+            Say("Found " + c.Name);
+        }
+        Render(false);
+    }
+
+    /// On to what you asked, or back to the page.
+    void Chosen()
+    {
+        string ask = thenAsk;
+        thenAsk = "";
+        if (ask == "") { Go(CityPage); Say("Saved. Type “weather” to see it"); return; }
+        Go(Home);
+        box.Text = ask;
+        box.CaretIndex = ask.Length;
+    }
+
     // ---------- your city ----------
     List<City>? cities;
     string citiesFor = "";
@@ -78,12 +134,19 @@ sealed partial class Launcher
         string q = box.Text.Trim();
         if (q.Length < 2)
         {
+            bool finding = hereSays.StartsWith("Finding");
+            yield return new()
+            {
+                Key = "city:here", Title = "Use my location", By = hereSays == "no" ? "Windows isn't sharing it" : hereSays, Glyph = Glyphs.Target, Switch = cfg.Follow, Verb = cfg.Follow ? "Turn off" : "Turn on",
+                Run = finding ? null : () => { if (cfg.Follow) { cfg.Follow = false; cfg.Save(); moved = true; Render(false); } else FollowMe(); return false; }
+            };
+            if (hereSays == "no") yield return new() { Key = "city:allow", Title = "Allow it in Windows", Right = "Windows settings", Glyph = Glyphs.Gear, Run = () => { hereSays = ""; return Shell.Open("ms-settings:privacy-location"); } };
             if (cfg.City is { } now)
             {
-                yield return new() { Key = "city:now", Title = now.Name, By = now.Region, Glyph = Glyphs.Check, Right = "Now", Verb = "" };
-                yield return new() { Key = "city:forget", Title = "Forget it", Glyph = Glyphs.Trash, Verb = "Forget", Run = () => { cfg.City = null; cfg.Save(); Render(false); return false; } };
+                yield return new() { Key = "city:now", Title = now.Name, By = now.Region, Glyph = Glyphs.Check, Right = cfg.Follow ? "Where you are" : "Now", Gap = true, Verb = "" };
+                yield return new() { Key = "city:forget", Title = "Forget it", Glyph = Glyphs.Trash, Verb = "Forget", Run = () => { (cfg.City, cfg.Follow) = (null, false); cfg.Save(); Render(false); return false; } };
             }
-            yield return new() { Key = "city:how", Title = "Type your city or ZIP code", Glyph = Glyphs.Info, By = "Forecasts come from Open-Meteo, which only gets the place", Verb = "", Gap = cfg.City != null };
+            yield return new() { Key = "city:how", Title = "Or type your city or ZIP code", Glyph = Glyphs.Info, By = "Forecasts come from Open-Meteo, which only gets the place", Verb = "", Gap = cfg.City != null };
             yield break;
         }
         string key = "city " + q;
@@ -99,14 +162,9 @@ sealed partial class Launcher
                 Key = $"city:{c.Lat},{c.Lon}", Title = c.Name, By = c.Region, Glyph = "M12 21c5-6 7-8 7-11a7 7 0 0 0-14 0c0 3 2 5 7 11zM12 8a2 2 0 1 0 0 4a2 2 0 0 0 0-4", Verb = "Choose",
                 Run = () =>
                 {
-                    cfg.City = c;
+                    (cfg.City, cfg.Follow, hereSays) = (c, false, "");
                     cfg.Save();
-                    string ask = thenAsk;
-                    thenAsk = "";
-                    if (ask == "") { Go(CityPage); Say("Saved. Type “weather” to see it"); return false; }
-                    Go(Home);
-                    box.Text = ask;
-                    box.CaretIndex = ask.Length;
+                    Chosen();
                     return false;
                 }
             };

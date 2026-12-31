@@ -18,6 +18,7 @@ It listens to the keyboard to notice the Windows key and your own shortcuts. If 
 | You download a language | GitHub or Mozilla | Which language |
 | You type a currency | Frankfurter | Nothing about the amount: it gets the whole list of rates, at most once a day |
 | You ask about the weather, or look up a city | Open-Meteo | The place you typed, or your city, rounded to about a kilometer |
+| You turned on **Use my location**, and ask about the weather | Windows' location service, then Open-Meteo | Windows finds your location its own way. Open-Meteo gets it rounded to about a kilometer |
 | You add a task to Todoist | Todoist | The task, with the key you gave |
 | You search the web, or ask Claude, ChatGPT or another service | Your browser or that app | What you typed |
 

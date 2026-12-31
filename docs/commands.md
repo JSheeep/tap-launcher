@@ -158,7 +158,7 @@ Turns a time in one place into another, or tells you the time there now.
 
 ### See the weather
 
-The forecast for your city, or anywhere you name. It asks for your city once.
+The forecast for your city, or anywhere you name. It asks for your city once, or uses your location.
 
 `weather` · `do i need an umbrella tomorrow` · `weather in tokyo this weekend` · `weather this week` · `when is sunset`
 

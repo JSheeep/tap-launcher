@@ -149,6 +149,13 @@ static class Check
         catch (Exception ex) { Say("backup", false, ex.ToString()); }
         foreach (var (typed, home, want) in new[] { ("100 usd", "USD", "100 USD EUR"), ("50 eur", "EUR", "50 EUR USD"), ("€40", "USD", "40 EUR USD"), ("100 usd in usd", "USD", "-"), ("5 yen", "USD", "5 JPY USD") })
             Say("money " + typed, (Money.Read(typed, home) is { } mo ? $"{mo.n} {mo.from} {mo.to}" : "-") == want, Money.Read(typed, home)?.ToString() ?? "-");
+        foreach (var (lat, lon, want) in new[] { (40.822, -73.988, "Cliffside Park, New Jersey, United States"), (48.857, 2.352, "Paris"), (35.68, 139.69, "Tokyo"), (0.5, -140.0, "Your location"), (-17.8, 179.0, "") })
+        {
+            var timed = System.Diagnostics.Stopwatch.StartNew();
+            var near = Towns.Near(lat, lon);
+            Say($"town {lat} {lon}", want == "" || $"{near.Name}, {near.Region}".StartsWith(want), $"{near.Name}, {near.Region} in {timed.ElapsedMilliseconds} ms");
+        }
+        try { var here = System.Threading.Tasks.Task.Run(() => Here.Find()); report.Add("info here: " + (here.Wait(55_000) ? here.Result.Name + ", " + here.Result.Region : "no answer in time, " + SystemLink.LastState)); } catch (Exception ex) { report.Add("info here: " + (ex.InnerException ?? ex).GetType().Name + " " + (ex.InnerException ?? ex).Message); }
         string page = System.IO.Path.Combine("docs", "commands.md");
         if (File.Exists(page)) Say("commands page", File.ReadAllText(page).ReplaceLineEndings("\n") == Catalog.Page(), "docs/commands.md says the same as the app");
         File.WriteAllText(System.IO.Path.Combine(folder, "commands.md"), Catalog.Page());

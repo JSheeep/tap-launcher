@@ -3,6 +3,9 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.50.0 (Dec 31, 2026)
+- The weather where you are, if you turn on Use my location: `weather city`
+
 ## 0.49.0 (Dec 31, 2026)
 - Quitting Winnow itself now asks once more: `quit winnow`
 - Claude and ChatGPT by name, in your browser if there's no app: `chatgpt`

@@ -708,6 +708,7 @@ sealed partial class Launcher : Window
         Render(true);
         LoadState();
         if (to == BackupPage) toRestore = null;
+        if (to == CityPage && !hereSays.StartsWith("Finding")) hereSays = "";
         if (to == CleanUp) { (inBin, inTemp) = (null, null); Weigh(); }
         box.Focus();
     }

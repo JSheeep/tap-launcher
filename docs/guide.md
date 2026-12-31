@@ -182,7 +182,9 @@ Enter copies one. Ctrl+K checks it off, edits it or deletes it. They're lines in
 
 ## Weather
 
-Type `weather`. The first time, choose your city by name or ZIP code. After that you can ask things like `weather friday`, `weather at 5pm`, `will it rain tomorrow`, `do i need a jacket`, `when is sunset` or `weather this week`, and add any other place: `temperature in miami`.
+Type `weather`. The first time, choose your city by name or ZIP code, or turn on **Use my location**. After that you can ask things like `weather friday`, `weather at 5pm`, `will it rain tomorrow`, `do i need a jacket`, `when is sunset` or `weather this week`, and add any other place: `temperature in miami`.
+
+**Use my location** asks Windows where your PC is when you ask about the weather, at most every half hour. It's off until you turn it on, and location has to be on in Windows too. On Wi-Fi it's usually right. A PC with a cable can be off by a town or more, so the place it found is always beside the forecast. The town's name comes from a list inside Winnow, so nobody is asked what's near you.
 
 Forecasts come from [Open-Meteo.com](https://open-meteo.com) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), only when you ask, and last twenty minutes. It gets the place, rounded to about a kilometer, and like any site it sees your internet address. Change the city or switch to Celsius under **Weather city** and **Weather units** in Settings. Don't rely on it for storm warnings.
 
