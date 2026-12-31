@@ -56,10 +56,14 @@ static class Check
             string to = System.IO.Path.Combine(folder, sound ? "sound.mp4" : "quiet.mp4");
             bool made = false;
             var r = new Recorder(new() { L = all.L, T = all.T, R = Math.Min(all.R, all.L + 801), B = Math.Min(all.B, all.T + 601) }, sound, to, ok => made = ok);
-            Thread.Sleep(3000);
+            // The first one waits for Windows to load its video parts, which can take a slow machine a few seconds.
+            var starting = System.Diagnostics.Stopwatch.StartNew();
+            while (r.Frames == 0 && starting.ElapsedMilliseconds < 15000) Thread.Sleep(10);
+            long after = starting.ElapsedMilliseconds;
+            Thread.Sleep(2500);
             r.Wait();
             long size = File.Exists(r.Path) ? new FileInfo(r.Path).Length : 0;
-            Say(sound ? "video with sound" : "video", made && size > 1000, $"{size} bytes, {r.Length.TotalSeconds:0.0} s, {r.Frames} pictures, {System.IO.Path.GetFileName(r.Path)}");
+            Say(sound ? "video with sound" : "video", made && size > 1000 && r.Frames > 20, $"started after {after} ms, {size} bytes, {r.Length.TotalSeconds:0.0} s, {r.Frames} pictures, {System.IO.Path.GetFileName(r.Path)}");
         }
         if (File.Exists(@"tools\sentences.txt"))
         {
