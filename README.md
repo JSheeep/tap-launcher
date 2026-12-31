@@ -36,7 +36,7 @@ Windows may warn that it doesn't recognize the app, because the installer isn't 
 | `shut down in 90 min`, `mute discord` | Plain sentences, now or later. The row says exactly what will happen |
 | Alt+Shift+1 | Screenshot a window or an area, copy its text, or record it |
 | Alt+Shift+4 | Use the text you've selected, anywhere |
-| `tips` | What else it can do |
+| `?` | Everything it can do, in one list, and your own commands |
 | Ctrl+Esc | The regular Start menu, always |
 
 It can also take the taskbar's place, tray icons included: turn on **Replace the taskbar** in Settings.

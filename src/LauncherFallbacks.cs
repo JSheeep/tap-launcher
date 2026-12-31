@@ -18,7 +18,7 @@ sealed partial class Launcher
     ];
 
     /// Each of them, also the ones that are off. Your own come from Shortcuts.
-    List<(string id, string name)> AllFallbacks() => [("web", Array.Find(Engines, e => e.url == cfg.WebSearch).name ?? "Web search"), .. askers.Select(a => (a.id, a.name)), .. cfg.TodoistKey != "" ? [("todoist", "Todoist")] : Array.Empty<(string, string)>(), .. cfg.Shortcuts.Where(s => s.Link.Contains("%s")).Select(s => ("s:" + s.Word, s.Name))];
+    List<(string id, string name)> AllFallbacks() => [("web", Array.Find(Engines, e => e.url == cfg.WebSearch).name ?? "Web search"), .. askers.Select(a => (a.id, a.name)), .. cfg.TodoistKey != "" ? [("todoist", "Todoist")] : Array.Empty<(string, string)>(), .. cfg.Shortcuts.Where(s => s.Link.Contains("%s") && Own.Kind(s.Link) == "web").Select(s => ("s:" + s.Word, s.Name))];
 
     List<(string id, string name)> ChosenFallbacks() { var all = AllFallbacks(); return cfg.Fallbacks.Select(id => all.FirstOrDefault(a => a.id == id)).Where(a => a.id != null).ToList(); }
 
@@ -68,7 +68,7 @@ sealed partial class Launcher
             };
             if (!used) first = false;
         }
-        yield return new() { Key = "use:add", Title = "Add your own", Right = "A link with %s for your words", Glyph = Glyphs.Plus, Gap = true, Verb = "Add", Run = () => { Go(AddLink); return false; } };
+        yield return new() { Key = "use:add", Title = "Add your own", Right = "A link with %s for your words", Glyph = Glyphs.Plus, Gap = true, Verb = "Add", Run = () => { newLink = oldWord = ""; Go(AddLink); return false; } };
     }
 
     void MoveSorted(int from, int to) { if (view == Fallbacks) MoveFallback(from, to); else MoveTrayRest(from, to); }

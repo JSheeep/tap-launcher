@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md).
 
-**On this page:** [Keys](#keys) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [Teach it](#teach-it) · [System](#system) · [Notes](#notes) · [Weather](#weather) · [Clipboard](#clipboard) · [Text shortcuts](#text-shortcuts) · [Window layouts](#window-layouts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [All commands](#all-commands) · [Your own commands](#your-own-commands) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [Teach it](#teach-it) · [System](#system) · [Notes](#notes) · [Weather](#weather) · [Clipboard](#clipboard) · [Text shortcuts](#text-shortcuts) · [Window layouts](#window-layouts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -25,6 +25,26 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 | Ctrl+Esc | The regular Start menu, always |
 
 If Winnow isn't running, the Windows key opens the Start menu as usual.
+
+## All commands
+
+Type `?`, or click the light bulb at the bottom, to see everything Winnow can do. Type there to search it. Enter puts the example in the search box, so you can see what it would do and change it first. Nothing happens until you press Enter again.
+
+You don't have to go there, though. Type part of what you want, like `mortgage` or `split`, and Winnow suggests a command that fits.
+
+## Your own commands
+
+Give something a name, then type that name to do it. Type `add your own command`, say what it should do, and what to call it. It can be:
+
+- **A link:** `meet.google.com/abc-defg-hij`
+- **A file, folder, program or script:** choose it, or paste where it is. Options work too: `ipconfig /flushdns`
+- **Anything Winnow does:** `volume 20 and open spotify`
+
+Put `%s` where you want to add words of your own. With `github.com/search?q=%s` named `code`, you'd type `code winnow`. It works for scripts and sentences as well.
+
+Type `your commands` to see them all. Ctrl+K renames, changes or removes one. A script can also run without a window there. Winnow then tells you when it ends with an error, or when it's done after more than a few seconds.
+
+PowerShell scripts you downloaded only run if you've unblocked them, or if they're signed. A name of your own goes before anything else Winnow knows by that name.
 
 ## Type these
 
@@ -57,8 +77,8 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 - **About your PC:** `how much space is left`, `what's using my memory`, `how much battery does my mouse have`, `how long has my pc been on`, `what song is this`
 - **How your PC is doing:** `system`, `cpu temp`, `gpu usage`, `fan speed`. [More about that](#system)
 - **Finding a setting:** `how do i change my wallpaper`, `where are my bluetooth settings`
-- **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `site searches`, `sound`, `display`, `devices`
-- **Tips:** `tips` for a short list of what Winnow can do, and `tour` to see the welcome again
+- **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `your commands`, `sound`, `display`, `devices`
+- **All commands:** `?` for everything Winnow can do, with an example of each. [More about that](#all-commands). `tour` shows the welcome again
 - **What's new:** `what's new` for what changed in every version, also in Settings
 - **Capture:** `screenshot`, `select text`, `record`, `pick a color`
 - **Bring back or unplug:** `reopen` for what you closed, `eject` for a USB drive or a card
@@ -98,7 +118,7 @@ Type a few letters of an app and press Tab. Its name moves into the search box, 
 
 It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call the dentist tomorrow`, `event lunch Friday 1pm`.
 
-**Site searches** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. Add your own under **Site searches** (type `sites`), with `%s` in the link where your words go.
+**Site searches** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. You can add [your own](#your-own-commands).
 
 ### When it doesn't understand
 

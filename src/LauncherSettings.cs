@@ -58,8 +58,8 @@ sealed partial class Launcher
         page = SearchPage;
         Add(new() { Key = Fallbacks, Title = Fallbacks, Glyph = Glyphs.Search, Right = string.Join(", ", ChosenFallbacks().Select(f => f.name)), Verb = "Open", Opens = true, Run = () => { Go(Fallbacks); return false; } }, "web search engine google duckduckgo bing brave startpage fallback commands ask claude chatgpt gpt perplexity gemini grok copilot ai question else");
         var sites = Page(Links, Glyphs.Link, "");
-        sites.Right = string.Join(", ", cfg.Shortcuts.Take(3).Select(s => s.Word)) + (cfg.Shortcuts.Count > 3 ? "…" : "");
-        Add(sites, "shortcuts links quicklinks keywords websites add");
+        sites.Right = string.Join(", ", cfg.Shortcuts.OrderBy(s => s.Given).Take(3).Select(s => s.Word)) + (cfg.Shortcuts.Count > 3 ? "…" : "");
+        Add(sites, "shortcuts links quicklinks keywords websites site searches add own custom scripts");
         int[] days = [-1, 0, 1, 7, 30];
         // What that lets go of is only gone once you close Winnow, so going past "Off" on the way to another one does no harm.
         Add(Choice("Keep what you copy", Glyphs.Clip, ["Off", "Until Winnow quits", "For a day", "For a week", "For a month"], cfg.KeepClips ? Array.IndexOf(days, cfg.ClipDays) : 0, i =>
@@ -112,7 +112,7 @@ sealed partial class Launcher
         foreach (var item in SettingsOn(Options)) yield return item;
         yield return Page(LookPage, Glyphs.Picture, "Colors, icons and what shows", true);
         yield return Page(WindowsPage, Glyphs.Windows, "Win key, alerts");
-        yield return Page(SearchPage, Glyphs.Search, "Web and AI, sites, clipboard");
+        yield return Page(SearchPage, Glyphs.Search, "Web and AI, your commands, clipboard");
         yield return Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys");
         yield return UpdateItem();
         yield return NewsPage();
