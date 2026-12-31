@@ -15,7 +15,7 @@ static class Program
         if (args.Contains("--quit")) { StopRunning(); return 0; }
         if (args is ["--check", var folder]) return Check.Run(folder);
         if (args is ["--guard", var pid] && int.TryParse(pid, out int main)) return Keeper.Run(main);
-        if (args.Contains("--restore")) { Taskbar.Rescue(true); return 0; } // before it's uninstalled
+        if (args.Contains("--restore")) { Taskbar.Rescue(true); Popups.Return(Config.Load().HidPopups); return 0; } // before it's uninstalled
         if (args is ["--end", var programs]) { End(programs); return 0; }
         using var one = new Mutex(true, "Winnow.Single", out bool first);
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Winnow.Show");
@@ -71,7 +71,7 @@ static class Program
         try { Config.RepairStartup(); } catch (Exception ex) { Log.Write("startup entry", ex); }
         new Thread(() => { while (show.WaitOne()) app.Dispatcher.BeginInvoke(() => w.Open()); }) { IsBackground = true }.Start();
         if (!quiet) app.Dispatcher.BeginInvoke(() => w.Start(updated), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        app.Exit += (_, _) => { Keeper.Leave(); w.FinishRecording(); Taskbar.Return(true); Tray.Stop(); };
+        app.Exit += (_, _) => { Keeper.Leave(); w.FinishRecording(); w.LendPopups(); Taskbar.Return(true); Tray.Stop(); };
         int code = app.Run();
         GC.KeepAlive(key);
         GC.KeepAlive(start);

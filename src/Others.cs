@@ -119,6 +119,16 @@ static class Others
         catch (Exception ex) { Log.Write("tab " + ex.GetType().Name); }
     }
 
+    /// The tab a song or video is playing in, going by its title.
+    public static Tab? Playing(List<Tab> tabs, string title, string artist)
+    {
+        static string Bare(string s) => System.Text.RegularExpressions.Regex.Replace(s, @"\s+", " ").Trim();
+        title = Bare(title);
+        if (title.Length < 3) return null;
+        var found = tabs.Where(t => Bare(t.Page != "" ? t.Page : t.Title).Contains(title, StringComparison.OrdinalIgnoreCase)).ToList();
+        return found.FirstOrDefault(t => artist != "" && (t.Page + t.Title).Contains(artist, StringComparison.OrdinalIgnoreCase)) ?? found.FirstOrDefault();
+    }
+
     static bool There(Tab t) => OpenWindows.TitleOf(t.Window) is var now && (now.StartsWith(t.Page, StringComparison.Ordinal) || now.StartsWith(t.Title, StringComparison.Ordinal));
 
     /// The browser finds a tab by itself with % and its address in the address bar, and opens the folder it's in. Zen only does that within a space, and ` with a name goes to another one.
@@ -130,28 +140,39 @@ static class Others
         if (!Front() || There(t)) return;
         if (t.Url.Length < 1000)
         {
+            using var curtain = Curtain.Over(t.Window); // nobody needs to watch it type
             string find = "% " + t.Url;
             // Which space is showing may be a few seconds old, so when one order fails, the other gets a turn.
             if (!t.Away && Say(find)) return;
-            if (t.Space != "" && (Say("` " + t.Space) && There(t) || Say(find))) return;
+            if (t.Space != "" && (Try("` " + t.Space, 350, 500) && There(t) || Say(find))) return;
             if (!Front()) return; // someone went on to something else
         }
         Shell.Open(t.Of.Path, false, "\"" + t.Url.Replace("\"", "%22") + "\"");
 
+        bool HasCaret()
+        {
+            var g = new GuiInfo { size = Marshal.SizeOf<GuiInfo>() };
+            return GetGUIThreadInfo(Native.GetWindowThreadProcessId(t.Window, out _), ref g) && g.caret != IntPtr.Zero;
+        }
         static void Tap(ushort key) => Native.Send(Native.Key(key, false), Native.Key(key, true));
 
         // True once the window shows something else.
-        bool Say(string what)
+        bool Say(string what) => Try(what, 280, 500) || Front() && (There(t) || Try(what, 650, 1200));
+
+        bool Try(string what, int look, int wait)
         {
+            bool caret = HasCaret();
             string was = OpenWindows.TitleOf(t.Window);
             Native.Send(Native.Key(0x11, false), Native.Key(0x4C, false), Native.Key(0x4C, true), Native.Key(0x11, true)); // Ctrl+L
-            Thread.Sleep(250);
+            // Its address bar is ready once there's a caret, unless there was one in the page already.
+            for (int i = 0; i < 25 && (caret || !HasCaret()); i++) Thread.Sleep(10);
+            Thread.Sleep(20);
             if (!Front()) return false;
             Native.Send(what.SelectMany(c => new[] { Native.Letter(c, false), Native.Letter(c, true) }).ToArray());
-            Thread.Sleep(600); // while it looks
+            Thread.Sleep(look); // while it looks
             if (!Front()) return false;
             Tap(0x0D);
-            for (int i = 0; i < 24 && Front(); i++) { Thread.Sleep(50); if (OpenWindows.TitleOf(t.Window) != was) { Thread.Sleep(150); return true; } }
+            for (int i = 0; i < wait / 20 && Front(); i++) { Thread.Sleep(20); if (OpenWindows.TitleOf(t.Window) != was) { Thread.Sleep(120); return true; } }
             if (There(t)) return true;
             if (Front()) { Tap(0x1B); Tap(0x1B); Thread.Sleep(150); } // or what's typed next lands in what's still open
             return false;

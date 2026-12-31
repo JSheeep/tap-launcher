@@ -309,7 +309,7 @@ sealed partial class Launcher : Window
         };
         lookOut.Tick += (_, _) => { if (cfg.AsTaskbar && !lent) Taskbar.Remove(); KeepUpToDate(); if (cfg.BatteryAlerts && !open) LoadDevices(TimeSpan.FromMinutes(4)); };
         lookOut.Start();
-        closedFor.Tick += (_, _) => { closedFor.Stop(); Translation.LetGo(); GiveBack(); };
+        closedFor.Tick += (_, _) => { closedFor.Stop(); Translation.LetGo(); Emoji.Forget(); GiveBack(); };
         closedFor.Start();
         link.Media += m => Dispatcher.BeginInvoke(() => ShowMedia(m));
 
@@ -479,6 +479,7 @@ sealed partial class Launcher : Window
             backdrop.Animate = cfg.Animate;
             link.Watch();
             LoadState();
+            if (cfg.News > 0 && toastWatch == null) FollowToasts(false); // it may be allowed by now
             if (apps.Count == 0 || DateTime.Now - appsAt > TimeSpan.FromSeconds(20)) LoadApps();
             Show();
             tick.Start();
@@ -663,7 +664,20 @@ sealed partial class Launcher : Window
         InBackground(() => OpenWindows.Playing(m.Source, m.Title, known), h =>
         {
             if (!open) return;
-            if (h != IntPtr.Zero) { OpenWindows.Focus(h); Dismiss(false); return; }
+            if (h != IntPtr.Zero)
+            {
+                OpenWindows.Focus(h);
+                Dismiss(false);
+                var (fox, other) = (cfg.FoxTabs, cfg.FindTabs);
+                InBackground(() =>
+                {
+                    // It may be in another tab than the one that's showing.
+                    if (OpenWindows.All().FirstOrDefault(w => w.Handle == h) is { } w && Others.Browser(w) && !w.Title.Contains(m.Title, StringComparison.OrdinalIgnoreCase)
+                        && Others.Playing(Others.Tabs([w], fox, other), m.Title, m.Artist) is { } tab) Others.Go(tab);
+                    return true;
+                }, _ => { });
+                return;
+            }
             // No window, like Spotify closed to the tray: open the app itself.
             string exe = System.IO.Path.GetFileNameWithoutExtension(m.Source);
             var app = known.FirstOrDefault(a => a.Id.Equals(m.Source, StringComparison.OrdinalIgnoreCase)) ?? known.FirstOrDefault(a => a.Name.Equals(exe, StringComparison.OrdinalIgnoreCase));
@@ -1347,10 +1361,11 @@ sealed partial class Launcher : Window
         {
             if (media != null && cfg.ShowMusic) res.Add(new() { Key = "media", Title = media.Title, By = media.Artist, IsMedia = true, Verb = "Open app", Run = () => { OpenPlaying(); return false; } });
             foreach (var t in cfg.Timers) res.Add(TimerItem(t));
+            res.AddRange(ToastRows());
             if (cfg.AsTaskbar)
             {
                 // The pins that aren't open, as icons, so what is open has the room.
-                foreach (var a in ListPins()) { var i = AppItem(a); i.Cell = true; res.Add(i); }
+                foreach (var a in ListPins()) { var i = AppItem(a); i.Cell = true; if (unread.Count > 0 && res.Count > 0 && !res[^1].Cell) i.Heading = "Pinned"; res.Add(i); }
                 int first = res.Count;
                 res.AddRange(OpenRows());
                 if (res.Count > first) res[first].Heading = "Open";
@@ -1462,7 +1477,7 @@ sealed partial class Launcher : Window
         else if (view == CleanUp) res.AddRange(CleanRows());
         else if (view == WhatsNew) res.AddRange(News());
         else if (view == ReportPage) res.AddRange(ReportRows());
-        else if (view == MissedPage) res.AddRange(MissedRows());
+        else if (view == MissedPage) res.AddRange(ToastRows());
         else
         {
             res.AddRange((devices ?? []).Select(DeviceItem));

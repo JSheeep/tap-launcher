@@ -56,10 +56,14 @@ static class Check
             string to = System.IO.Path.Combine(folder, sound ? "sound.mp4" : "quiet.mp4");
             bool made = false;
             var r = new Recorder(new() { L = all.L, T = all.T, R = Math.Min(all.R, all.L + 801), B = Math.Min(all.B, all.T + 601) }, sound, to, ok => made = ok);
-            Thread.Sleep(3000);
+            // The first one waits for Windows to load its video parts, which can take a slow machine a few seconds.
+            var starting = System.Diagnostics.Stopwatch.StartNew();
+            while (r.Frames == 0 && starting.ElapsedMilliseconds < 15000) Thread.Sleep(10);
+            long after = starting.ElapsedMilliseconds;
+            Thread.Sleep(2500);
             r.Wait();
             long size = File.Exists(r.Path) ? new FileInfo(r.Path).Length : 0;
-            Say(sound ? "video with sound" : "video", made && size > 1000, $"{size} bytes, {r.Length.TotalSeconds:0.0} s, {r.Frames} pictures, {System.IO.Path.GetFileName(r.Path)}");
+            Say(sound ? "video with sound" : "video", made && size > 1000 && r.Frames > 20, $"started after {after} ms, {size} bytes, {r.Length.TotalSeconds:0.0} s, {r.Frames} pictures, {System.IO.Path.GetFileName(r.Path)}");
         }
         if (File.Exists(@"tools\sentences.txt"))
         {
@@ -72,6 +76,18 @@ static class Check
             catch (Exception ex) { report.Add("info newest: " + ex.Message); }
         try { var r = System.Threading.Tasks.Task.Run(Money.Fetch).GetAwaiter().GetResult(); report.Add($"info rates: {r.PerDollar.Count} of {r.Date}, 150 CNY is {Money.Show(150 / r.PerDollar["CNY"], "USD")}, missing {string.Join(" ", Money.Codes.Where(c => !r.PerDollar.ContainsKey(c)))}"); }
         catch (Exception ex) { report.Add("info rates: " + ex.Message); }
+        {
+            var reader = new SystemLink();
+            using var heard = new ManualResetEventSlim();
+            reader.MayReadToasts(may => { report.Add("info notifications allowed: " + may); if (!may) heard.Set(); });
+            reader.ReadToasts(all => { report.Add($"info notifications: {(all == null ? "none given" : string.Join(" / ", all.Select(t => $"{t.Id} {t.App} [{t.AppId}] {t.Title}: {t.Text} at {t.At:HH:mm:ss}")))}"); heard.Set(); });
+            heard.Wait(8000);
+        }
+        {
+            var of = new OpenWindow(0, "x", "Zen", "zen.exe");
+            var tabs = new[] { ("Inbox", "Inbox (3)"), ("Yours", "(12) Night Drive  Live Set - YouTube"), ("", "Night Drive by Cavern - Tidal") }.Select(t => new Others.Tab(0, t.Item1, null, of, "https://a.example/" + t.Item1, t.Item2)).ToList();
+            Say("the tab that's playing", Others.Playing(tabs, "night drive live set", "Someone")?.Title == "Yours" && Others.Playing(tabs, "Night Drive", "Cavern")?.Title == "" && Others.Playing(tabs, "Another", "") == null);
+        }
         var noon = new DateTime(2026, 12, 29, 12, 0, 0);
         var east = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
         string lost = string.Join(", ", Dates.Places.Where(p => Dates.Elsewhere("time in " + p, noon, east) == null));
@@ -143,10 +159,10 @@ static class Check
         var sheet = new RenderTargetBitmap(640, 640, 96, 96, PixelFormats.Pbgra32);
         sheet.Render(all);
         File.WriteAllBytes(System.IO.Path.Combine(folder, "icons.png"), Shot.Png(sheet));
-        // A tile fills more of the space than the loose parts do.
+        // A tile fills more of the space than the loose parts do. An icon that's in one piece never gets one.
         string got = "";
-        foreach (var (tone, _) in rows) foreach (var icon in new[] { white, black }) got += Pixels(tone.Paint(icon)).Count(p => p.a > 200) > 13000 ? "tile " : "plain ";
-        say("app icons in one color", got == "tile tile plain plain tile tile plain plain ", got);
+        foreach (var (tone, _) in rows) foreach (var icon in new[] { white, black, round }) got += Pixels(tone.Paint(icon)).Count(p => p.a > 200) > 13000 ? "tile " : "plain ";
+        say("app icons in one color", got == string.Concat(System.Linq.Enumerable.Repeat("tile tile plain ", 4)), got);
     }
 
     static void Everyday(string folder, Action<string, bool, string> say)
@@ -159,6 +175,12 @@ static class Check
         foreach (var s in Emoji.All.Where(s => !s.Symbol).Take(300))
             if (Emoji.Picture(s.Text, 36) is not { } p || !Pixels(p).Any(x => x.a > 0)) blank++;
         say("emoji", fire != null && (colored = Pixels(fire).Count(x => x.a > 200 && x.r > x.b + 80)) > 200 && blank == 0, $"{Emoji.All.Count} in all, {colored} warm pixels in fire, {blank} of 300 blank, first {first} ms, 300 in {clock.ElapsedMilliseconds} ms");
+        using (var each = new CountdownEvent(300))
+        {
+            clock.Restart();
+            foreach (var s in Emoji.All.Where(s => !s.Symbol).Take(300)) Emoji.Ask(s.Text, 37, () => { lock (each) if (!each.IsSet) each.Signal(); });
+            say("emoji in the background", each.Wait(20000), $"300 in {clock.ElapsedMilliseconds} ms with {Environment.ProcessorCount} processors");
+        }
         if (fire != null) File.WriteAllBytes(System.IO.Path.Combine(folder, "emoji.png"), Shot.Png(fire));
 
         // The symbols are ordinary text, in Winnow's font or whichever Windows finds for them.

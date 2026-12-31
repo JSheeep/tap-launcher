@@ -41,9 +41,11 @@ sealed partial class Launcher
     void ListenForCalls()
     {
         Wants.Start(hwnd);
-        Wants.Changed += () => { calls.RemoveWhere(h => !Wants.Has(h)); called |= !open; Refresh(open && view == Home && Query == ""); };
+        Wants.Changed += () => { calls.RemoveWhere(h => !Wants.Has(h)); WantsTab.Tidy(); called |= !open; Refresh(open && view == Home && Query == ""); };
         Wants.Called += h => { if (cfg.Alerts && !open) { calls.Add(h); Call(); } };
         later.Tick += (_, _) => Call();
+        WantsTab.Stay = cfg.AlertTime;
+        HearToasts();
     }
 
     /// Shows the tab, or waits with it while a game or a video has the whole screen.
@@ -66,7 +68,7 @@ sealed partial class Launcher
                 var app = apps.FirstOrDefault(a => OpenWindows.Belongs(w, a));
                 string name = app?.Name ?? (w.App != "" ? w.App : w.Title);
                 var icon = app != null ? AppItem(app) : new Item { Title = name, IconPath = w.Path };
-                WantsTab.Show(name, () => icon.IconPath is { Length: > 0 } ? FileIcon(icon, 26) : null, () => OpenWindows.Focus(w.Handle));
+                WantsTab.Show(name, () => icon.IconPath is { Length: > 0 } ? FileIcon(icon, 26) : null, () => OpenWindows.Focus(w.Handle), () => !Wants.Has(w.Handle));
             }
         });
     }

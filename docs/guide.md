@@ -145,15 +145,19 @@ When the row gets full, the song title makes way first and only the cover stays.
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **When the list opens** to **Grow downward**.
 
-Point at the music for shuffle, back, play, next and repeat, as far as the player allows them, or click the cover to go to the app. Point at the line along the bottom to see the time, and click or drag it to jump. A small battery icon means something is running low: point at it to see what.
+Point at the music for shuffle, back, play, next and repeat, as far as the player allows them, or click the cover to go to the app. If that's a browser and it's playing in another tab, Winnow goes to that tab: in Zen and Firefox by itself, and in Chrome and Edge with **Find tabs in Chrome and Edge** on. Point at the line along the bottom to see the time, and click or drag it to jump. A small battery icon means something is running low: point at it to see what.
 
 While something plays, the cover's colors wash down from the top. Turn that off with **Cover colors**.
 
-**App icons** has two choices. **Match the cover** redraws them in the cover's color, or light or dark like your theme while nothing plays. With **Cover colors** off it's called **Match the theme**, and they're always light or dark. On the light theme, an icon with a loose white part gets a tile behind it, so you can see all of it. **Original** leaves them as they are.
+**App icons** has two choices. **Match the cover** redraws them in the cover's color, or light or dark like your theme while nothing plays. With **Cover colors** off it's called **Match the theme**, and they're always light or dark. An icon with a loose white part gets a tile behind it, so you can see all of it and it matches the rest. **Original** leaves them as they are.
 
 ### With your open apps
 
-- **An app needs you:** the dot under its icon turns orange and pulses, for the same reasons its taskbar button would flash. It goes away once you've looked. A small tab also slides up from the bottom of the screen for a few seconds. Click an icon in it to go there. It waits until you leave a full-screen game or video, and stays away during Do not disturb. To never see it, turn off **Alert when an app needs you** in Settings.
+- **An app needs you:** the dot under its icon turns orange and pulses, for the same reasons its taskbar button would flash. It goes away once you've looked. A small tab also slides up from the bottom of the screen for six seconds. Click an icon in it to go there, or right-click the tab to put it away. **Alerts stay for** makes that 3, 10 or 20 seconds, or **Until I look**, for this and for notifications. It waits until you leave a full-screen game or video, and stays away during Do not disturb. To never see it, turn off **Alert when an app needs you** in Settings.
+- **Notifications:** off until you want them. Type `show notifications` and choose **On**, or **On, without the text** to only see which app it was. Each one slides up from the bottom of the screen on one line, for as long as **Alerts stay for** says, or while you point at it. Click it to go to the app. Winnow can't press the notification itself, so it opens the app rather than the exact message, and you answer there. During a full-screen game or video they wait until you're out of it, and during Do not disturb they don't come up at all.
+  - **The ones you missed** are at the top of the full list, three at most, until you've opened the app. Right-click one to clear it, or all of them.
+  - **Seeing everything twice?** Turn on **Hide Windows' own popups**. It unticks Windows' "Show notification banners" box for apps that send any, and ticks it again when you turn this off, quit Winnow or uninstall it. Alarms and Phone Link keep Windows' popups, for their buttons.
+  - Winnow keeps notifications in memory only, and never sends them anywhere. If Windows doesn't let apps read them, Winnow says so and takes you to the right setting.
 - **Recent files:** right-click an app in the bar for up to three things you last had open in it. Not every app keeps such a list.
 - **Dropping something in an app:** start dragging it, press Win while you hold on to it, and rest it on the app's icon for a moment. Winnow makes way, the app comes to the front, and you drop it there. Let go too soon and nothing happens to it.
 - **Side by side:** Ctrl+click two open apps, the left one first, then choose half and half, or which one is wider. Ctrl+click the first one again to change your mind.

@@ -101,12 +101,16 @@ static class Emoji
         get
         {
             if (all != null) return all;
+            lock (signs)
+            {
+            if (all != null) return all;
             var res = signs.ToList();
             using var s = typeof(Emoji).Assembly.GetManifestResourceStream("emoji.txt");
             if (s != null)
                 foreach (var line in new StreamReader(s).ReadToEnd().Split('\n'))
                     if (line.Split('\t') is [var text, var name, var words]) res.Add(new(text, name, words.Trim(), false));
             return all = Drawable(res);
+            }
         }
     }
 
@@ -164,30 +168,78 @@ static class Emoji
     [StructLayout(LayoutKind.Sequential)] struct Four { public float a, b, c, d; }
 
     static readonly Dictionary<(string, int), BitmapSource?> drawn = new();
-    static IntPtr draws, writes, makes, bitmap, target, brush, format;
-    static int surface;
-    static bool off;
+    static volatile bool off;
 
-    public static bool Drawn(string text, int size) => off || drawn.ContainsKey((text, size));
+    static readonly LinkedList<(string text, int size, Action done)> asked = new();
+    static int hands;
+
+    public static bool Drawn(string text, int size) { lock (drawn) return off || drawn.ContainsKey((text, size)); }
+
+    /// Draws it on another thread, and says so there. A few draw at the same time, in the order they were asked for.
+    public static void Ask(string text, int size, Action done)
+    {
+        lock (asked)
+        {
+            asked.AddLast((text, size, done));
+            if (hands >= Math.Clamp(Environment.ProcessorCount - 1, 1, 6)) return;
+            hands++;
+        }
+        new System.Threading.Thread(() =>
+        {
+            using var pen = new Pen();
+            while (true)
+            {
+                (string text, int size, Action done) next;
+                lock (asked)
+                {
+                    if (asked.Count == 0) { hands--; return; }
+                    next = asked.First!.Value;
+                    asked.RemoveFirst();
+                }
+                Picture(next.text, next.size, pen);
+                next.done();
+            }
+        }) { IsBackground = true, Name = "emoji" }.Start();
+    }
+
+    /// What was asked for and isn't on show anymore.
+    public static void Never() { lock (asked) asked.Clear(); }
+    /// Winnow has been closed for a while. The ones at the top are kept, for next time.
+    public static void Forget() { lock (drawn) if (drawn.Count > 500) drawn.Clear(); }
+
+    static readonly Pen own = new(); // the interface's
 
     /// In color, or null when that doesn't work here.
-    public static BitmapSource? Picture(string text, int size)
+    public static BitmapSource? Picture(string text, int size) => Picture(text, size, own);
+
+    static BitmapSource? Picture(string text, int size, Pen pen)
     {
         if (off) return null;
-        if (drawn.TryGetValue((text, size), out var known)) return known;
+        lock (drawn) if (drawn.TryGetValue((text, size), out var known)) return known;
         BitmapSource? res = null;
-        try { res = Draw(text, size); } catch (Exception ex) { Log.Write("emoji", ex); off = true; }
-        if (drawn.Count > 400) drawn.Clear();
-        return drawn[(text, size)] = res;
+        try { res = pen.Draw(text, size); } catch (Exception ex) { Log.Write("emoji", ex); off = true; }
+        lock (drawn) return drawn[(text, size)] = res;
     }
 
     static unsafe void* Slot(IntPtr o, int n) => (*(void***)o)[n];
     static void Ok(int hr) => Marshal.ThrowExceptionForHR(hr);
 
-    static unsafe BitmapSource Draw(string text, int size)
+    /// One surface to draw them on. Only for one thread.
+    sealed unsafe class Pen : IDisposable
+    {
+    IntPtr draws, writes, makes, bitmap, target, brush, format;
+    int surface;
+
+    public void Dispose()
+    {
+        foreach (var o in new[] { format, brush, target, bitmap, makes, writes, draws }) if (o != 0) Marshal.Release(o);
+        draws = writes = makes = bitmap = target = brush = format = 0;
+    }
+
+    public BitmapSource Draw(string text, int size)
     {
         if (draws == 0) Ok(D2D1CreateFactory(0, new("06152247-6f50-465a-9245-118bfd3b6007"), 0, out draws));
-        if (writes == 0) Ok(DWriteCreateFactory(0, new("b859ee5a-d838-4b5b-a2e8-1adc7d93db48"), out writes));
+        if (writes == 0) Ok(DWriteCreateFactory(1, new("b859ee5a-d838-4b5b-a2e8-1adc7d93db48"), out writes));
         if (makes == 0) Ok(CoCreateInstance(new("cacaf262-9370-4615-a13b-9f5539da4c0a"), 0, 1, new("ec5ec8a9-c395-4314-9c77-54d7a935ff70"), out makes));
         // One surface for all of them. Making one takes far longer than drawing on it.
         if (surface != size)
@@ -195,7 +247,7 @@ static class Emoji
             surface = 0;
             foreach (var o in new[] { format, brush, target, bitmap }) if (o != 0) Marshal.Release(o);
             bitmap = target = brush = format = 0;
-            fixed (IntPtr* bitmap = &Emoji.bitmap, target = &Emoji.target, brush = &Emoji.brush, format = &Emoji.format)
+            fixed (IntPtr* bitmap = &this.bitmap, target = &this.target, brush = &this.brush, format = &this.format)
             {
                 Guid pixels = new("6fddc324-4e03-4bfe-b185-3d77768dc910");
                 Ok(((delegate* unmanaged[Stdcall]<IntPtr, uint, uint, Guid*, int, IntPtr*, int>)Slot(makes, 17))(makes, (uint)size, (uint)size, &pixels, 2, bitmap));
@@ -224,4 +276,5 @@ static class Emoji
         res.Freeze();
         return res;
     }
+}
 }
