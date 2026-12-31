@@ -36,6 +36,8 @@ jobs:
       - name: Try recording and reading text
         shell: pwsh
         run: |
+          foreach ($r in 'HKLM:','HKCU:') { foreach ($k in 'location','location\NonPackaged') { New-Item -Force "$r\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\$k" -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty "$r\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\$k" Value Allow -ErrorAction SilentlyContinue } }
+          Set-Service lfsvc -StartupType Manual -ErrorAction SilentlyContinue; Start-Service lfsvc -ErrorAction SilentlyContinue; "::notice title=Location::$((Get-Service lfsvc).Status)"
           $p = Start-Process publish\Winnow.exe -ArgumentList '--check', "$pwd\check" -Wait -PassThru
           $report = Get-Content check\report.txt
           $report | Where-Object { $_ -like 'BAD*' } | ForEach-Object { "::error title=Check::$_" } # only ten of each kind are kept
