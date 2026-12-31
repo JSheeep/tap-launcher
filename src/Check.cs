@@ -124,6 +124,28 @@ static class Check
             catch (Exception ex) { report.Add("info newest: " + ex.Message); }
         try
         {
+            string at = System.IO.Path.Combine(folder, "own test"), out1 = System.IO.Path.Combine(at, "said.txt"), bat = System.IO.Path.Combine(at, "say it.bat"), ps = System.IO.Path.Combine(at, "say it.ps1");
+            Directory.CreateDirectory(at);
+            File.WriteAllText(bat, "@echo off\r\n>\"%~dp0said.txt\" echo [%~1]\r\nexit /b 3\r\n");
+            File.WriteAllText(ps, "param($what)\r\nSet-Content -Path \"$PSScriptRoot\\said.txt\" -Value \"[$what]\"\r\nexit 4\r\n");
+            (string, int) Try(string does, string typed)
+            {
+                File.Delete(out1);
+                using var done = new System.Threading.ManualResetEventSlim();
+                int code = -1;
+                if (!Own.Run(does, typed, true, false, (c, _) => { code = c; done.Set(); })) return ("didn't start", -1);
+                done.Wait(20_000);
+                return (File.Exists(out1) ? File.ReadAllText(out1).Trim() : "nothing", code);
+            }
+            foreach (var (does, typed, want, code) in new[] { ($"\"{bat}\" %s", "two words", "[two words]", 3), ($"{bat} %s", "a & b > c \"d", "[a  b  c d]", 3), ($"\"{ps}\" \"%s\"", "it's; two", "[it's; two]", 4), (ps, "", "[]", 4) })
+                Say("own command " + typed, Try(does, typed) is var got && got == (want, code), got.ToString());
+            Say("own program", Own.File("ipconfig /flushdns") is { args: "/flushdns" } ip && ip.path.EndsWith("ipconfig.exe", StringComparison.OrdinalIgnoreCase) && Own.Console("ipconfig /flushdns"), Own.File("ipconfig /flushdns")?.path ?? "none");
+            foreach (var (typed, address) in new[] { ("meet.google.com/abc", "https://meet.google.com/abc"), ("localhost:3000/x", "http://localhost:3000/x"), ("spotify:playlist:1", "spotify:playlist:1"), ("volume 20", "-"), ("C:\\nothing.txt", "-"), ("github.com/search?q=%s", "https://github.com/search?q=%s") })
+                Say("own link " + typed, (Own.Link(typed) ?? "-") == address, Own.Link(typed) ?? "-");
+        }
+        catch (Exception ex) { Say("own commands", false, ex.ToString()); }
+        try
+        {
             var found = System.Threading.Tasks.Task.Run(() => Weather.Find("jersey city nj")).GetAwaiter().GetResult();
             var f = System.Threading.Tasks.Task.Run(() => Weather.Get(found[0])).GetAwaiter().GetResult();
             var there = DateTime.UtcNow + f.Offset;

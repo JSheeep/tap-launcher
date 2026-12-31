@@ -47,7 +47,7 @@ sealed partial class Launcher
         var w = opening = new Opening(cfg.Zoom(), cfg.Animate, "One box for your apps, files and settings. Try three things and you know it. It takes a minute.", ("Show me", StartTour), ("I'll find my way", Alone));
         w.Closed += (_, _) => { opening = null; if (!w.Chose) Welcomed(); };
         w.Show();
-        void Alone() { Welcomed(); Open(); Say("Type tips to see what it can do"); }
+        void Alone() { Welcomed(); Open(); Say("Type ? to see everything it can do"); }
     }
 
     void Welcomed() { if (cfg.Welcomed == true) return; cfg.Welcomed = true; cfg.Save(); }
@@ -86,7 +86,7 @@ sealed partial class Launcher
             var says = TourWindow.Line(more, 14, "Mut");
             says.Margin = new Thickness(0, 4, 0, 12);
             card.Body.Children.Add(says);
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { TourWindow.Press("Skip the tour", 2, () => { EndTour(); Say("Type tips to see what it can do"); }), TourWindow.Press("Next", 0, () => { if (step < 3) StepTo(step + 1); else { Dismiss(false); Yours(); } }) } };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { TourWindow.Press("Skip the tour", 2, () => { EndTour(); Say("Type ? to see everything it can do"); }), TourWindow.Press("Next", 0, () => { if (step < 3) StepTo(step + 1); else { Dismiss(false); Yours(); } }) } };
             foreach (Button b in buttons.Children) b.Focusable = false; // or a press gives the card the keyboard, and Winnow closes before it counts
             DockPanel.SetDock(buttons, Dock.Right);
             card.Body.Children.Add(new DockPanel { Children = { buttons, TourWindow.Dots(step - 1, 3) } });
@@ -187,46 +187,7 @@ sealed partial class Launcher
     }
 
     // ---------- tips ----------
-    const string Tips = "Tips";
-
     Item TourRow(bool gap = false) => new() { Key = "tip:tour", Title = "Take the tour", Glyph = Glyphs.Play, Gap = gap, Verb = "Start", Run = () => { Hello(); return false; } };
-
-    IEnumerable<Item> TipRows()
-    {
-        Item Type(string what, string glyph, string typed, string? shown = null) => new() { Key = "tip:" + what, Keys = shown != null && cfg.PictureKeys != 0 && shown == KeyName(cfg.PictureKeys), Title = what, Glyph = glyph, Right = shown ?? typed, Verb = "Try it", Run = () => { view = Home; box.Text = typed; box.CaretIndex = typed.Length; return false; } };
-        Item Know(string what, string glyph, string how) => new() { Key = "tip:" + what, Title = what, Glyph = glyph, Right = how, Verb = "", Keys = how == KeyName(cfg.SelectKeys) };
-        string Or(string typed, int keys) => keys == 0 ? typed : KeyName(keys);
-        var first = Type("Ask Claude something", Glyphs.Chat, "claude ", "claude, then your question");
-        first.Heading = "When you want to";
-        yield return first;
-        yield return Type("Take a screenshot, select text or record", Glyphs.Camera, "screenshot", Or("screenshot", cfg.PictureKeys));
-        if (cfg.SelectKeys != 0) yield return Know("Use text you've selected", Glyphs.Caret, KeyName(cfg.SelectKeys));
-        yield return Type("Set a timer", Glyphs.Clock, "10m tea");
-        yield return Type("Do two things at once, or for a while", Glyphs.Layers, "dark mode and volume 20", "dark mode and volume 20");
-        yield return Type("Find a file by when you had it", Glyphs.File, "files i downloaded today", "files i downloaded today");
-        yield return Type("Take back what you just did", Glyphs.Again, "undo");
-        yield return Page(RulesPage, Glyphs.Spark, "Volume 20 while a game is open");
-        yield return Type("Shut down later", Glyphs.Power, "shut down in 30m");
-        yield return Type("Work something out", Glyphs.Calc, "15% of 240");
-        yield return Type("See the weather", Weather.Glyph(2), "weather");
-        yield return Type("Put in an emoji or a symbol", Glyphs.Smile, "emoji ", "emoji, then what it shows");
-        yield return Type("Say it in Spanish, or in English", Glyphs.Swap, "translate ", "translate, then the words");
-        yield return Type("Switch between speakers and headset", Glyphs.Speaker, "speakers");
-        yield return Type("See messages without Windows' popups", Glyphs.Bell, "show notifications");
-        yield return Type("Jot something down", Glyphs.File, "note ", "note, then what to remember");
-        yield return Type("Turn a few letters into text, in any app", Glyphs.Caret, "when i type ", "when i type ;addr write …");
-        yield return Type("Free up some space", Glyphs.Trash, "clean up");
-        yield return Type("Bring back what you closed", Glyphs.Again, "reopen");
-        yield return Type("Set up for a game in one go", Glyphs.Layers, "scene");
-        yield return Type("Put a window in a corner or a third", Glyphs.Tiles, "put chrome in the top right", "put chrome in the top right");
-        yield return Type("Save where your windows are", Glyphs.Tiles, "save this layout as work", "save this layout as work");
-        yield return Know("Put two windows side by side", Glyphs.Screen, "Ctrl+click both in the bar");
-        yield return Know("Mute one noisy app", Glyphs.Speaker, "Right-click it in the bar");
-        yield return Know("Drop a file in another app", Glyphs.File, "Drag it, press Win, hold it there");
-        yield return TourRow(true);
-        yield return Page(ReportPage, Glyphs.Info, "");
-        yield return new() { Key = "tip:guide", Title = "Read the whole guide", Glyph = Glyphs.Web, Right = "On GitHub", Run = () => Shell.Open("https://github.com/JSheeep/winnow/blob/main/docs/guide.md") };
-    }
 
     // ---------- text you've selected, from anywhere ----------
     [DllImport("user32")] static extern uint GetClipboardSequenceNumber();

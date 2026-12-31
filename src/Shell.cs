@@ -178,11 +178,11 @@ static class Shell
         return res;
     }
 
-    public static bool Open(string target, bool admin = false, string args = "")
+    public static bool Open(string target, bool admin = false, string args = "", string at = "")
     {
         try
         {
-            Process.Start(new ProcessStartInfo { FileName = target, Arguments = args, UseShellExecute = true, Verb = admin ? "runas" : "", WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) })?.Dispose();
+            Process.Start(new ProcessStartInfo { FileName = target, Arguments = args, UseShellExecute = true, Verb = admin ? "runas" : "", WorkingDirectory = at != "" ? at : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) })?.Dispose();
             return true;
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return true; } // the person said no to the admin prompt

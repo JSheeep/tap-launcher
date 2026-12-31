@@ -3,6 +3,16 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.45.0 (Dec 31, 2026)
+- Everything Winnow can do, in one list: `?`
+- That list is also the light bulb at the bottom
+- Typing part of a command suggests it, with an example: `mortgage`
+- Name a link, file, script or sentence, and type that: `add your own command`
+- Scripts can run without a window, and say so if they fail
+- Site searches are there too: `your commands`
+- Page Down and Page Up go through long lists
+- Fixed: two things at once with dark mode in it: `dark mode and volume 20`
+
 ## 0.44.0 (Dec 31, 2026)
 - The weather, without an account: `weather`
 - Ask it the way you would a person: `do i need an umbrella tomorrow`

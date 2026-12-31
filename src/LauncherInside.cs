@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,19 +15,27 @@ using Microsoft.Win32;
 
 namespace Winnow;
 
-/// A word that opens a link, with %s where the rest of what's typed goes.
-sealed class Shortcut { public string Word { get; set; } = ""; public string Name { get; set; } = ""; public string Link { get; set; } = ""; }
+/// A command of your own: a name for a link, a file or program, or something Winnow does. %s is where the rest of what's typed goes.
+sealed class Shortcut
+{
+    public string Word { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Link { get; set; } = "";
+    public bool Quiet { get; set; } // without its window
+    static readonly HashSet<string> came = ["yt YouTube", "maps Google Maps", "amz Amazon", "reddit Reddit", "gh GitHub", "wiki Wikipedia"];
+    [JsonIgnore] public bool Given => came.Contains(Word + " " + Name); // it came with Winnow
+}
 
 /// Tab on Claude, Spotify and others goes inside them: what's typed next is for that app.
 sealed partial class Launcher
 {
-    const string Inside = "Inside", Links = "Site searches", AddLink = "Add a site", AddWord = "Word for it";
+    const string Inside = "Inside";
 
     /// Tab: what the footer promises. Deeds: what can be done with the text so far.
     sealed record Guest(string Name, string Tab, string Prompt, AppEntry? App, string Glyph, Func<string, IEnumerable<Item>> Deeds);
 
     Guest? guest;
-    string cameFrom = "", newLink = "";
+    string cameFrom = "";
     bool sending;
 
     static string Esc(string s) => Uri.EscapeDataString(s);
@@ -48,11 +57,9 @@ sealed partial class Launcher
         return app == null ? null : GuestOf(app);
     }
 
-    Guest? GuestOf(Shortcut s) => !s.Link.Contains("%s") ? null : new(s.Name, "Search " + s.Name, "Search " + s.Name, null, Glyphs.Web, t => t == ""
+    Guest? GuestOf(Shortcut s) => !s.Link.Contains("%s") ? null : Own.Kind(s.Link) != "web" ? new(s.Name, "Add your words", "What goes with it", null, Glyphs.Code, t => t == "" ? [] : [LinkItem(s, t)]) : new(s.Name, "Search " + s.Name, "Search " + s.Name, null, Glyphs.Web, t => t == ""
         ? [Deed("Open " + s.Name, Glyphs.Web, () => Shell.Open(Regex.Match(s.Link, @"^[a-z][\w+.-]*://[^/%]+", RegexOptions.IgnoreCase) is { Success: true } home ? home.Value : s.Link.Replace("%s", "")))]
         : [LinkItem(s, t)]);
-
-    static Item LinkItem(Shortcut s, string t) => Deed($"Search {s.Name} for “{Short(t)}”", Glyphs.Web, () => Shell.Open(s.Link.Replace("%s", Esc(t))), verb: "Search");
 
     static readonly Regex browser = new(@"^(Google Chrome|Microsoft Edge|Brave|Firefox|Mozilla Firefox|Zen|Vivaldi|Opera|LibreWolf|Floorp|Chromium)( Browser)?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -266,44 +273,5 @@ sealed partial class Launcher
         first.IconPath = app.Path;
         first.Right = who;
         yield return (840, first);
-    }
-
-    Item ShortcutItem(Shortcut s) => new()
-    {
-        Key = "link:" + s.Word, Learn = "link:" + s.Word, Title = s.Name, By = s.Word, Right = "Site search", Glyph = Glyphs.Web, LinkOf = s, Verb = s.Link.Contains("%s") ? "Search" : "Open",
-        Run = () => { if (GuestOf(s) is not { } g) return Shell.Open(s.Link); EnterGuest(g); return false; },
-        More = [("Remove", () => { cfg.Shortcuts.Remove(s); cfg.Save(); Render(false); Say("Removed " + s.Name); })]
-    };
-
-    IEnumerable<Item> LinkDraft()
-    {
-        string t = box.Text.Trim();
-        if (view == AddLink)
-        {
-            string full = Regex.IsMatch(t, @"^[a-z][\w+.-]*:", RegexOptions.IgnoreCase) ? t : "https://" + t;
-            bool ok = t.Contains('.') || t.Contains(':');
-            ok &= Uri.TryCreate(full.Replace("%s", "x"), UriKind.Absolute, out _) && !t.Contains(' ');
-            yield return new()
-            {
-                Key = "next", Title = t == "" ? "Paste a link, like github.com/search?q=%s" : ok ? "Use this link" : "That isn't a link yet", Right = t == "" ? "%s is where your words go" : ok ? full.Contains("%s") ? "Searches with what you type" : "Opens as it is" : "",
-                Glyph = Glyphs.Web, Verb = "Next", Run = !ok ? null : () => { newLink = full; Go(AddWord); return false; }
-            };
-            yield break;
-        }
-        string word = t.ToLowerInvariant();
-        bool taken = cfg.Shortcuts.Any(s => s.Word == word), one = word != "" && !word.Contains(' ');
-        yield return new()
-        {
-            Key = "save", Title = word == "" ? "Type a short word for it, like gh" : !one ? "Just one word, without spaces" : $"{(taken ? "Replace" : "Save as")} “{word}”", Right = Short(newLink), Glyph = Glyphs.Check, Verb = "Save",
-            Run = !one ? null : () =>
-            {
-                cfg.Shortcuts.RemoveAll(s => s.Word == word);
-                cfg.Shortcuts.Add(new() { Word = word, Name = char.ToUpperInvariant(t[0]) + t[1..], Link = newLink });
-                cfg.Save();
-                Go(Links);
-                Say($"Saved. Type “{word}” to use it");
-                return false;
-            }
-        };
     }
 }

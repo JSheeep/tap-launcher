@@ -19,6 +19,7 @@ sealed partial class Launcher
     Item? Act(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
+        if (Regex.IsMatch(text.Trim(), "^(?:dark mode|light mode|hdr)$", RegexOptions.IgnoreCase)) text = text.Trim() + " on"; // beside something else, that's what it means
         var now = DateTime.Now;
         if (Phrases.Power(text, now) is { } p)
             return p.when.Any ? null : p.what == "Lock" ? Commands().First(c => c.Title == "Lock") : Do(p.what, EntryGlyph(p.what) ?? Glyphs.Power, () => Due(new() { Name = p.what, Does = p.what, End = DateTime.Now.AddSeconds(10) })); // with a moment to say no
