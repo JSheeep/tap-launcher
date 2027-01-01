@@ -933,7 +933,6 @@ sealed partial class Launcher : Window
             return;
         }
         if (view != Home) Add("Back", "Esc");
-        if (HasDetails && (cur?.ClipOf ?? cur?.NoteOf ?? (object?)cur?.FilePath) != null) Add(cfg.Details ? "Hide details" : "Details", "Right");
         if (view == Options) Add("Next group", "Tab");
         if (cur == null) return;
         var into = view is Home or AllCommands ? GuestOf(cur) : null;
@@ -945,6 +944,7 @@ sealed partial class Launcher : Window
         if (into != null) Add(into.Tab, "Tab");
         if (view == Inside && guest?.Of?.Title == "Calculate" && cur.Key == "calc") Add("Go on with it", "Tab");
         if (Second(cur) is { } second) Add(second.verb, "Ctrl Enter");
+        if (HasDetails && (cur?.ClipOf ?? cur?.NoteOf ?? (object?)cur?.FilePath) != null) Add(cfg.Details ? "Hide details" : "Details", "Right");
         if (cur.IsMedia) { Add("Skip", "Left or Right"); Add(media?.Playing == true ? "Pause" : "Play", "Space"); }
         if (cur.Level != null) { Add("Adjust", "Left or Right"); if (cur.Run != null) Add(cur.Verb, "Enter"); }
         else if (cur.Run != null) Add(cur.Verb, "Enter");
