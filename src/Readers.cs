@@ -78,6 +78,7 @@ static class Readers
                 foreach (var d in Documents(window, stop))
                 {
                     if (Words(d, stop) is var t && t.Length > best.Length) best = t;
+                    if (best.Length > 400) break; // the largest is the page. Something smaller can be a message on top of it
                 }
             }
             link = Address(browser, window);
@@ -100,7 +101,7 @@ static class Readers
             var r = d.Current.BoundingRectangle;
             if (!r.IsEmpty && r.Width > 150 && r.Height > 100) res.Add((d, r.Width * r.Height));
         }
-        return [.. res.OrderByDescending(x => x.size).Take(2).Select(x => x.el)];
+        return [.. res.OrderByDescending(x => x.size).Take(3).Select(x => x.el)];
     }
 
     static string Words(AutomationElement page, long stop)
