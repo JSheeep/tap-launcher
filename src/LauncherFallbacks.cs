@@ -69,7 +69,7 @@ sealed partial class Launcher
             };
             if (!used) first = false;
         }
-        yield return new() { Key = "use:add", Title = "Add a site", Right = "A link with %s for your words", Glyph = Glyphs.Plus, Gap = true, Verb = "Add", Run = () => { newLink = oldWord = named = ""; Go(AddLink); return false; } };
+        yield return new() { Key = "use:add", Title = "Add site", Right = "A link with %s for your words", Glyph = Glyphs.Plus, Gap = true, Verb = "Add", Run = () => { newLink = oldWord = named = ""; Go(AddLink); return false; } };
     }
 
     void MoveSorted(int from, int to) { if (view == Fallbacks) MoveFallback(from, to); else MoveTrayRest(from, to); }

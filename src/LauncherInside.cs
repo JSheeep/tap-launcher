@@ -125,7 +125,7 @@ sealed partial class Launcher
     IEnumerable<Item> InSteam(string t)
     {
         bool Fits(string name) => t == "" || Search.Score(name, t.ToLowerInvariant()) > 0;
-        foreach (var g in apps.Where(a => a.Id.StartsWith(Steam.Run) && Fits(a.Name)).OrderByDescending(a => cfg.Uses.GetValueOrDefault(a.Id)).ThenBy(a => a.Name).Take(5)) yield return AppItem(g);
+        foreach (var g in apps.Where(a => a.Id.StartsWith(Steam.Run) && Fits(a.Name)).OrderByDescending(a => cfg.Often(a.Id)).ThenBy(a => a.Name).Take(5)) yield return AppItem(g);
         if (t != "") yield return Deed($"Search the store for “{Short(t)}”", Glyphs.Search, () => Shell.Open("steam://openurl/https://store.steampowered.com/search/?term=" + Esc(t)), verb: "Search");
         foreach (var (name, glyph, to) in new[] { ("Library", Glyphs.Tiles, "games"), ("Downloads", Glyphs.Down, "downloads"), ("Friends", Glyphs.Chat, "friends") })
             if (Fits(name)) yield return Deed(name, glyph, () => Shell.Open("steam://open/" + to));

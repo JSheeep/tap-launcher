@@ -126,8 +126,8 @@ sealed partial class Launcher
         yield return Page(BackupPage, Glyphs.Disk, "Your setup in one file");
         yield return new() { Key = "more:github", Title = "Open on GitHub", Glyph = Glyphs.Web, Right = "In your browser", Run = () => Shell.Open(Updates.Page) };
         yield return new() { Key = "more:folder", Title = "Open the settings folder", Glyph = Glyphs.Folder, Run = () => { System.IO.Directory.CreateDirectory(Config.Folder); return Shell.Open(Config.Folder); } };
-        yield return new() { Key = "more:forget", Title = "Forget what I pick most", Glyph = Glyphs.Trash, Verb = "Forget", Confirm = "Press Enter again to forget", Run = () => { cfg.Uses.Clear(); cfg.Habits.Clear(); cfg.Save(); Say("Forgotten"); Render(false); return false; } };
-        yield return new() { Key = "more:quit", Title = "Quit Winnow", Glyph = Glyphs.Power, Verb = "Quit", Confirm = "Press Enter again to quit Winnow", Run = () => { Application.Current.Shutdown(); return false; } };
+        yield return new() { Key = "more:forget", Title = "Forget what I pick most", Glyph = Glyphs.Trash, Verb = "Forget", Confirm = "Press again to forget", Run = () => { cfg.Uses.Clear(); cfg.UsedAt.Clear(); cfg.Habits.Clear(); cfg.Save(); Say("Forgotten"); Render(false); return false; } };
+        yield return new() { Key = "more:quit", Title = "Quit Winnow", Glyph = Glyphs.Power, Verb = "Quit", Confirm = "Press again to quit Winnow", Run = () => { Application.Current.Shutdown(); return false; } };
     }
 
     // ---------- the theme, in pictures ----------
@@ -207,7 +207,7 @@ sealed partial class Launcher
             return new()
             {
                 Key = "can:" + c.Title, CanOf = c, Title = c.Title, Glyph = c.Glyph, Inset = !found, More = CanMore(c), Verb = !has ? "Turn it on first" : hidden ? "Show in search" : "Hide from search",
-                Cells = new(WayOf(c)?.Short ?? "", keys == 0 ? "" : KeyName(keys), binding == waits, Clash(keys), has && !hidden, () => { naming = c; Go(ShortName); box.Text = WayOf(c)?.Short ?? ""; box.SelectAll(); }, () => BindCan(c), Flip),
+                Cells = new(WayOf(c)?.Short ?? "", keys == 0 ? "" : KeyName(keys), binding == waits, Clash(keys), has && !hidden, () => { naming = (c.Title, c.Title, c.Ask != ""); Go(ShortName); box.Text = WayOf(c)?.Short ?? ""; box.SelectAll(); }, () => BindCan(c), Flip),
                 Run = () => { Flip(); return false; }
             };
         }
@@ -239,6 +239,17 @@ sealed partial class Launcher
         first = true;
         var select = KeyRow(3, Glyphs.Caret);
         yield return new() { Key = select.Key, Title = select.Title, Glyph = Glyphs.Caret, Heading = "More shortcuts", Verb = "Set a shortcut", Cells = new("", KeysFor(3) == 0 ? "" : KeyName(KeysFor(3)), binding == keyRows[3], Clash(KeysFor(3)), null, null, () => select.Run!(), null), Run = select.Run };
+        foreach (var (key, way) in cfg.Ways.Where(w => w.Key.StartsWith(OfApp) || IsThing(w.Key)).ToList())
+        {
+            string name = NameOfWay(key);
+            yield return new()
+            {
+                Key = "way:" + key, Title = name, Glyph = key.StartsWith(OfFile) ? Glyphs.File : key.StartsWith(OfScene) ? Glyphs.Layers : Glyphs.Tiles, Heading = first ? "Your apps, files and scenes" : null, Verb = "Set a shortcut",
+                Cells = new(way.Short, way.Keys == 0 ? "" : KeyName(way.Keys), binding == "can:" + key, Clash(way.Keys), null, () => NameTo(key, name), () => BindTo(key, name), null), Run = () => { BindTo(key, name); return false; }
+            };
+            first = false;
+        }
+        first = true;
         foreach (var s in cfg.Shortcuts.Where(s => !s.Given || s.Keys != 0))
         {
             yield return new()

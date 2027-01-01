@@ -86,7 +86,7 @@ sealed partial class Launcher
         var it = new Item { Key = "lang:" + code, Title = title ?? name, By = title != null ? "Nothing you translate is sent anywhere" : "", Glyph = Glyphs.Swap, Right = $"{mb} MB", Verb = "Download", Run = () => { GetLanguages([code]); return false; } };
         if (Translation.Now == code) (it.Right, it.ReadRight, it.Verb, it.Run) = (Translation.Percent + "%", () => Translation.Now == code ? Translation.Percent + "%" : "", "", null);
         else if (Translation.Waits(code)) (it.Right, it.Verb, it.Run) = ("Next", "", null);
-        else if (Translation.Have.Contains(code)) (it.Right, it.Verb, it.Confirm, it.Run) = ("Downloaded", "Remove", "Press Enter again to remove " + name, () =>
+        else if (Translation.Have.Contains(code)) (it.Right, it.Verb, it.Confirm, it.Run) = ("Downloaded", "Remove", "Press again to remove " + name, () =>
         {
             try { Translation.Remove(code); Say("Removed " + name); } catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { Log.Write("translate", ex); Say("Couldn't remove it"); }
             Render(false);

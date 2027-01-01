@@ -124,6 +124,7 @@ static class OpenWindows
     public static bool Belongs(OpenWindow w, AppEntry a)
     {
         const StringComparison any = StringComparison.OrdinalIgnoreCase;
+        if (a.Id.StartsWith("file:") || a.Id.StartsWith("scene:") || a.Id.StartsWith("link:") || a.Id.StartsWith("can:")) return false; // pinned, and not an app
         if (a.Id.StartsWith(Steam.Run) && Steam.Owns(a.Id, w.Path)) return true;
         string exe = System.IO.Path.GetFileNameWithoutExtension(w.Path);
         // Web apps run inside the browser, so go by the window's title to tell them apart from it.
@@ -182,6 +183,24 @@ static class OpenWindows
             }
             return Ending.Gone;
         }
+    }
+
+    public static void Down(IntPtr h) => ShowWindowAsync(h, 6);
+
+    /// Ends their programs without asking them. False when Windows doesn't allow it for one of them.
+    public static bool End(List<OpenWindow> mine)
+    {
+        bool all = true;
+        string windir = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\";
+        foreach (var w in mine.DistinctBy(w => Owner(w.Handle)))
+        {
+            // A Store app's window belongs to Windows itself, and ending that would close them all.
+            if (w.Path == "" || Class(w.Handle) == "ApplicationFrameWindow" || System.IO.Path.GetFileName(w.Path).Equals("explorer.exe", StringComparison.OrdinalIgnoreCase)) { PostMessageW(w.Handle, 0x10, 0, 0); continue; }
+            try { using var p = System.Diagnostics.Process.GetProcessById((int)Owner(w.Handle)); p.Kill(true); }
+            catch (ArgumentException) { } // it's gone already
+            catch (Exception ex) { Log.Write("force quit " + w.Path, ex); all = false; }
+        }
+        return all;
     }
 
     /// The programs these windows belong to, and the other way around. For Program.End, which gets them on its command line.

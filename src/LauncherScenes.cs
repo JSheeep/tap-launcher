@@ -11,7 +11,7 @@ namespace Winnow;
 /// Scenes in the launcher: starting them, putting things back, and saving how things are now.
 sealed partial class Launcher
 {
-    const string Scenes = "Scenes", SaveScene = "Add a scene", AddApp = "Add an app";
+    const string Scenes = "Scenes", SaveScene = "Add scene", AddApp = "Add app";
 
     /// Something a scene could include.
     sealed class Part
@@ -192,6 +192,7 @@ sealed partial class Launcher
         cfg.Scenes.RemoveAll(x => x.Name == sceneWas || x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         cfg.Scenes.Insert(Math.Clamp(at < 0 ? cfg.Scenes.Count : at, 0, cfg.Scenes.Count), s);
         if (cfg.SceneOn == sceneWas && sceneWas != "") cfg.SceneOn = name;
+        if (sceneWas != "") Renamed(OfScene + sceneWas, OfScene + name);
         cfg.Save();
         Go(Scenes);
         Say($"Saved. Type “{name.ToLowerInvariant()}” to start it");
@@ -200,7 +201,7 @@ sealed partial class Launcher
     IEnumerable<Item> AppChoices()
     {
         string q = Filter;
-        var show = q == "" ? apps.OrderByDescending(a => cfg.Uses.GetValueOrDefault(a.Id)).ThenBy(a => a.Name) : apps.Where(a => Search.Score(a.Name, q) > 0).OrderByDescending(a => Search.Score(a.Name, q));
+        var show = q == "" ? apps.OrderByDescending(a => cfg.Often(a.Id)).ThenBy(a => a.Name) : apps.Where(a => Search.Score(a.Name, q) > 0).OrderByDescending(a => Search.Score(a.Name, q));
         return show.Where(a => parts.All(p => p.AppId != a.Id || !p.On)).Take(40).Select(a => new Item { Key = a.Id, Title = a.Name, IconPath = a.Path, Verb = "Add", Run = () => { AddPart(a, true); BackToDraft(); return false; } });
     }
 

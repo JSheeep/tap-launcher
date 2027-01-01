@@ -77,7 +77,7 @@ sealed partial class Launcher
     {
         var more = new List<(string, Action)>();
         if (!p.Video) more.Add(("Copy the words", () => ShotWords(p)));
-        more.Add(("Open", () => { if (Shell.Open(p.Path)) Dismiss(false); else Say("Couldn't open it"); }));
+        more.Add(("Open", () => { if (Shell.Open(p.Path)) Dismiss(false); else Say("Couldn't open it. It may have been moved, or no app opens that kind"); }));
         more.Add(("Show in folder", () => { Shell.Reveal(p.Path); Dismiss(false); }));
         more.Add(("Copy path", () => { if (Copy(p.Path)) Say("Path copied"); }));
         more.Add(("Delete", () => Bin(p)));

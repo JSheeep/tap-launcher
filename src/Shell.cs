@@ -84,6 +84,22 @@ static class Shell
         catch { return false; }
     }
 
+    /// Programs and shortcuts in folders of your own, up to two folders down.
+    public static List<AppEntry> AppsIn(IEnumerable<string> folders)
+    {
+        var res = new List<AppEntry>();
+        var how = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 2, IgnoreInaccessible = true };
+        foreach (string dir in folders)
+            try
+            {
+                if (!Directory.Exists(dir)) continue;
+                foreach (var f in Directory.EnumerateFiles(dir, "*", how).Where(f => Path.GetExtension(f).ToLowerInvariant() is ".exe" or ".lnk").Take(500))
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(f), @"unins|setup|install|update|crash|helper", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) res.Add(new(f, Path.GetFileNameWithoutExtension(f), f));
+            }
+            catch (Exception ex) { Log.Write("apps in " + dir, ex); }
+        return res;
+    }
+
     static List<AppEntry> StartMenuShortcuts()
     {
         var res = new List<AppEntry>();
@@ -196,6 +212,14 @@ static class Shell
                 try { Process.Start("explorer.exe", target)?.Dispose(); return true; } catch { }
             return false;
         }
+    }
+
+    /// With another verb of Windows' own, like running it as someone else.
+    public static bool OpenAs(string target, string verb)
+    {
+        try { Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true, Verb = verb })?.Dispose(); return true; }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return true; }
+        catch (Exception ex) { Log.Write(verb + " " + target, ex); return false; }
     }
 
     public static void Reveal(string path) => Open("explorer.exe", false, $"/select,\"{path}\"");

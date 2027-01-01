@@ -88,17 +88,17 @@ static class Catalog
         new(Files, "Switch windows", "open windows", "alt tab open running", Glyphs.Windows)
             { Page = "Switch windows", About = "Everything that's open, also several windows of the same app." },
         new(Files, "Find files", "files i downloaded today", "file recent downloads yesterday pdf document date folder", Glyphs.File)
-            { Ask = "A name, or like the pdf from yesterday", About = "What you opened last, and anything you look for by name, date or kind.", Also = ["the pdf i downloaded yesterday", "screenshots from today", "files i edited last week"], Note = "It goes by names and dates, never by what's inside the files." },
+            { Ask = "A name, or like the pdf from yesterday", About = "What you opened last, and anything you look for by name, date or kind. Tab goes into a folder and Shift+Tab out again. Type newest or largest there to sort it.", Also = ["the pdf i downloaded yesterday", "screenshots from today", "files i edited last week"], Note = "It goes by names and dates, never by what's inside the files." },
         new(Files, "Search a site", "yt lofi beats", "one youtube maps amazon reddit website", Glyphs.Search)
             { Ask = "What to look for", About = "Goes straight to the results on YouTube, Maps, Amazon, Reddit, GitHub or Wikipedia.", Also = ["maps coffee near me", "wiki tide pools", "your commands"], Note = "Add other sites under Your commands.", Section = "your-own-commands" },
 
-        new(Own, "Automations", "volume 20 while steam is open", "when something happens automatic rule rules whenever trigger by itself", Glyphs.Spark)
-            { Page = "Automations", About = "Waits for an app to open or close, or for a device, and then does something.", Also = ["mute when my headphones disconnect", "next time i open chrome remind me to check my mail", "unmute discord when spotify closes"], Note = "Say one like these to add it.", Section = "when-something-happens" },
+        new(Own, "Rules", "volume 20 while steam is open", "automations automation when something happens automatic rule whenever trigger by itself", Glyphs.Spark)
+            { Page = "Rules", About = "Waits for an app to open or close, or for a device, and then does something.", Also = ["mute when my headphones disconnect", "next time i open chrome remind me to check my mail", "unmute discord when spotify closes"], Note = "Say one like these to add it.", Section = "when-something-happens" },
         new(Own, "Undo", "undo", "take back revert mistake go back", Glyphs.Again)
             { Does = "say:undo", About = "Puts back the last thing, up to an hour later. If it got you wrong, say what you meant.", Note = "Works for volume, mute, dark mode, HDR, settings, pins, timers, windows and apps you quit." },
         new(Own, "Back up", "back up", "backup settings setup restore export import save new computer another pc reinstall", Glyphs.Disk)
             { Page = "Back up", About = "Saves your settings, pins, commands, snippets, scenes and rules in one file, and loads them on another PC.", Also = ["restore settings"], Note = "It's a copy you make by hand, so later changes don't follow by themselves.", Section = "back-up-and-restore" },
-        new(Own, "Add command", "add command", "a own custom new create make shortcut link script", Glyphs.Plus)
+        new(Own, "Add command", "add command", "a own custom new create make shortcut link script quicklink deeplink", Glyphs.Plus)
             { Page = "Add command", About = "A name of your own for a link, a file, a script or anything Winnow does.", Also = ["your commands"], Section = "your-own-commands" },
 
         new(More, "News", "news", "read headlines rss feeds articles stories today", Glyphs.Rows)

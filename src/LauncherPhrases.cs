@@ -39,6 +39,7 @@ sealed partial class Launcher
             return (res, true);
         }
         if (SnipSaid(text) is { } snip) return ([snip], false);
+        if (AppsIn(text) is { } place) return ([place], false);
         if (TakenBack(text, now).ToList() is { Count: > 0 } undone) return (undone, false);
         if (RuleItem(text) is { } rule) return ([rule], false);
         if (Repeated(text, now) is { } again) return ([again], false);
@@ -264,16 +265,19 @@ sealed partial class Launcher
         if (near.Count == 0 && x.deed != "open" && Named(name, true) is { } meant) near = [(meant, 450, windows.Any(w => OpenWindows.Belongs(w, meant)))]; // "mute spotfy"
         if (near.Count == 0) yield break;
         // For these it's most likely about something that's running.
-        bool running = x.deed is "quit" or "mute" or "unmute" or "volume" or "shift";
-        near = near.OrderByDescending(a => (running && a.open ? 2000 : 0) + a.s + Math.Min(150, cfg.Uses.GetValueOrDefault(a.a.Id) * 15)).ToList();
+        bool running = x.deed is "quit" or "end" or "renew" or "down" or "mute" or "unmute" or "volume" or "shift";
+        near = near.OrderByDescending(a => (running && a.open ? 2000 : 0) + a.s + cfg.Often(a.a.Id)).ToList();
         if (x.deed == "open" && Switcher.StartsWith("open " + name, StringComparison.OrdinalIgnoreCase)) yield break; // "open windows" is a page here
         if (x.deed == "open") { foreach (var (a, _, _) in near.Take(3)) yield return windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault() is { } w ? WindowItem(w, a) : AppItem(a); yield break; }
         var app = near[0].a;
         var mine = windows.Where(w => OpenWindows.Belongs(w, app)).ToList();
         var item = x.deed switch
         {
-            "quit" when mine.Count == 0 => new() { Title = $"{app.Name} has no window open", Verb = "" },
+            "quit" or "end" or "renew" or "down" when mine.Count == 0 => new() { Title = $"{app.Name} has no window open", Verb = "" },
             "quit" => Do("Quit " + app.Name, null, () => QuitApp(app.Name, windows.Where(w => OpenWindows.Belongs(w, app)).ToList()), "Quit"),
+            "end" => Do("Force quit " + app.Name, null, () => EndApp(app.Name, windows.Where(w => OpenWindows.Belongs(w, app)).ToList()), "Force quit"),
+            "renew" => Do("Restart " + app.Name, null, () => RenewApp(app, windows.Where(w => OpenWindows.Belongs(w, app)).ToList()), "Restart"),
+            "down" => Do("Minimize " + app.Name, null, () => { foreach (var w in windows.Where(w => OpenWindows.Belongs(w, app))) OpenWindows.Down(w.Handle); }, "Minimize"),
             "volume" => Hush($"Set {app.Name} to {x.level}%", "Set", null, x.level),
             "shift" => Hush($"Turn {app.Name} {(x.level > 0 ? "up" : "down")} by {Math.Abs(x.level)}%", "Set", null, 0, x.level),
             "mute" => Hush("Mute " + app.Name, "Mute", true, 0),
@@ -287,10 +291,11 @@ sealed partial class Launcher
         int? Now() => Audio.AppVolumes().FirstOrDefault(v => v.Path.Equals(app.Path, StringComparison.OrdinalIgnoreCase) || mine.Any(w => w.Path.Equals(v.Path, StringComparison.OrdinalIgnoreCase)) || Search.Score(app.Name, v.Name.ToLowerInvariant()) >= 600)?.Level;
         if (item.Run != null) item.Back = x.deed switch
         {
-            "quit" => () => "open " + low, "mute" => () => "unmute " + low, "unmute" => () => "mute " + low, "pin" => () => "unpin " + low, "unpin" => () => "pin " + low,
+            "quit" or "end" or "down" => () => "open " + low, "mute" => () => "unmute " + low, "unmute" => () => "mute " + low, "pin" => () => "unpin " + low, "unpin" => () => "pin " + low,
             "volume" or "shift" => () => Now() is { } l ? $"{low} volume {l}" : null, _ => null
         };
         (item.Key, item.IconPath, item.Right) = ("app:" + x.deed, app.Path, "");
+        if (x.deed == "end" && item.Run != null) item.Confirm = "Press again to force quit. Unsaved work is lost";
         yield return item;
 
         Item Hush(string title, string verb, bool? mute, int level, int by = 0) => new()

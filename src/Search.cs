@@ -26,6 +26,7 @@ sealed class Item
     public bool Pinned;           // for things that are pinned from their row, and sorted there
     public Action? TogglePin;
     public string? IconPath;      // or the real icon of an app or file
+    public bool Folder;           // that file is a folder, so there's something in it
     public string? AppId, FilePath, OutputId, VolumePath;
     public Func<AppEntry?>? AppOf; // the app a window belongs to
     public Scene? SceneOf;
@@ -124,6 +125,25 @@ static class Search
         int i = 0;
         foreach (char c in t) if (i < q.Length && c == q[i]) i++;
         return i == q.Length ? 150 - Math.Min(100, t.Length) : 0;
+    }
+
+    /// "slk" for Slack, "vsc" for Visual Studio Code: the letters in order, from the first one on. Closer together and at the start of words is better.
+    public static int Loose(string name, string q)
+    {
+        string t = name.ToLowerInvariant();
+        if (q.Length is < 3 or > 12 || t.Length < q.Length || t[0] != q[0] || !q.All(char.IsLetterOrDigit)) return 0;
+        int at = 0, starts = 1;
+        for (int i = 1; i < q.Length; i++)
+        {
+            int next = t.IndexOf(q[i], at + 1);
+            // The start of a word is a better guess than the same letter earlier on.
+            for (int j = at + 1; j < t.Length; j++) if (t[j] == q[i] && !char.IsLetterOrDigit(t[j - 1])) { if (next < 0 || j < next + 6) next = j; break; }
+            if (next < 0) return 0;
+            if (!char.IsLetterOrDigit(t[next - 1])) starts++;
+            at = next;
+        }
+        int gaps = at + 1 - q.Length;
+        return gaps > q.Length * 2 + starts * 3 ? 0 : Math.Max(20, 200 + starts * 25 - gaps * 12 - Math.Min(40, t.Length));
     }
 
     /// Like Score, but every word typed may also match one of the keywords.

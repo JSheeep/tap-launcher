@@ -47,7 +47,7 @@ sealed partial class Launcher
             else if (!Brain.HasRoom(m, has)) (it.Right, it.Verb) = ($"Needs {Bytes(m.Size - Brain.Partly(m) + 3_000_000_000)} free, {Bytes(has.Free)} is", "");
             else
             {
-                if (Brain.Partly(m) is > 0 and var part) (it.Right, it.Verb) = ($"{part * 100 / m.Size}% of {m.Gb}", "Go on");
+                if (Brain.Partly(m) is > 0 and var part) (it.Right, it.Verb) = ($"{part * 100 / m.Size}% of {m.Gb}", "Resume");
                 it.Run = () => { GetBrain(m); return false; };
             }
             yield return it;
@@ -55,7 +55,7 @@ sealed partial class Launcher
         if (brainWrong != "") yield return new() { Key = "ai:wrong", Title = brainWrong, Glyph = Glyphs.Info, Gap = true, Wraps = true, Verb = "" };
         yield return new() { Key = "ai:about", Title = "Answers questions and works on your text, without sending it anywhere. It can't run anything, and it can be wrong.", Glyph = Glyphs.Info, Gap = brainWrong == "", Wraps = true, Verb = "" };
         yield return new() { Key = "ai:mem", Title = "Loads when you ask something, and gives its memory back 5 minutes later, or right away when a game starts", Glyph = Glyphs.Chip, Wraps = true, Verb = "" };
-        if (Brain.Models.FirstOrDefault(m => m.Id == cfg.Model && Brain.Ready(m.Id)) is { } mine) yield return new() { Key = "ai:remove", Title = $"Remove {mine.Name}", Glyph = Glyphs.Trash, Right = "Frees " + mine.Gb, Verb = "Remove", Confirm = "Press Enter again to remove it", Run = () => { Forget(mine); return false; } };
+        if (Brain.Models.FirstOrDefault(m => m.Id == cfg.Model && Brain.Ready(m.Id)) is { } mine) yield return new() { Key = "ai:remove", Title = $"Remove {mine.Name}", Glyph = Glyphs.Trash, Right = "Frees " + mine.Gb, Verb = "Remove", Confirm = "Press again to remove it", Run = () => { Forget(mine); return false; } };
         yield return new() { Key = "ai:who", Title = "Who makes these", Glyph = Glyphs.Web, Right = "On GitHub", Run = () => Shell.Open("https://github.com/JSheeep/winnow/blob/main/docs/guide.md#ai-on-this-pc") };
     }
 

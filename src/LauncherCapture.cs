@@ -82,6 +82,7 @@ sealed partial class Launcher
     /// Its shortcut was pressed, maybe in the middle of a game. What it does happens without opening anything, when that's possible.
     void PressOwn(Shortcut s)
     {
+        if (s.Link == "can:" && (s.Name.StartsWith(OfApp) || IsThing(s.Name))) { PressThing(s.Name); return; }
         if (s.Link == "can:") { if (Catalog.All.FirstOrDefault(c => c.Title == s.Name) is { } can) PressCan(can); return; }
         if (open) { Run(ShortcutItem(s)); return; }
         InBackground(() => (all: OpenWindows.All(), sounds: Audio.Outputs()), n =>
@@ -137,15 +138,21 @@ sealed partial class Launcher
         var mine = binding.StartsWith("own:") ? cfg.Shortcuts.FirstOrDefault(s => s.Word == binding[4..]) : null;
         string can = binding.StartsWith("can:") ? binding[4..] : "";
         int i = Array.IndexOf(keyRows, binding), was = can != "" ? cfg.Ways.GetValueOrDefault(can)?.Keys ?? 0 : mine?.Keys ?? KeysFor(i), now = was;
-        void Set(int k) { if (can != "") { OwnWay(Catalog.Named(can)).Keys = k; KeepWays(); } else if (mine != null) mine.Keys = k; else SetKeys(i, k); }
+        void Set(int k) { if (can != "") { OwnWay(can).Keys = k; KeepWays(); } else if (mine != null) mine.Keys = k; else SetKeys(i, k); }
         var mods = Keyboard.Modifiers;
         if (key is Key.Back or Key.Delete && mods == ModifierKeys.None) now = 0;
         else if (key != Key.Escape)
         {
             if ((mods & ~ModifierKeys.Shift) == 0 && key is not (Key.Snapshot or Key.Pause or >= Key.F1 and <= Key.F24)) { Say("Add Ctrl or Alt, or it would get in the way of typing"); return true; }
             now = (int)mods << 16 | KeyInterop.VirtualKeyFromKey(key);
-            if (Enumerable.Range(0, keyRows.Length).Any(n => n != i && KeysFor(n) == now) || cfg.Shortcuts.Any(s => s != mine && s.Keys == now) || cfg.Ways.Any(w => w.Key != can && w.Value.Keys == now)) { Say("Another shortcut here already uses that"); return true; }
+            // Pressed a second time, it moves here.
+            if (Holder(now, i, mine, can) is { } other)
+            {
+                if (now != wantedKeys) { wantedKeys = now; Say($"{other.name} has that. Press again to use it here"); return true; }
+                other.letGo();
+            }
         }
+        wantedKeys = 0;
         Set(now);
         binding = "";
         ListenForKeys();
@@ -158,7 +165,17 @@ sealed partial class Launcher
         return true;
     }
 
-    void LeaveBinding() { if (binding == "") return; binding = ""; ListenForKeys(); }
+    int wantedKeys; // keys that something else here has
+
+    (string name, Action letGo)? Holder(int keys, int i, Shortcut? mine, string can)
+    {
+        for (int n = 0; n < keyRows.Length; n++) if (n != i && KeysFor(n) == keys) { int at = n; return (Regex.Replace(keyRows[n], " shortcut$", ""), () => SetKeys(at, 0)); }
+        if (cfg.Shortcuts.FirstOrDefault(s => s != mine && s.Keys == keys) is { } own) return (own.Name, () => own.Keys = 0);
+        foreach (var (key, way) in cfg.Ways) if (key != can && way.Keys == keys) return (NameOfWay(key), () => way.Keys = 0);
+        return null;
+    }
+
+    void LeaveBinding() { if (binding == "") return; binding = ""; wantedKeys = 0; ListenForKeys(); }
 
     // ---------- catching the screen ----------
     Recorder? recorder;
@@ -312,7 +329,7 @@ sealed partial class Launcher
         freshName.TextTrimming = TextTrimming.CharacterEllipsis;
         freshName.Margin = new Thickness(0, 0, 8, 0);
         freshIcon = new Grid { Margin = new Thickness(6, 0, 6, 0) };
-        barFresh = Flat(new StackPanel { Orientation = Orientation.Horizontal, Children = { freshIcon, freshName } }, "New file", () => { if (Shell.Open(freshPath)) Dismiss(false); else Say("Couldn't open it"); }, double.NaN, 34);
+        barFresh = Flat(new StackPanel { Orientation = Orientation.Horizontal, Children = { freshIcon, freshName } }, "New file", () => { if (Shell.Open(freshPath)) Dismiss(false); else Say("Couldn't open it. It may have been moved, or no app opens that kind"); }, double.NaN, 34);
         freshName.Visibility = Visibility.Collapsed; // only its picture, until you point at it
         barFresh.MouseEnter += (_, _) => freshName.Visibility = Visibility.Visible;
         barFresh.MouseLeave += (_, _) => freshName.Visibility = Visibility.Collapsed;
@@ -510,7 +527,7 @@ sealed partial class Launcher
         Lately.Forget(g);
         var app = g.Folder ? null : apps.FirstOrDefault(a => OpenWindows.Belongs(new(0, g.Name, g.Name, g.Path), a));
         if (Shell.Open(app?.Path ?? g.Path)) return true;
-        Say("Couldn't open " + g.Name);
+        Say($"Couldn\'t open {g.Name}. It may have been moved or removed");
         return false;
     }
 

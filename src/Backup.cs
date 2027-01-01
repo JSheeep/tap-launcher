@@ -81,7 +81,7 @@ sealed class Backup
     public List<string> Missing(ICollection<string> apps)
     {
         var res = (Settings!.Shortcuts ?? []).Where(s => s?.Link != null && Own.Kind(s.Link) == "file" && Own.File(s.Link) == null).Select(s => s.Name).ToList();
-        int pins = apps.Count == 0 ? 0 : (Settings.Pins ?? []).Count(p => !apps.Contains(p));
+        int pins = apps.Count == 0 ? 0 : (Settings.Pins ?? []).Count(p => !apps.Contains(p) && !p.StartsWith("can:") && !p.StartsWith("file:") && !p.StartsWith("scene:") && !p.StartsWith("link:"));
         if (pins > 0) res.Add(pins == 1 ? "1 pinned app" : pins + " pinned apps");
         return res;
     }

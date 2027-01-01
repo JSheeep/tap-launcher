@@ -10,11 +10,12 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 |---|---|
 | Win | Open and close |
 | Type | Search apps, Steam games, open windows, files, settings and commands |
-| Tab | Go to the selected command and type what it asks for, when the footer offers it. Swap the two sides of a conversion. In Settings, go to the next group |
+| Tab | Look inside the selected folder, and Shift+Tab goes out again. Go to the selected command and type what it asks for, when the footer offers it. Swap the two sides of a conversion. In Settings, go to the next group |
 | Enter | Open. On the music row, bring up the app that's playing |
-| Space | Play or pause, on the music row |
+| Space | Play or pause, on the music row. After moving to a file with the arrow keys, show a large preview of it |
+| Ctrl+P | Pin the selected row, or unpin it: an app, a command, a file, a folder, a scene or a link |
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
-| Ctrl+Enter | The second thing the selected row can do: paste an answer, copy an emoji, show a file in its folder, open another window. The footer says which |
+| Ctrl+Enter | The second thing the selected row can do: paste an answer, copy an emoji, show a file in its folder, open a new window. The footer says which |
 | Alt+Up / Down | Bring back what you typed before, up to 20 times. That list is gone once Winnow quits |
 | Esc | Clear, go back, then close |
 | Ctrl+1 to 9 | Open one of the first nine apps in the bar, or switch to it if it's open. Hold Ctrl to see the numbers |
@@ -23,7 +24,7 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 | Ctrl+Shift+T | Bring back what you closed last |
 | Ctrl+click | Two open apps in the bar, to put them side by side |
 | Ctrl+Up / Down | Move a pinned app. Where pins are a row of icons, it's Ctrl+Left / Right. You can also drag them, in the list or the bar |
-| Ctrl+K, or right-click | More for the selected row. Type to find something in it: quit an open app, pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
+| Ctrl+K, or right-click | More for the selected row. Type to find something in it: quit, restart, force quit or minimize an open app, pin it, give it a shortcut or a short name, run it as administrator, open a file with another app, copy or delete it, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
 | Ctrl+Esc | The regular Start menu, always |
 
 If Winnow isn't running, the Windows key opens the Start menu as usual.
@@ -40,7 +41,7 @@ A command opens in one of three ways:
 
 Tab does the same as Enter for the last two. You can also say it in one go, like `translate good morning`.
 
-Press Ctrl+K on a command to give it a **shortcut** that works anywhere, or a **short name**: with `tr` for Translate, `tr good morning` translates right away. **Hide from search** takes one out of the results. It stays in the list, so you can bring it back.
+Press Ctrl+K on a command, an app, a file or a scene to give it a **shortcut** that works anywhere, or a **short name**: with `tr` for Translate, `tr good morning` translates right away. **Hide from search** takes one out of the results. It stays in the list, so you can bring it back.
 
 All of them are in one table in Settings, under **Commands**, with their short names, shortcuts and a switch for the results. Click one to change it. A shortcut that's used twice, or that another app already has, is orange.
 
@@ -91,6 +92,9 @@ PowerShell scripts you downloaded only run if you've unblocked them, or if they'
 - **Again and again:** `remind me every weekday at 9 to stretch`, `dark mode on every night at 8`. `reminders` shows them all
 - **When something happens:** `volume 20 while steam is open`. [More about that](#when-something-happens)
 - **Windows:** `put chrome in the top right`, `spotify top right`, `spotify left third and discord right third`, `move chrome to the other monitor`. Or choose **Move window**, then the window and a spot. [Layouts can be saved too](#window-layouts). Also `minimize everything`, `close everything except spotify`
+- **Addresses:** `github.com` or `192.168.1.20:8096` goes there, or to its tab when it's open in Zen or Firefox
+- **Going through folders:** press Tab on a folder to look inside, and Shift+Tab to go out. Type there to find something, or `newest` or `largest` to sort it. **Show hidden files** is in Settings, under **Search**. A folder on another computer, like `\\nas\media`, is found by its name once you've been in it
+- **Apps that aren't in the Start menu:** `look for apps in D:\Tools`
 - **Files by date:** `the pdf i downloaded yesterday`, `screenshots from today`, `files i edited last week`. It looks at names and dates in your own folders, never inside the files
 - **Bills and percentages:** `split 84.50 three ways with 20% tip`, `50 is what percent of 200`, `average of 3, 5 and 10`
 - **Loans, pay and savings:** `mortgage 400k with 20% down at 6.5% for 30 years`, `car loan 25k at 7% over 5 years`, `15% raise on 82k`, `82k a year hourly`, `save 200 a month at 5% for 10 years`. These are plain sums, without taxes, insurance or fees
@@ -310,7 +314,7 @@ Forecasts come from [Open-Meteo.com](https://open-meteo.com) ([CC BY 4.0](https:
 
 ## Clipboard
 
-Type `clipboard` for the texts, pictures and files you copied. Enter pastes one where you were, and Ctrl+P pins it to the top. The whole of it is beside the list, with where it came from. Press Right to hide that, or to bring it back. Notes and Find files have the same. You can give it keys of its own with **Clipboard history shortcut** in Settings.
+Type `clipboard` for the texts, pictures and files you copied. Enter pastes one where you were, and Ctrl+P pins it to the top. The whole of it is beside the list, with where it came from. Press Right to hide that, or to bring it back. Notes and Find files have the same. You can give it a shortcut in Settings, under **Commands**.
 
 - **Only one kind:** type `links`, `emails`, `colors`, `files` or `pictures`, and more words to narrow it down
 - **More with Ctrl+K:** open a link, give something a name to find it by, edit it before pasting, or copy the text in a picture. Text is always pasted without its formatting
@@ -327,7 +331,7 @@ If you copy private things at work, like records of clients or patients, leave o
 
 Say it: `when i type ;addr write 214 Harbor Street`. From then on, `;addr` turns into that in any app.
 
-- **More than one line:** copy the text, type `snippets`, choose **Add a snippet** and then **Use what you copied**.
+- **More than one line:** copy the text, type `snippets`, choose **Add snippet** and then **Use what you copied**.
 - **With a sign in front,** like `;addr`, it turns right away. Plain letters, like `omw`, wait for the space after them, so they don't go off inside other words.
 - **Filled in for you:** `{date}`, `{time}`, `{clipboard}`, and `{cursor}` for where to go on typing.
 - **To edit or delete one:** type `snippets`. Typing its letters in Winnow finds it too.
@@ -353,7 +357,7 @@ An extra: type `extras` and turn on **Scenes** first. If you made one before, it
 
 A scene sets up everything for something with one word: HDR, refresh rate, sound output, volume, dark mode, the apps to open and [where their windows go](#window-layouts).
 
-1. Set things the way you like them, type `scene` and choose **Add a scene**.
+1. Set things the way you like them, type `scene` and choose **Add scene**.
 2. Name it, and untick what it should leave alone.
 3. From then on, type its name and press Enter. Type it again to put things back the way they were. Apps it opened stay open.
 
@@ -385,7 +389,7 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 
 - **An app needs you:** the dot under its icon turns orange and pulses, for the same reasons its taskbar button would flash. It goes away once you've looked. A card at the bottom of the screen also says which app it is, and which window, for six seconds. Click **Go there**, or right-click it to put it away. **Alerts stay for** makes that 3, 10 or 20 seconds, or **Until I look**, for this and for notifications. It waits until you leave a full-screen game or video, and stays away during Do not disturb. To never see it, turn off **Alert when an app needs you** in Settings.
 - **Notifications:** off until you want them. Type `show notifications` and choose **On**, or **On, without the text** to only see which app it was. Each one comes up in the card at the bottom of the screen, for as long as **Alerts stay for** says, or while you point at it. Several from one app share a line, with a number. Point at it for the others, and to open or dismiss it. Right-click it for **Quiet for an hour**. Click it to go to the app. Winnow can't press the notification itself, so it opens the app rather than the exact message, and you answer there. During a full-screen game or video they wait until you're out of it, and during Do not disturb they don't come up at all.
-  - **The ones you missed** are at the top of the full list, three at most, until you've opened the app. Right-click one to clear it, or all of them.
+  - **The ones you missed** are at the top of the full list, three at most, until you've opened the app. Right-click one to dismiss it, or all of them.
   - **Seeing everything twice?** Turn on **Hide Windows' own popups**. It unticks Windows' "Show notification banners" box for apps that send any, and ticks it again when you turn this off, quit Winnow or uninstall it. Alarms and Phone Link keep Windows' popups, for their buttons.
   - Winnow keeps notifications in memory only, and never sends them anywhere. If Windows doesn't let apps read them, Winnow says so and takes you to the right setting.
 - **Recent files:** right-click an app in the bar for up to three things you last had open in it. Not every app keeps such a list.
@@ -433,7 +437,7 @@ Turn on **Replace the taskbar** in Settings, and Windows' own taskbar goes away 
 
 Turning it off brings the taskbar back. So does quitting Winnow, though it's then tucked away until you push the mouse against the edge of the screen. Uninstalling Winnow undoes that too.
 
-If Winnow is ever ended from Task Manager or by a crash, the taskbar and Winnow both come back by themselves. A second small Winnow in Task Manager takes care of that, and it's only there while this setting is on. To close Winnow for good, choose **Quit Winnow** in Settings, under **More**. Ending it twice within a minute works too, and then only the taskbar comes back.
+If Winnow is ever ended from Task Manager or by a crash, the taskbar and Winnow both come back by themselves. A second small Winnow in Task Manager takes care of that, and it's only there while this setting is on. To close Winnow for good, choose **Quit Winnow** in Settings, under **Winnow**. Ending it twice within a minute works too, and then only the taskbar comes back.
 
 ## The Start button
 
@@ -471,7 +475,7 @@ Winnow used to be called Tap Launcher. Updating from it keeps your settings, pin
 - **Devices** also shows wireless gear that uses its own USB receiver or base: Astro A50, GameSir Cyclone 2 and G7 Pro, many MCHOSE, Logitech and Razer mice, and wireless keyboards from Logitech and Razer. If [Battery Hub](https://github.com/DORON177/Battery-Hub) is running, Winnow shows what it reads instead, which covers many more, and leaves the alerts to it.
 - **Quit** closes an app's windows the normal way, so it can still ask about unsaved work. Apps that only hide in the tray when you do that, like Discord, are ended a few seconds later.
 - Uninstalling runs the app's own uninstaller, after a second press.
-- It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it in Settings, under **Winnow**.
+- It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can have it forgotten in Settings, under **Winnow**.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
 - **Clipboard history** is explained [above](#clipboard).
 - It goes online for four things: looking for a new version here every four hours and downloading it (not during full-screen games, or on connections Windows marks as metered), getting exchange rates once you type a currency, downloading what it needs to translate if you ask for that, and adding a task to Todoist when you ask it to. Everything else opens in your browser or the app itself. Your Todoist key is kept encrypted for your Windows account.

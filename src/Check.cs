@@ -415,6 +415,12 @@ static class Check
             say("dark at sunset", first.to == false && dusk.to == true && hand.to == null && late.to == null && next.to == true && slept.to == false, $"{first.to} {dusk.to} {hand.to} {late.to} {next.to} {slept.to}, held until {hand.hold:ddd HH:mm}");
         }
 
+        string All(string q) => string.Join(",", new[] { "Slack", "Visual Studio Code", "Spotify", "Discord", "Steam", "Malwarebytes", "Microsoft Edge", "Calculator" }.Select(a => (a, s: Search.Loose(a, q))).Where(x => x.s > 0).OrderByDescending(x => x.s).Select(x => x.a));
+        say("only some of the letters", All("slk") == "Slack" && All("vsc") == "Visual Studio Code" && All("dsc") == "Discord" && All("spfy") == "Spotify" && All("zzz") == "" && All("the") == "" && All("me") == "", $"slk {All("slk")}, vsc {All("vsc")}, mse {All("mse")}, mail {All("mail")}");
+        say("often and lately", Config.Often(10, 0) > Config.Often(10, null) && Config.Often(10, null) > Config.Often(10, 60) && Config.Often(3, 0) > Config.Often(3, 30) && Config.Often(0, 0) == 0 && Config.Often(4, 0) > Config.Often(10, 90), $"10 now {Config.Often(10, 0)}, long ago {Config.Often(10, 90)}, 4 now {Config.Often(4, 0)}");
+        string off = string.Join(" / ", new[] { ("github.com/jsheeep", "https://github.com/jsheeep"), ("www.nba.com", "https://www.nba.com"), ("localhost:3000", "http://localhost:3000"), ("192.168.1.20:8096", "http://192.168.1.20:8096"), ("https://a.b/c?d", "https://a.b/c?d"), ("readme.md", ""), ("winnow notes.txt", ""), ("me@mail.com", ""), ("3.14", ""), ("1.5*3", ""), ("main.py", ""), ("spotify", ""), ("192.168.1.999", ""), ("12.5.co", "https://12.5.co") }.Where(x => (Own.Address(x.Item1) ?? "") != x.Item2).Select(x => $"{x.Item1} is {Own.Address(x.Item1)}"));
+        say("addresses", off == "", off);
+
         var t = DateTime.Now;
         var clips = new[] { ("phone", 5), ("address", 40), ("name", 95), ("old", 400) }.Select(x => new Clip { Text = x.Item1, At = t.AddSeconds(-x.Item2) });
         say("paste in order", string.Join(" ", Launcher.Batch(clips).Select(c => c.Text)) == "name address phone" && Launcher.Batch([]).Count == 0, string.Join(" ", Launcher.Batch(clips).Select(c => c.Text)));

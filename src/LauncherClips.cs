@@ -15,7 +15,7 @@ namespace Winnow;
 /// What you copied, and letters that turn into text.
 sealed partial class Launcher
 {
-    const string ClipSkips = "Apps to leave out", Snips = "Snippets", AddSnip = "Add a snippet", SnipWord = "Letters for it", MakeSnip = "Make it a snippet", ClipKeys = "Clipboard history shortcut";
+    const string ClipSkips = "Apps to leave out", Snips = "Snippets", AddSnip = "Add snippet", SnipWord = "Letters for it", MakeSnip = "Make it a snippet", ClipKeys = "Clipboard history shortcut";
 
     static string ProgramName(string exe) => exe == "" ? "" : char.ToUpper(exe[0]) + exe[1..];
     string ClipApp(Clip c) => cfg.ClipSkip.GetValueOrDefault(c.App) ?? windows.FirstOrDefault(w => Path.GetFileNameWithoutExtension(w.Path).Equals(c.App, StringComparison.OrdinalIgnoreCase))?.App ?? ProgramName(c.App);
@@ -48,12 +48,12 @@ sealed partial class Launcher
         if (kind == Kind.Files) { more.Insert(0, ("Show in folder", () => { Shell.Reveal(first); Dismiss(false); })); more.Add(("Copy path", () => { if (Copy(text.Replace("\n", Environment.NewLine))) Say("Path copied"); })); }
         if (c.IsPicture) more.Add(("Copy the text in it", () => WordsIn(c)));
         if (kind is Kind.Text or Kind.Link or Kind.Email && !text.Contains('\n') && text.Length <= 2000) more.Add(("Edit, then paste", () => { clipped = c; Go(EditClip); box.Text = text; box.CaretIndex = text.Length; }));
-        more.Add((c.Name == "" ? "Give it a name" : "Change its name", () => { clipped = c; Go(NameClip); box.Text = c.Name; box.SelectAll(); }));
+        more.Add((c.Name == "" ? "Name it" : "Rename it", () => { clipped = c; Go(NameClip); box.Text = c.Name; box.SelectAll(); }));
         if (!c.IsPicture && !c.Files) more.Add((MakeSnip, () => { newSnip = c.Text; Go(SnipWord); }));
-        more.Add(("Remove", () => { Clips.Remove(c); Render(false); }));
+        more.Add(("Forget", () => { Clips.Remove(c); Render(false); }));
         if (c.App != "" && !cfg.ClipSkip.ContainsKey(c.App)) more.Add(("Never keep from " + ClipApp(c), () => { string name = ClipApp(c); SkipApp(c.App, name); Render(true); Say($"Nothing from {name} is kept anymore"); }));
         foreach (var (name, back) in Spans) more.Add(("Forget the last " + name, () => Forgets(name, back)));
-        more.Add(("Clear all but the pinned", () => { Clips.Clear(); Render(true); }));
+        more.Add(("Forget all but the pinned", () => { Clips.Clear(); Render(true); }));
         return new()
         {
             Key = "clip:" + c.Key, ClipOf = c, Title = c.Name != "" ? c.Name : c.IsPicture ? "Picture" : kind == Kind.Files ? FilesSay(c.Text) : Clips.Line(c.Text), By = c.Name != "" && !c.IsPicture ? kind == Kind.Files ? FilesSay(c.Text) : Clips.Line(c.Text) : c.IsPicture ? $"{c.W} × {c.H}{(c.App != "" ? ", from " + ClipApp(c) : "")}" : "", Glyph = kind switch { Kind.Link => Glyphs.Link, Kind.Email => Glyphs.Chat, Kind.Files => Glyphs.File, _ => Glyphs.Clip }, Picture = c.IsPicture ? () => Thumb(c) : kind == Kind.Color ? () => Swatch(text) : null,

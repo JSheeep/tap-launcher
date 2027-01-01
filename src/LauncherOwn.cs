@@ -134,7 +134,7 @@ sealed partial class Launcher
         if (file is { } f)
         {
             if (Own.Console(s.Link)) more.Add((s.Quiet ? "Show its window" : "Run without a window", () => { s.Quiet = !s.Quiet; cfg.Save(); Render(false); Say(s.Quiet ? "You'll hear when it's done or goes wrong" : "Its window shows again"); }));
-            if (!Directory.Exists(f.path) && !asks) more.Add(("Run as administrator", () => { if (Own.Run(s.Link, "", false, true)) Dismiss(false); else Say("Couldn't start that"); }));
+            if (!Directory.Exists(f.path) && !asks) more.Add(("Run as administrator", () => { if (Own.Run(s.Link, "", false, true)) Dismiss(false); else Say("Couldn't start that. Ctrl+K, then Edit, shows what it runs"); }));
             more.Add(("Show in folder", () => { Shell.Reveal(f.path); Dismiss(false); }));
         }
         if (!s.Given) more.Add((s.Keys == 0 ? "Set a shortcut" : "Change its shortcut", () => BindOwn(s)));
@@ -161,6 +161,8 @@ sealed partial class Launcher
                 return OpenPage(s.Link.Replace("%s", Esc(typed)));
             case "say":
                 string says = s.Link[Own.Say.Length..].Replace("%s", typed).Trim();
+                // While an app is open its windows are in the results instead of it, so it's looked up by itself.
+                if (s.Pick != "" && typed == "" && apps.FirstOrDefault(a => a.Id == s.Pick) is { } app) { Count(app.Id); return AppItem(app).Run!(); }
                 if (s.Pick != "")
                 {
                     var found = Inner(says);
@@ -187,7 +189,7 @@ sealed partial class Launcher
                     if (code != 0) Notice.Ask($"{s.Name} failed", _ => $"It ended with error {code}", 20, () => { }, ("Run it in a window", () => Own.Run(s.Link, typed, false, false)), ("OK", null));
                     else if (took.TotalSeconds > 4) Notice.Ask($"{s.Name} is done", _ => $"It took {Timers.Words(TimeSpan.FromSeconds(Math.Round(took.TotalSeconds)))}", 6, () => { }, ("OK", null));
                 }))) return true;
-                Say("Couldn't start that");
+                Say("Couldn't start that. Ctrl+K, then Edit, shows what it runs");
                 return false;
         }
     }
@@ -303,6 +305,7 @@ sealed partial class Launcher
         int at = old != null ? cfg.Shortcuts.IndexOf(old) : -1;
         cfg.Shortcuts.RemoveAll(s => s.Word == word || s == old);
         cfg.Shortcuts.Insert(at < 0 ? cfg.Shortcuts.Count : Math.Min(at, cfg.Shortcuts.Count), new() { Word = word, Name = name, Link = newLink, Quiet = old?.Quiet ?? false, Keys = old?.Keys ?? 0, Pick = newPick, PickTitle = newTitle });
+        if (old != null) Renamed(OfLink + old.Word, OfLink + word);
         Misses.Remove(name);
         cfg.Save();
         ListenForKeys();

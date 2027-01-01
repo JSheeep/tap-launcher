@@ -44,7 +44,7 @@ sealed partial class Launcher
     Item ObsItem(string does)
     {
         var d = obsDeeds.First(d => d.does == does);
-        return new() { Key = "obs:" + does, Title = d.title, Glyph = d.glyph, IconPath = ObsApp?.Path, Verb = d.verb, Right = Obs.Enabled ? "" : "Turn on its remote control first", Confirm = does == "stream" ? "Press Enter again to go live" : null, Run = () => { if (!Obs.Enabled) { HowObs(); return false; } DoObs(does); return true; } };
+        return new() { Key = "obs:" + does, Title = d.title, Glyph = d.glyph, IconPath = ObsApp?.Path, Verb = d.verb, Right = Obs.Enabled ? "" : "Turn on its remote control first", Confirm = does == "stream" ? "Press again to go live" : null, Run = () => { if (!Obs.Enabled) { HowObs(); return false; } DoObs(does); return true; } };
     }
 
     Item ObsScene(string name) => new()

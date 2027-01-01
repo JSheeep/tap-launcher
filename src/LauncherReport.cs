@@ -20,7 +20,7 @@ sealed partial class Launcher
             Key = "report:see", Title = "Read it first", Glyph = Glyphs.File, Right = "Your name is left out", Verb = "Open", Run = () =>
             {
                 string f = Path.Combine(Path.GetTempPath(), "Winnow problem.txt");
-                try { File.WriteAllText(f, Recently()); } catch (Exception ex) { Log.Write("report", ex); Say("Couldn't open it"); return false; }
+                try { File.WriteAllText(f, Recently()); } catch (Exception ex) { Log.Write("report", ex); Say("Couldn't open it. It may have been moved, or no app opens that kind"); return false; }
                 return Shell.Open(f);
             }
         };

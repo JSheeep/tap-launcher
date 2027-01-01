@@ -3,6 +3,24 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.60.0 (Jan 1, 2027)
+
+- A few letters of an app's name are enough: `slk`
+- Apps you used lately come before the ones you used long ago
+- Type an address to go there. If it's open in Zen or Firefox, you go to its tab: `github.com`
+- Set a shortcut or a short name for any app, file, folder or scene with Ctrl+K. Press an app's shortcut again to put it away
+- Pin anything with Ctrl+P, also files, folders, scenes and links
+- Go through folders with Tab, and out with Shift+Tab. Type newest or largest there to sort: `downloads`
+- Press Space on a file for a large preview, after you've moved to it with the arrow keys
+- Force quit, restart or minimize an app, or run it as a different user, with Ctrl+K: `force quit spotify`
+- Files: open with another app, copy the file, open a terminal there or delete it, with Ctrl+K
+- Look for apps in your own folders: `look for apps in`
+- Folders on other computers are found by name once you've been in them
+- If a shortcut is in use, Winnow says by what. Press it again to use it for this instead
+- Automations are called Rules now: `rules`
+- Fixed: a snippet with {clipboard} came out empty when you picked it in Winnow
+- Fixed: a command of yours that opens an app did nothing while that app was open
+
 ## 0.59.0 (Jan 1, 2027)
 
 - Your screenshots and recordings on one page. Find one by the words that were on the screen: `screenshots`

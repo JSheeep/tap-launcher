@@ -120,7 +120,7 @@ sealed partial class Launcher
             {
                 Key = "gonenote:" + n.At.Ticks + n.Text, NoteOf = n, Title = n.Title, By = Clips.Line(n.Rest), Glyph = Glyphs.File, Right = Math.Max(1, Notes.Waits - (int)(DateTime.Now - at).TotalDays) is var left && left == 1 ? "1 day left" : left + " days left", Verb = "Put back",
                 Run = () => { bool ok = Notes.PutBack(n); Render(false); Say(ok ? "It's back in your notes" : "Couldn't put it back"); return false; },
-                More = [("Copy", () => { if (Copy(n.Text.ReplaceLineEndings())) Say("Copied"); }), ("Delete for good", () => { Notes.ForGood(n); Render(false); Say("Deleted for good"); })]
+                More = [("Copy", () => { if (Copy(n.Text.ReplaceLineEndings())) Say("Copied"); }), ("Delete for good", () => { Notes.ForGood(n); Render(false); Say("Deleted"); })]
             };
     }
 
@@ -189,13 +189,13 @@ sealed partial class Launcher
         yield return new()
         {
             Key = "clean:bin", Title = "Recycle Bin", Glyph = Glyphs.Trash, By = inBin is { items: > 0 } b ? $"{b.items:#,0} {(b.items == 1 ? "item" : "items")}" : "", Right = inBin is { } w ? Cleaning.Size(w.bytes) : "Checking",
-            Verb = inBin is { items: > 0 } ? "Empty" : "", Confirm = "Press Enter again to delete it for good",
+            Verb = inBin is { items: > 0 } ? "Empty" : "", Confirm = "Press again to empty it. This can't be undone",
             Run = inBin is not { items: > 0 } was ? null : () => { InBackground(Cleaning.EmptyBin, ok => { Say(ok ? "Freed " + Cleaning.Size(was.bytes) : "Windows couldn't empty it"); Weigh(); }); return false; }
         };
         yield return new()
         {
             Key = "clean:temp", Title = "Temporary files", Glyph = Glyphs.File, By = "Left by apps, untouched for a week", Right = inTemp is { } t ? Cleaning.Size(t.bytes) : "Checking",
-            Verb = inTemp is { items: > 0 } ? "Delete" : "", Confirm = "Press Enter again to delete them for good",
+            Verb = inTemp is { items: > 0 } ? "Delete" : "", Confirm = "Press again to delete them. This can't be undone",
             Run = inTemp is not { items: > 0 } ? null : () => { Say("Cleaning up"); InBackground(Cleaning.EmptyTemp, freed => { Say(freed > 0 ? "Freed " + Cleaning.Size(freed) : "It's all still in use"); Weigh(); }); return false; }
         };
         var more = Setting("More in Windows' storage settings", "storagesense");

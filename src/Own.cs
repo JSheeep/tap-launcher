@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -20,6 +21,22 @@ static class Own
         if (t == "" || t.Contains(' ') || !t.Contains('.') && !t.Contains(':') || Regex.IsMatch(t, @"^[a-z]:|^\W", RegexOptions.IgnoreCase)) return null;
         string full = Kind(t) == "web" && !Regex.IsMatch(t, @"^[\w.-]+:\d+(?:/|$)") ? t : (t.StartsWith("localhost") ? "http://" : "https://") + t;
         return Uri.TryCreate(full.Replace("%s", "x"), UriKind.Absolute, out var u) && (u.Scheme is not ("http" or "https") || u.Host.Contains('.') || u.Host == "localhost") ? full : null;
+    }
+
+    static readonly HashSet<string> endings = [.. "com org net edu gov mil int io dev app ai co me tv gg us uk ca de fr es it nl eu info biz xyz online shop site store blog news tech cloud ly be ch at se no dk fi pl pt br mx jp in au nz ie link page health care center life live world media art design games game fm to cc so st vc ro cz gr hu tr il za kr cn tw hk sg ru ua ar cl pe ve cu do pr cr".Split(' ')];
+
+    /// An address typed the way people do: "github.com/jsheeep", "192.168.1.20:8096", "localhost:3000". Null for a file name, an email address or a sum.
+    public static string? Address(string t)
+    {
+        t = t.Trim();
+        if (t.Length < 4 || t.Any(char.IsWhiteSpace) || t.Contains('@') || t.Contains('\\')) return null;
+        if (Regex.IsMatch(t, @"^https?://[^\s/.]+\S*$", RegexOptions.IgnoreCase)) return Uri.TryCreate(t, UriKind.Absolute, out _) ? t : null;
+        var m = Regex.Match(t, @"^(?<h>[\p{L}\d](?:[\p{L}\d-]*[\p{L}\d])?(?:\.[\p{L}\d](?:[\p{L}\d-]*[\p{L}\d])?)*)(?<p>:\d{2,5})?(?<r>[/?#]\S*)?$");
+        if (!m.Success) return null;
+        string host = m.Groups["h"].Value.ToLowerInvariant();
+        bool here = host == "localhost" && (m.Groups["p"].Success || m.Groups["r"].Success), number = Regex.IsMatch(host, @"^\d{1,3}(?:\.\d{1,3}){3}$") && host.Split('.').All(n => int.Parse(n) < 256);
+        if (!here && !number && (!host.Contains('.') || !(endings.Contains(host[(host.LastIndexOf('.') + 1)..]) || host.StartsWith("www.")))) return null;
+        return (here || number ? "http://" : "https://") + t;
     }
 
     /// The file or program in it, and what comes after that. Null when it isn't there.

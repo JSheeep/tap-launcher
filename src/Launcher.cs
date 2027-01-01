@@ -165,9 +165,10 @@ sealed partial class Launcher : Window
         box.SetResourceReference(TextBoxBase.CaretBrushProperty, "Text");
         box.TextChanged += (_, _) =>
         {
-            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or GoneNotes or ShotsPage or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName or NameClip or EditClip or Options)) view = Home; // elsewhere, typing searches everything
+            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or GoneNotes or ShotsPage or FolderPage or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName or NameClip or EditClip or Options)) view = Home; // elsewhere, typing searches everything
             if (box.Text == "?" && view == Home) { Go(AllCommands); return; }
             notice = "";
+            arrowed = false;
             settle.Stop();
             looking = false;
             Render(true);
@@ -360,7 +361,7 @@ sealed partial class Launcher : Window
         link.RefreshMedia();
     }
 
-    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or GoneNotes or ShotsPage or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName or NameClip or EditClip or Options ? "" : box.Text.Trim();
+    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or GoneNotes or ShotsPage or FolderPage or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName or NameClip or EditClip or Options ? "" : box.Text.Trim();
     string Filter => box.Text.Trim().ToLowerInvariant();
 
     /// Size, font and behavior that can change while it's running.
@@ -618,6 +619,7 @@ sealed partial class Launcher : Window
         ShowNumbers(false);
         ShowTray(false, true);
         HidePeek();
+        CloseLook();
         open = justUpdated = older = false;
         ClosedAt = Environment.TickCount64;
         closedFor.Stop(); closedFor.Start();
@@ -739,6 +741,7 @@ sealed partial class Launcher : Window
         string from = view;
         if (view == AddApp) { BackToDraft(); return; }
         if (view == Inside) { LeaveGuest(); return; }
+        if (view == FolderPage) { LeaveFolder(); return; }
         string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, AddSnip or SnipWord => Snips, EditNote or GoneNotes => NotesPage, NameClip or EditClip => Clipboards, SaveScene => Scenes, AddFeed => Sources, Sources or OverlayPage or BrainPage => ExtensionsPage, ExtensionsPage => Options, Rates => Screen, Rename or PickIcon or Hidden => Sound, ShortName => AllCommands, _ => Home };
         up.Remove(view);
         goingBack = true;
@@ -755,6 +758,7 @@ sealed partial class Launcher : Window
     void OnKey(object sender, KeyEventArgs e)
     {
         if (Bind(e)) return;
+        if (LookKey(e)) { e.Handled = true; return; }
         bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
         if (e.Key is Key.LeftCtrl or Key.RightCtrl) { if (!e.IsRepeat) ShowNumbers(true); return; }
         var cur = foot < 0 && selected < rows.Count ? rows[selected] : null;
@@ -778,6 +782,9 @@ sealed partial class Launcher : Window
         {
             if (view is Rename or SaveScene) GoBack(); else if (view == Chat && replyTo != "" && box.Text == "") { replyTo = ""; GoBack(); } else if (box.Text != "") { if (view == Home) KeepMissed(); box.Text = ""; } else if (view != Home) GoBack(); else if (expanded) { expanded = false; Render(true); } else Dismiss(true);
         }
+        else if (view == FolderPage && box.Text == "" && e.Key == Key.Back || view == FolderPage && e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift) WalkOut();
+        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && cur?.Item is { Folder: true, FilePath: { } inside }) WalkInto(inside);
+        else if (e.Key == Key.Space && arrowed && Keyboard.Modifiers == ModifierKeys.None && cur?.Item.FilePath is { } seen) ShowLook(seen);
         else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) GoBack();
         else if (e.Key == Key.Down && BarOnly) { expanded = true; Render(true); }
         else if (foot < 0 && e.Key is Key.Left or Key.Right && Keyboard.Modifiers == ModifierKeys.None && box.Text == "" && cur?.Item.Fold is { } opened) { if (opened != (e.Key == Key.Right)) cur.Item.Run!(); }
@@ -824,7 +831,7 @@ sealed partial class Launcher : Window
         else if (ctrl && e.Key == Key.Z && BringBack()) { }
         else if (e.Key == Key.T && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { if (!e.IsRepeat) { if (Lately.Latest().FirstOrDefault() is { } shut) { if (Reopen(shut)) Dismiss(false); } else Say("Nothing to reopen yet"); } }
         else if (ctrl && e.Key == Key.K && cur != null) ItemMenu(cur.Box, cur.Item);
-        else if (ctrl && e.Key == Key.P && cur?.Item.TogglePin is { } toggle) { if (!e.IsRepeat) toggle(); }
+        else if (ctrl && e.Key == Key.P && cur != null) { if (!e.IsRepeat) { if (cur.Item.TogglePin is { } toggle) toggle(); else FlipPin(cur.Item); } }
         else if (ctrl && e.Key is >= Key.D1 and <= Key.D9)
         {
             int n = e.Key - Key.D1;
@@ -832,6 +839,7 @@ sealed partial class Launcher : Window
             if (n < row.Count) Run(SlotItem(row[n]));
         }
         else handled = false;
+        if (e.Key is Key.Up or Key.Down || view == ShotsPage && e.Key is Key.Left or Key.Right) arrowed = true;
         e.Handled = handled;
     }
 
@@ -960,6 +968,7 @@ sealed partial class Launcher : Window
         if (view == Inside && guest?.Of?.Title == "Calculate" && cur.Key == "calc") Add("Go on with it", "Tab");
         if (Second(cur) is { } second) Add(second.verb, "Ctrl Enter");
         if (HasDetails && (cur?.ClipOf ?? cur?.NoteOf ?? (object?)cur?.FilePath) != null) Add(cfg.Details ? "Hide details" : "Details", "Right");
+        if (cur is { Folder: true, FilePath: not null }) Add("Look inside", "Tab"); else if (arrowed && cur.FilePath != null) Add("Preview", "Space");
         if (cur.IsMedia) { Add("Skip", "Left or Right"); Add(media?.Playing == true ? "Pause" : "Play", "Space"); }
         if (cur.Level != null) { Add("Adjust", "Left or Right"); if (cur.Run != null) Add(cur.Verb, "Enter"); }
         else if (cur.Run != null) Add(cur.Verb, "Enter");
@@ -981,11 +990,11 @@ sealed partial class Launcher : Window
         actedAt = Environment.TickCount64;
         if (item.Key == "calc") Worked(box.Text.Trim(), item.Title);
         var (back, had) = (item.Back?.Invoke(), cfg.Timers.ToList());
-        if (item.AppId != null && item.CanOf == null)
+        if (item.AppId != null && item.CanOf == null && !IsThing(item.AppId))
         {
             Count(item.AppId);
             Keep(item, said, back, had);
-            if (!(admin ? Shell.Open(item.IconPath!, true) : item.Run())) { Say("Couldn't open " + item.Title); return; }
+            if (!(admin ? Shell.Open(item.IconPath!, true) : item.Run())) { Say($"Couldn\'t open {item.Title}. It may have been moved or removed"); return; }
             Dismiss(false);
         }
         else
@@ -996,7 +1005,7 @@ sealed partial class Launcher : Window
         }
     }
 
-    void Count(string app) { cfg.Uses[app] = cfg.Uses.GetValueOrDefault(app) + 1; cfg.Save(); }
+    void Count(string app) { cfg.Count(app); cfg.Save(); }
 
     void Say(string s)
     {
@@ -1079,9 +1088,11 @@ sealed partial class Launcher : Window
     void LoadApps()
     {
         appsAt = DateTime.Now;
+        var mineToo = cfg.AppFolders.ToList();
         InBackground(() =>
         {
             var all = Shell.Apps();
+            all.AddRange(Shell.AppsIn(mineToo).Where(f => all.All(a => !a.Name.Equals(f.Name, StringComparison.OrdinalIgnoreCase))).DistinctBy(f => f.Name).ToList());
             // Games with a Start menu shortcut are in the list already.
             all.AddRange(Steam.Games().Where(g => all.All(a => a.Id != g.Id && !a.Name.Equals(g.Name, StringComparison.OrdinalIgnoreCase))).ToList());
             return (all, icons.DropOld());
@@ -1092,7 +1103,7 @@ sealed partial class Launcher : Window
             apps = found;
             trayWords.Clear(); // they go by these names
             if (cfg.Pins == null) { cfg.Pins = FirstPins(); cfg.Save(); }
-            foreach (var a in Pinned()) if (icons.Cached(a.Path) == null) icons.Load(a.Path, a.Name, _ => { });
+            foreach (var a in Pinned()) if (a.Path != "" && icons.Cached(a.Path) == null) icons.Load(a.Path, a.Name, _ => { });
             Refresh(view is Home or AllApps);
         });
     }
@@ -1235,10 +1246,11 @@ sealed partial class Launcher : Window
     }
 
     // ---------- what goes in the list ----------
-    /// An app that's open is switched to, like on the taskbar. "Open another" is behind Ctrl K.
+    /// An app that's open is switched to, like on the taskbar. A new window is behind Ctrl+K.
     Item AppItem(AppEntry a)
     {
         if (CanPin(a.Id) is { } can) return PinnedCan(can);
+        if (IsThing(a.Id)) return PinnedThing(a.Id);
         var w = windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault();
         return new()
         {
@@ -1250,7 +1262,7 @@ sealed partial class Launcher : Window
     static Item FileItem(FileEntry f)
     {
         string home = System.IO.Path.GetDirectoryName(f.Path) ?? "", name = System.IO.Path.GetFileName(home);
-        return new() { Key = f.Path, Title = f.Name, Right = name != "" ? name : home, IconPath = f.Path, FilePath = f.Path, Run = () => Shell.Open(f.Path) };
+        return new() { Key = f.Path, Title = f.Name, Right = name != "" ? name : home, IconPath = f.Path, FilePath = f.Path, Folder = f.Folder, Run = () => Shell.Open(f.Path) };
     }
 
     Item Page(string name, string glyph, string right, bool gap = false) => new() { Opens = true, Key = name, Learn = name, Title = name, Glyph = glyph, Right = right, Verb = "Open", Gap = gap, Run = () => { Go(name); return false; } };
@@ -1266,7 +1278,7 @@ sealed partial class Launcher : Window
             return true;
         },
         More = app == null && !apps.Any(a => OpenWindows.Belongs(w, a)) ? [("Close window", () => OpenWindows.Close(w.Handle)), ("Quit", () => QuitApp(w.App == "" ? w.Title : w.App, w.Path == "" ? [w] : windows.Where(o => o.Path == w.Path).ToList()))]
-            : app == null ? [("Close window", () => OpenWindows.Close(w.Handle))] : [("Open another", () => Another(app)), ("Close window", () => OpenWindows.Close(w.Handle))]
+            : app == null ? [("Close window", () => OpenWindows.Close(w.Handle))] : [(NewWindow, () => Another(app)), ("Close window", () => OpenWindows.Close(w.Handle))]
     };
 
     readonly HashSet<IntPtr> quitting = [];
@@ -1293,7 +1305,7 @@ sealed partial class Launcher : Window
         });
     }
 
-    void Another(AppEntry a) { Count(a.Id); if (Shell.Open(a.Path)) Dismiss(false); else Say("Couldn't open " + a.Name); }
+    void Another(AppEntry a) { Count(a.Id); if (Shell.Open(a.Path)) Dismiss(false); else Say($"Couldn\'t open {a.Name}. It may have been moved or removed"); }
 
     Item TimerItem(Countdown t) => new()
     {
@@ -1577,6 +1589,7 @@ sealed partial class Launcher : Window
         else if (view == Emojis) res.AddRange(EmojiRows());
         else if (view == NotesPage) res.AddRange(NoteRows());
         else if (view == GoneNotes) res.AddRange(GoneRows());
+        else if (view == FolderPage) res.AddRange(FolderRows());
         else if (view == ShotsPage) res.AddRange(ShotRows());
         else if (view == EditNote) res.AddRange(NoteDraft());
         else if (view is NameClip or EditClip) res.AddRange(ClipDraft());
@@ -1610,10 +1623,10 @@ sealed partial class Launcher : Window
         if (cfg.AsTaskbar) yield return C(ShowTaskbar, null, () => { lent = true; Taskbar.Return(false); });
         yield return C("Lock", null, () => Native.LockWorkStation());
         yield return C("Sleep", null, () => Task.Run(() => { Thread.Sleep(400); Native.SetSuspendState(false, false, false); }));
-        yield return C("Restart", "Press Enter again to restart", () => Shell.Open("shutdown.exe", false, "/r /t 0"));
-        yield return C("Shut down", "Press Enter again to shut down", () => Shell.Open("shutdown.exe", false, "/s /t 0"));
-        yield return C("Sign out", "Press Enter again to sign out", () => Shell.Open("shutdown.exe", false, "/l"));
-        yield return C("Quit Winnow", "Press Enter again to quit Winnow", () => Application.Current.Shutdown());
+        yield return C("Restart", "Press again to restart", () => Shell.Open("shutdown.exe", false, "/r /t 0"));
+        yield return C("Shut down", "Press again to shut down", () => Shell.Open("shutdown.exe", false, "/s /t 0"));
+        yield return C("Sign out", "Press again to sign out", () => Shell.Open("shutdown.exe", false, "/l"));
+        yield return C("Quit Winnow", "Press again to quit Winnow", () => Application.Current.Shutdown());
     }
 
     const string NearWords = "Closest thing Winnow does";
@@ -1671,8 +1684,13 @@ sealed partial class Launcher : Window
         string path = Environment.ExpandEnvironmentVariables(text.Trim('"'));
         if (path.Length > 2 && path[1] == ':' && (Directory.Exists(path) || File.Exists(path)))
             res.Add(FileItem(new(path, path, Directory.Exists(path))));
+        // On another computer. Whether it's there takes too long to ask while you type.
+        if (System.Text.RegularExpressions.Regex.IsMatch(path, @"^\\\\[^\\\s]+\\[^\\]+"))
+            res.Add(FileItem(new(path, path, true)));
 
-        if (said.Count == 0 && !seeking)
+        if (said.Count == 0 && !seeking && Own.Address(asked) is { } address)
+            res.Insert(0, new() { Key = "goto", Title = "Go to " + Short(Regex.Replace(asked.Trim(), "^https?://(?:www\\.)?|/$", "", RegexOptions.IgnoreCase)), Glyph = Glyphs.Web, Verb = TabOf(tabs, address) != null ? "Go to its tab" : "Open", Run = () => OpenPage(address), More = [("Open in a new tab", () => { if (Shell.Open(address)) Dismiss(false); }), ("Copy the link", () => { if (Copy(address)) Say("Copied"); })] });
+        if (said.Count == 0 && !seeking && (res.Count == 0 || res[0].Key != "goto"))
         {
             res.AddRange(MoreAnswers(asked));
             if (res.Count == 0 && FilesFrom(asked) is { Count: > 0 } dated)
@@ -1690,11 +1708,13 @@ sealed partial class Launcher : Window
         var scored = new List<(int score, Item item)>();
         var shown = new HashSet<IntPtr>();
         var under = new List<(Item item, AppEntry app)>(); // what Winnow can do with an app, right below it
+        // Only the letters of it, when no app is called that. Once you've picked one, it's remembered like any other.
+        var loose = seeking || said.Count + res.Count > 0 || apps.Any(a => Search.Score(a.Name, q) > 0) ? [] : apps.Select(a => (a, s: Search.Loose(a.Name, q))).Where(x => x.s > 0).OrderByDescending(x => x.s + cfg.Often(x.a.Id)).Take(3).ToDictionary(x => x.a, x => x.s);
         foreach (var a in apps)
         {
             int s = Search.Score(a.Name, q);
-            if (s <= 0) continue;
-            s += (q.Length < 3 ? 240 : 40) + Math.Min(150, cfg.Uses.GetValueOrDefault(a.Id) * 15);
+            if (s <= 0 && (s = loose.GetValueOrDefault(a)) <= 0) continue;
+            s += (q.Length < 3 ? 240 : 40) + cfg.Often(a.Id);
             // Already open: show its windows in place of the app, with the one you're looking at last.
             var mine = windows.Where(w => !shown.Contains(w.Handle) && OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).Take(4).ToList();
             foreach (var w in mine) { shown.Add(w.Handle); scored.Add((s, WindowItem(w, a))); }
@@ -1703,7 +1723,7 @@ sealed partial class Launcher : Window
         }
         int Words(string name, string words) => Search.Words(name, words, q);
         // Your own folders, without waiting for the file search.
-        if (q.Length > 3) foreach (var (name, folder) in OwnFolders()) if (Search.Score(name, q.EndsWith(" folder") ? q[..^7] : q) is >= 700 and var fs) scored.Add((fs + 40, FileItem(new(name, folder, true))));
+        if (q.Length > 3) foreach (var (name, folder) in OwnFolders().Concat(cfg.NetFolders.Select(f => (FileName(f), f)))) if (Search.Score(name, q.EndsWith(" folder") ? q[..^7] : q) is >= 700 and var fs) scored.Add((fs + 40, FileItem(new(name, folder, true))));
         int ours = q.Length > 3 ? 200 : 0; // once it's clear what's meant, Winnow's own page beats the Windows one with the same name
         var sets = new List<(int score, Item item)>(); // Winnow's own settings: under what can be done, and above those of Windows
         var aside = new List<(int score, Item item)>(); // settings that only have it among their keywords
@@ -1789,7 +1809,7 @@ sealed partial class Launcher : Window
         }
         if (q.Length > 2 && Words(Snips, "text shortcuts expander expansion abbreviation replace typing shortcuts") is > 0 and var sn) scored.Add((sn + 60, Page(Snips, Glyphs.Caret, cfg.Snips.Count > 0 ? cfg.Snips.Count.ToString() : "")));
         if (q.Length > 1) foreach (var s in cfg.Snips.Select(s => (s, n: Math.Max(Search.Score(s.Word, q), q.Length > 3 ? Search.Score(s.Text.Length > 200 ? s.Text[..200] : s.Text, q) - 200 : 0))).Where(x => x.n > 0).OrderByDescending(x => x.n).Take(3))
-            scored.Add((s.n, new() { Key = "snip:" + s.s.Word, Title = Clips.Line(s.s.Text), By = "", Right = s.s.Word, Glyph = Glyphs.Caret, Verb = "Paste", Run = () => { Paste(Typist.Fill(s.s.Text, DateTime.Now).Replace("{cursor}", "").Replace("{clipboard}", "")); return false; } }));
+            scored.Add((s.n, new() { Key = "snip:" + s.s.Word, Title = Clips.Line(s.s.Text), By = "", Right = s.s.Word, Glyph = Glyphs.Caret, Verb = "Paste", Run = () => { PasteSnip(s.s); return false; }, More = [("Copy", () => { if (Copy(Typist.Fill(s.s.Text, DateTime.Now).Replace("{cursor}", "", StringComparison.OrdinalIgnoreCase).Replace("{clipboard}", Copied(), StringComparison.OrdinalIgnoreCase))) Say("Copied"); })] }));
         if (cfg.AsTaskbar && Tray.Icons.Count > 0 && Words("Tray", "hidden icons menu bar system notification") is > 0 and var ty) scored.Add((ty + 60 + ours, TrayPage()));
         foreach (var c in Commands())
         {
@@ -1892,7 +1912,7 @@ sealed partial class Launcher : Window
         foreach (var b in best.Concat(after)) if (b.Right == Options && Theirs(b)) b.Right = "Windows settings";
         found = found.Where(f => best.All(b => b.Key != f.Path)).ToList();
         if (!seeking && res.Count + best.Count + after.Count + found.Count == 0) missed = asked.Trim();
-        if (!seeking && res.Count + best.Count + after.Count + found.Count == 0 && q switch { "reopen" => "Nothing to reopen yet", "eject" => "There's no drive to unplug", "cancel" or "stop" => "Nothing to cancel", _ => null } is { } none) { best.Add(new() { Key = "none", Title = none, Glyph = q == "eject" ? Glyphs.Drive : Glyphs.Again, Verb = "" }); missed = ""; }
+        if (!seeking && res.Count + best.Count + after.Count + found.Count == 0 && q switch { "favorites" or "favourites" or "favorite" => "Press Ctrl+P on anything to pin it", "reopen" => "Nothing to reopen yet", "eject" => "There's no drive to unplug", "cancel" or "stop" => "Nothing to cancel", _ => null } is { } none) { best.Add(new() { Key = "none", Title = none, Glyph = q == "eject" ? Glyphs.Drive : Glyphs.Again, Verb = "" }); missed = ""; }
         // What it can do that sounds like this. One, quietly at the end, or a few when there's nothing else.
         var could = seeking || q.Length < 3 || said.Count + daily.Count + res.Count > 0 ? [] : Catalog.Find(asked, 3).Where(c => (best.Count + found.Count == 0 && WayOf(c)?.Hidden != true || Shows(c)) && !under.Any(u => u.item.CanOf == c) && best.All(b => b.Title != c.Title && (b.Right == "" || b.Right != c.Group))).Take(best.Count + found.Count == 0 ? 3 : q.Length > 3 ? 1 : 0).Select(CanItem).ToList();
         // Nothing at all: then whatever Winnow can do that comes closest, with an example to change. Above the web only when it's clearly about that.
@@ -1933,7 +1953,7 @@ sealed partial class Launcher : Window
         string keep = fromTop || selected >= rows.Count ? "" : rows[selected].Item.Key;
         if (fromTop) moved = false;
         awaitingConfirm = null;
-        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", Options => "Search settings", NameClip => "A name for it", EditClip => "Change it", ShortName => "A few letters", AboutPage => about?.Title ?? "", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", Headlines => "Search the headlines", AddFeed => "The site's address", Chat => ChatHint, AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", GoneNotes => "Search deleted notes", ShotsPage => "Search the words in them", EditNote => "What it should say", _ => view };
+        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", Options => "Search settings", NameClip => "A name for it", EditClip => "Change it", ShortName => "A few letters", AboutPage => about?.Title ?? "", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", Headlines => "Search the headlines", AddFeed => "The site's address", Chat => ChatHint, AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", GoneNotes => "Search deleted notes", FolderPage => folderAt, ShotsPage => "Search the words in them", EditNote => "What it should say", _ => view };
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         GrowBox();
@@ -1980,7 +2000,7 @@ sealed partial class Launcher : Window
         ShowRail();
         if (rows.Count == 0)
         {
-            var t = Text(apps.Count == 0 && view == Home ? "Finding your apps" : view == Home && Query == "" ? "Apps you pin show up here. Type to find one." : view == NotesPage ? "No notes yet. Type one and press Enter" : view == ShotsPage ? !shotsHere ? "Looking for your screenshots" : shots.Count == 0 ? "Screenshots and recordings you make show up here" : "No picture with those words" : view == Clipboards && Clips.All.Count == 0 ? "Text and pictures you copy will show up here." : "Nothing here", 14, "Mut");
+            var t = Text(apps.Count == 0 && view == Home ? "Finding your apps" : view == Home && Query == "" ? "Apps you pin show up here. Type to find one." : view == NotesPage ? "No notes yet. Type one and press Enter" : view == FolderPage ? inFolder == null ? "Looking" : folderSays != "" ? folderSays : Filter != "" ? "Nothing in here with that name" : "This folder is empty" : view == ShotsPage ? !shotsHere ? "Looking for your screenshots" : shots.Count == 0 ? "Screenshots and recordings you make show up here" : "No picture with those words" : view == Clipboards && Clips.All.Count == 0 ? "Text and pictures you copy will show up here." : "Nothing here", 14, "Mut");
             t.Margin = new Thickness(10, 12, 10, 12);
             list.Children.Add(t);
         }
@@ -2447,11 +2467,11 @@ sealed partial class Launcher : Window
     static string? EntryGlyph(string text) => text switch
     {
         "Lock" => Glyphs.Lock, "Sleep" => Glyphs.Moon, "Restart" => Glyphs.Again, "Shut down" => Glyphs.Power, "Sign out" => Glyphs.Leave,
-        "Open" or "Switch" or "Show" or "Start" or "Next" or "Try it" => Glyphs.Out, "Use" or "Check off" or "Not done" => Glyphs.Check, "Run" => Glyphs.Play, "Search" => Glyphs.Search, "Run without a window" or "Show its window" => Glyphs.Windows, MakeSnip => Glyphs.Caret, MakeCommand => Glyphs.Plus, "Open the file" => Glyphs.File, "Open the folder" => Glyphs.Folder, "Set a shortcut" or "Change its shortcut" => Glyphs.Bar, "Remove it" => Glyphs.Trash, "Always do this for it" => Glyphs.Pin, "Set" or "Cap" => Glyphs.Check, "Copy the link" => Glyphs.Copy, "Search the web for it" => Glyphs.Web, "Paste where you were" => Glyphs.Clip, "Save it as a note" => Glyphs.File, "Compare with Google" => Glyphs.Web,  "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Pencil, "Open another" => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
+        "Open" or "Switch" or "Show" or "Start" or "Next" or "Try it" => Glyphs.Out, "Use" or "Check off" or "Not done" => Glyphs.Check, "Run" => Glyphs.Play, "Search" => Glyphs.Search, "Run without a window" or "Show its window" => Glyphs.Windows, MakeSnip => Glyphs.Caret, MakeCommand => Glyphs.Plus, "Open the file" => Glyphs.File, "Open the folder" => Glyphs.Folder, "Set a shortcut" or "Change its shortcut" => Glyphs.Bar, "Remove it" => Glyphs.Trash, "Always do this for it" => Glyphs.Pin, "Set" or "Cap" => Glyphs.Check, "Copy the link" => Glyphs.Copy, "Search the web for it" => Glyphs.Web, "Paste where you were" => Glyphs.Clip, "Save it as a note" => Glyphs.File, "Compare with Google" => Glyphs.Web,  "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Pencil, NewWindow => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
         "Set a shortcut" or "Change the shortcut" => Glyphs.Keys, "Set a short name" or "Change the short name" => Glyphs.Letter, "Hide from search" => Glyphs.Cross, "Show in search" => Glyphs.Check, "About this command" => Glyphs.Info, "Stop putting this first" => Glyphs.Again,
-        "Open the link" => Glyphs.Out, "Write to them" => Glyphs.Chat, "Copy the text in it" or "Copy the words" => Glyphs.Scan, "Put back" => Glyphs.Back, "Open in a new tab" => Glyphs.Out, "Delete for good" => Glyphs.Trash, "Edit, then paste" => Glyphs.Pencil, "Give it a name" or "Change its name" => Glyphs.Letter,
+        "Open the link" => Glyphs.Out, "Write to them" => Glyphs.Chat, "Copy the text in it" or "Copy the words" => Glyphs.Scan, "Put back" => Glyphs.Back, "Open in a new tab" => Glyphs.Out, "Delete for good" => Glyphs.Trash, "Edit, then paste" => Glyphs.Pencil, "Name it" or "Rename it" => Glyphs.Letter,
         "Move up" or "Move down" or "Move left" or "Move right" or "Move to the top" => Glyphs.Swap, "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, _ when text.StartsWith("Forget the last ") => Glyphs.Trash, "Paste" => Glyphs.Clip,
-        "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Hide from the clock" or "Keep by the clock" => Glyphs.Pin, "Show the app's own menu" => Glyphs.More, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") || text.StartsWith("Back to ") ? Glyphs.Back : text.StartsWith("Never keep from ") ? Glyphs.Lock : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" or "Clear all but the pinned" ? Glyphs.Trash : null
+        "Close window" or "Hide from this list" or "Minimize" => Glyphs.Cross, Renew => Glyphs.Again, ForceQuit => Glyphs.Power, "Run as a different user" => Glyphs.Shield, "Open with" => Glyphs.Out, "Copy the file" or "Copy the folder" or "Copy name" => Glyphs.Copy, TerminalHere => Glyphs.Code, "Quit" => Glyphs.Power, "Hide from the clock" or "Keep by the clock" => Glyphs.Pin, "Show the app's own menu" => Glyphs.More, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") || text.StartsWith("Back to ") ? Glyphs.Back : text.StartsWith("Never keep from ") ? Glyphs.Lock : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" or "Clear all but the pinned" ? Glyphs.Trash : null
     };
 
     void PowerMenu(FrameworkElement at, PlacementMode where)
@@ -2534,6 +2554,7 @@ sealed partial class Launcher : Window
         void ShowMenu(FrameworkElement at, List<Entry> all, PlacementMode where)
         {
             if (rest) all.RemoveAll(e => e.Text is "Open" or "Switch" or "Quit" or "Pin" or "Unpin" or "Keep on top" || e.Text.StartsWith("Move "));
+            if (!rest) MoreEntries(all, item);
             string typed = Query.ToLowerInvariant();
             if (item.Learn is { } pick && typed != "" && cfg.Usual(typed) == pick) all.Add(new("Stop putting this first", () => { cfg.Habits.Remove(typed); cfg.Save(); moved = false; Render(true); Say($"“{Short(typed)}” goes by the best match again"); }, Gap: true));
             if (all.Count == 0) { Say("Nothing more for this one"); return; }
@@ -2568,15 +2589,15 @@ sealed partial class Launcher : Window
         }
         if (item.AppId == null && item.FilePath == null) { if (item.Run != null && item.Learn != null) ShowMenu(at, [(item.Verb, false, () => Run(item))], PlacementMode.Bottom); return; }
         var e = new List<Entry> { (item.Verb, false, () => Run(item)) };
-        if (item.AppId is { } id)
+        if (item.AppId is { } id && !IsThing(id))
         {
-            if (item.Verb != "Open" && apps.FirstOrDefault(a => a.Id == id) is { } app) e.Add(("Open another", false, () => Another(app)));
+            if (item.Verb != "Open" && apps.FirstOrDefault(a => a.Id == id) is { } app) e.Add((NewWindow, false, () => Another(app)));
             AppEntries(e, id, item.Title, item.IconPath);
         }
         if (item.FilePath is { } f)
         {
             e.Add(("Show in folder", false, () => { Shell.Reveal(f); Dismiss(false); }));
-            e.Add(("Copy path", false, () => { if (Copy(f)) Say("Path copied"); }));
+            FileEntries(e, f);
         }
         ShowMenu(at, e, PlacementMode.Bottom);
     }
@@ -2585,10 +2606,17 @@ sealed partial class Launcher : Window
     void AppEntries(List<Entry> e, string id, string name, string? path)
     {
         bool game = id.StartsWith(Steam.Run);
-        if (apps.FirstOrDefault(a => a.Id == id) is { } self && this.windows.Where(w => OpenWindows.Belongs(w, self)).ToList() is { Count: > 0 } mine) e.Add(("Quit", false, () => QuitApp(name, mine)));
+        if (apps.FirstOrDefault(a => a.Id == id) is { } self && this.windows.Where(w => OpenWindows.Belongs(w, self)).ToList() is { Count: > 0 } mine) 
+        {
+            e.Add(("Quit", false, () => QuitApp(name, mine)));
+            e.Add((Renew, false, () => RenewApp(self, mine)));
+            e.Add(new(ForceQuit, () => EndApp(name, mine), Confirm: "Press again to force quit. Unsaved work is lost"));
+            e.Add(("Minimize", false, () => { foreach (var w in mine) OpenWindows.Down(w.Handle); Dismiss(false); }));
+        }
         string exe = path == null ? "" : game ? Steam.Folder(id) : Shell.Program(path, name);
         bool windows = exe.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\", StringComparison.OrdinalIgnoreCase) || name == "File Explorer"; // comes with it, and stays
-        if (!game && path != null && name != "File Explorer") e.Add(("Run as administrator", false, () => { Count(id); if (Shell.Open(path, true)) Dismiss(false); else Say("Couldn't open " + name); }));
+        if (!game && path != null && name != "File Explorer") e.Add(("Run as administrator", false, () => { Count(id); if (Shell.Open(path, true)) Dismiss(false); else Say($"Couldn\'t open {name}. It may have been moved or removed"); }));
+        if (!game && path != null && !path.Contains('!') && !windows) e.Add(("Run as a different user", false, () => { Count(id); if (Shell.OpenAs(path, "runasuser")) Dismiss(false); else Say("Windows can't do that for " + name); }));
         PinEntries(e, id, name);
         // A pin for the app and one for its icon in the tray are two things, so both can be found here.
         if (cfg.AsTaskbar && Tray.Icons.FirstOrDefault(i => TrayWords(i).name == name) is { } small)

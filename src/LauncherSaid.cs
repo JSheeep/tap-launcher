@@ -163,7 +163,7 @@ sealed partial class Launcher
     }
 
     // ---------- when something happens ----------
-    const string RulesPage = "Automations", AnyGame = "game";
+    const string RulesPage = "Rules", AnyGame = "game";
     static bool IsGame(OpenWindow w) => w.Path.Contains(@"\steamapps\common\", StringComparison.OrdinalIgnoreCase);
 
     /// The app someone means by this. Running: likelier one that's open.
@@ -173,7 +173,7 @@ sealed partial class Launcher
         if (name.Length < 2) return null;
         var near = apps.Where(a => a.Name != "Winnow").Select(a => (a, s: Search.Score(a.Name, name))).Where(x => x.s >= 450).ToList();
         if (near.Count == 0) near = apps.Select(a => (a, s: Search.Near(a.Name, name))).Where(x => x.s >= 80).ToList(); // "spotfy"
-        return near.OrderByDescending(x => (running && windows.Any(w => OpenWindows.Belongs(w, x.a)) ? 2000 : 0) + x.s + Math.Min(150, cfg.Uses.GetValueOrDefault(x.a.Id) * 15)).Select(x => x.a).FirstOrDefault();
+        return near.OrderByDescending(x => (running && windows.Any(w => OpenWindows.Belongs(w, x.a)) ? 2000 : 0) + x.s + cfg.Often(x.a.Id)).Select(x => x.a).FirstOrDefault();
     }
 
     Item? RuleItem(string text)
@@ -262,7 +262,7 @@ sealed partial class Launcher
         foreach (var r in cfg.Rules.ToList())
             yield return new()
             {
-                Key = "rule:" + r.On + r.Id + r.Does, Title = $"{Sayings.Says(r)}: {Small(First(r.Does))}", Right = r.Back ? "Then back" : r.Once ? "Once" : "Every time", Glyph = Glyphs.Spark, IconPath = apps.FirstOrDefault(a => a.Id == r.Id)?.Path, Verb = "Delete", Confirm = "Press Enter again to delete it",
+                Key = "rule:" + r.On + r.Id + r.Does, Title = $"{Sayings.Says(r)}: {Small(First(r.Does))}", Right = r.Back ? "Then back" : r.Once ? "Once" : "Every time", Glyph = Glyphs.Spark, IconPath = apps.FirstOrDefault(a => a.Id == r.Id)?.Path, Verb = "Delete", Confirm = "Press again to delete it",
                 Run = () => { cfg.Rules.Remove(r); backs.Remove(r); cfg.Save(); Mind(); Render(false); return false; }
             };
         bool first = true;
@@ -399,7 +399,7 @@ sealed partial class Launcher
         string names = string.Join(", ", groups.Take(4).Select(g => g.Key)) + (groups.Count > 4 ? $" and {groups.Count - 4} more" : "");
         var quit = W(x.deed == "each" ? "Quit " + names : $"Quit {(groups.Count == 1 ? "1 app" : groups.Count + " apps")}{(x.names.Length > 0 ? ", keep " + string.Join(" and ", x.names) : "")}", () => { foreach (var g in groups) QuitApp(g.Key, g.ToList()); return false; }, "Quit");
         if (x.deed == "all") quit.By = names;
-        if (groups.Count > 1) quit.Confirm = "Press Enter again to quit them";
+        if (groups.Count > 1) quit.Confirm = "Press again to quit them";
         return [quit];
 
         bool Put(OpenWindow w, string how)

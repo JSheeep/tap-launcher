@@ -19,7 +19,7 @@ sealed partial class Launcher
         new("steam", "Steam", Glyphs.Pad, "Your games, the store and downloads") { Fits = a => a.Name == "Steam", Inside = ("Look in Steam", "A game you have, or one to find", (_, t) => InSteam(t)), Try = ["shut down when steam is done"] },
         new("rtss", "RivaTuner", Glyphs.Pad, "Cap the frame rate of a game, or of all of them") { Fits = a => a.Name.StartsWith("RivaTuner Statistics Server"), Program = () => Rtss.Path, Said = FrameCaps, InScene = CapInScene, Try = ["cap 60", "cap off", "cap 60 for an hour"] },
         new("obs", "OBS", Glyphs.Film, "Record, switch scenes, save a replay and go live") { Fits = a => a.Name.StartsWith("OBS Studio"), Inside = ("Control OBS", "A scene, or something to do", (_, t) => InObs(t)), Said = SaidToObs, Try = ["obs record", "obs stop", "save replay"] },
-        new("todoist", "Todoist", Glyphs.Check, "Add tasks") { Fits = a => a.Name == "Todoist", Inside = ("Add a task", "", (_, t) => InTodoist(t)), Try = ["todo call the dentist tomorrow at 9"] },
+        new("todoist", "Todoist", Glyphs.Check, "Add tasks") { Fits = a => a.Name == "Todoist", Inside = ("Add task", "", (_, t) => InTodoist(t)), Try = ["todo call the dentist tomorrow at 9"] },
         new("fantastical", "Fantastical", Glyphs.Clock, "Add events") { Fits = a => a.Name == "Fantastical", Inside = ("Add an event", "Lunch with Ana Friday at 1pm", (a, t) => t == "" ? [] : [Deed($"Add “{Short(t)}”", Glyphs.Plus, () => TypeInto(a, t), "Check it in Fantastical", "Add")]), Try = ["event lunch with Ana friday at 1pm"] },
         new("files", "File Explorer", Glyphs.Folder, "Go to a folder, or search your files") { Fits = a => a.Name == "File Explorer", Inside = ("Go to a folder", "Folder or file name", (_, t) => InFiles(t)) },
         new("browsers", "Browsers", Glyphs.Web, "Search or go to a page in the one you name, also in a private window") { Fits = a => browser.IsMatch(a.Name), Inside = ("Search with it", "Search or type an address", InBrowser) }
@@ -70,7 +70,7 @@ sealed partial class Launcher
     /// What belongs under an app in the results.
     IEnumerable<Can> CansOf(AppEntry a) => On.FirstOrDefault(x => x.Fits(a)) is { } x ? Catalog.All.Where(c => c.Group == x.Name && Shows(c)) : [];
     /// The app one of these is for. With several browsers, the one you use most.
-    AppEntry? AppOf(Can c) => ExtensionOf(c) is { } x ? apps.Where(x.Fits).OrderByDescending(a => cfg.Uses.GetValueOrDefault(a.Id)).FirstOrDefault() : null;
+    AppEntry? AppOf(Can c) => ExtensionOf(c) is { } x ? apps.Where(x.Fits).OrderByDescending(a => cfg.Often(a.Id)).FirstOrDefault() : null;
 
     Item CanItem(Can c, AppEntry a)
     {

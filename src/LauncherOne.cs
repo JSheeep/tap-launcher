@@ -31,7 +31,7 @@ sealed partial class Launcher
             (barTimer, () => Coming().FirstOrDefault() is { } t ? $"{(t.Name == "" ? "Timer" : t.Name)}, {t.Left()}" : "Timer", () => { expanded = true; Render(true); }),
             (barMissed, () => many, () => { expanded = true; Render(true); }),
             (barLow, () => LowBattery is { } d ? LowText(d) : "", () => Go(Devices)),
-            (barFresh, () => System.IO.Path.GetFileName(freshPath), () => { if (Shell.Open(freshPath)) Dismiss(false); else Say("Couldn't open it"); }),
+            (barFresh, () => System.IO.Path.GetFileName(freshPath), () => { if (Shell.Open(freshPath)) Dismiss(false); else Say("Couldn't open it. It may have been moved, or no app opens that kind"); }),
             (barUpdate, UpdateSays, () => { if (update is { } u && ready) InstallUpdate(u); else Go(UpdatesPage); })
         ];
         waitingInBar.Clear();

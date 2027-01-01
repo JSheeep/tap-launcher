@@ -85,6 +85,8 @@ sealed partial class Launcher
             page = SearchPage;
         }
         Add(Choice("Files in results", Glyphs.File, ["Off", "Only close matches", "Balanced", "Show more"], Math.Clamp(cfg.FileReach, 0, 3), i => { cfg.FileReach = i; files = []; filesFor = ""; }), "file search sensitivity strict loose fuzzy folders documents fewer less more matches", "Find files always looks through everything");
+        Add(Flip("Show hidden files", Glyphs.File, cfg.ShowHidden, v => cfg.ShowHidden = v), "invisible dot folders explorer walk browse", "While you go through folders with Tab");
+        Add(AppFolders(), "programs portable folder exe where search start menu directory");
         Add(Page(CityPage, Weather.Glyph(2), cfg.City?.Name ?? "Not set"), "weather forecast use my location where am i place zip gps");
         if (cfg.City != null) Add(Choice("Weather units", Weather.Glyph(0), ["Fahrenheit", "Celsius"], (cfg.Celsius ?? System.Globalization.RegionInfo.CurrentRegion.IsMetric) ? 1 : 0, i => cfg.Celsius = i == 1), "temperature degrees units forecast");
         Add(Flip("Find bookmarks", Glyphs.Marker, cfg.FindBookmarks, v => { cfg.FindBookmarks = v; bookmarksAt = -10_000_000; FindBookmarks(); }), "browser favorites chrome edge firefox zen search");

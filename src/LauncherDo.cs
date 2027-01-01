@@ -19,7 +19,8 @@ sealed partial class Launcher
     const string ShortName = "Short name";
 
     Way? WayOf(Can c) => cfg.Ways.GetValueOrDefault(c.Title);
-    Way OwnWay(Can c) => cfg.Ways.TryGetValue(c.Title, out var w) ? w : cfg.Ways[c.Title] = new();
+    Way OwnWay(Can c) => OwnWay(c.Title);
+    Way OwnWay(string key) => cfg.Ways.TryGetValue(key, out var w) ? w : cfg.Ways[key] = new();
     void KeepWays() { foreach (var t in cfg.Ways.Where(w => w.Value is { Short: "", Keys: 0, Hidden: false }).Select(w => w.Key).ToList()) cfg.Ways.Remove(t); cfg.Save(); }
     bool Shows(Can c) => Uses(c.Extra) && WayOf(c)?.Hidden != true;
 
@@ -44,7 +45,7 @@ sealed partial class Launcher
         [
             (cfg.Pins?.Contains("can:" + c.Title) == true ? "Unpin" : "Pin", () => PinCan(c)),
             (CanKeys(c) != 0 ? "Change the shortcut" : "Set a shortcut", () => BindCan(c)),
-            (WayOf(c)?.Short is { Length: > 0 } ? "Change the short name" : "Set a short name", () => { naming = c; Go(ShortName); box.Text = WayOf(c)?.Short ?? ""; box.SelectAll(); }),
+            (WayOf(c)?.Short is { Length: > 0 } ? "Change the short name" : "Set a short name", () => { naming = (c.Title, c.Title, c.Ask != ""); Go(ShortName); box.Text = WayOf(c)?.Short ?? ""; box.SelectAll(); }),
             (hidden ? "Show in search" : "Hide from search", () => { OwnWay(c).Hidden = !hidden; KeepWays(); moved = true; Render(false); Say(hidden ? $"{c.Title} is back in search" : $"{c.Title} is hidden. Type ? to find it again"); }),
             ("About this command", () => Explain(c))
         ];
@@ -60,7 +61,7 @@ sealed partial class Launcher
     }
 
     // ---------- a shortcut and a short name ----------
-    Can? naming;
+    (string key, string title, bool asks)? naming;
 
     /// The ones that had a shortcut already keep it where it was.
     static int KeyRowOf(Can c) => c.Title switch { "Screenshot" => 0, "Select text" => 1, "Record screen" => 2, "Clipboard history" => 4, "Game overlay" => 5, _ => -1 };
@@ -92,11 +93,11 @@ sealed partial class Launcher
     {
         if (naming is not { } c) yield break;
         string t = box.Text.Trim().ToLowerInvariant();
-        string now = WayOf(c)?.Short ?? "";
-        var other = t == "" ? null : Catalog.All.FirstOrDefault(o => o != c && WayOf(o)?.Short == t)?.Title ?? cfg.Shortcuts.FirstOrDefault(s => s.Word == t)?.Name;
-        string title = t == "" ? now == "" ? $"Type a few letters for {c.Title}, like {c.Title[..Math.Min(2, c.Title.Length)].ToLowerInvariant()}" : $"Remove “{now}”" : t.Length > 20 ? "That's a bit long" : t.Contains(' ') ? "One word, without spaces" : other != null ? $"{other} already has that" : $"Save “{t}” for {c.Title}";
+        string now = cfg.Ways.GetValueOrDefault(c.key)?.Short ?? "";
+        var other = t == "" ? null : cfg.Ways.Where(w => w.Key != c.key && w.Value.Short == t).Select(w => NameOfWay(w.Key)).FirstOrDefault() ?? cfg.Shortcuts.FirstOrDefault(s => s.Word == t)?.Name;
+        string title = t == "" ? now == "" ? $"Type a few letters for {c.title}, like {c.title[..Math.Min(2, c.title.Length)].ToLowerInvariant()}" : $"Remove “{now}”" : t.Length > 20 ? "That's a bit long" : t.Contains(' ') ? "One word, without spaces" : other != null ? $"{other} already has that" : $"Save “{t}” for {c.title}";
         bool may = t == "" ? now != "" : t.Length <= 20 && !t.Contains(' ') && other == null;
-        yield return new() { Key = "save", Title = title, Glyph = Glyphs.Check, Verb = may ? t == "" ? "Remove" : "Save" : "", Run = !may ? null : () => { OwnWay(c).Short = t; KeepWays(); GoBack(); Say(t == "" ? "Removed" : c.Ask != "" ? $"Type “{t}” and your words" : $"Type “{t}” to open it"); return false; } };
+        yield return new() { Key = "save", Title = title, Glyph = Glyphs.Check, Verb = may ? t == "" ? "Remove" : "Save" : "", Run = !may ? null : () => { OwnWay(c.key).Short = t; KeepWays(); GoBack(); Say(t == "" ? "Removed" : c.asks ? $"Type “{t}” and your words" : $"Type “{t}” to open it"); return false; } };
     }
 
     /// A short name goes before anything else. With words after it, those go straight to the command.
@@ -106,6 +107,15 @@ sealed partial class Launcher
         string q = text.Trim().ToLowerInvariant();
         foreach (var (title, way) in cfg.Ways)
         {
+            if (way.Short != "" && q == way.Short && (title.StartsWith(OfApp) || IsThing(title)) && ThingItem(title) is { } mine)
+            {
+                rows.RemoveAll(r => r.Key == mine.Key || mine.Key.StartsWith("w:") && r.Key == mine.Key || r.Key == "make");
+                foreach (var r in rows) r.Big = false;
+                if (mine.By == "") mine.By = way.Short;
+                rows.Insert(0, mine);
+                missed = "";
+                return;
+            }
             if (way.Short == "" || Catalog.All.FirstOrDefault(c => c.Title == title) is not { } c) continue;
             List<Item> first = q == way.Short ? [CanItem(c)] : c.Ask != "" && q.StartsWith(way.Short + " ") ? Told(c, text.Trim()[(way.Short.Length + 1)..].Trim()).Take(4).ToList() : [];
             if (first.Count == 0) continue;
@@ -385,7 +395,7 @@ sealed partial class Launcher
         if (i.ClipOf != null && i.More?.FirstOrDefault(m => m.text is "Open the link" or "Write to them" or "Show in folder") is { text: not null } go) return (go.text, () => { go.run(); return false; });
         if (view == ShotsPage && i.More?.FirstOrDefault(m => m.text is "Copy the words" or "Open") is { text: not null } words) return (words.text, () => { words.run(); return false; });
         if (i.FilePath is { } f) return ("Show in folder", () => { Shell.Reveal(f); return true; });
-        if (i.More?.FirstOrDefault(m => m.text == "Open another") is { text: not null } more) return ("Open another", () => { more.run(); return false; });
+        if (i.More?.FirstOrDefault(m => m.text == NewWindow) is { text: not null } more) return (NewWindow, () => { more.run(); return false; });
         if (i.Verb == "Paste" && i.More?.FirstOrDefault(m => m.text == "Copy") is { text: not null } copy) return ("Copy", () => { copy.run(); return false; });
         // What's copied can go right where you were as well.
         if (i.Verb == "Copy" && (i.Key is "calc" or "unit" or "pc" || i.Key.StartsWith("sum:") || i.Key.StartsWith("wx:"))) return ("Paste", () => { if (i.Run()) PasteNow(); return false; });

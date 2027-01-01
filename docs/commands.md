@@ -232,7 +232,7 @@ Everything that's open, also several windows of the same app.
 
 ### Find files
 
-What you opened last, and anything you look for by name, date or kind.
+What you opened last, and anything you look for by name, date or kind. Tab goes into a folder and Shift+Tab out again. Type newest or largest there to sort it.
 
 `files i downloaded today` · `the pdf i downloaded yesterday` · `screenshots from today` · `files i edited last week`
 
@@ -248,7 +248,7 @@ Add other sites under Your commands. [More in the guide](guide.md#your-own-comma
 
 ## Winnow
 
-### Automations
+### Rules
 
 Waits for an app to open or close, or for a device, and then does something.
 

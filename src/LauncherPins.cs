@@ -10,7 +10,7 @@ namespace Winnow;
 /// Pins: as many as you like. They keep the order you give them, open or not.
 sealed partial class Launcher
 {
-    List<AppEntry> Pinned() => (cfg.Pins ?? []).Select(id => CanPin(id) is { } c ? new AppEntry(id, c.Title, id) : apps.FirstOrDefault(a => a.Id == id)).OfType<AppEntry>().ToList();
+    List<AppEntry> Pinned() => (cfg.Pins ?? []).Select(id => CanPin(id) is { } c ? new AppEntry(id, c.Title, id) : IsThing(id) ? Thing(id) : apps.FirstOrDefault(a => a.Id == id)).OfType<AppEntry>().ToList();
     /// One of Winnow's own commands, pinned like an app.
     Can? CanPin(string id) => id.StartsWith("can:") ? Catalog.All.FirstOrDefault(c => c.Title == id[4..] && Uses(c.Extra)) : null;
     Item PinnedCan(Can c) { var i = CanItem(c); (i.AppId, i.Learn, i.Right, i.Keys, i.Picture) = (i.Key, null, "", false, () => Draw(c.Glyph, 21, "Text")); return i; }

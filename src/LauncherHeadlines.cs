@@ -7,7 +7,7 @@ namespace Winnow;
 /// The news, only when you ask for it: headlines from the sites you chose. Enter opens one in your browser.
 sealed partial class Launcher
 {
-    const string Headlines = "News", Sources = "News sites", AddFeed = "Add a news site";
+    const string Headlines = "News", Sources = "News sites", AddFeed = "Add news site";
     List<Story>? stories;
     List<string> silent = [];
     string storiesOf = "", newsKind = "", addsFeed = "";

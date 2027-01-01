@@ -87,7 +87,7 @@ sealed partial class Launcher
             shown = true;
             var spot = at.IsLoaded ? at : appButtons.GetValueOrDefault(key);
             if (spot == null) return;
-            var all = files.Select(f => new Entry(Trim(System.IO.Path.GetFileName(f.TrimEnd('\\')) is { Length: > 0 } n ? n : f), () => { if (OpenIn(app, mine, f)) Dismiss(false); else Say("Couldn't open it"); }, Glyph: Directory.Exists(f) ? Glyphs.Folder : Glyphs.File)).ToList();
+            var all = files.Select(f => new Entry(Trim(System.IO.Path.GetFileName(f.TrimEnd('\\')) is { Length: > 0 } n ? n : f), () => { if (OpenIn(app, mine, f)) Dismiss(false); else Say("Couldn't open it. It may have been moved, or no app opens that kind"); }, Glyph: Directory.Exists(f) ? Glyphs.Folder : Glyphs.File)).ToList();
             if (all.Count > 0 && rest.Count > 0) rest[0] = rest[0] with { Gap = true };
             all.AddRange(rest);
             if (all.Count > 0) ShowMenu(spot, all, PlacementMode.Bottom);

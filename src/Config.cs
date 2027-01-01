@@ -131,12 +131,16 @@ sealed class Config
     public Scene? SceneBack { get; set; }            // how things were before it
     public DateTime SceneAt { get; set; }
     public List<string>? Pins { get; set; }
+    public List<string> NetFolders { get; set; } = new(); // ones on other computers that you've been in
+    public bool ShowHidden { get; set; }             // hidden files, while going through folders
+    public List<string> AppFolders { get; set; } = new(); // where else there are apps, besides the Start menu
     public List<string> TrayPins { get; set; } = new(); // tray icons that are always beside the time, in order
     public List<string> TrayOrder { get; set; } = new(); // the rest of them, once you've put those in an order
     public List<Rule> Rules { get; set; } = new();   // things to do when something else happens
     public Dictionary<string, Lesson> Taught { get; set; } = new(); // words it didn't know, and what they mean
     public string TranslateTo { get; set; } = "es";  // what English goes to when you don't say
     public Dictionary<string, int> Uses { get; set; } = new();
+    public Dictionary<string, DateTime> UsedAt { get; set; } = new(); // and when that was last
     public List<string> ExtensionsOff { get; set; } = ["rtss", "obs"]; // apps it could work with, but shouldn't, or not until you say so
     public List<Feed> Feeds { get; set; } = new();   // where the headlines come from
     public bool Overlay { get; set; }                // the frame rate over games
@@ -157,6 +161,10 @@ sealed class Config
                 foreach (var (word, t) in c.Taught) // these used to be kept by themselves
                     if (c.Shortcuts.TrueForAll(s => s.Word != word)) c.Shortcuts.Add(new() { Word = word, Name = word, Link = Own.Say + t.Phrase, Pick = t.Pick, PickTitle = t.Title });
                 c.Taught.Clear();
+                // What this page was called before.
+                if (c.Ways.Remove("Automations", out var way)) c.Ways["Rules"] = way;
+                for (int i = 0; i < (c.Pins?.Count ?? 0); i++) if (c.Pins![i] == "can:Automations") c.Pins[i] = "can:Rules";
+                foreach (var h in c.Habits.Values) if (h.Pick is "Automations" or "can:Automations") h.Pick = h.Pick.Replace("Automations", "Rules");
                 return c;
             }
         }
@@ -176,6 +184,12 @@ sealed class Config
         else if (--h.Times <= 0) (h.Pick, h.Times) = (pick, 1);
         if (Habits.Count > 400) foreach (var old in new List<string>(Habits.Keys)) if (Habits.Count > 300 && Habits[old].Times < 2 && old != typed) Habits.Remove(old);
     }
+
+    public void Count(string app) { Uses[app] = Uses.GetValueOrDefault(app) + 1; UsedAt[app] = DateTime.Now; }
+
+    /// How much using it a lot, and lately, counts. Something from long ago makes room for what you use these days.
+    public int Often(string app) => Often(Uses.GetValueOrDefault(app), UsedAt.TryGetValue(app, out var at) ? (DateTime.Now - at).TotalDays : null);
+    internal static int Often(int times, double? days) => times == 0 ? 0 : days is not { } d ? Math.Min(150, times * 15) : (int)(Math.Min(150, times * 15) * (0.3 + 0.7 * Math.Pow(0.5, Math.Max(0, d) / 21)) + 40 * Math.Pow(0.5, Math.Max(0, d)));
 
     /// What this has led to at least twice.
     public string? Usual(string typed) => Habits.TryGetValue(typed, out var h) && h.Times >= 2 ? h.Pick : null;

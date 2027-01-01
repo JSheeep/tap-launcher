@@ -200,9 +200,9 @@ static class Phrases
         if (m.Success && int.Parse(m.Groups[2].Value) is <= 100 and var level && The(m.Groups[1].Value) is not ("the" or "set" or "turn")) return ("volume", The(m.Groups[1].Value), level);
         m = M(s, @"^(?:set |turn )?(.+?)(?:'s)? (?:volume|vol) (up|down)(?: (?:by )?(\d{1,2})\s*%?)?$");
         if (m.Success && The(m.Groups[1].Value) is not ("the" or "set" or "turn")) return ("shift", The(m.Groups[1].Value), (m.Groups[2].Value == "up" ? 1 : -1) * (m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 10));
-        m = M(s, @"^(quit|close|exit|kill|mute|unmute|pin|unpin|open|launch|start|run|switch to|go to) (.+)$");
+        m = M(s, @"^(force quit|force close|restart|relaunch|hide|quit|close|exit|kill|mute|unmute|pin|unpin|open|launch|start|run|switch to|go to) (.+)$");
         if (!m.Success) return null;
-        string deed = m.Groups[1].Value switch { "close" or "exit" or "kill" => "quit", "launch" or "start" or "run" or "switch to" or "go to" => "open", var d => d };
+        string deed = m.Groups[1].Value switch { "force quit" or "force close" => "end", "restart" or "relaunch" => "renew", "hide" => "down", "close" or "exit" or "kill" => "quit", "launch" or "start" or "run" or "switch to" or "go to" => "open", var d => d };
         return (deed, The(m.Groups[2].Value), 0);
     }
 }
