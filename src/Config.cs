@@ -127,7 +127,8 @@ sealed class Config
         new() { Word = "gh", Name = "GitHub", Link = "https://github.com/search?q=%s" }, new() { Word = "wiki", Name = "Wikipedia", Link = "https://en.wikipedia.org/w/index.php?search=%s" }
     ];
     public Dictionary<string, Way> Ways { get; set; } = new(); // what you've set for Winnow's own commands
-    public int KeepPlace { get; set; } = 20;         // seconds in which what you clicked away from is still there. 0 is never
+    public int ComeBack { get; set; } = 90;          // seconds in which what you were doing is still there. 0 is never
+    public int? KeepPlace { get; set; }              // what that was before 0.62.1, when it was only for clicking away
     public int OpensOn { get; set; }                 // the screen with the mouse, with the window you're in, or the main one
     public bool? UseScenes { get; set; }             // null is when there are any
     public List<Scene> Scenes { get; set; } = new();
@@ -168,6 +169,8 @@ sealed class Config
                 foreach (var (word, t) in c.Taught) // these used to be kept by themselves
                     if (c.Shortcuts.TrueForAll(s => s.Word != word)) c.Shortcuts.Add(new() { Word = word, Name = word, Link = Own.Say + t.Phrase, Pick = t.Pick, PickTitle = t.Title });
                 c.Taught.Clear();
+                if (c.KeepPlace == 0) c.ComeBack = 0; // it was off, and stays off
+                c.KeepPlace = null;
                 // What this page was called before.
                 if (c.Ways.Remove("Automations", out var way)) c.Ways["Rules"] = way;
                 for (int i = 0; i < (c.Pins?.Count ?? 0); i++) if (c.Pins![i] == "can:Automations") c.Pins[i] = "can:Rules";

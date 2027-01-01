@@ -17,7 +17,8 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
 | Ctrl+Enter | The second thing the selected row can do: paste an answer, copy an emoji, show a file in its folder, open a new window. The footer says which |
 | Alt+Up / Down | Bring back what you typed before, up to 20 times. That list is gone once Winnow quits |
-| Esc | Clear, go back, then close |
+| Esc | Close. What you were doing is still there for 90 seconds. While you write something, like a note or a name, it cancels that |
+| Backspace | In an empty box, go back a page |
 | Ctrl+1 to 9 | Open one of the first nine apps in the bar, or switch to it if it's open. Hold Ctrl to see the numbers |
 | Alt+Shift+1, 2, 3 | From anywhere: take a screenshot, select text from the screen, or record it |
 | Alt+Shift+4 | From anywhere: bring the text you've selected into Winnow |
@@ -37,7 +38,7 @@ A command opens in one of three ways:
 
 - **Right away:** Screenshot, Record screen, Select text, Pick color, Dark mode and Undo.
 - **On its own page:** Notes, Clipboard history, Emoji, Sound, Display, System and others.
-- **With an empty box for your words:** Translate, Calculate, Convert, Timer, Weather, Move window and others. The answer is there while you type. Esc goes back.
+- **With an empty box for your words:** Translate, Calculate, Convert, Timer, Weather, Move window and others. The answer is there while you type. Backspace in an empty box goes back.
 
 Tab does the same as Enter for the last two. You can also say it in one go, like `translate good morning`.
 
@@ -402,7 +403,7 @@ With **Replace the taskbar** on, open apps you haven't pinned follow in the same
 
 When the row gets full, the song title makes way first and only the cover stays. Point at it for the title and the buttons. With even more apps, pins that aren't open wait behind a number like **+4**, which opens the full list.
 
-**Come back to where you were:** click away from something you're in the middle of, and it's still there when you open Winnow again within 20 seconds. Typing starts over. Closing it with Esc or Win starts clean. In Settings you can make that a minute, or turn it off. **Open on** there is for which screen Winnow opens on.
+**Come back to where you were:** close Winnow with Esc or Win, or click away, and it opens the way you left it for 90 seconds: the same page, text and row. Typing something new replaces the text. Once you've opened or pasted something, it starts clean. In Settings you can make that 20 seconds or 5 minutes, or turn it off. **Open on** there is for which screen Winnow opens on.
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **When the list opens** to **Grow downward**.
 

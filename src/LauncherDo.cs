@@ -433,22 +433,46 @@ sealed partial class Launcher
 
     // ---------- coming back to it ----------
     long actedAt; // going to another window because of what you chose isn't clicking away
-    (string view, string text, Guest? guest, int row, bool expanded, long at)? left;
+    (string view, string text, Guest? guest, string key, int row, bool expanded, bool list, long at)? left;
 
-    /// Only when you clicked away from something you were in the middle of. Closing it yourself is a clean start.
-    void Keep4Later() => left = cfg.KeepPlace > 0 && Environment.TickCount64 - actedAt > 700 && binding == "" && card == null && (box.Text != "" || view != Home) && view is not (Chat or Rename or SaveScene or AddWord or ShortName) ? (view, box.Text, guest, selected, expanded, Environment.TickCount64) : null;
+    /// Pages where the box holds something you're writing, not a search. Esc leaves those the way it always did.
+    bool Writing => view is Rename or SaveScene or AddWord or ShortName or AddLink or AddSnip or SnipWord or EditNote or NameClip or EditClip or SaysPage or MePage or AddFeed;
+
+    /// When you close it in the middle of something, or click away from it. Once you've done what you came for, the next time is a clean start.
+    void Keep4Later(bool byHand)
+    {
+        left = null;
+        if (cfg.ComeBack <= 0 || binding != "" || card != null || view is Rename or SaveScene or AddWord or ShortName) return;
+        if (!byHand && Environment.TickCount64 - actedAt <= 700) return;
+        if (view == Home && box.Text == "" && !expanded) return;
+        left = (view, box.Text, guest, selected < rows.Count && moved ? rows[selected].Item.Key : "", selected, expanded, wasList, Environment.TickCount64);
+    }
 
     void BackToIt()
     {
         if (left is not { } l) return;
         left = null;
-        if (Environment.TickCount64 - l.at > cfg.KeepPlace * 1000L) return;
+        if (Environment.TickCount64 - l.at > cfg.ComeBack * 1000L) return;
         guest = l.guest;
-        if (l.view != Home) Go(l.view);
-        expanded = l.expanded;
-        box.Text = l.text;
+        if (l.view != Home)
+        {
+            goingBack = true; // the page above it is still the same one
+            Go(l.view);
+            goingBack = false;
+        }
+        (wasList, expanded) = (l.list, l.expanded);
+        if (l.text != "") box.Text = l.text; else if (l.view == Home) Render(true);
         box.SelectAll(); // so typing something else starts over
-        if (l.row < rows.Count && l.row > 0) Pick(l.row);
+        if (l.key != "") BackToRow(l.key, l.row, 6);
+    }
+
+    /// Some rows take a moment to be there again, like files. Not once you've gone on yourself.
+    void BackToRow(string key, int row, int tries)
+    {
+        if (!open || moved) return;
+        if (row < rows.Count && rows[row].Item.Key == key || (row = rows.FindIndex(r => r.Item.Key == key)) >= 0) { Pick(row); return; }
+        string text = box.Text, at = view;
+        if (tries > 0) Motion.Soon(() => { if (box.Text == text && view == at) BackToRow(key, row, tries - 1); }, 150);
     }
 
     // ---------- the numbers of Ctrl+1 to 9 ----------

@@ -305,9 +305,9 @@ sealed partial class Launcher : Window
                 }, DispatcherPriority.Input);
                 return;
             }
-            if (!menuOpen && open && !carrying) { Keep4Later(); Dismiss(false); lostAt = ClosedAt; }
+            if (!menuOpen && open && !carrying) { Keep4Later(false); Dismiss(false); lostAt = ClosedAt; }
         };
-        Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
+        Closing += (_, e) => { e.Cancel = true; Keep4Later(true); Dismiss(false); }; // Alt+F4 only hides it
         tick.Tick += (_, _) => { link.RefreshMedia(); LookAtStats(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); if (view == Switcher || view == Home && !BarOnly && Query == "") LoadWindows(); Hear(); };
         typing.Tick += (_, _) => { typing.Stop(); FindFiles(); FindTabs(); FindBookmarks(); };
         settle.Tick += (_, _) => Settle();
@@ -461,7 +461,7 @@ sealed partial class Launcher : Window
     bool BarOnly => !expanded && view == Home && box.Text == "";
 
     // ---------- opening and closing ----------
-    public void Toggle() { var from = WinKey.From(); if (open) Dismiss(true); else Open(from); }
+    public void Toggle() { var from = WinKey.From(); if (open) { Keep4Later(true); Dismiss(true); } else Open(from, true); }
 
     public bool IsOpen => open;
     public bool Is(IntPtr window) => window != 0 && window == hwnd;
@@ -473,7 +473,8 @@ sealed partial class Launcher : Window
 
     /// Under: the window to go back to, when it isn't simply the one in front.
     public void Open() => Open(IntPtr.Zero);
-    public void Open(IntPtr under)
+    /// Back: to what you were doing, when that was just now.
+    public void Open(IntPtr under, bool back = false)
     {
         if (!open && cfg.Welcomed != true) { Hello(); return; }
         if (!open)
@@ -511,7 +512,7 @@ sealed partial class Launcher : Window
             KeepUpToDate();
             Hear();
             TourOpened();
-            BackToIt();
+            if (back) BackToIt(); else left = null;
         }
         Activate();
         Native.Focus(hwnd);
@@ -554,6 +555,7 @@ sealed partial class Launcher : Window
         if (menuOpen || Reorder.Busy) return;
         bool gone = wasFront ? ++away > 2 : Environment.TickCount64 - openedAt is var since and > 400 && (since > 800 && front != before || PressedElsewhere()); // the click that opened it doesn't count
         if (!gone) return;
+        Keep4Later(false);
         Dismiss(false);
         lostAt = ClosedAt;
     }
@@ -780,12 +782,14 @@ sealed partial class Launcher : Window
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view == Home) MovePin(pin, e.Key == Key.Down ? 1 : -1);
         else if (e.Key == Key.Escape)
         {
-            if (view is Rename or SaveScene) GoBack(); else if (view == Chat && replyTo != "" && box.Text == "") { replyTo = ""; GoBack(); } else if (box.Text != "") { if (view == Home) KeepMissed(); box.Text = ""; } else if (view != Home) GoBack(); else if (expanded) { expanded = false; Render(true); } else Dismiss(true);
+            if (view is Rename or SaveScene) GoBack(); else if (Writing) { if (box.Text != "") box.Text = ""; else GoBack(); } else { Keep4Later(true); Dismiss(true); }
         }
+        else if (e.Key == Key.Back && e.IsRepeat && box.Text == "") { } // held down to clear the box, which shouldn't go on to leave the page
         else if (view == FolderPage && box.Text == "" && e.Key == Key.Back || view == FolderPage && e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift) WalkOut();
         else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && cur?.Item is { Folder: true, FilePath: { } inside }) WalkInto(inside);
         else if (e.Key == Key.Space && arrowed && Keyboard.Modifiers == ModifierKeys.None && cur?.Item.FilePath is { } seen) ShowLook(seen);
-        else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) GoBack();
+        else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) { if (view == Chat) replyTo = ""; GoBack(); }
+        else if (e.Key == Key.Back && BarOnly is false && view == Home && Query == "") { expanded = false; Render(true); }
         else if (e.Key == Key.Down && BarOnly) { expanded = true; Render(true); }
         else if (foot < 0 && e.Key is Key.Left or Key.Right && Keyboard.Modifiers == ModifierKeys.None && box.Text == "" && cur?.Item.Fold is { } opened) { if (opened != (e.Key == Key.Right)) cur.Item.Run!(); }
         else if (foot >= 0 && e.Key is Key.Left or Key.Right) FootPick((foot + (e.Key == Key.Right ? 1 : feet.Length - 1)) % feet.Length);
@@ -955,7 +959,7 @@ sealed partial class Launcher : Window
             Add(cur.Verb, "Enter");
             return;
         }
-        if (view != Home) Add("Back", "Esc");
+        if (Writing) Add("Back", "Esc"); else if (view != Home && box.Text == "") Add("Back", "Backspace");
         if (view == Options) Add("Next group", "Tab");
         if (view is NotesPage or EditNote or SaysPage or MePage && cur is { Verb: "Save" }) Add("New line", "Shift Enter");
         if (cur == null) return;

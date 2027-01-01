@@ -139,7 +139,7 @@ sealed class StartMenu
     void Take(IntPtr under, int tries, bool first = false)
     {
         Native.Send(Native.Key(WinKey.Unassigned, false), Native.Key(WinKey.Unassigned, true));
-        launcher.Open(under);
+        launcher.Open(under, true);
         // As Start goes, Windows hands the keyboard back to the window before it, which can be a moment after this.
         if (first) Motion.Soon(() => { if (!launcher.IsOpen && Environment.TickCount64 - launcher.ClosedAt < 200) Take(under, tries); }, 180);
         if (launcher.InFront) return;

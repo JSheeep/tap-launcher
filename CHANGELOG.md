@@ -3,6 +3,12 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.62.1 (Jan 1, 2027)
+
+- Close Winnow with Esc or Win, or click away, and it opens where you were: the same page, text and row, for 90 seconds. Change that under `come back to where you were`
+- Esc closes Winnow right away. Backspace in an empty box goes back a page
+- Fixed: clicking away sometimes forgot where you were
+
 ## 0.62.0 (Jan 1, 2027)
 
 - The AI on this PC can read the window behind Winnow: `what does this error mean`

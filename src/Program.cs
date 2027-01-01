@@ -78,7 +78,7 @@ static class Program
         using var quit = new EventWaitHandle(false, EventResetMode.AutoReset, "Winnow.Quit");
         new Thread(() => { try { if (quit.WaitOne()) app.Dispatcher.BeginInvoke(() => app.Shutdown()); } catch (ObjectDisposedException) { } }) { IsBackground = true }.Start();
         try { Config.RepairStartup(); } catch (Exception ex) { Log.Write("startup entry", ex); }
-        new Thread(() => { while (show.WaitOne()) app.Dispatcher.BeginInvoke(() => w.Open()); }) { IsBackground = true }.Start();
+        new Thread(() => { while (show.WaitOne()) app.Dispatcher.BeginInvoke(() => w.Open(IntPtr.Zero, true)); }) { IsBackground = true }.Start();
         if (!quiet) app.Dispatcher.BeginInvoke(() => { w.Start(updated); if (restored) w.Restored(); }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         app.Exit += (_, _) => { Keeper.Leave(); Clips.Finish(); Brain.LetGo(); Obs.Rest(); w.FinishRecording(); w.LendPopups(); Taskbar.Return(true); Tray.Stop(); };
         int code = app.Run();

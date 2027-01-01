@@ -79,7 +79,7 @@ sealed partial class Launcher
             var (title, more) = step switch
             {
                 1 => ("Type a few letters of any app", "Winnow finds apps, files, open windows and settings. [Enter] opens the one that's selected."),
-                2 => (box.Text != "" ? "Press [Esc] to clear it, then [Down]" : "Now press [Down]", "That shows everything you have open and pinned, with sound and settings along the bottom."),
+                2 => (box.Text != "" ? "Clear what you typed, then press [Down]" : "Now press [Down]", "That shows everything you have open and pinned, with sound and settings along the bottom."),
                 _ => ("Press [Win] to close it, and again to open it", "That's all there is to it. The regular Start menu is still there, with Ctrl+Esc.")
             };
             card.Body.Children.Add(TourWindow.Line(title, 17, "Text", true));

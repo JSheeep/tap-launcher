@@ -46,8 +46,8 @@ sealed partial class Launcher
         if (!cfg.AsTaskbar) Add(Choice("Start button", Glyphs.Tiles, ["Opens Start", "Opens Winnow", "Opens Winnow, with its icon"], cfg.TakeStart ? cfg.StartIcon ? 2 : 1 : 0, i => (cfg.TakeStart, cfg.StartIcon) = (i > 0, i == 2)), "taskbar icon logo menu admin");
         Add(Choice("Win key in full-screen games", Glyphs.Pad, ["Left to Windows", "Opens Winnow"], cfg.InGames ? 1 : 0, i => cfg.InGames = i == 1), "windows gaming fullscreen");
         Add(Choice("When the list opens", Glyphs.Swap, ["Grow both ways", "Grow downward"], cfg.OpensDown ? 1 : 0, i => cfg.OpensDown = i == 1), "bar position center middle down");
-        int[] stay = [0, 20, 60];
-        Add(Choice("Come back to where you were", Glyphs.Again, ["Off", "Within 20 seconds", "Within a minute"], Math.Max(0, Array.IndexOf(stay, cfg.KeepPlace)), i => cfg.KeepPlace = stay[i]), "keep my place search clicked away reopen last return", "After you click away and open Winnow again");
+        int[] stay = [0, 20, 90, 300];
+        Add(Choice("Come back to where you were", Glyphs.Again, ["Off", "Within 20 seconds", "Within 90 seconds", "Within 5 minutes"], Math.Max(0, Array.IndexOf(stay, cfg.ComeBack)), i => cfg.ComeBack = stay[i]), "keep my place search clicked away escape esc win remember position reset reopen last return", "The same page and text when you open Winnow again");
         Add(Choice("Open on", Glyphs.Screen, ["The screen with the mouse", "The screen with the window you're in", "The main screen"], Math.Clamp(cfg.OpensOn, 0, 2), i => cfg.OpensOn = i), "monitor display which second multiple");
         Add(Flip("Show recent files", Glyphs.File, cfg.ShowRecent, v => cfg.ShowRecent = v), "documents home list hide");
         Add(Flip("Show new downloads", Glyphs.Down, cfg.ShowNew, v => { cfg.ShowNew = v; if (!v) freshPath = ""; WatchDownloads(); }), "file recent bar drag newest", "The newest file sits by the clock for a while, ready to drag");
