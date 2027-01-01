@@ -14,6 +14,16 @@ sealed partial class Launcher
 
     // ---------- everything it can do ----------
     /// Pressing it only puts the words in the box, so nothing happens before you've seen what it would do.
+    /// With the example that's most like what was typed.
+    Item CanItem(Can c, string about)
+    {
+        var words = about.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w.Length > 3).ToList();
+        string like = c.Also.Prepend(c.Try).MaxBy(t => words.Count(w => t.Contains(w, StringComparison.OrdinalIgnoreCase)))!;
+        var it = CanItem(c);
+        (it.Right, it.Run) = (like, () => { if (view != Home) Go(Home); box.Text = like; box.CaretIndex = like.Length; return false; });
+        return it;
+    }
+
     Item CanItem(Can c) => new()
     {
         Key = "can:" + c.Title, CanOf = c, Title = c.Title, Glyph = c.Glyph, Right = c.Try, Verb = "Try it",
@@ -59,7 +69,7 @@ sealed partial class Launcher
         if (q == "") { if (own.Count == 0) add.Heading = "Yours"; yield return add; }
         string group = "";
         int n = own.Count;
-        foreach (var c in q == "" ? Catalog.All : [.. Catalog.Find(q, 12)])
+        foreach (var c in q == "" ? Catalog.All.Where(c => Uses(c.Extra)) : Catalog.Find(q, 12))
         {
             var i = CanItem(c);
             if (q == "" && c.Group != group) i.Heading = group = c.Group;
@@ -71,6 +81,9 @@ sealed partial class Launcher
             yield return Everywhere(q, n > 0);
             yield break;
         }
+        var extras = ExtensionsRow();
+        extras.Heading = "More, when you want it";
+        yield return extras;
         Item Know(string what, string glyph, string how, bool keys = false) => new() { Key = "tip:" + what, Title = what, Glyph = glyph, Right = how, Verb = "", Keys = keys };
         var first = Know("Everything open and pinned", Glyphs.Down, "Down");
         first.Heading = "Keys and mouse";

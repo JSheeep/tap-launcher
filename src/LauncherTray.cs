@@ -131,7 +131,7 @@ sealed partial class Launcher
         if (!shown.Remove(i)) return;
         shown.Insert(Math.Clamp(place, 0, shown.Count), i);
         var names = shown.Select(o => o.Exact).ToList();
-        cfg.TrayOrder = [.. names, .. cfg.TrayOrder.Except(names)];
+        cfg.TrayOrder = [.. names.Concat(cfg.TrayOrder.Except(names)).Take(120)]; // some apps number theirs anew every time
         cfg.Save();
         if (trayOpen) FillTray();
         Render(false);

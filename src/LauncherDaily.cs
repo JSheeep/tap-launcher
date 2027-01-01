@@ -86,9 +86,11 @@ sealed partial class Launcher
     {
         string q = Filter;
         var all = Notes.All();
+        bool asks = q.EndsWith('?') && all.Count > 0 && Brain.Ready(cfg.Model);
+        if (asks) yield return new() { Key = "note:ask", Title = $"Ask your notes “{Short(box.Text.Trim())}”", Glyph = Glyphs.Spark, Right = OnThisPc, Verb = "Ask", Run = () => { AskNotes(box.Text.Trim(), all); return false; } };
         if (q != "") yield return NewNote(box.Text.Trim());
         bool done = false;
-        foreach (var n in all.Where(n => q == "" || n.Text.Contains(q, StringComparison.OrdinalIgnoreCase)))
+        foreach (var n in asks ? Notes.About(q, all) : all.Where(n => q == "" || n.Text.Contains(q, StringComparison.OrdinalIgnoreCase)))
         {
             yield return new()
             {

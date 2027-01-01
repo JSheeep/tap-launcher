@@ -125,9 +125,15 @@ It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call 
 
 **Site searches** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. You can add [your own](#your-own-commands).
 
-### App extensions
+### Extras
 
-These are the apps Winnow knows more about: Claude, Spotify, Steam, RivaTuner, Todoist, Fantastical, File Explorer and your browsers. They're only there when you have the app. Type `app extensions` to see them, or to turn one off.
+Winnow starts with the basics. Everything that's more than that is on one page: type `extras`, or go to **Extras** in Settings.
+
+- **News**, **AI on this PC** and **Game overlay** stay off until you choose sites, download a model or switch it on.
+- **RivaTuner** and **OBS** are off until you turn them on, also when you have them. Type something for one, like `cap 60`, and Winnow offers to.
+- **Claude, Spotify, Steam, Todoist, Fantastical, File Explorer and your browsers** work when you have them. You can turn each one off.
+
+If you had any of these in use before, nothing changes.
 
 **RivaTuner Statistics Server** holds games to a frame rate. It comes with MSI Afterburner.
 
@@ -182,11 +188,11 @@ It works in borderless and windowed games. A game in exclusive full screen cover
 
 ### When it doesn't understand
 
-With [an AI on this PC](#ai-on-this-pc), choose **Work out what I mean** under something it didn't get. It suggests a command, and nothing happens until you press Enter on it. **Always do this for it**, under Ctrl+K, remembers it.
+Then it shows the closest thing it can do, with an example you can change. Press Tab on it for other ways to say it. When it's clearly about that, it comes before searching the web, and otherwise after.
 
 Winnow reads sentences with fixed rules, not with AI, so it's quick, and nothing you type leaves your PC for it. That also means some wording won't work.
 
-To help with that, turn on **Keep a list of what isn't understood** in Settings, under **Search**. It's off unless you turn it on. Then type `not understood` to see the list, try something again, or copy it to share. The list is a plain text file on your PC, `%APPDATA%\Winnow\missed.txt`. Single words, anything over 80 characters, and what looks like an email address, a link, a long number or a code are left out. Names aren't, so look through it before you share it.
+To help with that, turn on **Keep a list of what isn't understood** in Settings, under **More**. It's off unless you turn it on. Then type `not understood` to see the list, try something again, or copy it to share. The list is a plain text file on your PC, `%APPDATA%\Winnow\missed.txt`. Single words, anything over 80 characters, and what looks like an email address, a link, a long number or a code are left out. Names aren't, so look through it before you share it.
 
 ## Capture
 
@@ -237,6 +243,8 @@ For the small things you'd otherwise put on a scrap of paper. Type `note` and wh
 
 Enter copies one. Ctrl+K checks it off, edits it or deletes it. They're lines in a plain text file, `%APPDATA%\Winnow\notes.txt`, that you can open and change yourself. They stay when you shut down.
 
+Ask about them with `what did i note about the supplier`. That finds the notes by itself. With [an AI on this PC](#ai-on-this-pc), it can also answer from them, and shows which notes it used.
+
 ## News
 
 Type `news` for the latest headlines. The first time, choose your sites: there are about twenty to pick from, and you can add any other site or blog that has a feed. Enter opens a headline in your browser.
@@ -258,8 +266,10 @@ An optional download. Type `ai on this pc` to see which models your PC can run, 
 | `ai why is the sky blue` | Asks it something |
 | `ask ai` | Opens the chat, where it remembers what came before |
 | `sum up what i copied` | Also `fix`, `shorten` and `explain` |
+| `reply to what i copied` | Asks what the reply should say, then drafts it. Enter pastes it, and nothing is sent by itself |
+| `ask my notes when the rent is due` | Answers from your notes, and shows which ones |
 
-When you use [text you've selected](#with-text-youve-selected), the same four are in the list. The news page can sum up the headlines.
+When you use [text you've selected](#with-text-youve-selected), the same ones are in the list. The news page can sum up the headlines.
 
 It only writes text: it can't run commands, open things or go online, and nothing you ask leaves your PC. It can also be wrong, so check what matters.
 
@@ -349,7 +359,7 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 
 - **Who's making noise:** right-click an app in the bar while it's playing something, and choose **Mute** for only that app. A muted app has a small speaker on its icon, so you know why it's quiet. Click that to hear it again.
 - **How loud each app is:** right-click the song's cover. The top slider is your PC's main volume, and below it is one for each app that's making sound, like music under a game. Right-clicking an app that's playing has the same under **Volume**. Drag a slider, or scroll over it. A muted app can be heard again as soon as you move its slider.
-- **New downloads:** the newest file in Downloads, or your latest screenshot or recording, is in the bar the next time you open Winnow, if that's within a minute. After that it's gone from there, and the file itself stays where it is. Point at it for its name. Click it to open it, or drag it out. Drag it over an app's icon to bring that app forward first. **Show new downloads** turns it off.
+- **New downloads:** with **Show new downloads** on, the newest file in Downloads, or your latest screenshot or recording, is in the bar the next time you open Winnow, if that's within a minute. After that it's gone from there, and the file itself stays where it is. Point at it for its name. Click it to open it, or drag it out. Drag it over an app's icon to bring that app forward first.
 - **Keep on top:** right-click an app in the bar. Its window then stays above the others until you do it again, with a thin orange edge on Windows 11.
 - **Reopen:** type `reopen` for the apps and folders you closed since Winnow started, or press Ctrl+Shift+T for the last one. That list is never saved.
 

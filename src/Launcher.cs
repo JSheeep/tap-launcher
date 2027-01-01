@@ -720,7 +720,7 @@ sealed partial class Launcher : Window
         string from = view;
         if (view == AddApp) { BackToDraft(); return; }
         if (view == Inside) { LeaveGuest(); return; }
-        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, AddSnip or SnipWord => Snips, EditNote => NotesPage, SaveScene => Scenes, AddFeed => Sources, Rates => Screen, Rename or PickIcon or Hidden => Sound, _ => Home };
+        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, AddSnip or SnipWord => Snips, EditNote => NotesPage, SaveScene => Scenes, AddFeed => Sources, Sources or OverlayPage or BrainPage => ExtensionsPage, ExtensionsPage => Options, Rates => Screen, Rename or PickIcon or Hidden => Sound, _ => Home };
         up.Remove(view);
         goingBack = true;
         Go(to);
@@ -756,7 +756,7 @@ sealed partial class Launcher : Window
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view == Home) MovePin(pin, e.Key == Key.Down ? 1 : -1);
         else if (e.Key == Key.Escape)
         {
-            if (view is Rename or SaveScene) GoBack(); else if (box.Text != "") { if (view == Home) KeepMissed(); box.Text = ""; } else if (view != Home) GoBack(); else if (expanded) { expanded = false; Render(true); } else Dismiss(true);
+            if (view is Rename or SaveScene) GoBack(); else if (view == Chat && replyTo != "" && box.Text == "") { replyTo = ""; GoBack(); } else if (box.Text != "") { if (view == Home) KeepMissed(); box.Text = ""; } else if (view != Home) GoBack(); else if (expanded) { expanded = false; Render(true); } else Dismiss(true);
         }
         else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) GoBack();
         else if (e.Key == Key.Down && BarOnly) { expanded = true; Render(true); }
@@ -1534,6 +1534,7 @@ sealed partial class Launcher : Window
         yield return C("Quit Winnow", "Press Enter again to quit Winnow", () => Application.Current.Shutdown());
     }
 
+    const string NearWords = "Closest thing Winnow does";
     bool seeking; // looking again, for only a part of what was typed
 
     /// What fits exactly, or, when nothing does, what comes near.
@@ -1672,7 +1673,7 @@ sealed partial class Launcher : Window
         if (Words(AllCommands, "help how what can guide tips actions features list tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(AllCommands, Glyphs.Bulb, "What Winnow can do")));
         if (q.Length > 2 && Words(RulesPage, "rules automations automatic triggers whenever") is > 0 and var ru) scored.Add((ru + 60, Page(RulesPage, Glyphs.Spark, cfg.Rules.Count > 0 ? cfg.Rules.Count.ToString() : "")));
         if (q.Length > 2 && Words(OverlayPage, "fps counter frame rate monitor monitoring hud osd rivatuner afterburner stats in games gaming") is > 0 and var ov) scored.Add((ov + 60 + ours, OverlayRow()));
-        if (q.Length > 2 && Words(ExtensionsPage, "extension extensions apps integrations plugins connect works with rivatuner rtss") is > 0 and var ex) scored.Add((ex + 40, ExtensionsRow()));
+        if (q.Length > 2 && Words(ExtensionsPage, "extras extension extensions app apps integrations plugins connect works with optional add rivatuner rtss") is > 0 and var ex) scored.Add((ex + 40, ExtensionsRow()));
         if (q.Length > 2 && (Feeds.Read(q) == null || !q.Contains(' ')) && Words(Headlines, "headlines stories latest today rss feeds articles") is > 0 and var hl) scored.Add((hl + 80 + ours, NewsRow()));
         if (q.Length > 2 && Words(Sources, "rss feed feeds headlines add site choose") is > 0 and var so2) scored.Add((so2 + 20, Page(Sources, Glyphs.Rows, "")));
         if (q.Length > 5 && Search.Score(AddFeed, q) is > 0 and var af) scored.Add((af, new() { Key = AddFeed, Title = AddFeed, Glyph = Glyphs.Plus, Right = "Any site or blog with a feed", Verb = "Add", Run = () => { Go(AddFeed); return false; } }));
@@ -1771,10 +1772,18 @@ sealed partial class Launcher : Window
         if (!seeking && res.Count + best.Count + found.Count == 0) missed = asked.Trim();
         if (!seeking && res.Count + best.Count + found.Count == 0 && q switch { "reopen" => "Nothing to reopen yet", "eject" => "There's no drive to unplug", "cancel" or "stop" => "Nothing to cancel", _ => null } is { } none) { best.Add(new() { Key = "none", Title = none, Glyph = q == "eject" ? Glyphs.Drive : Glyphs.Again, Verb = "" }); missed = ""; }
         // What it can do that sounds like this. One, quietly at the end, or a few when there's nothing else.
-        var could = seeking || q.Length < 3 || said.Count + daily.Count + res.Count > 0 ? [] : Catalog.Find(asked, 3).Where(c => !c.Try.Equals(q) && best.All(b => b.Title != c.Title)).Take(best.Count + found.Count == 0 ? 3 : q.Length > 3 ? 1 : 0).Select(CanItem).ToList();
-        if (could.Count > 0) missed = "";
+        var could = seeking || q.Length < 3 || said.Count + daily.Count + res.Count > 0 ? [] : Catalog.Find(asked, 3).Where(c => (best.Count + found.Count == 0 || Uses(c.Extra)) && !c.Try.Equals(q) && best.All(b => b.Title != c.Title)).Take(best.Count + found.Count == 0 ? 3 : q.Length > 3 ? 1 : 0).Select(c => CanItem(c, asked)).ToList();
+        // Nothing at all: then whatever Winnow can do that comes closest, with an example to change. Above the web only when it's clearly about that.
+        var (near, sure) = (new List<Item>(), false);
+        if (!seeking && missed != "" && could.Count == 0 && asked != taken)
+        {
+            var (some, fits) = Catalog.Closest(asked, 2);
+            (near, sure) = (some.Select(c => CanItem(c, asked)).ToList(), fits);
+            if (sure) { could = near; could[0].Heading = NearWords; }
+        }
+        else if (could.Count > 0) missed = "";
         var last = FallbackRows(asked, res.Count + best.Count + found.Count + could.Count == 0);
-        if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && (res[0].Key is "timer" or "unit" or "calc" || res[0].Key.StartsWith("pc") || res[0].Key.StartsWith("wx"))) last = last.Take(1).ToList(); // it was understood
+        if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && (res[0].Key is "timer" or "unit" or "calc" || res[0].Key.StartsWith("pc") || res[0].Key.StartsWith("wx") || res[0].Key.StartsWith("asknote") || res[0].Key is "ai:ask" or "ai:clip" or "ai:none")) last = last.Take(1).ToList(); // it was understood
         else if (best.Count > 0 && !asked.EndsWith('?')) last = last.Take(1).ToList(); // three words can be a name as well
         int room = MaxRows - Math.Max(1, last.Count) - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
         if (res.Count > 0 && res[0] is { Key: "calc" or "unit", Verb: "Copy" }) res[0].Big = true;
@@ -1789,7 +1798,7 @@ sealed partial class Launcher : Window
         res.AddRange(could);
         if (res.Count > 0 && res[0].SceneOf != null) res[0].Chips = true;
         res.AddRange(last);
-        if (!seeking && said.Count + daily.Count == 0 && best.Count + found.Count == 0 && asked != taken && (missed != "" || could.Count > 0)) res.InsertRange(res.Count - last.Count, Guessed(asked.Trim()));
+        if (!sure && near.Count > 0) { near[0].Heading = NearWords; res.AddRange(near); }
         if (missed != "" && missed.Length > 3 && missed == Query) res.Add(MakeRow(missed));
         return res;
     }

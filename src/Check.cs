@@ -76,7 +76,7 @@ static class Check
                 "while" => Sayings.While(said, now) is { } w ? $"{w.does}; {(w.app != "" ? w.app : At(w.until))}" : null, "every" => Sayings.Every(said, now) is { } e ? $"{e.rest}; {e.every}; {At(e.first)}" : null,
                 "when" => Sayings.When(said).Select(r => $"{Sayings.Says(r)}: {r.Does}").FirstOrDefault(), "win" => Sayings.Windows(said) is { } x ? string.Join("; ", x.names.Prepend(x.deed)) : null,
                 "files" => Sayings.Files(said, now) is { } f ? $"{f.Words}; {f.Kind}; {f.From?.ToString("MM-dd", us)}..{f.To?.ToString("MM-dd", us)}; {f.Did}" : null, "sum" => Sayings.Sum(said, Search.Calculate)?.answer, "spots" => Sayings.Spots(said) is { } sp ? string.Join("; ", sp.Select(x => $"{x.name}: {x.spot}{(Layouts.Knows(x.spot) ? "" : " (unknown)")}")) : null, "layout" => Sayings.Layout(said) is { } ln ? ln == "" ? "?" : ln : null, "calc" => Search.Calculate(said), "money" => Sums.Read(said, now)?.answer, "units" => Sums.HowMany(said), "ans" => Sums.Onward(said, 50), "wx" => Weather.Read(said, now) is { } wx ? $"{wx.Kind}; {wx.When}; {wx.Place}" : null, "say" => Weather.Read(said, now) is { } asks ? Weather.Say(asks, Sample(now), now)[0] is var a ? $"{a.title} | {a.by}" : null : null,
-                "snip" => Sayings.Snip(said) is { } n ? $"{n.word}; {n.text}" : null, "type" => Typed(said), "cap" => Rtss.Read(said) is { } cap ? $"{(cap.fps is { } fps ? Rtss.Say(fps) : "ask")}; {cap.where}" : null, "ai" => Brain.Read(said) is { } about ? $"{about.does}; {about.words}" : null, "news" => Feeds.Read(said), "obs" => Obs.Read(said) is { } o ? $"{o.does}; {o.name}" : null, "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
+                "snip" => Sayings.Snip(said) is { } n ? $"{n.word}; {n.text}" : null, "type" => Typed(said), "cap" => Rtss.Read(said) is { } cap ? $"{(cap.fps is { } fps ? Rtss.Say(fps) : "ask")}; {cap.where}" : null, "ai" => Brain.Read(said) is { } about ? $"{about.does}; {about.words}" : null, "news" => Feeds.Read(said), "asks" => Notes.Asked(said), "obs" => Obs.Read(said) is { } o ? $"{o.does}; {o.name}" : null, "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
             }) ?? "-";
             if (got == meant) right++; else wrong.Add($"{l} (got {got})");
         }
@@ -132,8 +132,19 @@ static class Check
                     Brain.Ask(m, [("user", asks)], light, b => { if (began == 0) began = t.ElapsedMilliseconds; all += b; }, default).GetAwaiter().GetResult();
                     Say($"ok   {(light ? "light" : "usual")}: first word after {began} ms, done after {t.ElapsedMilliseconds} ms: {Brain.Clean(all).Replace("\n", " / ")}");
                 }
-                foreach (var asks in new[] { "make everything dark once the sun goes down around 7", "my pc feels like an oven", "the sound is coming out of the wrong thing", "stop my game from going over 90 frames", "put my browser and spotify next to each other", "get rid of the junk on my drive", "what is 18 percent of 64 dollars", "write me a poem about frogs", "nudge me about laundry in 40 minutes", "order me a pizza" })
-                    try { t.Restart(); var guess = Brain.Guess(m, asks, ["Movie night"], false).GetAwaiter().GetResult(); Say($"guess {asks} -> {(guess == "" ? "none" : guess)} ({t.ElapsedMilliseconds} ms)"); } catch (Exception ex) { Say($"BAD  guess {asks}: {ex.Message}"); }
+                foreach (var (to, gist) in new[] { ("Hey! Are you still coming Saturday? We're meeting at 6 at Rosa's, let me know if you need a ride", "yes, no ride needed"), ("Hi, could you send me the updated schedule by end of day? Thanks, Dana", "that more time is needed, and that an answer will follow"), ("¿Puedes cubrir mi turno el viernes?", "a kind no, without making up a reason") })
+                {
+                    string all = "";
+                    Brain.Ask(m, [("user", Brain.Jobs.First(j => j.does == "reply").says + " The reply should say: " + gist + "\n\nThe message:\n\n" + to)], false, b => all += b, default).GetAwaiter().GetResult();
+                    Say($"reply ({gist}) -> {Brain.Clean(all).Replace("\n", " / ")}");
+                }
+                foreach (var asks in new[] { "when is the supplier coming?", "what's the wifi password for the cabin?", "what do I still need to buy?", "how old is my car?" })
+                {
+                    string all = "";
+                    string[] notes = ["[1] Mon Dec 28 2026: supplier moved the delivery to January 6, morning", "[2] Sun Dec 27 2026: buy paper towels and dog food", "[3] Sat Dec 26 2026: cabin wifi is PineCone-42", "[4] Fri Dec 25 2026: idea: daily puzzle with maps", "[5] Thu Dec 24 2026: buy milk (done)", "[6] Wed Dec 23 2026: supplier said delivery Jan 4"];
+                    Brain.Ask(m, [("user", "Below are someone's own notes, each with a number and the day it was written. Answer their question using only these notes, in one to three sentences. After what you take from a note, put its number in square brackets, like [3]. If the notes don't say, answer that they don't, and don't guess.\n\nNotes:\n" + string.Join("\n", notes) + "\n\nQuestion: " + asks)], false, b => all += b, default).GetAwaiter().GetResult();
+                    Say($"notes {asks} -> {Brain.Clean(all).Replace("\n", " / ")}");
+                }
                 Brain.LetGo();
                 Say($"ok   awake {Brain.Awake}, left {System.Diagnostics.Process.GetProcessesByName("llama-server").Length}");
                 Brain.Remove(m);

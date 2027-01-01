@@ -75,7 +75,7 @@ static class Sayings
     }
 
     /// Letters missing, added, changed or swapped.
-    static int Slips(string a, string b)
+    internal static int Slips(string a, string b)
     {
         var d = new int[a.Length + 1, b.Length + 1];
         for (int i = 0; i <= a.Length; i++) d[i, 0] = i;

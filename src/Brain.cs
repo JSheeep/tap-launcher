@@ -258,7 +258,7 @@ static class Brain
     }
 
     /// The answer to the last of these, bit by bit. Who: user or assistant.
-    public static async Task Ask(Model m, List<(string who, string text)> talk, bool light, Action<string> more, CancellationToken stop, string? instead = null)
+    public static async Task Ask(Model m, List<(string who, string text)> talk, bool light, Action<string> more, CancellationToken stop)
     {
         Interlocked.Increment(ref asked);
         bool mine = false;
@@ -268,7 +268,7 @@ static class Brain
             mine = true;
             var r = await Wake(m, light, stop);
             string about = $"You are a helpful assistant in a small window on someone's PC. Answer in plain text without Markdown, as briefly as the question allows. Today is {DateTime.Now.ToString("dddd, MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)}. You can't go online, open anything or do anything on the PC. Say so when you don't know something, or when it may have changed since you were trained.";
-            var body = JsonSerializer.Serialize(new { messages = talk.Select(t => new { role = t.who, content = t.text }).Prepend(new { role = "system", content = instead ?? about }), stream = true, max_tokens = instead != null ? 60 : 1500, temperature = instead != null ? 0.1 : 0.6, top_p = 0.9, cache_prompt = true });
+            var body = JsonSerializer.Serialize(new { messages = talk.Select(t => new { role = t.who, content = t.text }).Prepend(new { role = "system", content = about }), stream = true, max_tokens = 1500, temperature = 0.6, top_p = 0.9, cache_prompt = true });
             using var ask = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{r.Port}/v1/chat/completions") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
             ask.Headers.Authorization = new("Bearer", r.Key);
             using var res = await local.SendAsync(ask, HttpCompletionOption.ResponseHeadersRead, stop);
@@ -282,20 +282,6 @@ static class Brain
             }
         }
         finally { last = Environment.TickCount64; if (mine) one.Release(); Interlocked.Decrement(ref asked); }
-    }
-
-    /// The command that was probably meant, in words Winnow understands. Empty when there's none.
-    public static async Task<string> Guess(Model m, string text, IEnumerable<string> scenes, bool light, CancellationToken stop = default)
-    {
-        var all = new StringBuilder("You turn what someone typed into one command of an app called Winnow. These are its commands, each with examples of how to type it. You can change the numbers, times and names in an example to fit.\n\n");
-        foreach (var c in Catalog.All) all.Append($"{c.Title}: {string.Join(" | ", c.Also.Prepend(c.Try))}\n");
-        foreach (var s in scenes) all.Append($"Start the scene {s}: {s}\n");
-        all.Append("\nAnswer with only the command, in the form of its examples, on one line. If no command does what they want, answer with only the word none. Never explain.\n\nExamples:\nmy ears hurt this is way too loud -> turn volume down\nkill the music in half an hour -> pause music in 30 min\nwho won the game last night -> none");
-        string got = "";
-        await Ask(m, [("user", text)], light, b => got += b, stop, all.ToString());
-        got = Clean(got).Split('\n')[0].Trim().Trim('`', '"', '“', '”', '.').Trim();
-        got = Regex.Replace(got, "^.*-> ?", "");
-        return got.Equals("none", StringComparison.OrdinalIgnoreCase) || got.Length > 120 ? "" : got;
     }
 
     /// Without the marks these like to put in, which would only show as stars here.
@@ -315,6 +301,7 @@ static class Brain
         ("sum", "Sum it up", Glyphs.Rows, "Sum up this text in a few short sentences, in the language it's written in. Keep names, numbers and dates as they are."),
         ("fix", "Fix the writing", Glyphs.Check, "Fix the spelling, grammar and punctuation of this text. Keep its words, tone, language and line breaks where they're fine already. Answer with only the fixed text."),
         ("short", "Make it shorter", Glyphs.Caret, "Make this text shorter and clearer. Keep the meaning, the tone, the language, and every name, number and date. Answer with only the new text."),
+        ("reply", "Draft a reply", Glyphs.Out, "Write a reply to this message, for the person who got it to send. Keep it short, natural and friendly, in the language of the message. Don't make up facts, names, times or reasons: if the reply can't do without one you don't know, put a word for it in square brackets, and otherwise use no brackets at all. Answer with only the reply, without a subject line."),
         ("explain", "Explain it", Glyphs.Bulb, "Explain this in simple words, in a few sentences.")
     ];
 
@@ -324,10 +311,10 @@ static class Brain
         text = text.Trim();
         if (!text.Contains(' ') || !text.Contains("ai", StringComparison.OrdinalIgnoreCase) && !text.Contains("copied", StringComparison.OrdinalIgnoreCase) && !text.Contains("clipboard", StringComparison.OrdinalIgnoreCase)) return null;
         if (Regex.Match(text, @"^(?:ai|ask (?:the )?(?:local )?ai|local ai)[,:]?\s+(?!on this pc$|chat$|model)(\S.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline) is { Success: true } a) return ("ask", a.Groups[1].Value.Trim());
-        var m = Regex.Match(text.TrimEnd('?', '.'), @"^(?:please )?(?<d>sum up|summari[sz]e|fix|correct|proofread|shorten|explain|make)\s+(?:the )?(?:what(?: i|'s| is)?(?: just| have)? (?:copied|on my clipboard|on the clipboard)|(?:text|thing) i(?: just)? copied|(?:my |the )?clipboard)(?<s> shorter)?$", RegexOptions.IgnoreCase);
+        var m = Regex.Match(text.TrimEnd('?', '.'), @"^(?:please )?(?<d>sum up|summari[sz]e|fix|correct|proofread|shorten|explain|make|reply to|answer|draft (?:a )?reply to|write (?:a )?reply to)\s+(?:the )?(?:what(?: i|'s| is)?(?: just| have)? (?:copied|on my clipboard|on the clipboard)|(?:text|thing) i(?: just)? copied|(?:my |the )?clipboard)(?<s> shorter)?$", RegexOptions.IgnoreCase);
         if (!m.Success) return null;
         string d = m.Groups["d"].Value.ToLowerInvariant();
         if (d == "make" != m.Groups["s"].Success) return null;
-        return (d.StartsWith("sum") ? "sum" : d is "shorten" or "make" ? "short" : d == "explain" ? "explain" : "fix", "");
+        return (d.StartsWith("sum") ? "sum" : d is "shorten" or "make" ? "short" : d == "explain" ? "explain" : d.Contains("reply") || d == "answer" ? "reply" : "fix", "");
     }
 }

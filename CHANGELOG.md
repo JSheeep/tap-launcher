@@ -3,6 +3,21 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.55.0 (Dec 31, 2026)
+- News, AI, the game overlay and apps are on one page: `extras`
+- RivaTuner and OBS wait until you turn them on, if you're new
+- Not understood? It shows the closest thing Winnow can do
+- A shorter list of commands. Everything in it still works: `?`
+- The Windows key works right away after sleep or unlocking
+- Work out what I mean is gone. The closest match does that now
+
+## 0.54.0 (Dec 31, 2026)
+- Select a message and have the AI on your PC draft a reply
+- Pick what it should say, like yes or a kind no, or type it
+- Also for something you copied: `reply to what i copied`
+- Ask about your notes: `what did i note about the supplier`
+- The answer shows which notes it came from
+
 ## 0.52.0 (Dec 31, 2026)
 - The frame rate over your games, on a slim bar: `game overlay`
 - Pick what else is on it, or press a shortcut to see everything
@@ -16,7 +31,7 @@ Newest first. Winnow shows this too: type `what's new`.
 - It can sum up, fix, shorten or explain text you copied or selected
 - Cap the frame rate of a game, with RivaTuner: `cap 60`
 - Frame rate caps also work in scenes, rules and for a while
-- One page for the apps Winnow works with: `app extensions`
+- One page for the apps Winnow works with: `extras`
 - Give your own commands a shortcut: Ctrl+K, then Set a shortcut
 
 ## 0.50.0 (Dec 31, 2026)

@@ -14,15 +14,9 @@ You don't have to say it exactly like this: Winnow understands [your own words](
 
 Closes every window of that app, the way its X would. If something isn't saved, the app still asks you.
 
-`quit chrome` · `close slack in 30 min` · `close everything except spotify`
+`quit chrome` · `close slack in 30 min` · `close everything except spotify` · `minimize everything`
 
 Only works on apps that have a window open. Windows asks you first for one that runs as administrator.
-
-### Open several at once
-
-Opens each app you name, in one go. Apps that are already open come to the front.
-
-`open spotify and discord` · `open chrome and slack` · `open steam and volume 40`
 
 ### Reopen what you closed
 
@@ -47,14 +41,6 @@ Remembers which apps are open and where. Type the name you gave it to put them a
 `save this layout as work` · `work`
 
 Games aren't saved in a layout. [More in the guide](guide.md#window-layouts)
-
-### Close everything else
-
-Quits every open app except the ones you name.
-
-`close everything except spotify` · `minimize everything`
-
-Apps with unsaved work still ask you.
 
 ### Start a scene, like one for a game
 
@@ -100,19 +86,13 @@ Turns dark mode on or off for Windows and your apps.
 
 `dark mode on` · `dark mode off` · `dark mode on every night at 8` · `dark mode at 8pm`
 
-### Change the refresh rate
+### Change the refresh rate, brightness or HDR
 
-Switches your screen to that rate, if it has it. It goes back by itself unless you choose to keep it.
+Switches your screen to that rate, and goes back by itself unless you choose to keep it. Brightness and HDR change right away.
 
-`120 hz` · `refresh rate`
+`120 hz` · `refresh rate` · `brightness 60` · `turn off hdr` · `hdr on`
 
-### Turn HDR on or off
-
-Switches HDR for the screen Winnow is on.
-
-`turn off hdr` · `hdr on`
-
-Only when your screen has HDR.
+Only what your screen can do.
 
 ## Time
 
@@ -128,17 +108,9 @@ Type cancel to stop one.
 
 Shows your words again at the time you say.
 
-`remind me to stretch in 20 min` · `remind me to call mom at 5pm` · `alarm 7am` · `reminders`
+`remind me to stretch in 20 min` · `remind me to call mom at 5pm` · `remind me every weekday at 9 to stretch` · `alarm 7am` · `reminders`
 
 Your PC has to be on, with Winnow running.
-
-### Set a reminder that repeats
-
-Reminds you every day, every weekday or on the days you name.
-
-`remind me every weekday at 9 to stretch` · `remind me every monday at 10 to send the report` · `reminders`
-
-Type reminders to see and stop them.
 
 ### Count days
 
@@ -166,45 +138,19 @@ Comes from Open-Meteo, which only gets the place. Don't rely on it for storm war
 
 ### Work something out
 
-Any sum, as you type it. Start the next one with a sign to go on from the last answer.
+Any sum, as you type it, and the everyday ones in words: bills, loans, pay and hours. Start the next one with a sign to go on from the last answer.
 
-`15% of 240` · `(12+8)*3` · `50 + 20%` · `50 is what percent of 200` · `average of 3, 5 and 10`
+`15% of 240` · `50 is what percent of 200` · `split 84.50 three ways with 20% tip` · `mortgage 400k at 6.5% for 30 years` · `82k a year hourly` · `15% raise on 82k` · `8:30am to 5:15pm minus 30 min lunch`
 
-### Split a bill
+Loans and pay are plain sums, without taxes, insurance or fees. [More in the guide](guide.md#type-these)
 
-What each person pays, with a tip if you add one.
+### Convert units or money
 
-`split 84.50 three ways with 20% tip` · `split 120 between 4` · `20% tip on 64`
+Weight, length, temperature, volume, speed and more, and one currency to another.
 
-### Work out a loan
+`180 lb in kg` · `72 f` · `5'10 in cm` · `how many cups in a gallon` · `150 euros in dollars` · `€40`
 
-What a loan costs each month, and how much of it is interest.
-
-`mortgage 400k at 6.5% for 30 years` · `mortgage 400k with 20% down at 6.5% for 30 years` · `car loan 25k at 7% over 5 years`
-
-A plain sum, without taxes, insurance or fees.
-
-### Work out pay and hours
-
-What a salary is an hour, what a raise comes to, or how long you worked.
-
-`82k a year hourly` · `15% raise on 82k` · `8:30am to 5:15pm minus 30 min lunch`
-
-Before tax, at 40 hours a week.
-
-### Convert units
-
-Weight, length, temperature, volume, speed and more.
-
-`180 lb in kg` · `72 f` · `5'10 in cm` · `how many cups in a gallon`
-
-### Convert money
-
-From one currency to another, at a reference rate.
-
-`150 euros in dollars` · `€40` · `5k yen in euros`
-
-Your bank or card will differ a little. Rates are from Frankfurter, once a day.
+Money is at a reference rate from Frankfurter, once a day. Your bank or card will differ a little.
 
 ### Translate
 
@@ -220,7 +166,7 @@ Each language is a download. Others open in Google Translate, which does get you
 
 Saves a short note. Type notes to see them all, newest first.
 
-`note call the supplier back` · `notes`
+`note call the supplier back` · `notes` · `what did i note about the supplier`
 
 They're a plain text file on your PC, and stay when you shut down. [More in the guide](guide.md#notes)
 
@@ -308,7 +254,7 @@ It only gets them when you ask. You can add any site or blog that has a feed. [M
 
 Answers questions and works on your text, without sending it anywhere.
 
-`ai why is the sky blue` · `sum up what i copied` · `fix what i copied` · `ask ai`
+`ai why is the sky blue` · `sum up what i copied` · `fix what i copied` · `reply to what i copied` · `ask ai`
 
 An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters. [More in the guide](guide.md#ai-on-this-pc)
 
@@ -344,7 +290,7 @@ Holds the game you're in to that many frames a second. Outside a game, it's for 
 
 `cap 60` · `cap off` · `cap 60 for an hour` · `cap 60 everywhere` · `fps cap`
 
-Needs RivaTuner Statistics Server, which comes with MSI Afterburner. [More in the guide](guide.md#app-extensions)
+An extra, so turn on RivaTuner first. It needs RivaTuner Statistics Server, which comes with MSI Afterburner. [More in the guide](guide.md#extras)
 
 ### Show the frame rate over games
 
@@ -360,7 +306,7 @@ Starts and stops OBS, switches its scenes and saves a replay, without leaving yo
 
 `obs record` · `obs stop` · `save replay` · `obs scene gaming` · `obs mute`
 
-Turn on OBS's own remote control once: Tools, WebSocket Server Settings. [More in the guide](guide.md#app-extensions)
+An extra, so turn on OBS first. Then turn on OBS's own remote control once: Tools, WebSocket Server Settings. [More in the guide](guide.md#extras)
 
 ### Ask what's using it up
 
@@ -402,7 +348,7 @@ It's a copy you make by hand, so later changes don't follow by themselves. [More
 
 Join commands with and. It only runs when every part is understood.
 
-`dark mode and volume 20` · `open spotify and volume 40`
+`dark mode and volume 20` · `open spotify and discord` · `open spotify and volume 40`
 
 ### Do it only for a while
 

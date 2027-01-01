@@ -210,3 +210,16 @@ obs | record = -
 obs | obsidian = -
 obs | stop recording = -
 obs | start stream deck = -
+# asking your notes
+asks | what did i note about the supplier = the supplier
+asks | ask my notes when the rent is due = when the rent is due
+asks | what do my notes say about the cabin? = the cabin
+asks | did i write down the wifi password = the wifi password
+asks | when is the supplier coming according to my notes = when is the supplier coming
+asks | notes = -
+asks | note call the supplier back = -
+asks | open my notes = -
+asks | search my notes = -
+asks | what did i copy yesterday = -
+ai | reply to what i copied = reply; 
+ai | draft a reply to what i just copied = reply; 

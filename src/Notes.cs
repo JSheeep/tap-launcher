@@ -33,6 +33,36 @@ static class Notes
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Write("notes", ex); return []; }
     }
 
+    /// "what did i note about the supplier", "ask my notes when the rent is due". What it's about.
+    public static string? Asked(string text)
+    {
+        if (!text.Contains("note", StringComparison.OrdinalIgnoreCase) && !text.Contains("wr", StringComparison.OrdinalIgnoreCase) && !text.Contains("jot", StringComparison.OrdinalIgnoreCase)) return null;
+        string q = Regex.Replace(text.Trim().TrimEnd('?', '.', '!'), @"\s+", " ");
+        foreach (var p in new[]
+        {
+            @"^(?:ask|check|search|look (?:in|through)|find in|go through) (?:my |the )?notes[,:]? (?:(?:for|about|if|whether) )?(?<q>.+)$", @"^(?:what|which|when|where) (?:did|have|had) i (?:just )?(?:note|noted|write|written|wrote|jot|jotted)(?: down)? (?:about|on|for|regarding) (?<q>.+)$",
+            @"^(?:what|which|when|where) do(?:es)? my notes say (?:about|on|for) (?<q>.+)$", @"^did i (?:note|write|jot)(?: down)? (?:anything |something )?(?:about |on )?(?<q>.+)$", @"^(?<q>.{4,}?),? (?:in|from|according to|based on) my notes$"
+        })
+            if (Regex.Match(q, p, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) is { Success: true } m && !Regex.IsMatch(m.Groups["q"].Value, "^(?:open|show|find|search|look|put|save|write|add)(?: (?:it|this|that))?$", RegexOptions.IgnoreCase)) return m.Groups["q"].Value.Trim();
+        return null;
+    }
+
+    static readonly HashSet<string> small = [.. "the a an of to and or in is are was were be i you he she it we they my your his her its our this that these those for with at by from as if but not do does did have has had what when where who which how why about on me any there will would can could should".Split(' ')];
+
+    static IEnumerable<string> Words(string s) => Regex.Matches(s.ToLowerInvariant(), @"[\p{L}\p{N}]+").Select(m => m.Value).Where(w => w.Length > 1 && !small.Contains(w)).Select(Stem);
+    /// "suppliers", "calling" and "called" count as the same as without their endings.
+    static string Stem(string w) => w.Length > 5 && w.EndsWith("ing") ? w[..^3] : w.Length > 4 && w.EndsWith("ed") ? w[..^2] : w.Length > 3 && w.EndsWith('s') && !w.EndsWith("ss") ? w[..^1] : w;
+
+    /// The notes that have the most to do with these words, best first. Words that few notes have count for more.
+    public static List<Note> About(string words, List<Note> all)
+    {
+        var want = Words(words).Distinct().ToList();
+        var each = all.Select(n => (n, has: Words(n.Text).ToHashSet())).ToList();
+        bool Has(HashSet<string> set, string w) => set.Contains(w) || w.Length > 3 && set.Any(h => h.StartsWith(w) || h.Length > 3 && w.StartsWith(h));
+        var weight = want.ToDictionary(w => w, w => Math.Log(1 + all.Count / (double)Math.Max(1, each.Count(e => Has(e.has, w)))));
+        return [.. each.Select(e => (e.n, score: want.Where(w => Has(e.has, w)).Sum(w => weight[w]))).Where(x => x.score > 0).OrderByDescending(x => x.score).ThenByDescending(x => x.n.At).Select(x => x.n)];
+    }
+
     static bool Try(Action change)
     {
         try { Directory.CreateDirectory(Config.Folder); change(); return true; }
