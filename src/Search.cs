@@ -40,6 +40,9 @@ sealed class Item
     public int ChipsDone;
     public bool? Check;           // a checkbox in front
     public string? Heading;       // a quiet line above the row
+    public Action? HeadRun;       // with a small button beside it, to change what's under it
+    public bool Found;            // from the file search, so it goes under "Files"
+    public bool Dot;              // it's open right now
     public string? Lead;          // the letter this starts, in the list of all apps
     public int? Battery;
     public string? Learn;         // remembered as the pick for what was typed

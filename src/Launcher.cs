@@ -584,7 +584,8 @@ sealed partial class Launcher : Window
 
     /// The list scrolls once it can't fit the screen. The two long histories scroll sooner, with half a row showing that there's more.
     /// The list's height while searching, whatever is found. Results come and go with every letter, and the window shouldn't.
-    double SearchHeight => Math.Min(MaxRows * Config.RowHeight + 17, roof + 1);
+    double SearchHeight => Math.Min(MaxRows * Config.RowHeight + 17 + (view == Home ? HeadsHeight : 0), roof + 1);
+    const double HeadsHeight = 64; // the lines above what was found, and above where else to look
 
     /// No list gets taller than this, whatever is in it. The half row at the end says there's more.
     void CapList() => scroll.MaxHeight = Math.Min(roof, view == Options || Detailed ? SettingsTall - (columnNames.Visibility == Visibility.Visible ? 28 : 0) : 12.5 * Config.RowHeight + 8);
@@ -602,7 +603,7 @@ sealed partial class Launcher : Window
         workDip = areaH / scale;
         int x = mi.work.L + (areaW - (int)(W * cfg.Zoom() * scale)) / 2;
         // Opening downwards, it's high enough to be in the middle of the screen once there are results.
-        rest = Middle ? 16 : Math.Floor(Math.Max(8, (workDip - (MaxRows * Config.RowHeight + 17 + 94) * cfg.Zoom()) / 2));
+        rest = Middle ? 16 : Math.Floor(Math.Max(8, (workDip - (MaxRows * Config.RowHeight + 17 + HeadsHeight + 94) * cfg.Zoom()) / 2));
         int y = mi.work.T + (int)(rest * scale);
         // Everything but the list: the search bar, the footer, and a little air around the edge.
         roof = Math.Max(120, (workDip - rest - (Middle ? 16 : 12)) / cfg.Zoom() - 94);
@@ -1259,7 +1260,7 @@ sealed partial class Launcher : Window
         var w = windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault();
         return new()
         {
-            Key = a.Id, Title = a.Name, Right = a.Id.StartsWith(Steam.Run) ? "Steam" : a.Name == Options && view == Home && Query != "" ? "Windows settings" : "", IconPath = a.Path, AppId = a.Id, Learn = a.Id, Verb = w != null ? "Switch" : "Open",
+            Key = a.Id, Title = a.Name, Dot = w != null, Right = a.Id.StartsWith(Steam.Run) ? "Steam game" : view != Home || Query == "" ? "" : a.Name == Options ? "Windows settings" : "Application", IconPath = a.Path, AppId = a.Id, Learn = a.Id, Verb = w != null ? "Switch" : "Open",
             Run = () => { if (w == null || !Native.IsWindow(w.Handle)) return Shell.Open(a.Path); OpenWindows.Focus(w.Handle); return true; }
         };
     }
@@ -1465,7 +1466,7 @@ sealed partial class Launcher : Window
     List<Item> Items()
     {
         var res = new List<Item>();
-        if (Query != "") return Results(Query);
+        if (Query != "") return Grouped(Results(Query), Query);
         if (view == Home)
         {
             if (media != null && cfg.ShowMusic) res.Add(new() { Key = "media", Title = media.Title, By = media.Artist, IsMedia = true, Verb = "Open", Run = () => { OpenPlaying(); return false; } });
@@ -1707,7 +1708,7 @@ sealed partial class Launcher : Window
             if (res.Count == 0 && FilesFrom(asked) is { Count: > 0 } dated)
             {
                 var others = FallbackRows(asked, false).Take(1).ToList();
-                others[0].Gap = true;
+                foreach (var i in dated) i.Found = i.FilePath != null;
                 return [.. dated, .. others];
             }
         }
@@ -1726,10 +1727,11 @@ sealed partial class Launcher : Window
             int s = Search.Score(a.Name, q);
             if (s <= 0 && (s = loose.GetValueOrDefault(a)) <= 0) continue;
             s += (q.Length < 3 ? 240 : 40) + cfg.Often(a.Id);
-            // Already open: show its windows in place of the app, with the one you're looking at last.
-            var mine = windows.Where(w => !shown.Contains(w.Handle) && OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).Take(4).ToList();
-            foreach (var w in mine) { shown.Add(w.Handle); scored.Add((s, WindowItem(w, a))); }
-            if (mine.Count == 0) scored.Add((s, AppItem(a)));
+            scored.Add((s, AppItem(a)));
+            // With more than one window open, each of them is right below it, with the one you're looking at last.
+            var mine = windows.Where(w => !shown.Contains(w.Handle) && OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).ToList();
+            foreach (var w in mine) shown.Add(w.Handle);
+            if (mine.Count > 1) foreach (var w in mine.Take(4)) { var i = WindowItem(w, a); i.Right = "Window"; scored.Add((s, i)); }
             if (q.Length > 1 && !seeking) foreach (var c in CansOf(a)) { var i = CanItem(c, a); under.Add((i, a)); scored.Add((s - 1, i)); }
         }
         int Words(string name, string words) => Search.Words(name, words, q);
@@ -1863,7 +1865,7 @@ sealed partial class Launcher : Window
             seeking = true;
             List<Item> inner;
             try { inner = Results(sought); } finally { seeking = false; }
-            inner.RemoveAll(i => i.Key == "web" || i.Key.StartsWith("fall:"));
+            inner.RemoveAll(IsFallback);
             if (inner.Count > 0)
             {
                 var others = FallbackRows(asked, false);
@@ -1942,15 +1944,15 @@ sealed partial class Launcher : Window
         if (res.Count > 0 && res[0] is { Key: "calc" or "unit", Verb: "Copy" }) { res[0].Big = true; if (res[0].Key == "unit" && res[0].By.Length is > 0 and < 30 && res[0].Title.Length < 30) res[0].Sides = (res[0].By, res[0].Title); }
         if (res.Count > 0 && res[0].Big) room--;
         room -= could.Count;
-        if (after.Count > 0) room -= after.Count + (res.Count + best.Count + found.Count > 0 ? 1 : 0);
+        room -= after.Count;
         if (found.Count > 0 && res.Count + best.Count > 0) room--; // for the word above them
         res.AddRange(best.Take(room - res.Count - Math.Min(3, found.Count)));
         var shownFiles = found.Take(room - res.Count).Select(FileItem).ToList();
-        if (shownFiles.Count > 0 && res.Count > 0) (shownFiles[0].Heading, last[0].Gap) = ("Files", true);
-        res.AddRange(shownFiles);
-        if (after.Count > 0) { foreach (var i in after) i.Gap = false; if (res.Count > 0) (after[0].Heading, last[0].Gap) = ("Settings", true); res.AddRange(after); }
-        if (could.Count > 0 && res.Count > 0) could[0].Gap = true;
+        foreach (var i in after) i.Gap = false;
+        res.AddRange(after);
         res.AddRange(could);
+        foreach (var i in shownFiles) i.Found = true;
+        res.AddRange(shownFiles);
         if (res.Count > 0 && res[0].SceneOf != null) res[0].Chips = true;
         res.AddRange(last);
         if (!sure && near.Count > 0) { near[0].Heading = NearWords; res.AddRange(near); }
@@ -2049,6 +2051,12 @@ sealed partial class Launcher : Window
         if (item.Cell) { AddCell(item); return; }
         cells = null;
         var icon = item.IsMedia ? Free(art) : item.IconPath != null ? FileIcon(item) : new Grid { Width = 24, Children = { item.Picture != null ? item.Picture() : Draw(item.Glyph ?? Glyphs.File, 19, "Mut") } };
+        if (item.Dot && Query != "" && icon is Grid on0)
+        {
+            var dot = new Border { Width = 7, Height = 3, CornerRadius = new CornerRadius(1.5), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, -5) };
+            dot.SetResourceReference(Border.BackgroundProperty, "Mut");
+            on0.Children.Add(dot);
+        }
         ((FrameworkElement)icon).HorizontalAlignment = HorizontalAlignment.Left;
         var title = Text(item.Title, 14, "Text");
         title.FontWeight = FontWeights.Medium;
@@ -2242,7 +2250,13 @@ sealed partial class Launcher : Window
         {
             var head = Text(item.Heading, 12, "Mut");
             head.Margin = new Thickness(11, 11, 0, 5);
-            into.Children.Add(head);
+            if (item.HeadRun is { } change)
+            {
+                var gear = Flat(Draw(Glyphs.Gear, 13, "Mut"), "Choose what's here", change, 22, 20);
+                (gear.Focusable, gear.Margin) = (false, new Thickness(3, 6, 0, 0));
+                into.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { head, gear } });
+            }
+            else into.Children.Add(head);
         }
         Listen(row, press);
         if (view == Home && Query == "" && item.AppId != null)

@@ -24,17 +24,38 @@ sealed partial class Launcher
 
     Item? Fallback(string id, string text)
     {
-        if (id == "web") return new() { Key = "web", Title = $"Search the web for “{text}”", Glyph = Glyphs.Web, Verb = "Search", Run = () => Shell.Open(cfg.WebSearch.Replace("{0}", Esc(text))) };
-        if (id == "local") return new() { Key = "fall:local", Title = $"Ask the AI on this PC “{text}”", Glyph = Glyphs.Spark, Verb = "Ask", Run = () => { AskHere(text); return false; } };
-        if (id == "todoist") { var add = InTodoist(text).FirstOrDefault(); if (add != null) (add.Key, add.Title, add.Right) = ("fall:todoist", $"Add “{text}” to Todoist", ""); return add; }
-        if (id.StartsWith("s:")) return cfg.Shortcuts.FirstOrDefault(s => s.Word == id[2..]) is { } own ? new() { Key = "fall:" + id, Title = $"Search {own.Name} for “{text}”", Glyph = Glyphs.Web, Verb = "Search", Run = () => Shell.Open(own.Link.Replace("%s", Esc(text))) } : null;
+        if (id == "web") return new() { Key = "web", Title = "Search the web", Glyph = Glyphs.Web, Verb = "Search", Run = () => Shell.Open(cfg.WebSearch.Replace("{0}", Esc(text))) };
+        if (id == "local") return new() { Key = "fall:local", Title = "Ask the AI on this PC", Glyph = Glyphs.Spark, Verb = "Ask", Run = () => { AskHere(text); return false; } };
+        if (id == "todoist") { var add = InTodoist(text).FirstOrDefault(); if (add != null) (add.Key, add.Title, add.Right) = ("fall:todoist", "Add to Todoist", ""); return add; }
+        if (id.StartsWith("s:")) return cfg.Shortcuts.FirstOrDefault(s => s.Word == id[2..]) is { } own ? new() { Key = "fall:" + id, Title = "Search " + own.Name, Glyph = Glyphs.Web, Verb = "Search", Run = () => Shell.Open(own.Link.Replace("%s", Esc(text))) } : null;
         var a = askers.FirstOrDefault(a => a.id == id);
         if (a.id == null) return null;
         return new()
         {
-            Key = "fall:" + id, Title = $"Ask {a.name} “{text}”", Glyph = Glyphs.Chat, IconPath = apps.FirstOrDefault(x => x.Name == a.name)?.Path, Right = a.paste ? "Copies it, to paste there" : "", Verb = "Ask",
+            Key = "fall:" + id, Title = "Ask " + a.name, Glyph = Glyphs.Chat, IconPath = apps.FirstOrDefault(x => x.Name == a.name)?.Path, Right = a.paste ? "Copies it, to paste there" : "", Verb = "Ask",
             Run = () => id == "claude" ? AskClaude(text).First().Run!() : a.paste ? Copy(text) && Shell.Open(a.link) : Shell.Open(a.link.Replace("%s", Esc(text)))
         };
+    }
+
+    static bool IsFallback(Item i) => i.Key == "web" || i.Key.StartsWith("fall:");
+
+    /// What was found, then files, then where else your words can go. Whatever has a line of its own above it keeps that.
+    List<Item> Grouped(List<Item> all, string text)
+    {
+        int last = -1;
+        foreach (var i in all)
+        {
+            int part = IsFallback(i) ? 2 : i.Found ? 1 : 0;
+            if (part < last) break; // what comes after that is a suggestion, with its own line
+            if (part != last && i.Heading == null)
+            {
+                i.Heading = part == 0 ? "Results" : part == 1 ? "Files" : $"Use “{Short(text)}” with";
+                i.Gap = false;
+                if (part == 2) i.HeadRun = () => Go(Fallbacks);
+            }
+            last = part;
+        }
+        return all;
     }
 
     /// All of them when that's likely what you're after. Otherwise only the first, out of the way at the end.

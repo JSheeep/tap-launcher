@@ -12,7 +12,7 @@
     <AssemblyTitle>Winnow</AssemblyTitle>
     <Company>JSheeep</Company>
     <Copyright>Copyright (c) 2026 JSheeep. MIT License.</Copyright>
-    <Version>0.62.1</Version>
+    <Version>0.62.2</Version>
     <ApplicationIcon>../assets/winnow.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>

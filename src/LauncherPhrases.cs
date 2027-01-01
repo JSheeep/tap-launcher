@@ -268,7 +268,7 @@ sealed partial class Launcher
         bool running = x.deed is "quit" or "end" or "renew" or "down" or "mute" or "unmute" or "volume" or "shift";
         near = near.OrderByDescending(a => (running && a.open ? 2000 : 0) + a.s + cfg.Often(a.a.Id)).ToList();
         if (x.deed == "open" && Switcher.StartsWith("open " + name, StringComparison.OrdinalIgnoreCase)) yield break; // "open windows" is a page here
-        if (x.deed == "open") { foreach (var (a, _, _) in near.Take(3)) yield return windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault() is { } w ? WindowItem(w, a) : AppItem(a); yield break; }
+        if (x.deed == "open") { foreach (var (a, _, _) in near.Take(3)) yield return AppItem(a); yield break; }
         var app = near[0].a;
         var mine = windows.Where(w => OpenWindows.Belongs(w, app)).ToList();
         var item = x.deed switch

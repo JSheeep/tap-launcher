@@ -124,6 +124,12 @@ Add a time to shut down, restart, sleep, sign out or lock: `shut down in 90 min`
 - An app with unsaved work can still hold up a shutdown, like it always can in Windows. Nothing is forced closed.
 - `11` without am or pm is whichever comes first. The row always says the time it understood.
 
+### How results are grouped
+
+- **Results:** apps, answers, commands and settings. An app that's open has a mark under its icon, and Enter switches to it. With more than one window open, each of them is right below.
+- **Files** from your PC.
+- **Use “…” with:** search the web for it, or ask somewhere else. The button beside it chooses what's there.
+
 ### Search elsewhere
 
 Type a question, or anything Winnow can't find, and it offers to search the web, ask Claude or ask ChatGPT. Enter takes the first one. When something is found, only the first of them stays, at the end of the list.

@@ -3,6 +3,13 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.62.2 (Jan 1, 2027)
+
+- What you find is in groups: Results, Files, and then where else to search
+- The button beside that last one chooses what's in it
+- Apps show their own name and **Application**, with a mark under the icon when they're open. With more than one window open, those are right below
+- Messages you haven't seen are under **Notifications**, which was called Missed
+
 ## 0.62.1 (Jan 1, 2027)
 
 - Close Winnow with Esc or Win, or click away, and it opens where you were: the same page, text and row, for 90 seconds. Change that under `come back to where you were`

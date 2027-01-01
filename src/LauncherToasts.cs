@@ -153,7 +153,7 @@ sealed partial class Launcher
             yield return new()
             {
                 Key = "toast:" + m.Name + title, Title = title, By = g.Count() > 1 && cfg.News == 2 ? $"{g.Count()} new notifications" : text, Right = Clips.Ago(m.Of.At.ToLocalTime()), Picture = () => ToastIcon(m, 24),
-                Heading = first ? "Missed" : null, Verb = "Open " + m.Name, Run = () => { OpenToast(m); return true; },
+                Heading = first ? "Notifications" : null, Verb = "Open " + m.Name, Run = () => { OpenToast(m); return true; },
                 More = [("Dismiss", () => { ClearToasts(x => x.Name == m.Name && Words(x).title == title); Render(false); }), ("Dismiss all", () => { ClearToasts(_ => true); Render(false); })]
             };
             first = false;
