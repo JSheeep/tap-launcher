@@ -3,6 +3,10 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.56.0 (Dec 31, 2026)
+- Timers, reminders and warnings slide up at the bottom, in the middle
+- Not ready to stop? A finished timer offers 5 more minutes: `10m tea`
+
 ## 0.55.0 (Dec 31, 2026)
 - News, AI, the game overlay and apps are on one page: `extras`
 - RivaTuner and OBS wait until you turn them on, if you're new

@@ -51,7 +51,7 @@ sealed class CaughtTab : Window
         Content = box;
         AutomationProperties.SetName(this, says);
         SourceInitialized += (_, _) => { var h = new WindowInteropHelper(this).Handle; Native.SetWindowLongPtr(h, -20, Native.GetWindowLongPtr(h, -20) | 0x08000080); };
-        SizeChanged += (_, _) => { var a = SystemParameters.WorkArea; Left = a.Left + (a.Width - ActualWidth) / 2; Top = a.Bottom - ActualHeight - 24; };
+        SizeChanged += (_, _) => { var a = SystemParameters.WorkArea; Left = a.Left + (a.Width - ActualWidth) / 2; Top = a.Bottom - ActualHeight - 24 - Notice.Tall; };
         if (open != null) { box.Cursor = System.Windows.Input.Cursors.Hand; box.MouseLeftButtonUp += (_, _) => { Close(); open(); }; }
         var end = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         end.Tick += (_, _) => { if (!IsMouseOver) Close(); };

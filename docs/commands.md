@@ -98,7 +98,7 @@ Only what your screen can do.
 
 ### Set a timer
 
-Counts down in the bar and rings when it's done.
+Counts down in the bar. When it's done it rings and slides up at the bottom of the screen, where you can add 5 more minutes.
 
 `10m tea` · `timer 1h 30m laundry` · `20 min timer` · `timer until 5pm`
 

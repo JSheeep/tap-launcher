@@ -91,6 +91,9 @@ sealed class WantsTab : Window
     /// How many seconds it stays. 0 is until you've dealt with it.
     public static int Stay = 6;
 
+    /// How much of the bottom of the screen it takes.
+    public static double Tall => now?.ActualHeight ?? 0;
+
     /// Another app joins the ones already there. With a title it's a notification, on a line of its own. Otherwise only its icon shows.
     /// Over: whether it has been seen somewhere else since.
     public static void Show(string name, Func<FrameworkElement?> icon, Action open, Func<bool> over, string? title = null, string text = "")
@@ -154,7 +157,7 @@ sealed class WantsTab : Window
         box.SetResourceReference(Border.BorderBrushProperty, "Edge");
         Content = box;
         SourceInitialized += (_, _) => { var h = new global::System.Windows.Interop.WindowInteropHelper(this).Handle; Native.SetWindowLongPtr(h, -20, Native.GetWindowLongPtr(h, -20) | 0x08000080); }; // no focus, not in Alt+Tab
-        SizeChanged += (_, _) => { var a = SystemParameters.WorkArea; Left = a.Left + (a.Width - ActualWidth) / 2; Top = a.Bottom - ActualHeight; };
+        SizeChanged += (_, _) => { var a = SystemParameters.WorkArea; Left = a.Left + (a.Width - ActualWidth) / 2; Top = a.Bottom - ActualHeight; Notice.Arrange(); };
         end.Tick += (_, _) =>
         {
             if (IsMouseOver || Stay == 0 && !Wants.FullScreen()) return; // one that stays still makes way for a game or a video
@@ -162,7 +165,7 @@ sealed class WantsTab : Window
             Slide(false);
         };
         MouseRightButtonUp += (_, e) => { end.Stop(); Slide(false); e.Handled = true; };
-        Closed += (_, _) => { end.Stop(); if (now == this) now = null; };
+        Closed += (_, _) => { end.Stop(); if (now == this) now = null; Notice.Arrange(); };
     }
 
     /// Comes up from the edge of the screen, and goes back down there.
