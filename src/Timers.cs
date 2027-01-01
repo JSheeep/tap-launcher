@@ -61,6 +61,16 @@ sealed class Timers
 
     public void Remove(Countdown t) { cfg.Timers.Remove(t); cfg.Save(); Changed?.Invoke(); }
 
+    /// One that was canceled by mistake goes on as if nothing happened.
+    public void Return(Countdown t)
+    {
+        cfg.Timers.Add(t);
+        cfg.Timers.Sort((a, b) => a.End.CompareTo(b.End));
+        cfg.Save();
+        watch.Start();
+        Changed?.Invoke();
+    }
+
     /// Something to do at that time, or once Steam is done. There's one plan for the PC itself: a new one takes the place of the last.
     public void Plan(string name, string does, DateTime? at, string every = "")
     {
@@ -96,8 +106,8 @@ sealed class Timers
         cfg.Save(); // before anything else, or it would happen again after a restart
         Changed?.Invoke();
         foreach (var t in done)
-            if (t.Does == "") Notice.Show(t.Name == "" ? "Time's up" : t.Name, t.Every != "" ? First(Sayings.Often(t.Every, t.End)) : t.Name == "" ? "Your timer finished" : "Time's up",
-                t.Every == "" ? null : () => { cfg.Timers.RemoveAll(o => o.Every == t.Every && o.Name == t.Name && o.Does == ""); cfg.Save(); Changed?.Invoke(); }, () => Add(t.Name, TimeSpan.FromMinutes(5)));
+            if (t.Does == "") Notice.Show(t.Name == "" ? "Timer" : t.Name, t.Every != "" ? First(Sayings.Often(t.Every, t.End)) : "Time's up",
+                t.Every == "" ? null : () => { cfg.Timers.RemoveAll(o => o.Every == t.Every && o.Name == t.Name && o.Does == ""); cfg.Save(); Changed?.Invoke(); }, () => Add(t.Name, TimeSpan.FromMinutes(Math.Max(1, cfg.Snooze))));
             else if (now - t.End < TimeSpan.FromSeconds(90)) Due?.Invoke(t); // not when the PC was off or asleep then, and that's long past
     }
 
@@ -176,9 +186,12 @@ sealed class Notice : Window
     /// A finished timer. It stays until it's dismissed, and rings once more after a minute.
     public static void Show(string title, string text, Action? stop = null, Action? later = null)
     {
-        var n = new Notice(title, text, null, stop != null ? [("Stop these", stop), ("Done", null)] : later != null ? [("5 more minutes", later), ("Done", null)] : [("Done", null)]);
+        var at = Environment.TickCount64;
+        string Since() => (int)((Environment.TickCount64 - at) / 60_000) is var m && m < 1 ? text : m < 60 ? $"{m} min ago" : $"{m / 60} h ago";
+        var n = new Notice(title, text, Since, stop != null ? [("Stop these", stop), ("Done", null)] : later != null ? [("Snooze", later), ("Done", null)] : [("Done", null)]) { rang = true };
         n.Put();
-        Ring();
+        if (at - rungAt > 2500) Ring(); // several at the same time ring once
+        rungAt = at;
         var again = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
         again.Tick += (_, _) => { again.Stop(); if (showing.Contains(n)) Ring(); };
         again.Start();
@@ -194,6 +207,9 @@ sealed class Notice : Window
         n.Put();
         return n;
     }
+
+    static long rungAt = -10_000;
+    bool rang; // a finished timer, not a question
 
     static void Ring()
     {
@@ -224,7 +240,7 @@ sealed class Notice : Window
         ShowInTaskbar = false;
         ShowActivated = false;
         Topmost = true;
-        SizeToContent = SizeToContent.WidthAndHeight;
+        SizeToContent = SizeToContent.Manual; // Stack gives them all the same width
         FontFamily = Look.Font;
         TextBlock Words(string t, string color, double most) { var w = new TextBlock { Text = t, FontSize = 14, MaxWidth = most, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }; w.SetResourceReference(TextBlock.ForegroundProperty, color); return w; }
         var bell = Launcher.Draw(Glyphs.Bell, 17, "Mut");
@@ -234,30 +250,44 @@ sealed class Notice : Window
         a.Margin = new Thickness(11, 0, 0, 0);
         var b = Words(text, "Mut", 320);
         b.Margin = new Thickness(8, 0, 14, 0);
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Children = { bell, a, b } };
-        foreach (var (label, run) in buttons)
+        // The buttons stay at the right edge, so they line up with those of the cards above and below.
+        var press2 = new StackPanel { Orientation = Orientation.Horizontal };
+        DockPanel.SetDock(press2, Dock.Right);
+        var row = new DockPanel { Children = { press2, new StackPanel { Orientation = Orientation.Horizontal, Children = { bell, a, b } } } };
+        void Button(string label, string spoken, Action run)
         {
             var press = new Button { Content = new TextBlock { Text = label, FontSize = 13, FontWeight = FontWeights.Medium, Margin = new Thickness(12, 0, 12, 0) }, Style = (System.Windows.Style)Application.Current.FindResource("Flat"), MinWidth = 56, Height = 32, Width = double.NaN, Margin = new Thickness(6, 0, 0, 0) };
-            AutomationProperties.SetName(press, label + ", " + title);
+            AutomationProperties.SetName(press, spoken);
             press.SetResourceReference(BackgroundProperty, "Sel");
-            press.Click += (_, _) => { Leave(); run?.Invoke(); };
-            row.Children.Add(press);
+            press.Click += (_, _) => run();
+            press2.Children.Add(press);
         }
-        card = new Border { BorderThickness = new Thickness(1), Padding = new Thickness(16, 7, 8, 7), HorizontalAlignment = HorizontalAlignment.Center, Child = row };
+        Button("Done with all", "Done with all", () => { foreach (var n in showing.Where(n => n.rang).ToList()) n.Leave(); });
+        (all = press2.Children[0]).Visibility = Visibility.Collapsed;
+        foreach (var (label, run) in buttons) Button(label, label + ", " + title, () => { Leave(); run?.Invoke(); });
+        card = new Border { BorderThickness = new Thickness(1), Padding = new Thickness(16, 7, 8, 7), Child = row };
         card.SetResourceReference(Border.BackgroundProperty, "Bg");
         card.SetResourceReference(Border.BorderBrushProperty, "Edge");
         Content = card;
-        SizeChanged += (_, _) => Arrange(); // the seconds in it can make it wider
         SourceInitialized += (_, _) =>
         {
             var h = new WindowInteropHelper(this).Handle;
             Native.SetWindowLongPtr(h, -20, Native.GetWindowLongPtr(h, -20) | 0x08000080);
         };
         Closed += (_, _) => { beat.Stop(); showing.Remove(this); Arrange(); };
-        if (live != null) { beat.Tick += (_, _) => b.Text = live(); beat.Start(); }
+        if (live == null) return;
+        beat.Tick += (_, _) =>
+        {
+            string now = live();
+            if (now == b.Text) return;
+            b.Text = now;
+            if (showing.Contains(this)) Arrange(); // the seconds in it can make it wider
+        };
+        beat.Start();
     }
 
     readonly Border card;
+    readonly UIElement all;
 
     void Slide(bool up)
     {
@@ -281,22 +311,40 @@ sealed class Notice : Window
     }
 
     /// How much of the bottom of the screen they take, for what else shows up there.
-    public static double Tall => showing.Sum(n => n.ActualHeight + 8);
+    public static double Tall => showing.Count == 0 ? 0 : showing.Count * 48 + 8;
 
-    /// On top of each other, and above notifications. The lowest one is part of the edge, like those are.
+    static bool arranging;
+    /// One block, as wide as the widest, above notifications. At the edge of the screen it's part of it, like those are.
     public static void Arrange()
+    {
+        if (arranging) return;
+        arranging = true;
+        try { Stack(); } finally { arranging = false; }
+    }
+
+    static void Stack()
     {
         var area = SystemParameters.WorkArea;
         double y = area.Bottom - (WantsTab.Tall > 0 ? WantsTab.Tall + 8 : 0);
+        bool edge = y == area.Bottom;
+        double wide = 0;
+        int rung = showing.Count(n => n.rang);
         foreach (var n in showing)
         {
-            bool edge = y == area.Bottom;
-            n.card.CornerRadius = edge ? new CornerRadius(12, 12, 0, 0) : new CornerRadius(12);
-            n.card.BorderThickness = new Thickness(1, 1, 1, edge ? 0 : 1);
-            n.UpdateLayout();
-            y -= n.ActualHeight;
-            (n.Left, n.Top) = (area.Left + (area.Width - n.ActualWidth) / 2, y);
-            y -= 8;
+            n.all.Visibility = rung > 2 && n == showing.Last(o => o.rang) ? Visibility.Visible : Visibility.Collapsed;
+            n.card.Child.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            wide = Math.Max(wide, n.card.Child.DesiredSize.Width + n.card.Padding.Left + n.card.Padding.Right + 2);
+        }
+        for (int i = 0; i < showing.Count; i++)
+        {
+            var n = showing[i];
+            double top = i == showing.Count - 1 ? 12 : 0, bottom = i == 0 && !edge ? 12 : 0;
+            n.card.CornerRadius = new CornerRadius(top, top, bottom, bottom);
+            n.card.BorderThickness = new Thickness(1, 1, 1, i == 0 && !edge ? 1 : 0);
+            n.card.InvalidateMeasure();
+            (n.Width, n.Height) = (Math.Ceiling(wide), 48);
+            y -= 48;
+            (n.Left, n.Top) = (Math.Round(area.Left + (area.Width - n.Width) / 2), y);
         }
     }
 }

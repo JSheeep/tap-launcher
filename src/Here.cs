@@ -2,12 +2,24 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using Microsoft.Win32;
 
 namespace Winnow;
 
 /// Where this PC is, from Windows' own location service. Only asked when you chose that for the weather.
 static class Here
 {
+    /// Which of Windows' switches for it is off, the way Windows calls it. Empty when they're all on.
+    public static string Off()
+    {
+        static bool Denied(RegistryKey root, string more) { using var k = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location" + more); return k?.GetValue("Value") as string == "Deny"; }
+        try
+        {
+            return Denied(Registry.LocalMachine, "") ? "Location services" : Denied(Registry.CurrentUser, "") ? "Let apps access your location" : Denied(Registry.CurrentUser, @"\NonPackaged") ? "Let desktop apps access your location" : "";
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { return ""; }
+    }
+
     /// Has to start on the thread of the window, since Windows may ask you about it.
     public static Task<City> Find()
     {
@@ -65,20 +77,21 @@ sealed unsafe partial class SystemLink
     {
         if (asked == IntPtr.Zero) throw new IOException("no location service");
         LastState = "asking";
-        try { if (!Wait(asked, 45_000) || GetInt(asked, 8) != 1) throw new UnauthorizedAccessException("location isn't allowed"); }
+        // Windows can answer "unspecified" to a desktop app while location is on. So whatever it says here, asking for the place itself decides.
+        try { LastState = "answer " + (Wait(asked, 45_000) ? GetInt(asked, 8) : -1); }
         finally { Marshal.Release(asked); }
         if (WindowsCreateString(locator, locator.Length, out var h) < 0) throw new IOException("no name");
         int hr = RoActivateInstance(h, out var made);
         WindowsDeleteString(h);
         if (hr < 0) throw new IOException($"no locator 0x{hr:X8}");
-        LastState = "allowed, looking";
+        LastState += ", looking";
         IntPtr me = IntPtr.Zero, op = IntPtr.Zero, place = IntPtr.Zero, spot = IntPtr.Zero;
         try
         {
             if ((hr = Marshal.QueryInterface(made, in Locator, out me)) < 0) throw new IOException($"no locator 0x{hr:X8}");
             hr = ((delegate* unmanaged[Stdcall]<IntPtr, long, long, IntPtr*, int>)Slot(me, 14))(me, TimeSpan.FromMinutes(30).Ticks, TimeSpan.FromSeconds(12).Ticks, &op);
             if (hr == unchecked((int)0x80070005)) throw new UnauthorizedAccessException("location is off");
-            if (hr < 0 || !Wait(op, 15_000)) throw new IOException($"no location 0x{hr:X8}");
+            if (hr < 0 || !Wait(op, 15_000)) throw Here.Off() != "" ? new UnauthorizedAccessException("location is off") : new IOException($"no location 0x{hr:X8}, {LastState}");
             place = Get(op, 8);
             if (place == IntPtr.Zero || (spot = Get(place, 6)) == IntPtr.Zero) throw new IOException("empty location");
             double lat = GetDouble(spot, 6), lon = GetDouble(spot, 7);

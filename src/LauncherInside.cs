@@ -35,7 +35,13 @@ sealed partial class Launcher
     const string Inside = "Inside";
 
     /// Tab: what the footer promises. Deeds: what can be done with the text so far.
-    sealed record Guest(string Name, string Tab, string Prompt, AppEntry? App, string Glyph, Func<string, IEnumerable<Item>> Deeds);
+    sealed record Guest(string Name, string Tab, string Prompt, AppEntry? App, string Glyph, Func<string, IEnumerable<Item>> Deeds)
+    {
+        public Can? Of;            // one of Winnow's commands
+        public bool Bare;          // without the row for the app itself
+        public Guest? Up;          // where Esc goes back to
+        public string From = Home, Words = "";
+    }
 
     Guest? guest;
     string cameFrom = "";
@@ -55,6 +61,7 @@ sealed partial class Launcher
     Guest? GuestOf(Item? item)
     {
         if (item == null) return null;
+        if (item.CanOf is { Ask: not "" } can) return AskFor(can);
         if (item.LinkOf is { } l) return GuestOf(l);
         var app = item.AppId is { } id ? apps.FirstOrDefault(a => a.Id == id) : item.AppOf?.Invoke();
         return app == null ? null : GuestOf(app);
@@ -209,15 +216,28 @@ sealed partial class Launcher
             cameFrom = box.Text;
             if (Query != "" && selected < rows.Count && rows[selected].Item.Learn is { } pick) { cfg.Learn(Query.ToLowerInvariant(), pick); cfg.Save(); }
         }
+        if (view == Inside && guest != g && guest?.Of != null) (g.Up, guest.Words) = (guest, box.Text);
+        else if (view != Inside) g.From = view == AllCommands ? AllCommands : Home;
         guest = g;
+        if (view == Inside && box.Text != "") { box.Text = ""; }
         Go(Inside);
         Announce(g.Prompt);
     }
 
     void LeaveGuest()
     {
+        if (guest?.Up is { } up)
+        {
+            guest = up;
+            Go(Inside);
+            box.Text = up.Words;
+            box.CaretIndex = box.Text.Length;
+            return;
+        }
+        var (from, title) = (guest?.From ?? Home, guest?.Of?.Title);
         guest = null;
-        Go(Home);
+        Go(from);
+        if (from != Home) { if (rows.FindIndex(r => r.Item.Key == "can:" + title) is >= 0 and var at) Pick(at); return; }
         box.Text = cameFrom;
         box.CaretIndex = box.Text.Length;
     }
@@ -227,7 +247,7 @@ sealed partial class Launcher
         if (guest is not { } g) yield break;
         string t = box.Text.Trim();
         foreach (var i in g.Deeds(t)) yield return i;
-        if (g.App is { } a && t == "") { var i = AppItem(a); i.Right = i.Verb == "Open" ? "Open the app" : i.Verb; i.Gap = true; yield return i; }
+        if (g.App is { } a && t == "" && !g.Bare) { var i = AppItem(a); i.Right = i.Verb == "Open" ? "Open the app" : i.Verb; i.Gap = true; yield return i; }
     }
 
     /// The name in the search box, so it's plain who's being talked to.
@@ -261,6 +281,7 @@ sealed partial class Launcher
             foreach (var (id, name, link, _) in askers)
                 if (cfg.Fallbacks.Contains(id) && apps.All(a => a.Name != name) && Search.Score(name, q) is >= 600 and var near)
                     yield return (near + 60, new() { Key = "asker:" + id, Learn = "asker:" + id, Title = name, Right = "In your browser", Glyph = Glyphs.Chat, Run = () => Shell.Open(id == "claude" ? "https://claude.ai/new" : Regex.Replace(link, @"[?&]q=%s$", "")) });
+        if (Bare(text) != null) yield break; // "spotify top right" is about its window
         var m = Regex.Match(text, @"^(claude|ask|spotify|todo|task|todoist|event|fantastical)\s+(\S.*)$", RegexOptions.IgnoreCase);
         if (!m.Success) yield break;
         string who = m.Groups[1].Value.ToLowerInvariant() switch { "claude" or "ask" => "Claude", "spotify" => "Spotify", "event" or "fantastical" => "Fantastical", _ => "Todoist" };

@@ -10,12 +10,14 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 |---|---|
 | Win | Open and close |
 | Type | Search apps, Steam games, open windows, files, settings and commands |
-| Tab | Go inside the selected app, when the footer offers it. |
+| Tab | Go inside the selected app or command, when the footer offers it |
 | Enter | Open. On the music row, bring up the app that's playing |
 | Space | Play or pause, on the music row |
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
+| Ctrl+Enter | The second thing the selected row can do: paste an answer, copy an emoji, show a file in its folder, open another window. The footer says which |
+| Alt+Up / Down | Bring back what you typed before, up to 20 times. That list is gone once Winnow quits |
 | Esc | Clear, go back, then close |
-| Ctrl+1 to 9 | Open one of the first nine apps in the bar, or switch to it if it's open |
+| Ctrl+1 to 9 | Open one of the first nine apps in the bar, or switch to it if it's open. Hold Ctrl to see the numbers |
 | Alt+Shift+1, 2, 3 | From anywhere: take a screenshot, select text from the screen, or record it |
 | Alt+Shift+4 | From anywhere: bring the text you've selected into Winnow |
 | Ctrl+Shift+T | Bring back what you closed last |
@@ -28,15 +30,21 @@ If Winnow isn't running, the Windows key opens the Start menu as usual.
 
 ## All commands
 
-Type `?`, or click the light bulb at the bottom, to see everything Winnow can do. Type there to search it. Enter puts the example in the search box, so you can see what it would do and change it first. Nothing happens until you press Enter again.
+Type `?`, or press the light bulb at the bottom, for everything Winnow can do. [The same list is here](commands.md).
 
-Press Tab on a command, or right-click it, for what it does, other ways to say it and what to know first. [The same is here](commands.md) on one page.
+A command opens in one of three ways:
 
-You don't have to go there, though. Type part of what you want, like `mortgage` or `split`, and Winnow suggests a command that fits.
+- **Right away:** Screenshot, Record screen, Select text, Pick color, Dark mode and Undo.
+- **On its own page:** Notes, Clipboard history, Emoji, Sound, Display, System and others.
+- **With an empty box for your words:** Translate, Calculate, Convert, Timer, Weather, Move window and others. The answer is there while you type. Esc goes back.
+
+Tab does the same as Enter for the last two. You can also say it in one go, like `translate good morning`.
+
+Press Ctrl+K on a command to give it a **shortcut** that works anywhere, or a **short name**: with `tr` for Translate, `tr good morning` translates right away. **Hide from search** takes one out of the results. It stays in the list, so you can bring it back.
 
 ## Your own commands
 
-Give something a name, then type that name to do it. Type `add a command`, say what it should do, and what to call it. It can be:
+Give something a name, then type that name to do it. Type `add command`, say what it should do, and what to call it. It can be:
 
 - **A link:** `meet.google.com/abc-defg-hij`
 - **A file, folder, program or script:** choose it, or paste where it is. Options work too: `ipconfig /flushdns`
@@ -53,8 +61,8 @@ PowerShell scripts you downloaded only run if you've unblocked them, or if they'
 
 ## Type these
 
-- **Timers:** `timer 10m` or just `10m tea`, `timer 1h 30m laundry`, `20 min timer`, `timer until 5pm`. When one is done it rings, and slides up at the bottom of the screen until you press **Done** or **5 more minutes**
-- **Reminders:** `remind me to stretch in 20 min`, `remind me to call mom at 5pm`, `alarm 7am`
+- **Timers:** `timer 10m` or just `10m tea`, `timer 1h 30m laundry`, `20 min timer`, `timer until 5pm`. When one is done it rings, and slides up at the bottom of the screen until you press **Done** or **Snooze**. **Snooze for** in Settings says how long that is
+- **Reminders** are timers with a time: `5pm call mom` after choosing **Timer**, or `remind me to stretch in 20 min`, `remind me to call mom at 5pm`, `alarm 7am`
 - **Conversions:** `180 lb in kg`, `72 f`, `5'10 in cm`
 - **Money:** `150 yuan to usd`, `€40`, `5k yen in euros`. These are reference rates from [Frankfurter](https://frankfurter.dev), so your bank or card will differ a little
 - **Dates:** `90 days from today`, `6 weeks from jan 5`, `10 business days from today`, `days until march 3`, `what day is july 4`. Business days skip weekends, not holidays
@@ -74,20 +82,20 @@ PowerShell scripts you downloaded only run if you've unblocked them, or if they'
 - **Taking it back:** `undo`, or `no, i meant discord`. Works for volume, mute, dark mode, HDR, settings, pins, timers and what you quit. `undo` reaches back an hour, a correction ten minutes
 - **Again and again:** `remind me every weekday at 9 to stretch`, `dark mode on every night at 8`. `reminders` shows them all
 - **When something happens:** `volume 20 while steam is open`. [More about that](#when-something-happens)
-- **Windows:** `put chrome in the top right`, `spotify left third and discord right third`, `move chrome to the other monitor`, [and saved layouts](#window-layouts). Also `minimize everything`, `close everything except spotify`
+- **Windows:** `put chrome in the top right`, `spotify top right`, `spotify left third and discord right third`, `move chrome to the other monitor`. Or choose **Move window**, then the window and a spot. [Layouts can be saved too](#window-layouts). Also `minimize everything`, `close everything except spotify`
 - **Files by date:** `the pdf i downloaded yesterday`, `screenshots from today`, `files i edited last week`. It looks at names and dates in your own folders, never inside the files
 - **Bills and percentages:** `split 84.50 three ways with 20% tip`, `50 is what percent of 200`, `average of 3, 5 and 10`
 - **Loans, pay and savings:** `mortgage 400k with 20% down at 6.5% for 30 years`, `car loan 25k at 7% over 5 years`, `15% raise on 82k`, `82k a year hourly`, `save 200 a month at 5% for 10 years`. These are plain sums, without taxes, insurance or fees
 - **Hours worked:** `8:30am to 5:15pm minus 30 min lunch`
-- **About your PC:** `how much space is left`, `what's using my memory`, `how much battery does my mouse have`, `how long has my pc been on`, `what song is this`
+- **About your PC:** `how much space is left`, `what's using my memory`, `how much battery does my mouse have`, `how long has my pc been on`, `what song is this`, `windows version`
 - **How your PC is doing:** `system`, `cpu temp`, `gpu usage`, `fan speed`. [More about that](#system)
 - **Finding a setting:** `how do i change my wallpaper`, `where are my bluetooth settings`
 - **Winnow's own pages:** `windows` for open windows, `clipboard` for what you copied, `scenes`, `your commands`, `snippets`, `sound`, `display`, `devices`
 - **All commands:** `?` for everything Winnow can do, with an example of each. [More about that](#all-commands). `tour` shows the welcome again
 - **What's new:** `what's new` for what changed in every version, also in Settings
-- **Capture:** `screenshot`, `select text`, `record`, `pick a color`
+- **Capture:** `screenshot`, `select text`, `record`, `pick color`
 - **Bring back or unplug:** `reopen` for what you closed, `eject` for a USB drive or a card
-- **Settings:** `settings`. Winnow's own come first, and Windows' are below them
+- **Settings:** `settings`. In the results, settings come after what Winnow can do: its own first, then Windows'
 - **Any setting:** `theme`, `size` or `start button`, then change it right there. Or say it: `theme light`, `turn off show music`
 
 ### Later, instead of now
@@ -192,16 +200,16 @@ Then it shows the closest thing it can do, with an example you can change. Press
 
 Winnow reads sentences with fixed rules, not with AI, so it's quick, and nothing you type leaves your PC for it. That also means some wording won't work.
 
-To help with that, turn on **Keep a list of what isn't understood** in Settings, under **More**. It's off unless you turn it on. Then type `not understood` to see the list, try something again, or copy it to share. The list is a plain text file on your PC, `%APPDATA%\Winnow\missed.txt`. Single words, anything over 80 characters, and what looks like an email address, a link, a long number or a code are left out. Names aren't, so look through it before you share it.
+To help with that, turn on **Keep a list of what isn't understood** in Settings, under **More**. For one thing only, press Ctrl+K on it and choose **Stop putting this first**. It's off unless you turn it on. Then type `not understood` to see the list, try something again, or copy it to share. The list is a plain text file on your PC, `%APPDATA%\Winnow\missed.txt`. Single words, anything over 80 characters, and what looks like an email address, a link, a long number or a code are left out. Names aren't, so look through it before you share it.
 
 ## Capture
 
-Press Alt+Shift+1 for a screenshot, Alt+Shift+2 to select text or Alt+Shift+3 to record. Or type `screenshot`, `select text`, `record` or `pick a color`. The screen freezes: click a window, or drag over any part. Press Enter for the whole screen, and Esc or right-click to leave. Press 1 to 4, or Tab, to switch between them.
+Press Alt+Shift+1 for a screenshot, Alt+Shift+2 to select text or Alt+Shift+3 to record. Or type `screenshot`, `select text`, `record` or `pick color`. The screen freezes: click a window, or drag over any part. Press Enter for the whole screen, and Esc or right-click to leave. Press 1 to 4, or Tab, to switch between them.
 
 - **Screenshot:** copied, and saved in **Pictures\Screenshots**, or the folder you choose.
 - **Select text:** read off the screen and copied, then put in the search box, where you can save it as a note, translate it or ask about it. It's read on your PC, by Windows itself.
 - **Record:** saved in **Videos\Screen Recordings**, or the folder you choose, as an MP4, with whatever the PC is playing unless you turn off **Record sound**. Your microphone isn't recorded. Press **Stop**, or the same shortcut again. The red line and the button aren't in the video. It records that part of the screen, so it doesn't follow a window you move.
-- **Pick a color:** the pixels around the mouse are shown larger, with the color's code, like `#E8744A`. Click to copy the code.
+- **Pick color:** the pixels around the mouse are shown larger, with the color's code, like `#E8744A`. Click to copy the code.
 
 To have them go somewhere else, choose **Save screenshots in** or **Save recordings in** in Settings, under **Capture and shortcuts**. The ones you already have stay where they are. If that folder can't be reached, like on a drive that isn't plugged in, they go to the usual place and Winnow says so.
 
@@ -309,6 +317,8 @@ Say it: `when i type ;addr write 214 Harbor Street`. From then on, `;addr` turns
 
 ## Window layouts
 
+Part of **Scenes**, which is off until you turn it on under **Extras**.
+
 Say where windows should go: `put chrome in the top right`, or several at once, like `chrome left two thirds, slack right third`.
 
 - **Places:** left, right, `top half`, `bottom half`, the four corners, `left third`, `middle third`, `right third`, `left two thirds`, `right two thirds` and `middle`. Leave out the app and say `this` for the window you're in.
@@ -319,6 +329,8 @@ Say where windows should go: `put chrome in the top right`, or several at once, 
 Games aren't saved in a layout, and Windows doesn't let Winnow move programs that run as administrator.
 
 ## Scenes
+
+An extra: type `extras` and turn on **Scenes** first. If you made one before, it's on already.
 
 A scene sets up everything for something with one word: HDR, refresh rate, sound output, volume, dark mode, the apps to open and [where their windows go](#window-layouts).
 
@@ -337,6 +349,8 @@ The first row is search. The second has your pinned apps (a dot means it's open)
 With **Replace the taskbar** on, open apps you haven't pinned follow in the same row. Drag one in among your pins to pin it there, or right-click it and choose **Pin**, which puts it after your other pins. In the full list, pins that aren't open are a row of icons above what's open.
 
 When the row gets full, the song title makes way first and only the cover stays. Point at it for the title and the buttons. With even more apps, pins that aren't open wait behind a number like **+4**, which opens the full list.
+
+**Come back to where you were:** click away from something you're in the middle of, and it's still there when you open Winnow again within 20 seconds. Typing starts over. Closing it with Esc or Win starts clean. In Settings you can make that a minute, or turn it off. **Open on** there is for which screen Winnow opens on.
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **When the list opens** to **Grow downward**.
 

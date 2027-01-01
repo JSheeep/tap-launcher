@@ -11,7 +11,7 @@ namespace Winnow;
 /// Taking your setup to another PC, or back.
 sealed partial class Launcher
 {
-    const string BackupPage = "Back up and restore";
+    const string BackupPage = "Back up";
     bool withNotes;
     Backup? toRestore;
 

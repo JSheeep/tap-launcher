@@ -1,142 +1,16 @@
 # Commands
 
-Everything Winnow can do. In the app, type `?` for this same list. Press Tab on a command there to see what's written here, and to try it.
+Everything Winnow can do. In the app, type `?` for this same list. Press Ctrl+K on a command there, then About this command, to see what's written here.
 
 You don't have to say it exactly like this: Winnow understands [your own words](guide.md#type-these) too. And you can [add your own commands](guide.md#your-own-commands).
 
 <!-- Made from src/Catalog.cs. Change it there. -->
 
-**On this page:** [Apps and windows](#apps-and-windows) · [Sound and screen](#sound-and-screen) · [Time](#time) · [Answers](#answers) · [Text and notes](#text-and-notes) · [Files and the web](#files-and-the-web) · [Your PC](#your-pc) · [By itself](#by-itself)
+**On this page:** [Everyday](#everyday) · [Capture](#capture) · [This PC](#this-pc) · [Apps and files](#apps-and-files) · [Winnow](#winnow) · [Extras](#extras)
 
-## Apps and windows
+## Everyday
 
-### Quit an app
-
-Closes every window of that app, the way its X would. If something isn't saved, the app still asks you.
-
-`quit chrome` · `close slack in 30 min` · `close everything except spotify` · `minimize everything`
-
-Only works on apps that have a window open. Windows asks you first for one that runs as administrator.
-
-### Reopen what you closed
-
-Shows the apps and folders you closed since Winnow started. Enter opens the one you pick.
-
-`reopen`
-
-Ctrl+Shift+T opens the last one. The list is never saved.
-
-### Put a window in a corner or a third
-
-Moves a window to that part of the screen. Name several apps to place them all at once.
-
-`put chrome in the top right` · `spotify left third and discord right third` · `put this on the left` · `move chrome to the other monitor` · `undo`
-
-Programs that run as administrator can't be moved. [More in the guide](guide.md#window-layouts)
-
-### Save where your windows are
-
-Remembers which apps are open and where. Type the name you gave it to put them all back, also after they were closed.
-
-`save this layout as work` · `work`
-
-Games aren't saved in a layout. [More in the guide](guide.md#window-layouts)
-
-### Start a scene, like one for a game
-
-A scene sets HDR, refresh rate, sound, volume, dark mode and apps with one word. Type its name to start it, and again to put things back.
-
-`scenes` · `add a scene`
-
-Apps it opened stay open when you put it back. [More in the guide](guide.md#scenes)
-
-## Sound and screen
-
-### Set the volume
-
-Sets the volume of your PC, up, down or to a number.
-
-`volume 30` · `turn volume down` · `it's too loud` · `mute` · `volume 30 for an hour`
-
-### Mute one app, or set its volume
-
-Changes the sound of one app and leaves the rest alone.
-
-`mute discord` · `spotify volume 40` · `make spotify a bit quieter` · `unmute discord`
-
-The app has to be making sound, or have made some. [More in the guide](guide.md#the-bar)
-
-### Switch between speakers and headset
-
-Shows where your sound can go. Enter switches to the one you pick.
-
-`speakers` · `sound`
-
-Ctrl+K gives an output a name or an icon of your own.
-
-### Play, pause or skip
-
-Controls whatever is playing, in an app or in the browser.
-
-`skip this song` · `pause music` · `next song` · `what song is this` · `pause in 30 min`
-
-### Dark or light mode
-
-Turns dark mode on or off for Windows and your apps.
-
-`dark mode on` · `dark mode off` · `dark mode on every night at 8` · `dark mode at 8pm`
-
-### Change the refresh rate, brightness or HDR
-
-Switches your screen to that rate, and goes back by itself unless you choose to keep it. Brightness and HDR change right away.
-
-`120 hz` · `refresh rate` · `brightness 60` · `turn off hdr` · `hdr on`
-
-Only what your screen can do.
-
-## Time
-
-### Set a timer
-
-Counts down in the bar. When it's done it rings and slides up at the bottom of the screen, where you can add 5 more minutes.
-
-`10m tea` · `timer 1h 30m laundry` · `20 min timer` · `timer until 5pm`
-
-Type cancel to stop one.
-
-### Set a reminder
-
-Shows your words again at the time you say.
-
-`remind me to stretch in 20 min` · `remind me to call mom at 5pm` · `remind me every weekday at 9 to stretch` · `alarm 7am` · `reminders`
-
-Your PC has to be on, with Winnow running.
-
-### Count days
-
-Finds a date, or how many days there are until one.
-
-`90 days from today` · `days until march 3` · `6 weeks from jan 5` · `10 business days from today` · `what day is july 4`
-
-Business days skip weekends, not holidays.
-
-### See what time it is elsewhere
-
-Turns a time in one place into another, or tells you the time there now.
-
-`3pm pst in est` · `3pm in tokyo` · `time in london`
-
-## Answers
-
-### See the weather
-
-The forecast for your city, or anywhere you name. It asks for your city once, or uses your location.
-
-`weather` · `do i need an umbrella tomorrow` · `weather in tokyo this weekend` · `weather this week` · `when is sunset`
-
-Comes from Open-Meteo, which only gets the place. Don't rely on it for storm warnings. [More in the guide](guide.md#weather)
-
-### Work something out
+### Calculate
 
 Any sum, as you type it, and the everyday ones in words: bills, loans, pay and hours. Start the next one with a sign to go on from the last answer.
 
@@ -144,7 +18,7 @@ Any sum, as you type it, and the everyday ones in words: bills, loans, pay and h
 
 Loans and pay are plain sums, without taxes, insurance or fees. [More in the guide](guide.md#type-these)
 
-### Convert units or money
+### Convert
 
 Weight, length, temperature, volume, speed and more, and one currency to another.
 
@@ -160,17 +34,45 @@ Works out the language by itself and translates on your PC. Enter pastes the ans
 
 Each language is a download. Others open in Google Translate, which does get your text. [More in the guide](guide.md#translate)
 
-## Text and notes
+### Weather
 
-### Jot something down
+The forecast for your city, or anywhere you name. It asks for your city once, or uses your location.
 
-Saves a short note. Type notes to see them all, newest first.
+`weather` · `do i need an umbrella tomorrow` · `weather in tokyo this weekend` · `weather this week` · `when is sunset`
+
+Comes from Open-Meteo, which only gets the place. Don't rely on it for storm warnings. [More in the guide](guide.md#weather)
+
+### Timer
+
+Counts down in the bar, or waits for a time, and then tells you. Once it rings you can snooze it.
+
+`10m tea` · `timer 1h 30m laundry` · `timer until 5pm` · `remind me to call mom at 5pm` · `remind me every weekday at 9 to stretch` · `alarm 7am` · `timers`
+
+Your PC has to be on, with Winnow running. How long a snooze takes is in Settings. [More in the guide](guide.md#type-these)
+
+### Time zones
+
+Turns a time in one place into another, or tells you the time there now.
+
+`3pm pst in est` · `3pm in tokyo` · `time in london`
+
+### Count days
+
+Finds a date, or how many days there are until one.
+
+`90 days from today` · `days until march 3` · `6 weeks from jan 5` · `10 business days from today` · `what day is july 4`
+
+Business days skip weekends, not holidays.
+
+### Notes
+
+Short notes, newest first. Type there to search them or to add one.
 
 `note call the supplier back` · `notes` · `what did i note about the supplier`
 
 They're a plain text file on your PC, and stay when you shut down. [More in the guide](guide.md#notes)
 
-### Look through what you copied
+### Clipboard history
 
 Texts and pictures you copied. Enter pastes one where you were, and Ctrl+P keeps it at the top.
 
@@ -178,7 +80,13 @@ Texts and pictures you copied. Enter pastes one where you were, and Ctrl+P keeps
 
 Kept until Winnow quits, unless you choose longer in Settings. Password managers are left out. [More in the guide](guide.md#clipboard)
 
-### Add a snippet, letters that turn into text
+### Emoji
+
+Finds an emoji or a symbol by name. Enter puts it where you were typing.
+
+`emoji fire` · `emoji` · `degree sign` · `symbol arrow`
+
+### Snippets
 
 Type a few letters in any app and they turn into the text you gave them.
 
@@ -186,15 +94,9 @@ Type a few letters in any app and they turn into the text you gave them.
 
 Doesn't work in full-screen games. Don't put passwords in them. [More in the guide](guide.md#snippets)
 
-### Put in an emoji or a symbol
+## Capture
 
-Finds one by name. Enter puts it where you were typing.
-
-`emoji fire` · `emoji` · `degree sign` · `symbol arrow`
-
-## Files and the web
-
-### Take a screenshot
+### Screenshot
 
 Freezes the screen, so you can click a window or drag over a part. It's copied and saved.
 
@@ -202,15 +104,7 @@ Freezes the screen, so you can click a window or drag over a part. It's copied a
 
 Press Enter for the whole screen. [More in the guide](guide.md#capture)
 
-### Select text from the screen
-
-Reads the words in a picture, a video or an app that won't let you select, and copies them.
-
-`select text`
-
-It's read on your PC, by Windows itself. [More in the guide](guide.md#capture)
-
-### Record the screen
+### Record screen
 
 Records a window or a part of the screen as a video, with sound.
 
@@ -218,55 +112,75 @@ Records a window or a part of the screen as a video, with sound.
 
 Your microphone isn't recorded. [More in the guide](guide.md#capture)
 
-### Pick a color
+### Select text
+
+Reads the words in a picture, a video or an app that won't let you select, and copies them.
+
+`select text`
+
+It's read on your PC, by Windows itself. [More in the guide](guide.md#capture)
+
+### Pick color
 
 Copies the code of any color on your screen, like #E8744A.
 
-`pick a color`
+`pick color`
 
 [More in the guide](guide.md#capture)
 
-### Find a file by when you had it
+## This PC
 
-Looks through your own folders by date and kind.
+### Sound
 
-`files i downloaded today` · `the pdf i downloaded yesterday` · `screenshots from today` · `files i edited last week`
+The volume of your PC and of each app, and where the sound goes. Enter switches to the speakers or headset you pick.
 
-It goes by names and dates, never by what's inside the files.
+`sound` · `volume 30` · `mute` · `mute discord` · `spotify volume 40` · `speakers` · `volume 30 for an hour`
 
-### Ask Claude something
+An app shows up once it has made sound. Ctrl+K gives an output a name or an icon of your own. [More in the guide](guide.md#the-bar)
 
-Opens Claude with your question already in it.
+### Display
 
-`claude plan my week` · `claude`
+Refresh rate, brightness and HDR. A new rate goes back by itself unless you choose to keep it.
 
-Tab after a few letters of its name goes inside it. Nothing is sent until you press Enter. [More in the guide](guide.md#inside-an-app)
+`display` · `120 hz` · `refresh rate` · `brightness 60` · `turn off hdr`
 
-### Read the news
+Only what your screen can do.
 
-The latest headlines from sites you choose. Enter opens one in your browser.
+### Dark mode
 
-`news` · `tech news` · `news about nvidia` · `news sites`
+Turns dark mode on or off for Windows and your apps.
 
-It only gets them when you ask. You can add any site or blog that has a feed. [More in the guide](guide.md#news)
+`dark mode on` · `dark mode off` · `dark mode on every night at 8` · `dark mode at 8pm`
 
-### Ask an AI on this PC
+### System
 
-Answers questions and works on your text, without sending it anywhere.
+Your processor, graphics card, memory, fans and drives, and what takes the most of them. It keeps up while it's open.
 
-`ai why is the sky blue` · `sum up what i copied` · `fix what i copied` · `reply to what i copied` · `ask ai`
+`system` · `gpu temp` · `cpu usage` · `fan speed` · `what's using my memory` · `how much space is left`
 
-An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters. [More in the guide](guide.md#ai-on-this-pc)
+The processor's temperature needs MSI Afterburner. [More in the guide](guide.md#system)
 
-### Search one site
+### Devices
 
-Goes straight to the results on YouTube, Maps, Amazon, Reddit, GitHub or Wikipedia.
+Your wireless things, how full they are, and a way to connect or disconnect them.
 
-`yt lofi beats` · `maps coffee near me` · `wiki tide pools` · `your commands`
+`devices` · `how much battery does my mouse have`
 
-Add other sites under Your commands. [More in the guide](guide.md#your-own-commands)
+Only what says how full it is.
 
-## Your PC
+### Clean up
+
+Empties the Recycle Bin, or deletes temporary files no app touched for a week. It says how much that frees, and asks once more.
+
+`clean up`
+
+What it deletes can't be brought back.
+
+### Eject drive
+
+Lists your USB drives and cards. Enter gets one ready to unplug.
+
+`eject`
 
 ### Shut down later
 
@@ -276,23 +190,105 @@ Counts down in the bar, and warns you a minute before so you can cancel.
 
 An app with unsaved work can still hold it up. Type cancel to stop it. [More in the guide](guide.md#later-instead-of-now)
 
-### See how busy and how warm it is
+### Windows settings
 
-Your processor, graphics card, memory, fans and drives. It keeps up while it's open.
+Every page of Windows' settings, and about sixty that are deep inside it, right where they are.
 
-`system` · `gpu temp` · `cpu usage` · `fan speed`
+`mouse acceleration` · `screen timeout` · `default browser` · `environment variables` · `device manager`
 
-The processor's temperature needs MSI Afterburner. [More in the guide](guide.md#system)
+## Apps and files
 
-### Cap the frame rate of a game
+### Move window
 
-Holds the game you're in to that many frames a second. Outside a game, it's for all of them.
+Moves a window to a part of the screen. Pick the window, then the spot, or say both.
 
-`cap 60` · `cap off` · `cap 60 for an hour` · `cap 60 everywhere` · `fps cap`
+`put chrome in the top right` · `spotify top right` · `spotify left third and discord right third` · `put this on the left` · `move chrome to the other monitor` · `undo`
 
-An extra, so turn on RivaTuner first. It needs RivaTuner Statistics Server, which comes with MSI Afterburner. [More in the guide](guide.md#extras)
+Programs that run as administrator can't be moved. [More in the guide](guide.md#type-these)
 
-### Show the frame rate over games
+### Switch windows
+
+Everything that's open, also several windows of the same app.
+
+`open windows`
+
+### Find files
+
+What you opened last, and anything you look for by name, date or kind.
+
+`files i downloaded today` · `the pdf i downloaded yesterday` · `screenshots from today` · `files i edited last week`
+
+It goes by names and dates, never by what's inside the files.
+
+### Search a site
+
+Goes straight to the results on YouTube, Maps, Amazon, Reddit, GitHub or Wikipedia.
+
+`yt lofi beats` · `maps coffee near me` · `wiki tide pools` · `your commands`
+
+Add other sites under Your commands. [More in the guide](guide.md#your-own-commands)
+
+### Ask Claude
+
+Opens Claude with your question already in it.
+
+`claude plan my week` · `claude`
+
+Tab after a few letters of its name goes inside it. Nothing is sent until you press Enter. [More in the guide](guide.md#inside-an-app)
+
+## Winnow
+
+### Automations
+
+Waits for an app to open or close, or for a device, and then does something.
+
+`volume 20 while steam is open` · `mute when my headphones disconnect` · `next time i open chrome remind me to check my mail` · `unmute discord when spotify closes`
+
+Say one like these to add it. [More in the guide](guide.md#when-something-happens)
+
+### Undo
+
+Puts back the last thing, up to an hour later. If it got you wrong, say what you meant.
+
+`undo`
+
+Works for volume, mute, dark mode, HDR, settings, pins, timers, windows and apps you quit.
+
+### Back up
+
+Saves your settings, pins, commands, snippets, scenes and rules in one file, and loads them on another PC.
+
+`back up` · `restore settings`
+
+It's a copy you make by hand, so later changes don't follow by themselves. [More in the guide](guide.md#back-up-and-restore)
+
+### Add command
+
+A name of your own for a link, a file, a script or anything Winnow does.
+
+`add command` · `your commands`
+
+[More in the guide](guide.md#your-own-commands)
+
+## Extras
+
+### News
+
+The latest headlines from sites you choose. Enter opens one in your browser.
+
+`news` · `tech news` · `news about nvidia` · `news sites`
+
+It only gets them when you ask. You can add any site or blog that has a feed. [More in the guide](guide.md#news)
+
+### Ask AI
+
+Answers questions and works on your text, without sending it anywhere.
+
+`ai why is the sky blue` · `sum up what i copied` · `fix what i copied` · `reply to what i copied` · `ask ai`
+
+An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters. [More in the guide](guide.md#ai-on-this-pc)
+
+### Game overlay
 
 A slim bar with the frame rate and whatever else you pick, over the game you're in. A shortcut opens the full view.
 
@@ -300,7 +296,15 @@ A slim bar with the frame rate and whatever else you pick, over the game you're 
 
 Works by itself for temperatures and memory. The frame rate needs RivaTuner, a free download. [More in the guide](guide.md#game-overlay)
 
-### Record with OBS
+### Frame cap
+
+Holds the game you're in to that many frames a second. Outside a game, it's for all of them.
+
+`cap 60` · `cap off` · `cap 60 for an hour` · `cap 60 everywhere` · `fps cap`
+
+An extra, so turn on RivaTuner first. It needs RivaTuner Statistics Server, which comes with MSI Afterburner. [More in the guide](guide.md#extras)
+
+### OBS
 
 Starts and stops OBS, switches its scenes and saves a replay, without leaving your game.
 
@@ -308,74 +312,19 @@ Starts and stops OBS, switches its scenes and saves a replay, without leaving yo
 
 An extra, so turn on OBS first. Then turn on OBS's own remote control once: Tools, WebSocket Server Settings. [More in the guide](guide.md#extras)
 
-### Ask what's using it up
+### Scenes
 
-Finds what takes the most memory, or how much space and battery is left.
+A scene sets HDR, refresh rate, sound, volume, dark mode, apps and where their windows are with one word. Type its name to start it, and again to put things back.
 
-`what's using my memory` · `how much space is left` · `how long has my pc been on`
+`scenes` · `add a scene` · `save this layout as work`
 
-### Free up some space
+An extra, so turn it on first. Apps it opened stay open when you put it back. [More in the guide](guide.md#scenes)
 
-Empties the Recycle Bin, or deletes temporary files no app touched for a week. It says how much that frees, and asks once more.
+## Put it together
 
-`clean up`
+These work with most of the commands above.
 
-What it deletes can't be brought back.
-
-### Unplug a drive safely
-
-Lists your USB drives and cards. Enter gets one ready to unplug.
-
-`eject`
-
-### Go to one Windows setting
-
-Opens about sixty settings that are deep inside Windows, right where they are.
-
-`mouse acceleration` · `screen timeout` · `default browser` · `environment variables` · `device manager`
-
-### Take your setup to another PC
-
-Saves your settings, pins, commands, snippets, scenes and rules in one file, and loads them on another PC.
-
-`back up settings` · `restore settings`
-
-It's a copy you make by hand, so later changes don't follow by themselves. [More in the guide](guide.md#back-up-and-restore)
-
-## By itself
-
-### Do two things at once
-
-Join commands with and. It only runs when every part is understood.
-
-`dark mode and volume 20` · `open spotify and discord` · `open spotify and volume 40`
-
-### Do it only for a while
-
-Does it now, and puts it back how it was afterwards.
-
-`volume 20 for an hour` · `volume 30 for an hour` · `mute until 5pm` · `mute until i close steam`
-
-### Do it later
-
-Add a time to a command, and it waits until then.
-
-`pause music in 30 min` · `dark mode at 8pm` · `mute at 11pm`
-
-Your PC has to be on, with Winnow running.
-
-### Do it when something happens
-
-Waits for an app to open or close, or for a device, and then does it.
-
-`volume 20 while steam is open` · `mute when my headphones disconnect` · `next time i open chrome remind me to check my mail` · `unmute discord when spotify closes`
-
-Type rules to see and delete them. [More in the guide](guide.md#when-something-happens)
-
-### Take back what you just did
-
-Puts back the last thing, up to an hour later. If it got you wrong, say what you meant.
-
-`undo`
-
-Works for volume, mute, dark mode, HDR, settings, pins, timers, windows and apps you quit.
+- **Two things at once:** `dark mode and volume 20`
+- **For a while:** `volume 20 for an hour`
+- **Later:** `pause music in 30 min`
+- **Quit a lot:** `close everything except spotify`

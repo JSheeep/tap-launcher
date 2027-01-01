@@ -8,7 +8,7 @@ namespace Winnow;
 /// Something typed or selected, in the other language.
 sealed partial class Launcher
 {
-    const string Languages = "Translation";
+    const string Languages = "Languages";
     (string words, string code, string answer) said = ("", "", "");
     Translation.Request? asking; // the latest one that's still to be done
     bool translating;
@@ -28,7 +28,7 @@ sealed partial class Launcher
         {
             translating = false;
             var next = asking;
-            if (next == r) { asking = null; said = (r.Words, r.Code, answer); if (!open) Translation.LetGo(); Refresh(view == Home && Query != ""); }
+            if (next == r) { asking = null; said = (r.Words, r.Code, answer); if (!open) Translation.LetGo(); Refresh(Live); }
             else if (next != null && open) Ask(next);
         });
     }

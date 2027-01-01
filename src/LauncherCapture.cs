@@ -22,7 +22,7 @@ sealed partial class Launcher
     [DllImport("user32")] static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint vk);
     [DllImport("user32")] static extern bool UnregisterHotKey(IntPtr h, int id);
 
-    const string PictureKeys = "Screenshot shortcut", TextKeys = "Select text from the screen shortcut", VideoKeys = "Record the screen shortcut", SelectKeys = "Use selected text shortcut";
+    const string PictureKeys = "Screenshot shortcut", TextKeys = "Select text shortcut", VideoKeys = "Record screen shortcut", SelectKeys = "Use selected text shortcut";
     static readonly string[] keyRows = [PictureKeys, TextKeys, VideoKeys, SelectKeys, ClipKeys, OverlayKeys];
     readonly HashSet<int> keysTaken = []; // another app was first
     string binding = ""; // the shortcut that's waiting for its keys
@@ -54,7 +54,7 @@ sealed partial class Launcher
             if (KeysFor(i) is not 0 and var k && !RegisterHotKey(hwnd, i + 1, (uint)(k >> 16) | 0x4000, (uint)(k & 0xFFFF))) { all = false; keysTaken.Add(k); Log.Write($"shortcut {KeyName(k)} is taken"); }
         }
         for (int i = 0; i < 60; i++) UnregisterHotKey(hwnd, OwnKeys + i);
-        ownKeys = cfg.Shortcuts.Where(s => s.Keys != 0).Take(60).ToList();
+        ownKeys = cfg.Shortcuts.Where(s => s.Keys != 0).Concat(cfg.Ways.Where(w => w.Value.Keys != 0).Select(w => new Shortcut { Word = "can:" + w.Key, Name = w.Key, Link = "can:", Keys = w.Value.Keys })).Take(60).ToList();
         for (int i = 0; i < ownKeys.Count; i++)
             if (ownKeys[i].Keys is var k && !RegisterHotKey(hwnd, OwnKeys + i, (uint)(k >> 16) | 0x4000, (uint)(k & 0xFFFF))) { all = false; keysTaken.Add(k); Log.Write($"shortcut {KeyName(k)} is taken"); }
         return all;
@@ -82,6 +82,7 @@ sealed partial class Launcher
     /// Its shortcut was pressed, maybe in the middle of a game. What it does happens without opening anything, when that's possible.
     void PressOwn(Shortcut s)
     {
+        if (s.Link == "can:") { if (Catalog.All.FirstOrDefault(c => c.Title == s.Name) is { } can) PressCan(can); return; }
         if (open) { Run(ShortcutItem(s)); return; }
         InBackground(() => (all: OpenWindows.All(), sounds: Audio.Outputs()), n =>
         {
@@ -134,15 +135,16 @@ sealed partial class Launcher
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin or Key.ImeProcessed or Key.DeadCharProcessed or Key.None) return true;
         var mine = binding.StartsWith("own:") ? cfg.Shortcuts.FirstOrDefault(s => s.Word == binding[4..]) : null;
-        int i = Array.IndexOf(keyRows, binding), was = mine?.Keys ?? KeysFor(i), now = was;
-        void Set(int k) { if (mine != null) mine.Keys = k; else SetKeys(i, k); }
+        string can = binding.StartsWith("can:") ? binding[4..] : "";
+        int i = Array.IndexOf(keyRows, binding), was = can != "" ? cfg.Ways.GetValueOrDefault(can)?.Keys ?? 0 : mine?.Keys ?? KeysFor(i), now = was;
+        void Set(int k) { if (can != "") { OwnWay(Catalog.Named(can)).Keys = k; KeepWays(); } else if (mine != null) mine.Keys = k; else SetKeys(i, k); }
         var mods = Keyboard.Modifiers;
         if (key is Key.Back or Key.Delete && mods == ModifierKeys.None) now = 0;
         else if (key != Key.Escape)
         {
             if ((mods & ~ModifierKeys.Shift) == 0 && key is not (Key.Snapshot or Key.Pause or >= Key.F1 and <= Key.F24)) { Say("Add Ctrl or Alt, or it would get in the way of typing"); return true; }
             now = (int)mods << 16 | KeyInterop.VirtualKeyFromKey(key);
-            if (Enumerable.Range(0, keyRows.Length).Any(n => n != i && KeysFor(n) == now) || cfg.Shortcuts.Any(s => s != mine && s.Keys == now)) { Say("Another shortcut here already uses that"); return true; }
+            if (Enumerable.Range(0, keyRows.Length).Any(n => n != i && KeysFor(n) == now) || cfg.Shortcuts.Any(s => s != mine && s.Keys == now) || cfg.Ways.Any(w => w.Key != can && w.Value.Keys == now)) { Say("Another shortcut here already uses that"); return true; }
         }
         Set(now);
         binding = "";
@@ -166,9 +168,9 @@ sealed partial class Launcher
     {
         Item C(string name, string glyph, int keys, Action run) => new() { Key = "c:" + name, Learn = "c:" + name, Title = name, Glyph = glyph, Right = keys == 0 ? "" : KeyName(keys), Verb = "Start", Keys = true, Run = () => { Motion.Soon(run, 220); return true; } }; // once Winnow itself is out of the picture
         yield return (C("Screenshot", Glyphs.Camera, cfg.PictureKeys, () => Catch(Winnow.Catch.Picture)), "capture screen shot snip window area picture print");
-        yield return (C("Select text from the screen", Glyphs.Scan, cfg.TextKeys, () => Catch(Winnow.Catch.Text)), "ocr read image capture words copy");
-        yield return (C("Pick a color", Glyphs.Half, 0, () => Catch(Winnow.Catch.Color)), "color picker eyedropper dropper hex code screen pixel colour");
-        if (recorder == null) yield return (C("Record the screen", Glyphs.Film, cfg.VideoKeys, () => Catch(Winnow.Catch.Video)), "video recording capture clip mp4");
+        yield return (C("Select text", Glyphs.Scan, cfg.TextKeys, () => Catch(Winnow.Catch.Text)), "ocr read image capture words copy");
+        yield return (C("Pick color", Glyphs.Half, 0, () => Catch(Winnow.Catch.Color)), "color picker eyedropper dropper hex code screen pixel colour");
+        if (recorder == null) yield return (C("Record screen", Glyphs.Film, cfg.VideoKeys, () => Catch(Winnow.Catch.Video)), "video recording capture clip mp4");
         else yield return (new() { Key = "c:stop", Title = "Stop recording", Glyph = Glyphs.Film, Verb = "Stop", Run = () => { recorder?.Stop(); return true; } }, "video end finish screen");
     }
 

@@ -40,6 +40,9 @@ sealed partial class Launcher
         // What they match follows from the setting above: the cover while it colors the rest, and otherwise the theme.
         Add(Choice("App icons", Glyphs.Tiles, [cfg.ShowMusic && cfg.CoverColors < 2 ? "Match the cover" : "Match the theme", "Original"], cfg.OwnIcons ? 1 : 0, i => cfg.AppIcons = i * 3), "flat style theme monochrome gray tint logos colors light dark normal");
         Add(Choice("When the list opens", Glyphs.Swap, ["Grow both ways", "Grow downward"], cfg.OpensDown ? 1 : 0, i => cfg.OpensDown = i == 1), "bar position center middle down");
+        int[] stay = [0, 20, 60];
+        Add(Choice("Come back to where you were", Glyphs.Again, ["Off", "Within 20 seconds", "Within a minute"], Math.Max(0, Array.IndexOf(stay, cfg.KeepPlace)), i => cfg.KeepPlace = stay[i]), "keep my place search clicked away reopen last return");
+        Add(Choice("Open on", Glyphs.Screen, ["The screen with the mouse", "The screen with the window you're in", "The main screen"], Math.Clamp(cfg.OpensOn, 0, 2), i => cfg.OpensOn = i), "monitor display which second multiple");
         Add(Flip("Show recent files", Glyphs.File, cfg.ShowRecent, v => cfg.ShowRecent = v), "documents home list hide");
         Add(Flip("Show new downloads", Glyphs.Down, cfg.ShowNew, v => { cfg.ShowNew = v; if (!v) freshPath = ""; WatchDownloads(); }), "file recent bar drag newest");
 
@@ -51,6 +54,8 @@ sealed partial class Launcher
         if (cfg.News > 0) Add(Flip("Hide Windows' own popups", Glyphs.Cross, cfg.OwnPopups, v => { cfg.OwnPopups = v; if (v) HidePopups(); else LendPopups(); }), "notification banners toast twice double corner");
         int[] stays = [3, 6, 10, 20, 0];
         if (cfg.News > 0 || cfg.Alerts) Add(Choice("Alerts stay for", Glyphs.Clock, ["3 seconds", "6 seconds", "10 seconds", "20 seconds", "Until I look"], Array.IndexOf(stays, cfg.AlertTime), i => WantsTab.Stay = cfg.AlertTime = stays[i]), "how long notification notifications attention duration time seconds bottom tab show up longer shorter");
+        int[] snoozes = [1, 5, 10, 15, 30];
+        Add(Choice("Snooze for", Glyphs.Clock, ["1 minute", "5 minutes", "10 minutes", "15 minutes", "30 minutes"], Math.Max(0, Array.IndexOf(snoozes, cfg.Snooze)), i => cfg.Snooze = snoozes[i]), "timer reminder alarm later again length minutes");
         Add(Flip("Alert when a battery is low", Glyphs.Battery, cfg.BatteryAlerts, v => cfg.BatteryAlerts = v), "headset mouse controller notifications warnings notify low");
 
         Add(Page(RulesPage, Glyphs.Spark, cfg.Rules.Count > 0 ? cfg.Rules.Count.ToString() : ""), "rules automations when automatic");
