@@ -87,8 +87,6 @@ static class Catalog
             { Ask = "A name, or like the pdf from yesterday", About = "What you opened last, and anything you look for by name, date or kind.", Also = ["the pdf i downloaded yesterday", "screenshots from today", "files i edited last week"], Note = "It goes by names and dates, never by what's inside the files." },
         new(Files, "Search a site", "yt lofi beats", "one youtube maps amazon reddit website", Glyphs.Search)
             { Ask = "What to look for", About = "Goes straight to the results on YouTube, Maps, Amazon, Reddit, GitHub or Wikipedia.", Also = ["maps coffee near me", "wiki tide pools", "your commands"], Note = "Add other sites under Your commands.", Section = "your-own-commands" },
-        new(Files, "Ask Claude", "claude plan my week", "ai chat assistant question something", Glyphs.Chat)
-            { Ask = "Ask Claude anything", About = "Opens Claude with your question already in it.", Also = ["claude"], Note = "Tab after a few letters of its name goes inside it. Nothing is sent until you press Enter.", Section = "inside-an-app" },
 
         new(Own, "Automations", "volume 20 while steam is open", "when something happens automatic rule rules whenever trigger by itself", Glyphs.Spark)
             { Page = "Automations", About = "Waits for an app to open or close, or for a device, and then does something.", Also = ["mute when my headphones disconnect", "next time i open chrome remind me to check my mail", "unmute discord when spotify closes"], Note = "Say one like these to add it.", Section = "when-something-happens" },
@@ -105,12 +103,27 @@ static class Catalog
             { Extra = "ai", Page = "Ask AI", About = "Answers questions and works on your text, without sending it anywhere.", Also = ["sum up what i copied", "fix what i copied", "reply to what i copied", "ask ai"], Note = "An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters.", Section = "ai-on-this-pc" },
         new(More, "Game overlay", "game overlay", "show frame rate over games fps counter monitor hud osd rivatuner afterburner stats temperature", Glyphs.Pulse)
             { Extra = "overlay", Page = "Game overlay", About = "A slim bar with the frame rate and whatever else you pick, over the game you're in. A shortcut opens the full view.", Also = ["fps cap"], Note = "Works by itself for temperatures and memory. The frame rate needs RivaTuner, a free download.", Section = "game-overlay" },
-        new(More, "Frame cap", "cap 60", "cap the frame rate of a game fps limit limiter frames rtss rivatuner gaming lock", Glyphs.Pad)
-            { Extra = "rtss", Ask = "How many frames a second", About = "Holds the game you're in to that many frames a second. Outside a game, it's for all of them.", Also = ["cap off", "cap 60 for an hour", "cap 60 everywhere", "fps cap"], Note = "An extra, so turn on RivaTuner first. It needs RivaTuner Statistics Server, which comes with MSI Afterburner.", Section = "extras" },
-        new(More, "OBS", "obs record", "record with obs studio recording stream scene replay clip live", Glyphs.Film)
-            { Extra = "obs", Ask = "A scene, or something to do", About = "Starts and stops OBS, switches its scenes and saves a replay, without leaving your game.", Also = ["obs stop", "save replay", "obs scene gaming", "obs mute"], Note = "An extra, so turn on OBS first. Then turn on OBS's own remote control once: Tools, WebSocket Server Settings.", Section = "extras" },
         new(More, "Scenes", "scenes", "start a scene gaming mode hdr refresh rate routine window layout layouts save where windows are", Glyphs.Layers)
-            { Extra = "scenes", Page = "Scenes", About = "A scene sets HDR, refresh rate, sound, volume, dark mode, apps and where their windows are with one word. Type its name to start it, and again to put things back.", Also = ["add a scene", "save this layout as work"], Note = "An extra, so turn it on first. Apps it opened stay open when you put it back.", Section = "scenes" }
+            { Extra = "scenes", Page = "Scenes", About = "A scene sets HDR, refresh rate, sound, volume, dark mode, apps and where their windows are with one word. Type its name to start it, and again to put things back.", Also = ["add a scene", "save this layout as work"], Note = "An extra, so turn it on first. Apps it opened stay open when you put it back.", Section = "scenes" },
+
+        new("Claude", "Ask Claude", "claude plan my week", "ai chat assistant question something", Glyphs.Chat)
+            { Ask = "Ask Claude anything", About = "Opens Claude with your question already in it.", Also = ["claude"], Note = "Nothing is sent until you press Enter. Without the app, it opens in your browser.", Section = "commands-for-your-apps" },
+        new("Spotify", "Search Spotify", "spotify daft punk", "song artist album music find", Glyphs.Note)
+            { Extra = "spotify", Ask = "Song, artist or album", Eg = ["daft punk"], About = "Looks for a song, an artist or an album in Spotify. Before you type, it has play, pause and skip.", Section = "commands-for-your-apps" },
+        new("Steam", "Search Steam", "steam", "games library store downloads friends find", Glyphs.Pad)
+            { Extra = "steam", Ask = "A game you have, or one to find", About = "Starts a game you have or finds one in the store, and opens your library, downloads or friends.", Also = ["shut down when steam is done"], Section = "commands-for-your-apps" },
+        new("RivaTuner", "Frame cap", "cap 60", "cap the frame rate of a game fps limit limiter frames rtss rivatuner gaming lock", Glyphs.Pad)
+            { Extra = "rtss", Ask = "How many frames a second", About = "Holds the game you're in to that many frames a second. Outside a game, it's for all of them.", Also = ["cap off", "cap 60 for an hour", "cap 60 everywhere", "fps cap"], Note = "Turn on RivaTuner first, in Settings under Commands. It needs RivaTuner Statistics Server, which comes with MSI Afterburner.", Section = "commands-for-your-apps" },
+        new("OBS", "Control OBS", "obs record", "record with obs studio recording stream scene replay clip live", Glyphs.Film)
+            { Extra = "obs", Ask = "A scene, or something to do", About = "Starts and stops OBS, switches its scenes and saves a replay, without leaving your game.", Also = ["obs stop", "save replay", "obs scene gaming", "obs mute"], Note = "Turn on OBS first, in Settings under Commands. Then turn on OBS's own remote control once: Tools, WebSocket Server Settings.", Section = "commands-for-your-apps" },
+        new("Todoist", "Add task", "todo call the dentist tomorrow at 9", "todoist to-do todo list new", Glyphs.Check)
+            { Extra = "todoist", Ask = "Call the dentist tomorrow at 9", Eg = ["call the dentist tomorrow at 9"], About = "Adds a task to Todoist. Dates, #projects and p1 work.", Note = "It asks for your Todoist key once, and keeps it encrypted on this PC.", Section = "commands-for-your-apps" },
+        new("Fantastical", "Add event", "event lunch with Ana friday at 1pm", "fantastical calendar appointment meeting new", Glyphs.Clock)
+            { Extra = "fantastical", Ask = "Lunch with Ana Friday at 1pm", Eg = ["lunch with Ana friday at 1pm"], About = "Opens Fantastical and types the event for you to check.", Section = "commands-for-your-apps" },
+        new("File Explorer", "Go to folder", "downloads folder", "file explorer open documents desktop pictures", Glyphs.Folder)
+            { Extra = "files", Ask = "Folder or file name", About = "Opens one of your own folders, or searches your files in File Explorer.", Section = "commands-for-your-apps" },
+        new("Browsers", "Search in browser", "private window", "chrome edge firefox zen brave web address page private incognito", Glyphs.Web)
+            { Extra = "browsers", Ask = "Search or type an address", About = "Searches or goes to a page in the browser you use most, also in a private window. Type a browser's name to use that one.", Section = "commands-for-your-apps" },
     ];
 
     /// Ways to say more with any of them. Shown under the commands, since they aren't commands themselves.

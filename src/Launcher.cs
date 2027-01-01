@@ -131,6 +131,7 @@ sealed partial class Launcher : Window
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true; // needed for the opening fade; the rounded corners are drawn here too
         Ticker.Scrolls = cfg.Animate;
+        if (cfg.Ways.Remove("OBS", out var obsWay)) cfg.Ways["Control OBS"] = obsWay; // it has a new name
         timers = new Timers(cfg);
         timers.Due += Due;
         timers.Changed += () => Refresh(view == Home && Query == "");
@@ -770,6 +771,7 @@ sealed partial class Launcher : Window
         }
         else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) GoBack();
         else if (e.Key == Key.Down && BarOnly) { expanded = true; Render(true); }
+        else if (foot < 0 && e.Key is Key.Left or Key.Right && Keyboard.Modifiers == ModifierKeys.None && box.Text == "" && cur?.Item.Fold is { } opened) { if (opened != (e.Key == Key.Right)) cur.Item.Run!(); }
         else if (foot >= 0 && e.Key is Key.Left or Key.Right) FootPick((foot + (e.Key == Key.Right ? 1 : feet.Length - 1)) % feet.Length);
         else if (foot >= 0 && e.Key == Key.Enter) { if (!e.IsRepeat) { footFrom = foot; feet[foot].run(); } }
         else if (foot >= 0 && e.Key is Key.Down or Key.Up) { if (rows.Count > 0) Pick(e.Key == Key.Down ? 0 : rows.Count - 1); }
@@ -1672,6 +1674,7 @@ sealed partial class Launcher : Window
         res.AddRange(WithTaken(text));
         var scored = new List<(int score, Item item)>();
         var shown = new HashSet<IntPtr>();
+        var under = new List<(Item item, AppEntry app)>(); // what Winnow can do with an app, right below it
         foreach (var a in apps)
         {
             int s = Search.Score(a.Name, q);
@@ -1681,6 +1684,7 @@ sealed partial class Launcher : Window
             var mine = windows.Where(w => !shown.Contains(w.Handle) && OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).Take(4).ToList();
             foreach (var w in mine) { shown.Add(w.Handle); scored.Add((s, WindowItem(w, a))); }
             if (mine.Count == 0) scored.Add((s, AppItem(a)));
+            if (q.Length > 1 && !seeking) foreach (var c in CansOf(a)) { var i = CanItem(c, a); under.Add((i, a)); scored.Add((s - 1, i)); }
         }
         int Words(string name, string words) => Search.Words(name, words, q);
         // Your own folders, without waiting for the file search.
@@ -1738,7 +1742,7 @@ sealed partial class Launcher : Window
         if (Words(AllCommands, "help how what can guide tips actions features list tour welcome learn") is > 0 and var tp) scored.Add((tp + 60 + ours, Page(AllCommands, Glyphs.Bulb, "What Winnow can do")));
         if (q.Length > 2 && Words(RulesPage, "rules automations automatic triggers whenever") is > 0 and var ru) scored.Add((ru + 60, Page(RulesPage, Glyphs.Spark, cfg.Rules.Count > 0 ? cfg.Rules.Count.ToString() : "")));
         if (q.Length > 2 && Words(OverlayPage, "fps counter frame rate monitor monitoring hud osd rivatuner afterburner stats in games gaming") is > 0 and var ov) scored.Add((ov + 60 + ours, OverlayRow()));
-        if (q.Length > 2 && Words(ExtensionsPage, "extras extension extensions app apps integrations plugins connect works with optional add rivatuner rtss") is > 0 and var ex) scored.Add((ex + 40, ExtensionsRow()));
+        if (q.Length > 2 && Words(ExtensionsPage, "extras optional add") is > 0 and var ex) scored.Add((ex + 40, ExtensionsRow()));
         if (q.Length > 2 && (Feeds.Read(q) == null || !q.Contains(' ')) && Words(Headlines, "headlines stories latest today rss feeds articles") is > 0 and var hl) scored.Add((hl + 80 + ours, NewsRow()));
         if (q.Length > 2 && Words(Sources, "rss feed feeds headlines add site choose") is > 0 and var so2) scored.Add((so2 + 20, Page(Sources, Glyphs.Rows, "")));
         if (q.Length > 5 && Search.Score(AddFeed, q) is > 0 and var af) scored.Add((af, new() { Key = AddFeed, Title = AddFeed, Glyph = Glyphs.Plus, Right = "Any site or blog with a feed", Verb = "Add", Run = () => { Go(AddFeed); return false; } }));
@@ -1746,7 +1750,7 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && Words(BrainPage, "model download local llm qwen phi private offline chat") is > 0 and var br) scored.Add((br + 30, BrainRow()));
         if (q.Length > 2 && Words(BackupPage, "backup settings export import another new pc computer setup reinstall sync") is > 0 and var bk) scored.Add((bk + 60 + ours, Page(BackupPage, Glyphs.Disk, "Your setup in one file")));
         if (q.Length > 2 && Words("Take the tour", "welcome opening intro") is > 0 and var tr) scored.Add((tr + 50, TourRow()));
-        if (q.Length > 2 && Words(CommandTable, "hotkeys keyboard keys shortcut") is > 0 and var kp) scored.Add((kp + 70 + ours, Page(CommandTable, Glyphs.Keys, "Short names and keys")));
+        if (q.Length > 2 && Words(CommandTable, "hotkeys keyboard keys shortcut extension extensions apps integrations plugins connect works with") is > 0 and var kp) scored.Add((kp + 70 + ours, Page(CommandTable, Glyphs.Keys, "Short names and keys")));
         if (Words(Links, "own custom shortcuts links quicklinks keywords websites site searches sites scripts aliases") is > 0 and var lk) scored.Add((lk + 40 + ours, Page(Links, Glyphs.Link, "")));
         if (q.Length > 2 && Words(AddLink, "new create make custom shortcut script alias link site") is > 0 and var ad) scored.Add((ad + 20, AddRow()));
         if (Uses("scenes")) foreach (var s in cfg.Scenes)
@@ -1785,7 +1789,8 @@ sealed partial class Launcher : Window
             var there = scored.Where(x => x.item.Title == c.Title && (x.item.Key == c.Page || x.item.Key == c.Does)).ToList();
             if (WayOf(c)?.Hidden == true) { scored.RemoveAll(there.Contains); continue; }
             if (there.Count > 0) { foreach (var x in there) Belongs(x.item); continue; }
-            if (res.Any(r => r.CanOf == c)) continue;
+            if (res.Any(r => r.CanOf == c) || under.Any(u => u.item.CanOf == c)) continue;
+            if (ExtensionOf(c) is { } needs && needs.Id is not ("claude" or "rtss") && !Has(needs)) continue;
             if (Search.Score(c.Title, q) is > 0 and var cs) scored.Add((cs + 60 + (Uses(c.Extra) ? ours : -400), CanItem(c)));
         }
 
@@ -1837,6 +1842,14 @@ sealed partial class Launcher : Window
         var found = filesFor == q ? files : filesFor != "" && q.StartsWith(filesFor) ? files.Where(f => f.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList() : [];
         var best = scored.OrderByDescending(x => x.score).Select(x => x.item).ToList();
         best = best.Where((b, n) => b.Key == "" || best.FindIndex(o => o.Key == b.Key && o.Title == b.Title) == n).ToList(); // a page can be found as a page and as a setting
+        // Whatever moved the app up, like picking it often, its commands stay right below it.
+        foreach (var (it, a) in under)
+        {
+            if (!best.Remove(it)) continue;
+            int last1 = best.FindLastIndex(b => b.AppId == a.Id && b.CanOf == null || b.AppOf?.Invoke()?.Id == a.Id);
+            while (last1 + 1 < best.Count && last1 >= 0 && under.Any(u => u.app == a && u.item == best[last1 + 1])) last1++;
+            best.Insert(last1 + 1, it);
+        }
         // What Winnow can do itself always comes before Windows' settings with the same name, also when you pick those more often.
         string? theirs = apps.FirstOrDefault(a => a.Name == Options)?.Id;
         bool Theirs(Item b) => b.Right == "Windows settings" || theirs != null && (b.AppId == theirs || b.Learn == theirs);
@@ -1860,8 +1873,8 @@ sealed partial class Launcher : Window
         var after = settings.Concat(windowsOwn).Take(settingsLead ? settings.Count > 0 ? 4 : 3 : best.Count + res.Count == 0 ? 5 : 2).ToList();
         if (settingsLead) { best.InsertRange(0, after); after.Clear(); }
         // "settings" is about Winnow's own first, also while a window of Windows' settings is open.
-        if (best.FirstOrDefault(b => b.Key == Options && b.Learn == Options) is { } home && best.FindIndex(b => Theirs(b) || b.Key.StartsWith("s:")) is >= 0 and var under && under < best.IndexOf(home)) { best.Remove(home); best.Insert(under, home); }
-        foreach (var b in best) if (b.Right == Options && Theirs(b)) b.Right = "Windows settings";
+        if (best.FirstOrDefault(b => b.Key == Options && b.Learn == Options) is { } home && best.FindIndex(b => Theirs(b) || b.Key.StartsWith("s:")) is >= 0 and var theirRow && theirRow < best.IndexOf(home)) { best.Remove(home); best.Insert(theirRow, home); }
+        foreach (var b in best.Concat(after)) if (b.Right == Options && Theirs(b)) b.Right = "Windows settings";
         found = found.Where(f => best.All(b => b.Key != f.Path)).ToList();
         if (!seeking && res.Count + best.Count + after.Count + found.Count == 0) missed = asked.Trim();
         if (!seeking && res.Count + best.Count + after.Count + found.Count == 0 && q switch { "reopen" => "Nothing to reopen yet", "eject" => "There's no drive to unplug", "cancel" or "stop" => "Nothing to cancel", _ => null } is { } none) { best.Add(new() { Key = "none", Title = none, Glyph = q == "eject" ? Glyphs.Drive : Glyphs.Again, Verb = "" }); missed = ""; }
@@ -2019,6 +2032,14 @@ sealed partial class Launcher : Window
             DockPanel.SetDock(tickBox, Dock.Left);
             line.Children.Add(tickBox);
         }
+        if (item.Fold is { } unfold)
+        {
+            var turn = Draw(unfold ? Glyphs.More : "M9 6l6 6-6 6", 13, "Mut");
+            (turn.Margin, turn.VerticalAlignment) = (new Thickness(-3, 0, 9, 0), VerticalAlignment.Center);
+            DockPanel.SetDock(turn, Dock.Left);
+            line.Children.Add(turn);
+        }
+        if (item.Inset) ((FrameworkElement)icon).Margin = new Thickness(19, 0, 0, 0);
         line.Children.Add(icon);
         if (item.Sides is { } sides)
         {
@@ -2103,7 +2124,7 @@ sealed partial class Launcher : Window
         if (item.Wraps) line.Margin = new Thickness(0, 11, 0, 11);
         double tall = item.Big ? BigHeight : under != "" ? 52 : Config.RowHeight;
         var press = new Button { Style = Res("Row"), Height = item.Wraps ? double.NaN : tall, MinHeight = tall, HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = line };
-        string spokenAs = string.Join(", ", new[] { item.Title, item.By, item.Battery is { } left ? left + "% battery" : "", item.Level is { } at ? at + "%" : "", item.Right, item.Switch is { } sets ? sets ? "on" : "off" : "", item.Tick ? "selected" : "", item.Check is { } ck ? ck ? "included" : "left out" : "", item.Chips ? string.Join(", ", item.SceneOf!.Parts().Select(p => p.text)) : "" }.Where(s => s != ""));
+        string spokenAs = string.Join(", ", new[] { item.Title, item.By, item.Battery is { } left ? left + "% battery" : "", item.Level is { } at ? at + "%" : "", item.Right, item.Switch is { } sets ? sets ? "on" : "off" : "", item.Tick ? "selected" : "", item.Fold is { } f0 ? f0 ? "open" : "closed" : "", item.Check is { } ck ? ck ? "included" : "left out" : "", item.Chips ? string.Join(", ", item.SceneOf!.Parts().Select(p => p.text)) : "" }.Where(s => s != ""));
         AutomationProperties.SetName(press, spokenAs);
         var whole = new DockPanel();
         // The fill alone is faint by design, so a small bar at the edge makes the selected row plain to see.

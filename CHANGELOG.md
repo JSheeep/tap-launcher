@@ -7,6 +7,10 @@ Newest first. Winnow shows this too: type `what's new`.
 
 - Winnow's own settings come first again, also while a Windows settings window is open: `settings`
 - Choose how many files show up in the results, from none to more: `files in results`
+- Typing an app's name opens the app. What Winnow can do with it is a command right below: `spotify`
+- New commands for that: Search Spotify, Search Steam, Add task, Add event, Go to folder and Search in your browser
+- Commands in Settings are under headings that open and close, with one for each of your apps
+- RivaTuner and OBS moved there from Extras
 
 ## 0.58.0 (Jan 1, 2027)
 

@@ -2,7 +2,7 @@
 
 Everything Winnow does, in detail. New here? Start with the [README](../README.md). Looking for one thing? See [every command](commands.md).
 
-**On this page:** [Keys](#keys) · [All commands](#all-commands) · [Your own commands](#your-own-commands) · [Type these](#type-these) · [Inside an app](#inside-an-app) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [System](#system) · [Notes](#notes) · [Weather](#weather) · [Clipboard](#clipboard) · [Snippets](#snippets) · [Window layouts](#window-layouts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Back up and restore](#back-up-and-restore) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
+**On this page:** [Keys](#keys) · [All commands](#all-commands) · [Your own commands](#your-own-commands) · [Type these](#type-these) · [Commands for your apps](#commands-for-your-apps) · [Capture](#capture) · [Translate](#translate) · [When something happens](#when-something-happens) · [System](#system) · [Notes](#notes) · [Weather](#weather) · [Clipboard](#clipboard) · [Snippets](#snippets) · [Window layouts](#window-layouts) · [Scenes](#scenes) · [The bar](#the-bar) · [Without a taskbar](#without-a-taskbar) · [The Start button](#the-start-button) · [Back up and restore](#back-up-and-restore) · [Updates](#updates) · [Good to know](#good-to-know) · [Build](#build)
 
 ## Keys
 
@@ -10,7 +10,7 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 |---|---|
 | Win | Open and close |
 | Type | Search apps, Steam games, open windows, files, settings and commands |
-| Tab | Go inside the selected app or command, when the footer offers it. Swap the two sides of a conversion. In Settings, go to the next group |
+| Tab | Go to the selected command and type what it asks for, when the footer offers it. Swap the two sides of a conversion. In Settings, go to the next group |
 | Enter | Open. On the music row, bring up the app that's playing |
 | Space | Play or pause, on the music row |
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
@@ -44,7 +44,7 @@ Press Ctrl+K on a command to give it a **shortcut** that works anywhere, or a **
 
 All of them are in one table in Settings, under **Commands**, with their short names, shortcuts and a switch for the results. Click one to change it. A shortcut that's used twice, or that another app already has, is orange.
 
-**Pin** in that same menu puts a command next to your pinned apps.
+Every heading there opens and closes, and each of your apps has one. **Pin** in that same menu puts a command next to your pinned apps.
 
 ## Settings
 
@@ -123,33 +123,29 @@ Type a question, or anything Winnow can't find, and it offers to search the web,
 
 You choose which ones, and their order: type `search elsewhere`, or in Settings go to **Search**, then **Search elsewhere**. That's also where you choose between Google, DuckDuckGo and others. Turn on what you want and drag it into place, or use Ctrl+Up and Ctrl+Down. There's also Perplexity, Grok, Google AI Mode, Gemini, Copilot, Todoist if you've connected it, and all of your **Site searches**, so any site with a search works. Gemini and Copilot don't take a question from a link: Winnow copies it and opens them, and you paste it.
 
-## Inside an app
+## Commands for your apps
 
-Type a few letters of an app and press Tab. Its name moves into the search box, and what you type next is for that app. Backspace takes you out again.
+Type an app's name and Enter opens it. What Winnow can do with it is right below: `spotify` gives you Spotify, and under it **Search Spotify**.
 
-| App | What you can do |
-|---|---|
-| Claude | Start a chat or a Code session with what you typed |
-| Spotify | Search it, or play, pause and skip |
-| Todoist | Add a task. Dates, `#projects` and `p1` work. It asks for your API key once |
-| Fantastical | Add an event in plain words. Winnow opens Fantastical and types it for you to check |
-| Steam | Start a game, search the store, open your library or downloads |
-| File Explorer | Go to a folder or search files |
-| Browsers | Search, go to an address, or do either in a private window |
+| App | Command | What it does |
+|---|---|---|
+| Claude | Ask Claude | Starts a chat or a Code session with what you typed |
+| Spotify | Search Spotify | Searches it, or plays, pauses and skips |
+| Steam | Search Steam | Starts a game, searches the store, opens your library or downloads |
+| RivaTuner | Frame cap | Holds your game to a frame rate |
+| OBS | Control OBS | Records, switches scenes, saves a replay |
+| Todoist | Add task | Dates, `#projects` and `p1` work. It asks for your API key once |
+| Fantastical | Add event | Winnow opens Fantastical and types it for you to check |
+| File Explorer | Go to folder | Goes to a folder or searches files |
+| Browsers | Search in your browser | Searches, goes to an address, or does either in a private window |
 
-It also works without Tab: `claude plan my week`, `spotify tinashe`, `todo call the dentist tomorrow`, `event lunch Friday 1pm`.
+You can say it in one go too: `claude plan my week`, `spotify tinashe`, `todo call the dentist tomorrow`, `event lunch Friday 1pm`.
+
+They're in Settings under **Commands**, each app under its own heading. Open a heading with Enter or Right. There you give a command a shortcut or a short name, or turn off the whole app. **RivaTuner** and **OBS** are off until you turn them on, also when you have them. Type something for one, like `cap 60`, and Winnow offers to.
 
 **Site searches** do the same for websites: `yt`, `maps`, `amz`, `reddit`, `gh` and `wiki`, as in `yt lofi beats`. You can add [your own](#your-own-commands).
 
-### Extras
-
-Winnow starts with the basics. Everything that's more than that is on one page: type `extras`, or go to **Extras** in Settings.
-
-- **News**, **AI on this PC** and **Game overlay** stay off until you choose sites, download a model or switch it on.
-- **RivaTuner** and **OBS** are off until you turn them on, also when you have them. Type something for one, like `cap 60`, and Winnow offers to.
-- **Claude, Spotify, Steam, Todoist, Fantastical, File Explorer and your browsers** work when you have them. You can turn each one off.
-
-If you had any of these in use before, nothing changes.
+### RivaTuner and OBS
 
 **RivaTuner Statistics Server** holds games to a frame rate. It comes with MSI Afterburner.
 
@@ -179,6 +175,10 @@ RivaTuner keeps its settings where only administrators can write. So the first t
 | `go live`, `end the stream` | Going live asks once more |
 
 Turn on OBS's own remote control once: in OBS, **Tools**, **WebSocket Server Settings**, **Enable WebSocket server**. Winnow reads its password from OBS's settings on this PC, so there's nothing to copy. Make a command of any of these and give it a shortcut, and it works during a game.
+
+### Extras
+
+Winnow starts with the basics. What's more than that is on one page: type `extras`, or go to **Extras** in Settings. **News**, **AI on this PC**, **Game overlay** and **Scenes** stay off until you choose sites, download a model or switch them on.
 
 ### Game overlay
 

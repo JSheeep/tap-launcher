@@ -12,6 +12,8 @@ sealed class Item
     public string Key = "";       // keeps the selection on the same row when the list refreshes
     public string By = "";        // quiet text after the title
     public string Note = "";      // or under it, in settings
+    public bool? Fold;            // a heading that opens and closes what's under it, and whether it's open
+    public bool Inset;            // under one of those
     public Line? Cells;           // the columns of a command, in the table of them
     public string Right = "";     // quiet text at the right edge
     public bool Wraps;            // the title takes as many lines as it needs, up to eight

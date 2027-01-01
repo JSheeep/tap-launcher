@@ -37,7 +37,7 @@ It works with fixed rules on your PC, not with AI, so it's instant and nothing y
 <p><img width="49%" src="assets/commands.png" alt="The list of all commands, grouped by topic, each with an example">
 <img width="49%" src="assets/details.png" alt="The details of the weather command: what it does, five ways to ask it, and what to know"></p>
 
-Type `?` to see everything Winnow can do. Press Tab on a command for what it does and other ways to say it. [The same list is here](docs/commands.md).
+Type `?` to see everything Winnow can do. Press Ctrl+K on a command, then About this command, for other ways to say it. [The same list is here](docs/commands.md).
 
 **Make your own, too.** Give a link, a file, a script or a sentence a name, then type that name to run it.
 
@@ -55,7 +55,7 @@ Pinned and open apps, tray icons, music controls and the time, in a bar that's o
 - **Screenshots,** screen recordings, text from any picture, and a color picker
 - **Emoji and symbols,** pasted where you were typing
 - **Translation** in 12 languages, on your PC
-- **Inside your apps:** press Tab on Claude, Spotify, Todoist or your browser and keep typing
+- **Commands for your apps:** search Spotify, ask Claude or add a Todoist task from right below the app
 
 ## Install
 
@@ -69,7 +69,7 @@ Windows may warn that it doesn't recognize the app, because the installer isn't 
 |---|---|
 | Win | Opens Winnow. Press it again to close |
 | Down | Everything open and pinned |
-| Tab | Goes inside an app, or shows a command's details |
+| Tab | Goes to a command, to type what it asks for |
 | Ctrl+K | More for the selected row |
 | Alt+Shift+1 | Screenshot, text from the screen, or a recording |
 | Alt+Shift+4 | Does something with the text you've selected |
