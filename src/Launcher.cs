@@ -1796,7 +1796,7 @@ sealed partial class Launcher : Window
 
         // Then by what people call it otherwise: "remind" is a timer. Only when its name isn't what's typed already.
         if (q.Length > 2 && !seeking && said.Count + daily.Count + res.Count == 0 && !scored.Any(x => x.item.CanOf != null && Search.Score(x.item.Title, q) >= 700))
-            foreach (var c in Catalog.Find(asked, 2).Where(c => Shows(c) && scored.All(x => x.item.Title != c.Title))) scored.Add((380, CanItem(c)));
+            foreach (var c in Catalog.Find(asked, 2).Where(c => Shows(c) && scored.All(x => x.item.Title != c.Title && (x.item.Right == "" || x.item.Right != c.Group)))) scored.Add((380, CanItem(c)));
 
         // "spotify" is about the app, not about whether music shows.
         if (!scored.Any(x => x.score >= 300)) sets.AddRange(aside);

@@ -180,6 +180,8 @@ sealed partial class Launcher
             if (found) { ToGroup(CommandTable); if (rows.FindIndex(r => r.Item.Key == "fold:" + name) is >= 0 and var at) Pick(at); return; }
             moved = true;
             Render(false);
+            // What came out at the bottom of the page should be seen as well.
+            if (!open && selected + 1 < rows.Count) { UpdateLayout(); rows[Math.Min(rows.Count - 1, selected + Math.Min(count, 4))].Box.BringIntoView(); }
         }
         void Flip() { if (on) cfg.ExtensionsOff.Add(x!.Id); else cfg.ExtensionsOff.Remove(x!.Id); cfg.Save(); moved = true; Render(false); }
         return new()
