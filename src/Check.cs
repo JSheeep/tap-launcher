@@ -280,6 +280,12 @@ static class Check
         string lost = string.Join(", ", Dates.Places.Where(p => Dates.Elsewhere("time in " + p, noon, east) == null));
         Say("time zones", lost == "" && Dates.Elsewhere("3pm pst in est", noon, east)?.answer == "6:00 PM", lost == "" ? "all places known" : "unknown: " + lost);
         try { Tones(folder, Say); } catch (Exception ex) { Say("app icons in one color", false, ex.Message); }
+        {
+            // These write to the real places, so what's there is put back afterwards.
+            var mine = new[] { "notes.txt", "notes deleted.txt", "screenshots.dat" }.Select(f => System.IO.Path.Combine(Config.Folder, f)).ToDictionary(f => f, f => File.Exists(f) ? File.ReadAllBytes(f) : null);
+            try { Newer(folder, Say); } catch (Exception ex) { Say("notes, sun and screenshots", false, ex.ToString()); }
+            finally { foreach (var (f, was) in mine) if (was != null) File.WriteAllBytes(f, was); else File.Delete(f); }
+        }
         try { Everyday(folder, Say); } catch (Exception ex) { Say("everyday things", false, ex.Message); }
         // Not a reason to stop: the build's Windows may not have search turned on.
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -359,6 +365,90 @@ static class Check
         string got = "";
         foreach (var (tone, _) in rows) foreach (var icon in new[] { white, black, round }) got += Pixels(tone.Paint(icon)).Count(p => p.a > 200) > 13000 ? "tile " : "plain ";
         say("app icons in one color", got == string.Concat(System.Linq.Enumerable.Repeat("tile tile plain ", 4)), got);
+    }
+
+    /// Notes of several lines, sunset, paste in order, pages that are open already and the words in screenshots.
+    static void Newer(string folder, Action<string, bool, string> say)
+    {
+        string file = Notes.FilePath, gone = System.IO.Path.Combine(Config.Folder, "notes deleted.txt");
+        File.Delete(file); File.Delete(gone);
+        Directory.CreateDirectory(Config.Folder);
+        File.WriteAllText(file, "by hand, without a date\r\n\r\n[x] 2026-12-01 09:00  done one\r\n[ ] 2026-12-02 09:00  title\r\n    second\r\n\r\n      third, further in\r\nanother by hand");
+        var all = Notes.All();
+        say("notes as they are", all.Count == 4 && all[0].Text == "another by hand" && all[1] is { Title: "title", Rest: "second\n\n  third, further in" } && all[3] is { Done: true, Text: "done one" }, string.Join(" / ", all.Select(n => n.Text.Replace("\n", "|"))));
+        Notes.Add("  Order   list \r\n- tape\r\n\r\n\t- gel  \r\n");
+        var list = Notes.All()[0];
+        Notes.Change(list, list with { Pin = true });
+        Notes.Add("later");
+        var top = Notes.All()[0];
+        say("a note of several lines", list.Text == "Order list\n- tape\n\n  - gel" && top == list with { Pin = true }, File.ReadAllText(file).ReplaceLineEndings("|"));
+        say("the rest stays as it was", File.ReadAllText(file).StartsWith("by hand, without a date\r\n\r\n[x] 2026-12-01 09:00  done one\r\n[ ] 2026-12-02 09:00  title\r\n    second\r\n\r\n      third, further in\r\nanother by hand\r\n[*] "), "");
+        Notes.Delete(top);
+        bool away = Notes.All().All(n => n.Title != "Order list") && Notes.Gone() is [var (was, _)] && was == top;
+        Notes.PutBack(top);
+        bool back = Notes.All()[0] == top && Notes.Gone().Count == 0;
+        File.WriteAllText(gone, $"Deleted {DateTime.Now.AddDays(-31):yyyy-MM-dd HH:mm}\r\n[ ] old\r\nDeleted {DateTime.Now.AddDays(-2):yyyy-MM-dd HH:mm}\r\n[ ] newer\r\n    more\r\n");
+        Notes.Tidy();
+        say("deleted notes", away && back && Notes.Gone() is [var (left, _)] && left.Text == "newer\nmore" && !File.ReadAllText(gone).Contains("old"), $"away {away}, back {back}, {Notes.Gone().Count} left");
+        var made = Backup.Read(Backup.Make(new(), false, Notes.Written()))!;
+        say("notes in a backup", made.Notes!.Count == Notes.All().Count && made.Notes.Select(Notes.Read).Any(n => n == top), made.Notes.Count.ToString());
+        File.Delete(file); File.Delete(gone);
+
+        // From the usual tables: New York on Jan 1 7:20 and 16:39, London on June 21 4:43 and 21:21, Sydney on Jan 1 5:47 and 20:09.
+        foreach (var (name, zone, day, lat, lon, rise, set) in new[] { ("New York", -5, new DateTime(2027, 1, 1), 40.71, -74.01, "07:20", "16:39"), ("London", 1, new DateTime(2027, 6, 21), 51.51, -0.13, "04:43", "21:21"), ("Sydney", 11, new DateTime(2027, 1, 1), -33.87, 151.21, "05:47", "20:09") })
+        {
+            var at = Sun.Times(day, lat, lon, out _)!.Value;
+            DateTime a = at.rise.AddHours(zone), b = at.set.AddHours(zone);
+            say("sun in " + name, a.Date == day && b.Date == day && Math.Abs((a.TimeOfDay - TimeSpan.Parse(rise)).TotalMinutes) <= 2 && Math.Abs((b.TimeOfDay - TimeSpan.Parse(set)).TotalMinutes) <= 2, $"{a:HH:mm} and {b:HH:mm}");
+        }
+        say("no sunset", Sun.Times(new(2027, 6, 21), 69.65, 18.96, out bool bright) == null && bright && Sun.Times(new(2027, 12, 21), 69.65, 18.96, out bool dim) == null && !dim, "Tromso in summer and winter");
+        {
+            // By this PC's own clock: a city on its meridian, so that noon is around noon.
+            var c = new City { Name = "Here", Lat = 40, Lon = TimeZoneInfo.Local.GetUtcOffset(new DateTime(2027, 3, 10)).TotalHours * 15 };
+            var day = new DateTime(2027, 3, 10);
+            var first = Sun.Step(day.AddHours(12), true, null, default, c);                                   // turned on in daylight
+            var dusk = Sun.Step(day.AddHours(20), false, first.last, first.hold, c);                          // the sun is down
+            var hand = Sun.Step(day.AddHours(21), false, dusk.last, dusk.hold, c);                            // light again, by hand
+            var late = Sun.Step(day.AddHours(23), false, hand.last, hand.hold, c);                            // it stays
+            var next = Sun.Step(day.AddHours(44), false, late.last, late.hold, c);                            // dark the evening after
+            var slept = Sun.Step(day.AddHours(60), true, next.last, next.hold, c);                            // the PC was off at sunrise
+            say("dark at sunset", first.to == false && dusk.to == true && hand.to == null && late.to == null && next.to == true && slept.to == false, $"{first.to} {dusk.to} {hand.to} {late.to} {next.to} {slept.to}, held until {hand.hold:ddd HH:mm}");
+        }
+
+        var t = DateTime.Now;
+        var clips = new[] { ("phone", 5), ("address", 40), ("name", 95), ("old", 400) }.Select(x => new Clip { Text = x.Item1, At = t.AddSeconds(-x.Item2) });
+        say("paste in order", string.Join(" ", Launcher.Batch(clips).Select(c => c.Text)) == "name address phone" && Launcher.Batch([]).Count == 0, string.Join(" ", Launcher.Batch(clips).Select(c => c.Text)));
+
+        string wrong = "";
+        foreach (var (a, b, same) in new[] { ("https://www.example.com/", "http://example.com", true), ("https://example.com/a?x=1", "https://example.com/a?x=2", false), ("https://mail.google.com/mail/u/0/#inbox", "https://mail.google.com/mail/u/0/#inbox/abc", true), ("https://app.example.com/#/one", "https://app.example.com/#/two", false), ("https://example.com/A", "https://example.com/a", false), ("spotify:track:1", "spotify:track:1", false), ("http://localhost:3000/", "http://localhost:3001/", false) })
+            if (Launcher.SamePage(a, b) != same) wrong += $" {a} and {b}";
+        say("pages that are open already", wrong == "", wrong);
+
+        // The words, with Windows' own reader when this PC has one.
+        string dir = System.IO.Path.Combine(folder, "screenshots"), shot = System.IO.Path.Combine(dir, "Screenshot one.png");
+        Directory.CreateDirectory(dir);
+        var v = new DrawingVisual();
+        using (var d = v.RenderOpen())
+        {
+            d.DrawRectangle(Brushes.White, null, new Rect(0, 0, 900, 500));
+            d.DrawText(new FormattedText("Invoice 2041\nDue on March 3", System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 34, Brushes.Black, 1), new Point(60, 60));
+        }
+        var r = new RenderTargetBitmap(900, 500, 96, 96, PixelFormats.Pbgra32);
+        r.Render(v);
+        File.WriteAllBytes(shot, Shot.Png(r));
+        File.WriteAllText(System.IO.Path.Combine(dir, "not one.txt"), "x");
+        var (bits, w, h) = Shots.Bits(Shots.Open(shot));
+        var lines = SystemLink.ReadNow(bits, w, h);
+        say("words in a screenshot", lines == null || string.Join("|", lines).Contains("Invoice 2041"), lines == null ? "no reader on this PC" : string.Join("|", lines));
+        var pic = Shots.In(dir, dir + "\\", "").Single();
+        bool unread = Shots.Unread(pic);
+        Shots.Keep(pic, ["Invoice 2041", "Due on March 3"]);
+        Shots.Save();
+        bool secret = !System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(System.IO.Path.Combine(Config.Folder, "screenshots.dat"))).Contains("Invoice");
+        say("finding a screenshot", unread && !Shots.Unread(pic) && secret && Shots.Fits("2041 due", shot, Shots.Words(pic)) == "Invoice 2041" && Shots.Fits("one", shot, null) == "" && Shots.Fits("lemon", shot, Shots.Words(pic)) == null && Shots.Open(shot, 200).PixelWidth == 200, $"unread {unread}, encrypted {secret}");
+        bool binned = Cleaning.ToBin(shot);
+        say("to the recycle bin", binned && !File.Exists(shot), binned.ToString());
+        Shots.Forget();
     }
 
     static void Everyday(string folder, Action<string, bool, string> say)

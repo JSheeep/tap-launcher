@@ -43,9 +43,11 @@ static class Catalog
         new(Daily, "Count days", "90 days from today", "date dates until between weeks business calendar", Glyphs.Clock)
             { Ask = "A date, or like 90 days from today", Eg = ["90 days from today", "march 3", "10 business days from today"], About = "Finds a date, or how many days there are until one.", Also = ["days until march 3", "6 weeks from jan 5", "10 business days from today", "what day is july 4"], Note = "Business days skip weekends, not holidays." },
         new(Daily, "Notes", "note call the supplier back", "jot down remember write save idea memo", Glyphs.File)
-            { Page = "Notes", About = "Short notes, newest first. Type there to search them or to add one.", Also = ["notes", "what did i note about the supplier"], Note = "They're a plain text file on your PC, and stay when you shut down.", Section = "notes" },
+            { Page = "Notes", About = "Notes, newest first. Type there to search them or to add one. Shift+Enter starts a new line, and Ctrl+P keeps one on top.", Also = ["notes", "what did i note about the supplier"], Note = "They're a plain text file on your PC. Deleted ones can be put back for 30 days.", Section = "notes" },
         new(Daily, "Clipboard history", "clipboard", "look through copied paste pictures", Glyphs.Clip)
             { Page = "Clipboard history", About = "Texts and pictures you copied. Enter pastes one where you were, and Ctrl+P keeps it at the top.", Also = ["what did i copy yesterday"], Note = "Kept until Winnow quits, unless you choose longer in Settings. Password managers are left out.", Section = "clipboard" },
+        new(Daily, "Paste in order", "paste in order", "several things one after the other sequence sequential multiple next copied clipboard queue", Glyphs.Rows)
+            { Does = "order", About = "Copy a name, an address and a phone number, then press its shortcut three times to paste each in turn.", Note = "Enter sets the shortcut. Things you copied within a minute of each other belong together. It starts over after a minute, or when you copy something new.", Section = "clipboard" },
         new(Daily, "Emoji", "emoji fire", "symbol symbols smiley special character arrow degree sign", Glyphs.Smile)
             { Page = "Emoji", About = "Finds an emoji or a symbol by name. Enter puts it where you were typing.", Also = ["emoji", "degree sign", "symbol arrow"] },
         new(Daily, "Snippets", "when i type ;addr write 12 Main Street", "snippet letters turn into text shortcuts expander shortcut abbreviation template signature", Glyphs.Caret)
@@ -53,6 +55,8 @@ static class Catalog
 
         new(Capture, "Screenshot", "screenshot", "take capture snip picture printscreen prtsc", Glyphs.Camera)
             { Does = "c:Screenshot", About = "Freezes the screen, so you can click a window or drag over a part. It's copied and saved.", Note = "Press Enter for the whole screen.", Section = "capture" },
+        new(Capture, "Screenshots", "screenshots", "my pictures recordings gallery find search words text in them", Glyphs.Picture)
+            { Page = "Screenshots", About = "Your screenshots and recordings, side by side. Type part of what was on the screen to find one. Enter copies it, Ctrl+Enter copies the words in it, and you can drag it into an app.", Note = "The words are read on your PC when it isn't busy, and only once you've opened this page.", Section = "capture" },
         new(Capture, "Record screen", "record", "video capture recording clip", Glyphs.Film)
             { Does = "c:Record screen", About = "Records a window or a part of the screen as a video, with sound.", Note = "Your microphone isn't recorded.", Section = "capture" },
         new(Capture, "Select text", "select text", "from the screen ocr read copy picture image capture scan", Glyphs.Scan)
@@ -64,8 +68,8 @@ static class Catalog
             { Page = "Sound", About = "The volume of your PC and of each app, and where the sound goes. Enter switches to the speakers or headset you pick.", Also = ["volume 30", "mute", "mute discord", "spotify volume 40", "speakers", "volume 30 for an hour"], Note = "An app shows up once it has made sound. Ctrl+K gives an output a name or an icon of your own.", Section = "the-bar" },
         new(Pc, "Display", "display", "refresh rate hz brightness hdr monitor fps color screen bright dim darker", Glyphs.Screen)
             { Page = "Display", About = "Refresh rate, brightness and HDR. A new rate goes back by itself unless you choose to keep it.", Also = ["120 hz", "refresh rate", "brightness 60", "turn off hdr"], Note = "Only what your screen can do." },
-        new(Pc, "Dark mode", "dark mode on", "light theme night appearance", Glyphs.Moon)
-            { Does = "dark", About = "Turns dark mode on or off for Windows and your apps.", Also = ["dark mode off", "dark mode on every night at 8", "dark mode at 8pm"] },
+        new(Pc, "Dark mode", "dark mode on", "light theme night appearance sunset sunrise", Glyphs.Moon)
+            { Does = "dark", About = "Turns dark mode on or off for Windows and your apps.", Also = ["dark mode off", "dark mode at sunset", "dark mode at 8pm"], Note = "Dark mode at sunset goes by your weather city. Change it by hand, and it waits until the next day." },
         new(Pc, "System", "system", "busy warm cpu gpu memory ram temperature fan performance hot heat graphics card processor oven loud noisy using storage space left slow lag laggy freezing battery disk full", Glyphs.Chip)
             { Page = "System", About = "Your processor, graphics card, memory, fans and drives, and what takes the most of them. It keeps up while it's open.", Also = ["gpu temp", "cpu usage", "fan speed", "what's using my memory", "how much space is left"], Note = "The processor's temperature needs MSI Afterburner.", Section = "system" },
         new(Pc, "Devices", "devices", "battery batteries bluetooth headphones headset controller mouse keyboard connect pair", Glyphs.Devices)

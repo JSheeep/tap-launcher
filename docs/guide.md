@@ -110,6 +110,7 @@ PowerShell scripts you downloaded only run if you've unblocked them, or if they'
 
 Add a time to shut down, restart, sleep, sign out or lock: `shut down in 90 min`, `turn off my computer at 11pm`, `restart tomorrow at 7am`. Actions take one too: `pause in 30 min`, `dark mode at 8pm`.
 
+- `dark mode at sunset` turns on a setting: dark when the sun is down in your weather city, and light again at sunrise. Winnow works that out on your PC. If you switch by hand, it waits until the next day. During a full-screen game it waits until you're done.
 - `shut down when steam is done` waits for Steam's downloads. Other downloads aren't followed.
 - The countdown is in the bar. To stop it, type `cancel` or `shut down`, and pick it.
 - A minute before the PC shuts down, restarts, sleeps or signs out, a notice lets you cancel.
@@ -219,6 +220,10 @@ Press Alt+Shift+1 for a screenshot, Alt+Shift+2 to select text or Alt+Shift+3 to
 - **Record:** saved in **Videos\Screen Recordings**, or the folder you choose, as an MP4, with whatever the PC is playing unless you turn off **Record sound**. Your microphone isn't recorded. Press **Stop**, or the same shortcut again. The red line and the button aren't in the video. It records that part of the screen, so it doesn't follow a window you move.
 - **Pick color:** the pixels around the mouse are shown larger, with the color's code, like `#E8744A`. Click to copy the code.
 
+Type `screenshots` for all of them side by side, with your recordings. Type part of what was on the screen, like `invoice`, to find the picture it was in. Enter copies it, Ctrl+Enter copies the words in it, and you can drag one into an app. Ctrl+K opens it, shows its folder or moves it to the Recycle Bin.
+
+Winnow reads the words on your PC, with Windows' own reader. It starts once you've opened that page, goes on when the PC isn't busy, and never during a game. What it read is kept encrypted for your Windows account. **Find screenshots by their words** in Settings, under **Capture**, turns it off and deletes what was read. Recordings are found by their name only.
+
 To have them go somewhere else, choose **Save screenshots in** or **Save recordings in** in Settings, under **Capture**. The ones you already have stay where they are. If that folder can't be reached, like on a drive that isn't plugged in, they go to the usual place and Winnow says so.
 
 To change a shortcut, choose it in Settings under **Capture** or **Commands** and press the keys you want, or Backspace for none. If another app already has one, it says so there.
@@ -255,9 +260,11 @@ Windows doesn't know every number. The graphics card's temperature and fan come 
 
 ## Notes
 
-For the small things you'd otherwise put on a scrap of paper. Type `note` and what to remember, and press Enter. `notes` shows them all, newest first. Type there to search them, or to add another.
+For the small things you'd otherwise put on a scrap of paper. Type `note` and what to remember, and press Enter. `notes` shows them all, newest first. Type there to search them, or to add another. Shift+Enter starts a new line. The first line is the title.
 
-Enter copies one. Ctrl+K checks it off, edits it or deletes it. They're lines in a plain text file, `%APPDATA%\Winnow\notes.txt`, that you can open and change yourself. They stay when you shut down.
+Enter copies one, and Ctrl+P keeps it on top. Ctrl+K checks it off, edits it or deletes it. A deleted one waits in **Deleted notes**, at the end of the list, and can be put back for 30 days.
+
+They're in a plain text file, `%APPDATA%\Winnow\notes.txt`, that you can open and change yourself. Each note starts on a line of its own, and more lines of the same note start with four spaces. They stay when you shut down.
 
 Ask about them with `what did i note about the supplier`. That finds the notes by itself. With [an AI on this PC](#ai-on-this-pc), it can also answer from them, and shows which notes it used.
 
@@ -307,6 +314,7 @@ Type `clipboard` for the texts, pictures and files you copied. Enter pastes one 
 
 - **Only one kind:** type `links`, `emails`, `colors`, `files` or `pictures`, and more words to narrow it down
 - **More with Ctrl+K:** open a link, give something a name to find it by, edit it before pasting, or copy the text in a picture. Text is always pasted without its formatting
+- **Paste in order:** copy a name, an address and a phone number, then press one shortcut three times to paste each in turn. Type `paste in order` and press Enter to set the shortcut. Things you copied within a minute of each other belong together. It starts over after a minute, or when you copy something new
 - **Forgetting:** type `forget` there for the last 15 minutes, hour or day. What you pinned stays
 - **How long it stays:** until Winnow quits, unless you choose a day, a week or a month under **Keep what you copy**. What you pin always stays, except when that's set to **Off**.
 - **By when and where:** `what did i copy yesterday`, `what did i copy from chrome`
@@ -401,6 +409,8 @@ Text you paste into Winnow gets the same choices. Nothing goes to Claude or Goog
 From three letters on, the tabs you have open in Zen, Firefox, LibreWolf, Waterfox and Floorp are in the results too: pinned ones, Essentials, ones that aren't loaded, and ones in folders and in other Zen spaces. Search by title, by a name you gave the tab, by site or by folder. Enter goes there. For that, Winnow types the tab's address in the browser's address bar for a moment, so don't type during that second or two.
 
 Winnow gets them from the list of open tabs those browsers keep on your PC, so the browser itself doesn't notice. A new tab can take up to 15 seconds to get in that list, and tabs in private windows aren't in it. **Find tabs in Zen and Firefox** in Settings turns this off.
+
+A bookmark, or a link you added yourself, goes to its tab when that page is open already, and opens it otherwise. Ctrl+K on a bookmark has **Open in a new tab**. This works in Zen, Firefox, LibreWolf, Waterfox and Floorp.
 
 For Chrome, Edge, Brave, Vivaldi, Opera and Arc, turn on **Find tabs in Chrome and Edge**. That's off by default, because they do some extra work once another app reads their windows.
 

@@ -208,7 +208,7 @@ sealed partial class Launcher
             bool first = true;
             foreach (var n in t.From)
             {
-                yield return new() { Key = "chat:note" + n.At.Ticks + n.Text, Title = n.Text, Glyph = Glyphs.File, Right = n.At == default ? "" : Clips.Ago(n.At), Heading = first ? "From these notes" : null, Verb = "Copy", Run = () => { if (Copy(n.Text)) Say("Copied"); return false; } };
+                yield return new() { Key = "chat:note" + n.At.Ticks + n.Text, Title = Clips.Line(n.Text), Glyph = Glyphs.File, Right = n.At == default ? "" : Clips.Ago(n.At), Heading = first ? "From these notes" : null, Verb = "Copy", Run = () => { if (Copy(n.Text)) Say("Copied"); return false; } };
                 first = false;
             }
         }
@@ -275,7 +275,7 @@ sealed partial class Launcher
         bool first = true;
         foreach (var n in Notes.About(about, all).Take(5))
         {
-            yield return new() { Key = "asknote:" + n.At.Ticks + n.Text, Title = n.Text, Glyph = Glyphs.File, Right = n.At == default ? "" : Clips.Ago(n.At), Heading = first ? "From your notes" : null, Verb = "Copy", Run = () => Copy(n.Text) };
+            yield return new() { Key = "asknote:" + n.At.Ticks + n.Text, Title = Clips.Line(n.Text), Glyph = Glyphs.File, Right = n.At == default ? "" : Clips.Ago(n.At), Heading = first ? "From your notes" : null, Verb = "Copy", Run = () => Copy(n.Text) };
             first = false;
         }
         if (first && !Brain.Ready(cfg.Model)) yield return new() { Key = "asknote:none", Title = "None of your notes are about that", Glyph = Glyphs.File, Verb = "" };

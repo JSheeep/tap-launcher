@@ -158,9 +158,7 @@ sealed partial class Launcher
         switch (Own.Kind(s.Link))
         {
             case "web":
-                if (Shell.Open(s.Link.Replace("%s", Esc(typed)))) return true;
-                Say("No app opens that link");
-                return false;
+                return OpenPage(s.Link.Replace("%s", Esc(typed)));
             case "say":
                 string says = s.Link[Own.Say.Length..].Replace("%s", typed).Trim();
                 if (s.Pick != "")

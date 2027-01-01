@@ -66,11 +66,11 @@ Business days skip weekends, not holidays.
 
 ### Notes
 
-Short notes, newest first. Type there to search them or to add one.
+Notes, newest first. Type there to search them or to add one. Shift+Enter starts a new line, and Ctrl+P keeps one on top.
 
 `note call the supplier back` · `notes` · `what did i note about the supplier`
 
-They're a plain text file on your PC, and stay when you shut down. [More in the guide](guide.md#notes)
+They're a plain text file on your PC. Deleted ones can be put back for 30 days. [More in the guide](guide.md#notes)
 
 ### Clipboard history
 
@@ -79,6 +79,14 @@ Texts and pictures you copied. Enter pastes one where you were, and Ctrl+P keeps
 `clipboard` · `what did i copy yesterday`
 
 Kept until Winnow quits, unless you choose longer in Settings. Password managers are left out. [More in the guide](guide.md#clipboard)
+
+### Paste in order
+
+Copy a name, an address and a phone number, then press its shortcut three times to paste each in turn.
+
+`paste in order`
+
+Enter sets the shortcut. Things you copied within a minute of each other belong together. It starts over after a minute, or when you copy something new. [More in the guide](guide.md#clipboard)
 
 ### Emoji
 
@@ -103,6 +111,14 @@ Freezes the screen, so you can click a window or drag over a part. It's copied a
 `screenshot`
 
 Press Enter for the whole screen. [More in the guide](guide.md#capture)
+
+### Screenshots
+
+Your screenshots and recordings, side by side. Type part of what was on the screen to find one. Enter copies it, Ctrl+Enter copies the words in it, and you can drag it into an app.
+
+`screenshots`
+
+The words are read on your PC when it isn't busy, and only once you've opened this page. [More in the guide](guide.md#capture)
 
 ### Record screen
 
@@ -150,7 +166,9 @@ Only what your screen can do.
 
 Turns dark mode on or off for Windows and your apps.
 
-`dark mode on` · `dark mode off` · `dark mode on every night at 8` · `dark mode at 8pm`
+`dark mode on` · `dark mode off` · `dark mode at sunset` · `dark mode at 8pm`
+
+Dark mode at sunset goes by your weather city. Change it by hand, and it waits until the next day.
 
 ### System
 

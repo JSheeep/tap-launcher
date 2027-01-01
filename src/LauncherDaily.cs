@@ -11,7 +11,7 @@ namespace Winnow;
 /// Small things for every day: emoji, notes, bookmarks and cleaning up.
 sealed partial class Launcher
 {
-    const string Emojis = "Emoji", NotesPage = "Notes", EditNote = "Edit note", CleanUp = "Clean up";
+    const string Emojis = "Emoji", NotesPage = "Notes", EditNote = "Edit note", GoneNotes = "Deleted notes", CleanUp = "Clean up";
 
     // ---------- emoji ----------
     Item SignItem(Sign s) => new()
@@ -80,7 +80,7 @@ sealed partial class Launcher
     // ---------- notes ----------
     Note? noted; // the one being changed
 
-    Item NewNote(string text) => new() { Key = "note:new", Title = $"Save note “{Clips.Line(text)}”", Glyph = Glyphs.Plus, Verb = "Save", Run = () => { if (!Notes.Add(text)) { Say("Couldn't save it"); return false; } if (view == NotesPage) { box.Text = ""; Render(true); Say("Saved"); return false; } return true; } };
+    Item NewNote(string text) => new() { Key = "note:new", Title = $"Save note “{Clips.Line(text.Split('\n')[0])}”", Glyph = Glyphs.Plus, Verb = "Save", Run = () => { if (!Notes.Add(text)) { Say("Couldn't save it"); return false; } if (view == NotesPage) { box.Text = ""; Render(true); Say("Saved"); return false; } return true; } };
 
     IEnumerable<Item> NoteRows()
     {
@@ -89,29 +89,73 @@ sealed partial class Launcher
         bool asks = q.EndsWith('?') && all.Count > 0 && Brain.Ready(cfg.Model);
         if (asks) yield return new() { Key = "note:ask", Title = $"Ask your notes “{Short(box.Text.Trim())}”", Glyph = Glyphs.Spark, Right = OnThisPc, Verb = "Ask", Run = () => { AskNotes(box.Text.Trim(), all); return false; } };
         if (q != "") yield return NewNote(box.Text.Trim());
-        bool done = false;
+        string part = "";
+        bool pins = all.Any(n => n.Pin && !n.Done);
         foreach (var n in asks ? Notes.About(q, all) : all.Where(n => q == "" || n.Text.Contains(q, StringComparison.OrdinalIgnoreCase)))
         {
+            string mine = asks ? "" : n.Done ? "Done" : !pins ? "" : n.Pin ? "Pinned" : "Recent";
             yield return new()
             {
-                Key = "note:" + n.At.Ticks + n.Text, NoteOf = n, Title = n.Text, Glyph = n.Done ? Glyphs.Check : Glyphs.File, Heading = n.Done && !done ? "Done" : null, Right = n.At == default ? "" : Clips.Ago(n.At), Verb = "Copy",
-                Run = () => { if (Copy(n.Text)) Say("Copied"); return false; },
+                Key = "note:" + n.At.Ticks + n.Text, NoteOf = n, Title = n.Title, By = Clips.Line(n.Rest), Glyph = n.Done ? Glyphs.Check : Glyphs.File, Heading = mine != part && mine != "" ? mine : null, Right = n.At == default ? "" : Clips.Ago(n.At), Verb = "Copy",
+                Pinned = n.Pin, TogglePin = () => { Notes.Change(n, n with { Pin = !n.Pin, Done = false }); moved = true; Render(false); },
+                Run = () => { if (Copy(n.Text.ReplaceLineEndings())) Say("Copied"); return false; },
                 More =
                 [
-                    (n.Done ? "Not done" : "Check off", () => { Notes.Change(n, n with { Done = !n.Done }); Render(false); }),
-                    ("Edit", () => { noted = n; Go(EditNote); box.Text = n.Text; box.SelectAll(); }),
-                    ("Delete", () => { Notes.Change(n, null); Render(false); Say("Deleted"); }),
+                    ("Edit", () => { noted = n; Go(EditNote); box.Text = n.Text.ReplaceLineEndings(); box.CaretIndex = box.Text.Length; }),
+                    (n.Done ? "Not done" : "Check off", () => { Notes.Change(n, n with { Done = !n.Done, Pin = false }); Render(false); }),
+                    ("Delete", () => { Say(Notes.Delete(n) ? "It waits in Deleted notes" : "Couldn't delete it"); string said = notice; Render(false); Say(said); }),
                     ("Open the file", () => { if (Shell.Open(Notes.FilePath)) Dismiss(false); })
                 ]
             };
-            done |= n.Done;
+            part = mine;
         }
+        if (q == "" && Notes.Gone().Count is > 0 and var gone) yield return Page(GoneNotes, Glyphs.Trash, gone.ToString(), true);
+    }
+
+    IEnumerable<Item> GoneRows()
+    {
+        string q = Filter;
+        foreach (var (n, at) in Notes.Gone().Where(g => g.n.Text.Contains(q, StringComparison.OrdinalIgnoreCase)))
+            yield return new()
+            {
+                Key = "gonenote:" + n.At.Ticks + n.Text, NoteOf = n, Title = n.Title, By = Clips.Line(n.Rest), Glyph = Glyphs.File, Right = Math.Max(1, Notes.Waits - (int)(DateTime.Now - at).TotalDays) is var left && left == 1 ? "1 day left" : left + " days left", Verb = "Put back",
+                Run = () => { bool ok = Notes.PutBack(n); Render(false); Say(ok ? "It's back in your notes" : "Couldn't put it back"); return false; },
+                More = [("Copy", () => { if (Copy(n.Text.ReplaceLineEndings())) Say("Copied"); }), ("Delete for good", () => { Notes.ForGood(n); Render(false); Say("Deleted for good"); })]
+            };
     }
 
     IEnumerable<Item> NoteDraft()
     {
         string t = box.Text.Trim();
-        yield return new() { Key = "note:save", Title = t == "" ? "Type what it should say" : $"Save “{Clips.Line(t)}”", Glyph = Glyphs.Check, Verb = t == "" ? "" : "Save", Run = t == "" ? null : () => { if (noted is { } n) Notes.Change(n, n with { Text = t }); Go(NotesPage); return false; } };
+        yield return new() { Key = "note:save", Title = t == "" ? "Type what it should say" : $"Save “{Clips.Line(t.Split('\n')[0])}”", Glyph = Glyphs.Check, Verb = t == "" ? "" : "Save", Run = t == "" ? null : () => { if (noted is { } n && !Notes.Change(n, n with { Text = t })) { Say("Couldn't save it"); return false; } Go(NotesPage); return false; } };
+    }
+
+    /// Shift+Enter starts a new line, where a note is being written. From the search it goes on to the notes.
+    bool NewLine()
+    {
+        if (view == Home && Regex.Match(box.Text, @"^note(?: to self)?:?\s+(\S.*)$", RegexOptions.IgnoreCase) is { Success: true } n) { Go(NotesPage); box.Text = n.Groups[1].Value; box.CaretIndex = box.Text.Length; }
+        if (view is not (NotesPage or EditNote) || box.Text.Trim() == "") return false;
+        int at = box.SelectionStart;
+        box.SelectedText = Environment.NewLine;
+        box.Select(at + Environment.NewLine.Length, 0);
+        return true;
+    }
+
+    bool ManyLines => view is NotesPage or EditNote && (box.Text.Contains('\n') || view == EditNote);
+
+    /// The box is as tall as what's in it, up to seven lines.
+    void GrowBox()
+    {
+        bool many = ManyLines;
+        box.AcceptsReturn = view is NotesPage or EditNote; // or what you paste would stop at the first line
+        box.TextWrapping = many ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        int lines = 1;
+        if (many) { box.UpdateLayout(); lines = Math.Clamp(box.LineCount, 1, 7); }
+        double tall = 54 + (lines - 1) * 24;
+        if (topRow.Height == tall) return;
+        topRow.Height = tall;
+        box.VerticalScrollBarVisibility = lines == 7 ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Disabled;
+        (back.VerticalAlignment, back.Margin) = lines > 1 ? (VerticalAlignment.Top, new Thickness(0, 12, 10, 0)) : (VerticalAlignment.Center, new Thickness(0, 0, 10, 0));
     }
 
     // ---------- bookmarks ----------
@@ -128,7 +172,7 @@ sealed partial class Launcher
 
     IEnumerable<(int score, Item item)> BookmarkRows(string q) => q.Length < 3 || !cfg.FindBookmarks ? [] : bookmarks
         .Select(b => (s: Math.Max(Search.Score(b.Name, q), Math.Max(Bookmarks.Site(b.Url, q), Search.Words(b.Name, b.Folder + " " + b.Host.Replace('.', ' '), q))), b)).Where(x => x.s >= 300).OrderByDescending(x => x.s).ThenBy(x => x.b.Name.Length).Take(5)
-        .Select(x => (x.s - 60, new Item { Key = "bm:" + x.b.Url, Learn = "bm:" + x.b.Url, Title = x.b.Name, By = x.b.Name == x.b.Host ? "" : x.b.Host, Right = "Bookmark", Glyph = Glyphs.Marker, Run = () => Shell.Open(x.b.Url), More = [("Copy the link", () => { if (Copy(x.b.Url)) Say("Copied"); })] }));
+        .Select(x => (x.s - 60, new Item { Key = "bm:" + x.b.Url, Learn = "bm:" + x.b.Url, Title = x.b.Name, By = x.b.Name == x.b.Host ? "" : x.b.Host, Right = "Bookmark", Glyph = Glyphs.Marker, Verb = TabOf(tabs, x.b.Url) != null ? "Go to its tab" : "Open", Run = () => OpenPage(x.b.Url), More = [("Open in a new tab", () => { if (Shell.Open(x.b.Url)) Dismiss(false); }), ("Copy the link", () => { if (Copy(x.b.Url)) Say("Copied"); })] }));
 
     // ---------- cleaning up ----------
     (long bytes, long items)? inBin;
@@ -173,6 +217,8 @@ sealed partial class Launcher
         int W(string name, string words) => q.Length < 3 ? 0 : Search.Words(name, words, q);
         if (W("Emoji", "symbols emojis smiley special characters") is > 0 and var e) { if (q.StartsWith("emo")) WarmSigns(); yield return (e + 80, Page(Emojis, Glyphs.Smile, "")); }
         if (W("Notes", "write down jot memo") is > 0 and var n) yield return (n + 60, Page(NotesPage, Glyphs.File, ""));
+        if (W("Screenshots", "pictures recordings screen find words text in them gallery") is > 0 and var sh) yield return (sh + 90, Page(ShotsPage, Glyphs.Picture, ""));
+        if (W("Deleted notes", "restore trash back") is > 0 and var g && Notes.Gone().Count > 0) yield return (g, Page(GoneNotes, Glyphs.Trash, ""));
         if (W("Clean up", "recycle bin trash empty temporary disk space free storage delete") is > 0 and var c) yield return (c + 100, Page(CleanUp, Glyphs.Trash, ""));
         if (q.Length > 2)
             foreach (var (name, run, words) in Search.Deep)

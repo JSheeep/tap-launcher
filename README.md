@@ -52,7 +52,7 @@ Pinned and open apps, tray icons, music controls and the time, in a bar that's o
 - **Scenes:** one word sets HDR, refresh rate, sound, volume and the apps you need, and puts it all back after
 - **Window layouts:** save where your windows are, and bring them all back
 - **Clipboard history, notes and snippets**
-- **Screenshots,** screen recordings, text from any picture, and a color picker
+- **Screenshots,** found by the words in them, screen recordings, text from any picture, and a color picker
 - **Emoji and symbols,** pasted where you were typing
 - **Translation** in 12 languages, on your PC
 - **Commands for your apps:** search Spotify, ask Claude or add a Todoist task from right below the app

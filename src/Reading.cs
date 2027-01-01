@@ -18,6 +18,12 @@ sealed unsafe partial class SystemLink
         done(res);
     });
 
+    /// The same, and waits for it. Not for the interface's thread.
+    public static List<string>? ReadNow(byte[] pixels, int w, int h)
+    {
+        try { return Lines(pixels, w, h); } catch (Exception ex) { Log.Write("reading text", ex); return null; }
+    }
+
     static List<string>? Lines(byte[] pixels, int w, int h)
     {
         IntPtr ocr = 0, reader = 0, buffers = 0, buffer = 0, bitmaps = 0, bitmap = 0, op = 0, result = 0, lines = 0;

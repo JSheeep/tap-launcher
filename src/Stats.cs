@@ -40,6 +40,15 @@ static unsafe class Stats
     static (long idle, long all) was;
     static IntPtr query, engines, video;
 
+    /// How busy the processor is over this long, in percent. Waits that long too.
+    public static int Cpu(int ms)
+    {
+        if (!GetSystemTimes(out long idle, out long kernel, out long user)) return 0;
+        System.Threading.Thread.Sleep(ms);
+        if (!GetSystemTimes(out long idle2, out long kernel2, out long user2) || kernel2 + user2 <= kernel + user) return 0;
+        return (int)Math.Clamp(100 - (idle2 - idle) * 100 / (kernel2 + user2 - kernel - user), 0, 100);
+    }
+
     /// Takes a few milliseconds, so not for the interface's thread. How busy it is, is since the last time.
     public static Stat Read()
     {

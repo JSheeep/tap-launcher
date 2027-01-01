@@ -3,6 +3,16 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.59.0 (Jan 1, 2027)
+
+- Your screenshots and recordings on one page. Find one by the words that were on the screen: `screenshots`
+- Enter copies a screenshot, Ctrl+Enter copies the words in it, and you can drag it into an app
+- Notes can have several lines: press Shift+Enter. The first one is the title: `notes`
+- Pin a note to the top with Ctrl+P. Deleted notes can be put back for 30 days
+- Dark mode at sunset, and light again at sunrise, where you are: `dark mode at sunset`
+- Copy a few things, then paste them one after the other with one shortcut: `paste in order`
+- A bookmark or a link of yours goes to its tab, if it's open in Zen or Firefox
+
 ## 0.58.1 (Jan 1, 2027)
 
 - Winnow's own settings come first again, also while a Windows settings window is open: `settings`

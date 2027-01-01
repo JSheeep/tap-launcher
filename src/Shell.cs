@@ -319,14 +319,17 @@ static class Shell
         return Math.Max(r - l, b - t) < px * 0.45 ? Raw(path, 48) ?? p : p;
     }
 
-    static (byte[] bits, int w, int h, bool alpha)? Raw(string path, int px)
+    /// What's in a picture or a video, small, the way a folder shows it. Nothing when Windows has none.
+    public static BitmapSource? Thumb(string path, int px) => ToImage(Raw(path, px, 8));
+
+    static (byte[] bits, int w, int h, bool alpha)? Raw(string path, int px, int flags = 4)
     {
         var iid = typeof(IImageFactory).GUID;
         if (SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out var o) != 0) return null;
         IntPtr bmp = IntPtr.Zero;
         try
         {
-            if (((IImageFactory)o).GetImage(new Size { cx = px, cy = px }, 4, out bmp) != 0) return null;
+            if (((IImageFactory)o).GetImage(new Size { cx = px, cy = px }, flags, out bmp) != 0) return null;
             GetObjectW(bmp, Marshal.SizeOf<BmpObj>(), out var info);
             int w = info.w, h = Math.Abs(info.h);
             if (w == 0 || h == 0) return null;

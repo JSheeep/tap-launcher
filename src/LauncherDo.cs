@@ -29,11 +29,11 @@ sealed partial class Launcher
     Item CanItem(Can c)
     {
         int keys = CanKeys(c);
-        bool hidden = WayOf(c)?.Hidden == true;
+        bool hidden = WayOf(c)?.Hidden == true, waits = binding == "can:" + c.Title, needs = c.Does == "order" && keys == 0; // it's nothing without one
         return new()
         {
-            Key = "can:" + c.Title, Learn = "can:" + c.Title, CanOf = c, Title = c.Title, Glyph = c.Glyph, By = WayOf(c)?.Short ?? "", Right = !Uses(c.Extra) ? "Off" : hidden ? "Hidden" : keys != 0 ? KeyName(keys) : "", Keys = !hidden && keys != 0 && Uses(c.Extra),
-            Verb = c.Does == "" ? "Open" : c.Does.StartsWith("c:") ? "Start" : "Do it", Opens = c.Does == "" && keys == 0 && !hidden, More = CanMore(c), Run = () => Do(c)
+            Key = "can:" + c.Title, Learn = "can:" + c.Title, CanOf = c, Title = c.Title, Glyph = c.Glyph, By = WayOf(c)?.Short ?? "", Right = !Uses(c.Extra) ? "Off" : hidden ? "Hidden" : waits ? "Press the keys" : keys != 0 ? KeyName(keys) : needs ? "No shortcut yet" : "", Keys = !hidden && !waits && keys != 0 && Uses(c.Extra),
+            Verb = needs ? "Set a shortcut" : c.Does == "" ? "Open" : c.Does.StartsWith("c:") ? "Start" : "Do it", Opens = c.Does == "" && keys == 0 && !hidden, More = CanMore(c), Run = () => Do(c)
         };
     }
 
@@ -78,6 +78,7 @@ sealed partial class Launcher
     /// Its keys were pressed somewhere else.
     void PressCan(Can c)
     {
+        if (c.Does == "order") { if (!open) PasteInOrder(); return; }
         if (c.Does == "say:undo" || c.Does == "dark")
         {
             if (open) { Do(c); return; }
@@ -124,6 +125,7 @@ sealed partial class Launcher
         if (c.Ask != "") { EnterGuest(AskFor(c)); return false; }
         if (c.Page == AddLink) newLink = oldWord = named = "";
         if (c.Page != "") { Go(c.Page == Headlines && cfg.Feeds.Count == 0 ? Sources : c.Page); return false; }
+        if (c.Does == "order") { if (CanKeys(c) == 0) BindCan(c); else { Dismiss(true); Motion.Soon(PasteInOrder, 140); } return false; }
         if (c.Does == "dark") { bool on = !Config.WindowsIsDark; SetDark(on); Say("Dark mode is " + (on ? "on" : "off")); return false; }
         if (c.Does == "say:undo")
         {
@@ -381,6 +383,7 @@ sealed partial class Launcher
     {
         if (i.Run == null || i.Confirm != null) return null;
         if (i.ClipOf != null && i.More?.FirstOrDefault(m => m.text is "Open the link" or "Write to them" or "Show in folder") is { text: not null } go) return (go.text, () => { go.run(); return false; });
+        if (view == ShotsPage && i.More?.FirstOrDefault(m => m.text is "Copy the words" or "Open") is { text: not null } words) return (words.text, () => { words.run(); return false; });
         if (i.FilePath is { } f) return ("Show in folder", () => { Shell.Reveal(f); return true; });
         if (i.More?.FirstOrDefault(m => m.text == "Open another") is { text: not null } more) return ("Open another", () => { more.run(); return false; });
         if (i.Verb == "Paste" && i.More?.FirstOrDefault(m => m.text == "Copy") is { text: not null } copy) return ("Copy", () => { copy.run(); return false; });

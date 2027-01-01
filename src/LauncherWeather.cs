@@ -120,6 +120,7 @@ sealed partial class Launcher
     {
         string ask = thenAsk;
         thenAsk = "";
+        FollowSun();
         if (ask == "") { Go(CityPage); Say("Saved. Type “weather” to see it"); return; }
         Go(Home);
         box.Text = ask;

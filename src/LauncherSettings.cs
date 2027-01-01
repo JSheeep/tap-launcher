@@ -18,6 +18,7 @@ sealed partial class Launcher
         ("Brave", "https://search.brave.com/search?q={0}"), ("Startpage", "https://www.startpage.com/do/search?q={0}")
     ];
 
+    const string SunSet = "Dark mode at sunset";
     const string LookPage = "Look", BarPage = "Bar", AlertsPage = "Alerts", SearchPage = "Search", CapturePage = "Capture", UpdatesPage = "Updates and backup";
     bool InSettings => view is Options or Fallbacks or Languages or RulesPage or ClipSkips or Snips or CityPage or BackupPage or OverlayPage or Sources or BrainPage;
 
@@ -29,6 +30,9 @@ sealed partial class Launcher
         void Add(Item i, string words, string note = "") { i.Note = note; res.Add((i, words, page)); }
 
         Add(Choice("Theme", Glyphs.Moon, ["Match Windows", "Light", "Dark"], Math.Max(0, Array.IndexOf(Themes, cfg.Theme)), i => { cfg.Theme = Themes[i]; ApplyTheme(); }), "appearance colors dark light");
+        var sun = Flip(SunSet, Glyphs.Sun, cfg.DarkAtSunset, SunOn);
+        sun.Right = SunSays();
+        Add(sun, "dark mode night sunrise automatic schedule evening light theme", "For Windows and your apps, and light again at sunrise");
         Add(Choice("Size", Glyphs.Letter, ["Small", "Normal", "Large"], Math.Clamp(cfg.Size, 0, 2), i => cfg.Size = i), "text font scale zoom bigger smaller");
         Add(Flip("Show music", Glyphs.Note, cfg.ShowMusic, v => cfg.ShowMusic = v), "media song playing player controls bar home list hide spotify");
 
@@ -100,6 +104,7 @@ sealed partial class Launcher
         Add(KeyRow(3, Glyphs.Caret), "capture hotkey keys selection highlight ask claude");
         Add(FolderRow(false), "folder location where path pictures screenshot capture change");
         Add(FolderRow(true), "folder location where path videos recording capture change");
+        Add(Flip("Find screenshots by their words", Glyphs.Scan, cfg.ReadShots == true, v => { cfg.ReadShots = v; if (v) { noReader = false; ReadShots(); } else System.Threading.Tasks.Task.Run(Shots.Forget); }), "ocr text search pictures read inside", "They're read on this PC, when it isn't busy");
         Add(Flip("Record sound", Glyphs.Speaker, cfg.RecordSound, v => cfg.RecordSound = v), "video recording audio");
         
         page = UpdatesPage;

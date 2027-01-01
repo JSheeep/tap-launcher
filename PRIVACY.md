@@ -6,6 +6,8 @@ Winnow has no account, no ads and no tracking. Its maker gets nothing about you 
 
 Everything Winnow keeps is in `%APPDATA%\Winnow`: your settings, commands, snippets and notes, what you pick most, and a log of errors. What you copied is only in memory, unless you choose to keep it longer or pin it. Then it's encrypted for your Windows account.
 
+Once you've opened the Screenshots page, Winnow reads the words in your screenshots on your PC, so you can find them. Those are encrypted for your Windows account too. Turn off **Find screenshots by their words** in Settings to stop that and delete them.
+
 Winnow reads your bookmarks, the open tabs in Zen and Firefox, and, if you turn that on, tabs in other browsers and your notifications. It uses them to show them to you, and never sends them anywhere.
 
 It listens to the keyboard to notice the Windows key and your own shortcuts. If you make snippets, it also keeps the last few letters you typed in memory, to spot them.

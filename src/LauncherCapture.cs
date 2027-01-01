@@ -206,7 +206,7 @@ sealed partial class Launcher
             d.SetData("PNG", new MemoryStream(x.png), false); // some apps prefer this one
             bool copied = false;
             for (int i = 0; i < 6 && !copied; i++) try { Clipboard.SetDataObject(d, true); copied = true; } catch (COMException) { Thread.Sleep(40); }
-            if (x.path != "") NewFile(x.path, "Screenshot");
+            if (x.path != "") { NewFile(x.path, "Screenshot"); Motion.Soon(ReadShots, 5000); }
             CaughtTab.Show(copied && x.path != "" ? x.elsewhere ? "Copied, and saved in Pictures: your folder can't be reached" : "Copied and saved" : copied ? "Copied, but it couldn't be saved" : x.path != "" ? "Saved, but it couldn't be copied" : "That didn't work", picture, x.path != "" ? () => Shell.Open(x.path) : null);
         });
     }
@@ -238,19 +238,8 @@ sealed partial class Launcher
     /// The lines of text in a picture, or nothing when Windows can't read this language.
     void ReadWords(BitmapSource picture, Action<List<string>?> done)
     {
-        // Small letters read better enlarged.
-        double by = Math.Clamp(1800.0 / Math.Max(picture.PixelWidth, picture.PixelHeight), 1, 2.5);
-        BitmapSource big = by > 1.1 ? new TransformedBitmap(picture, new ScaleTransform(by, by)) : picture.PixelWidth > 9000 || picture.PixelHeight > 9000 ? new TransformedBitmap(picture, new ScaleTransform(0.5, 0.5)) : picture;
-        big = new FormatConvertedBitmap(big, PixelFormats.Bgra32, null, 0);
-        int w = big.PixelWidth, h = big.PixelHeight;
-        // A bit of room around it helps with letters at the edge, and there's a smallest size it accepts.
-        const int pad = 24;
-        int fw = w + pad * 2, fh = h + pad * 2;
-        var inner = new byte[w * 4 * h];
-        big.CopyPixels(inner, w * 4, 0);
-        var all = new byte[fw * 4 * fh];
-        for (int y = 0; y < fh; y++) for (int x = 0; x < fw; x++) Buffer.BlockCopy(inner, (Math.Clamp(y - pad, 0, h - 1) * w + Math.Clamp(x - pad, 0, w - 1)) * 4, all, (y * fw + x) * 4, 4);
-        link.ReadText(all, fw, fh, lines => Dispatcher.BeginInvoke(() => done(lines)));
+        var (bits, w, h) = Shots.Bits(picture);
+        link.ReadText(bits, w, h, lines => Dispatcher.BeginInvoke(() => done(lines)));
     }
 
     void Record(Native.Rc r)
@@ -354,7 +343,12 @@ sealed partial class Launcher
     {
         string f = freshPath;
         if (!File.Exists(f)) { freshPath = ""; ShowBar(); return; }
-        barFresh.ReleaseMouseCapture();
+        if (DragFile(barFresh, f) && freshPath == f) freshPath = ""; // it got where it was going
+    }
+
+    bool DragFile(FrameworkElement from, string f)
+    {
+        from.ReleaseMouseCapture();
         carrying = true; // it's not over while this is in your hand
         // Once it leaves the bar, Winnow gets out of the way. Over an icon in the bar, that app comes forward, like with any other file.
         QueryContinueDragEventHandler go = (_, e) =>
@@ -362,10 +356,10 @@ sealed partial class Launcher
             if (e.EscapePressed) return;
             if (open && Native.GetCursorPos(out var p) && !Covers(new() { L = p.X - 12, T = p.Y - 12, R = p.X + 12, B = p.Y + 12 })) Dispatcher.BeginInvoke(() => { if (open) Dismiss(false); });
         };
-        barFresh.QueryContinueDrag += go;
-        try { if (DragDrop.DoDragDrop(barFresh, new DataObject(DataFormats.FileDrop, new[] { f }), DragDropEffects.Copy | DragDropEffects.Link) != DragDropEffects.None && freshPath == f) freshPath = ""; } // it got where it was going
-        catch (Exception ex) { Log.Write("dragging out", ex); }
-        finally { barFresh.QueryContinueDrag -= go; carrying = false; }
+        from.QueryContinueDrag += go;
+        try { return DragDrop.DoDragDrop(from, new DataObject(DataFormats.FileDrop, new[] { f }), DragDropEffects.Copy | DragDropEffects.Link) != DragDropEffects.None; }
+        catch (Exception ex) { Log.Write("dragging out", ex); return false; }
+        finally { from.QueryContinueDrag -= go; carrying = false; }
     }
 
     void WatchDownloads()

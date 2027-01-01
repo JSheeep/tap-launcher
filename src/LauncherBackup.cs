@@ -52,7 +52,7 @@ sealed partial class Launcher
         if (Ask(() => d.ShowDialog(this) == true ? d.FileName : null) is not { } to) return;
         try
         {
-            File.WriteAllText(to, Backup.Make(cfg, Config.StartsWithWindows, withNotes && File.Exists(Notes.FilePath) ? File.ReadAllLines(Notes.FilePath).Where(l => l.Trim() != "") : null));
+            File.WriteAllText(to, Backup.Make(cfg, Config.StartsWithWindows, withNotes ? Notes.Written() : null));
             Say("Saved as " + Path.GetFileName(to));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Write("backup", ex); Say("Winnow isn't allowed to save there"); }

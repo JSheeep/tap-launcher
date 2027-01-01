@@ -19,7 +19,7 @@ sealed partial class Launcher
     Border detailArea = null!;
     string detailOn = "";
 
-    bool HasDetails => view is Clipboards or NotesPage || view == Inside && guest?.Of?.Title == "Find files";
+    bool HasDetails => view is Clipboards or NotesPage or GoneNotes || view == Inside && guest?.Of?.Title == "Find files";
     bool Detailed => cfg.Details && HasDetails;
 
     Border BuildDetails()

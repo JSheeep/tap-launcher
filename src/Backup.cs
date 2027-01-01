@@ -111,8 +111,8 @@ sealed class Backup
     static void AddNotes(List<string> more)
     {
         var have = File.Exists(global::Winnow.Notes.FilePath) ? File.ReadAllLines(global::Winnow.Notes.FilePath).ToList() : [];
-        var known = have.Select(global::Winnow.Notes.Read).OfType<Note>().Select(n => n.Text).ToHashSet();
-        var add = more.Where(l => l != null).Select(l => global::Winnow.Notes.Read(l.ReplaceLineEndings(" "))).OfType<Note>().Where(n => known.Add(n.Text)).Select(global::Winnow.Notes.Line).ToList();
+        var known = global::Winnow.Notes.Blocks(have).Select(global::Winnow.Notes.Read).OfType<Note>().Select(n => n.Text).ToHashSet();
+        var add = more.Where(l => l != null).Select(l => global::Winnow.Notes.Read(l)).OfType<Note>().Where(n => known.Add(n.Text)).Select(global::Winnow.Notes.Line).ToList();
         if (add.Count > 0) File.WriteAllLines(global::Winnow.Notes.FilePath, have.Concat(add));
     }
 

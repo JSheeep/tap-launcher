@@ -74,6 +74,10 @@ sealed class Config
     public List<string> HidPopups { get; set; } = new(); // the apps whose popups Winnow turned off, to turn on again
     public int PictureKeys { get; set; }             // shortcuts that work anywhere: which of Ctrl, Alt, Shift and Win, and the key
     public int TextKeys { get; set; }
+    public bool? ReadShots { get; set; }             // the words in screenshots, to find them by. Null until you've opened that page
+    public bool DarkAtSunset { get; set; }           // and light again at sunrise, by the weather city
+    public bool? SunLast { get; set; }               // how that left it, to know when you've changed it yourself
+    public DateTime SunHold { get; set; }            // and until when it then stays like that
     public int VideoKeys { get; set; }
     public int SelectKeys { get; set; }
     public bool KeysGiven { get; set; }              // the ones it comes with have been set, so an empty one is empty on purpose

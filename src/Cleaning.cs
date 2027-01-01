@@ -22,6 +22,18 @@ static class Cleaning
     /// Without Windows' own question and progress: that was asked before this.
     public static bool EmptyBin() => SHEmptyRecycleBinW(0, null, 0x1 | 0x2 | 0x4) == 0;
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct FileOp { public IntPtr h; public uint what; public string from; public string? to; public ushort how; public int stopped; public IntPtr names; public string? title; }
+    [DllImport("shell32", CharSet = CharSet.Unicode)] static extern int SHFileOperationW(ref FileOp op);
+
+    /// One file, and only if it can come back: Windows asks when it's too large for the bin, or on a drive without one.
+    public static bool ToBin(string path)
+    {
+        var op = new FileOp { what = 3, from = path + "\0", how = 0x40 | 0x10 | 0x4 | 0x4000 };
+        int r = SHFileOperationW(ref op);
+        if (r != 0) Log.Write($"to the recycle bin: {r:x}");
+        return r == 0 && op.stopped == 0 && !File.Exists(path);
+    }
+
     /// Only ever this one folder, whatever TEMP is set to.
     static string Temp => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp");
     static readonly EnumerationOptions all = new() { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }; // a link could lead to somewhere that matters
