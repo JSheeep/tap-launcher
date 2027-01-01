@@ -53,7 +53,7 @@ PowerShell scripts you downloaded only run if you've unblocked them, or if they'
 
 ## Type these
 
-- **Timers:** `timer 10m` or just `10m tea`, `timer 1h 30m laundry`, `20 min timer`, `timer until 5pm`
+- **Timers:** `timer 10m` or just `10m tea`, `timer 1h 30m laundry`, `20 min timer`, `timer until 5pm`. When one is done it rings, and slides up at the bottom of the screen until you press **Done** or **5 more minutes**
 - **Reminders:** `remind me to stretch in 20 min`, `remind me to call mom at 5pm`, `alarm 7am`
 - **Conversions:** `180 lb in kg`, `72 f`, `5'10 in cm`
 - **Money:** `150 yuan to usd`, `€40`, `5k yen in euros`. These are reference rates from [Frankfurter](https://frankfurter.dev), so your bank or card will differ a little

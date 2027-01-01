@@ -97,7 +97,7 @@ sealed class Timers
         Changed?.Invoke();
         foreach (var t in done)
             if (t.Does == "") Notice.Show(t.Name == "" ? "Time's up" : t.Name, t.Every != "" ? First(Sayings.Often(t.Every, t.End)) : t.Name == "" ? "Your timer finished" : "Time's up",
-                t.Every == "" ? null : () => { cfg.Timers.RemoveAll(o => o.Every == t.Every && o.Name == t.Name && o.Does == ""); cfg.Save(); Changed?.Invoke(); });
+                t.Every == "" ? null : () => { cfg.Timers.RemoveAll(o => o.Every == t.Every && o.Name == t.Name && o.Does == ""); cfg.Save(); Changed?.Invoke(); }, () => Add(t.Name, TimeSpan.FromMinutes(5)));
             else if (now - t.End < TimeSpan.FromSeconds(90)) Due?.Invoke(t); // not when the PC was off or asleep then, and that's long past
     }
 
@@ -167,16 +167,16 @@ sealed class Timers
     }
 }
 
-/// A small card above the taskbar corner. It never takes focus, so it can't interrupt typing or a game.
+/// A line at the bottom of the screen with something to answer, in the same place and shape as notifications. It never takes focus, so it can't interrupt typing or a game.
 sealed class Notice : Window
 {
     static readonly List<Notice> showing = [];
     readonly DispatcherTimer beat = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
     /// A finished timer. It stays until it's dismissed, and rings once more after a minute.
-    public static void Show(string title, string text, Action? stop = null)
+    public static void Show(string title, string text, Action? stop = null, Action? later = null)
     {
-        var n = new Notice(title, text, null, stop == null ? [("Done", null)] : [("Stop these", stop), ("Done", null)]);
+        var n = new Notice(title, text, null, stop != null ? [("Stop these", stop), ("Done", null)] : later != null ? [("5 more minutes", later), ("Done", null)] : [("Done", null)]);
         n.Put();
         Ring();
         var again = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
@@ -190,7 +190,7 @@ sealed class Notice : Window
         var end = DateTime.Now.AddSeconds(seconds);
         int Left() => Math.Max(0, (int)Math.Ceiling((end - DateTime.Now).TotalSeconds));
         var n = new Notice(title, text(seconds), () => text(Left()), buttons);
-        n.beat.Tick += (_, _) => { if (Left() == 0 && showing.Contains(n)) { n.Close(); late(); } };
+        n.beat.Tick += (_, _) => { if (Left() == 0 && showing.Contains(n)) { n.Leave(); late(); } };
         n.Put();
         return n;
     }
@@ -205,7 +205,14 @@ sealed class Notice : Window
         catch (Exception ex) { Log.Write("timer sound", ex); }
     }
 
-    void Put() { showing.Add(this); Show(); Arrange(); }
+    void Put()
+    {
+        bool first = showing.Count == 0 && WantsTab.Tall == 0;
+        showing.Add(this);
+        if (first) Slide(true);
+        Show();
+        Arrange();
+    }
 
     Notice(string title, string text, Func<string>? live, (string label, Action? run)[] buttons)
     {
@@ -217,28 +224,30 @@ sealed class Notice : Window
         ShowInTaskbar = false;
         ShowActivated = false;
         Topmost = true;
-        Width = buttons.Length > 1 ? 400 : 320;
-        SizeToContent = SizeToContent.Height;
+        SizeToContent = SizeToContent.WidthAndHeight;
         FontFamily = Look.Font;
-        var a = new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
-        a.SetResourceReference(TextBlock.ForegroundProperty, "Text");
-        var b = new TextBlock { Text = text, FontSize = 13, Margin = new Thickness(0, 3, 0, 0) };
-        b.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
-        var actions = new StackPanel { Orientation = Orientation.Horizontal };
+        TextBlock Words(string t, string color, double most) { var w = new TextBlock { Text = t, FontSize = 14, MaxWidth = most, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center }; w.SetResourceReference(TextBlock.ForegroundProperty, color); return w; }
+        var bell = Launcher.Draw(Glyphs.Bell, 17, "Mut");
+        bell.VerticalAlignment = VerticalAlignment.Center;
+        var a = Words(title, "Text", 320);
+        a.FontWeight = FontWeights.SemiBold;
+        a.Margin = new Thickness(11, 0, 0, 0);
+        var b = Words(text, "Mut", 320);
+        b.Margin = new Thickness(8, 0, 14, 0);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Children = { bell, a, b } };
         foreach (var (label, run) in buttons)
         {
-            var press = new Button { Content = new TextBlock { Text = label, FontSize = 13, FontWeight = FontWeights.Medium }, Style = (System.Windows.Style)Application.Current.FindResource("Flat"), MinWidth = 64, Height = 36, Width = double.NaN, Margin = new Thickness(actions.Children.Count > 0 ? 8 : 0, 0, 0, 0) };
-            ((TextBlock)press.Content).Margin = new Thickness(12, 0, 12, 0);
+            var press = new Button { Content = new TextBlock { Text = label, FontSize = 13, FontWeight = FontWeights.Medium, Margin = new Thickness(12, 0, 12, 0) }, Style = (System.Windows.Style)Application.Current.FindResource("Flat"), MinWidth = 56, Height = 32, Width = double.NaN, Margin = new Thickness(6, 0, 0, 0) };
             AutomationProperties.SetName(press, label + ", " + title);
             press.SetResourceReference(BackgroundProperty, "Sel");
-            press.Click += (_, _) => { Close(); run?.Invoke(); };
-            actions.Children.Add(press);
+            press.Click += (_, _) => { Leave(); run?.Invoke(); };
+            row.Children.Add(press);
         }
-        DockPanel.SetDock(actions, Dock.Right);
-        var card = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(16, 13, 13, 13), Child = new DockPanel { Children = { actions, new StackPanel { Children = { a, b }, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center } } } };
+        card = new Border { BorderThickness = new Thickness(1), Padding = new Thickness(16, 7, 8, 7), HorizontalAlignment = HorizontalAlignment.Center, Child = row };
         card.SetResourceReference(Border.BackgroundProperty, "Bg");
         card.SetResourceReference(Border.BorderBrushProperty, "Edge");
         Content = card;
+        SizeChanged += (_, _) => Arrange(); // the seconds in it can make it wider
         SourceInitialized += (_, _) =>
         {
             var h = new WindowInteropHelper(this).Handle;
@@ -248,17 +257,46 @@ sealed class Notice : Window
         if (live != null) { beat.Tick += (_, _) => b.Text = live(); beat.Start(); }
     }
 
-    static void Arrange()
+    readonly Border card;
+
+    void Slide(bool up)
+    {
+        if (!SystemParameters.ClientAreaAnimation) return;
+        var way = new System.Windows.Media.TranslateTransform(0, up ? 60 : 0);
+        card.RenderTransform = way;
+        var move = new System.Windows.Media.Animation.DoubleAnimation(up ? 0 : 60, TimeSpan.FromMilliseconds(up ? 260 : 180)) { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = up ? System.Windows.Media.Animation.EasingMode.EaseOut : System.Windows.Media.Animation.EasingMode.EaseIn } };
+        if (!up) move.Completed += (_, _) => Close();
+        way.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, move);
+    }
+
+    /// Answered. Only the one at the edge slides back down: one above it would pass over the others.
+    void Leave()
+    {
+        beat.Stop();
+        bool edge = showing.IndexOf(this) == 0 && WantsTab.Tall == 0 && SystemParameters.ClientAreaAnimation;
+        showing.Remove(this);
+        IsHitTestVisible = false;
+        if (edge) Slide(false); else Close();
+        if (edge) Motion.Soon(Arrange, 190); else Arrange();
+    }
+
+    /// How much of the bottom of the screen they take, for what else shows up there.
+    public static double Tall => showing.Sum(n => n.ActualHeight + 8);
+
+    /// On top of each other, and above notifications. The lowest one is part of the edge, like those are.
+    public static void Arrange()
     {
         var area = SystemParameters.WorkArea;
-        double y = area.Bottom - 16;
+        double y = area.Bottom - (WantsTab.Tall > 0 ? WantsTab.Tall + 8 : 0);
         foreach (var n in showing)
         {
+            bool edge = y == area.Bottom;
+            n.card.CornerRadius = edge ? new CornerRadius(12, 12, 0, 0) : new CornerRadius(12);
+            n.card.BorderThickness = new Thickness(1, 1, 1, edge ? 0 : 1);
             n.UpdateLayout();
             y -= n.ActualHeight;
-            n.Left = area.Right - n.Width - 16;
-            n.Top = y;
-            y -= 10;
+            (n.Left, n.Top) = (area.Left + (area.Width - n.ActualWidth) / 2, y);
+            y -= 8;
         }
     }
 }

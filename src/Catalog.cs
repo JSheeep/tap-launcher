@@ -47,7 +47,7 @@ static class Catalog
             { About = "Switches your screen to that rate, and goes back by itself unless you choose to keep it. Brightness and HDR change right away.", Also = ["refresh rate", "brightness 60", "turn off hdr", "hdr on"], Note = "Only what your screen can do." },
 
         new(Time, "Set a timer", "10m tea", "countdown minutes alarm", Glyphs.Clock)
-            { About = "Counts down in the bar and rings when it's done.", Also = ["timer 1h 30m laundry", "20 min timer", "timer until 5pm"], Note = "Type cancel to stop one." },
+            { About = "Counts down in the bar. When it's done it rings and slides up at the bottom of the screen, where you can add 5 more minutes.", Also = ["timer 1h 30m laundry", "20 min timer", "timer until 5pm"], Note = "Type cancel to stop one." },
         new(Time, "Set a reminder", "remind me to stretch in 20 min", "reminder reminders alert remember later alarm wake clock repeat daily weekly every recurring", Glyphs.Bell)
             { About = "Shows your words again at the time you say.", Also = ["remind me to call mom at 5pm", "remind me every weekday at 9 to stretch", "alarm 7am", "reminders"], Note = "Your PC has to be on, with Winnow running." },
         new(Time, "Count days", "90 days from today", "date dates until between weeks business", Glyphs.Clock)
