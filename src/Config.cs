@@ -68,6 +68,7 @@ sealed class Config
     public bool Alerts { get; set; } = true;         // the little tab at the bottom of the screen when an app wants you
     public int News { get; set; }                    // notifications from other apps: 0 off, 1 on, 2 without what they say
     public int AlertTime { get; set; } = 6;          // seconds that notifications and apps that need you stay up. 0 is until you've looked
+    public int Snooze { get; set; } = 5;             // minutes
     public bool OwnPopups { get; set; }              // and Windows doesn't show them as well
     public List<string> HidPopups { get; set; } = new(); // the apps whose popups Winnow turned off, to turn on again
     public int PictureKeys { get; set; }             // shortcuts that work anywhere: which of Ctrl, Alt, Shift and Win, and the key
@@ -115,6 +116,10 @@ sealed class Config
         new() { Word = "amz", Name = "Amazon", Link = "https://www.amazon.com/s?k=%s" }, new() { Word = "reddit", Name = "Reddit", Link = "https://www.reddit.com/search/?q=%s" },
         new() { Word = "gh", Name = "GitHub", Link = "https://github.com/search?q=%s" }, new() { Word = "wiki", Name = "Wikipedia", Link = "https://en.wikipedia.org/w/index.php?search=%s" }
     ];
+    public Dictionary<string, Way> Ways { get; set; } = new(); // what you've set for Winnow's own commands
+    public int KeepPlace { get; set; } = 20;         // seconds in which what you clicked away from is still there. 0 is never
+    public int OpensOn { get; set; }                 // the screen with the mouse, with the window you're in, or the main one
+    public bool? UseScenes { get; set; }             // null is when there are any
     public List<Scene> Scenes { get; set; } = new();
     public string SceneOn { get; set; } = "";        // the one started last
     public Scene? SceneBack { get; set; }            // how things were before it

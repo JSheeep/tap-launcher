@@ -3,6 +3,25 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.57.0 (Jan 1, 2027)
+
+- Commands have short, plain names: Calculate, Convert, Timer, Sound, Move window. What you typed before still finds them
+- Choosing a command opens it with an empty box, and the answer shows while you type. Examples are only hints now
+- Commands come before settings in the results, and there's one row for each thing
+- Press Ctrl+K on a command for a shortcut, a short name, or to hide it from search
+- Move window works for any open app, also by typing `spotify top right`
+- Timers and reminders are one command. Canceling takes one press, says so, and Ctrl+Z brings it back
+- Finished timers share one card, and have Snooze. How long that is, is in Settings
+- The countdown is right from the moment Winnow opens
+- Volume, apps and speakers are together under Sound
+- Use my location works when Windows allows it, and names the switch that's off when it doesn't
+- Ctrl+Enter does the second thing a row can do, like paste an answer. Alt+Up brings back what you typed before
+- Click away, and what you were doing is still there for 20 seconds
+- Hold Ctrl to see the numbers of the apps in the bar
+- Choose which screen Winnow opens on
+- Scenes and window layouts are an extra now. They stay on if you use them
+- New: type `windows version`
+
 ## 0.56.0 (Dec 31, 2026)
 - Timers, reminders and warnings slide up at the bottom, in the middle
 - Not ready to stop? A finished timer offers 5 more minutes: `10m tea`

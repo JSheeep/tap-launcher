@@ -23,7 +23,7 @@ sealed partial class Launcher
         var now = DateTime.Now;
         if (Phrases.Power(text, now) is { } p)
             return p.when.Any ? null : p.what == "Lock" ? Commands().First(c => c.Title == "Lock") : Do(p.what, EntryGlyph(p.what) ?? Glyphs.Power, () => Due(new() { Name = p.what, Does = p.what, End = DateTime.Now.AddSeconds(10) })); // with a moment to say no
-        if (Phrases.Remind(text, now) != null) return Exactly(text).rows.FirstOrDefault(i => i.Run != null);
+        if (Phrases.Remind(text, now) != null) return Exactly(text).rows.FirstOrDefault(i => i.Run != null && i.CanOf == null);
         if (Regex.Match(text, @"^note(?: to self)?:?\s+(\S.*)$", RegexOptions.IgnoreCase) is { Success: true } n) return NewNote(n.Groups[1].Value);
         if (Timers.Read(Phrases.Timer(text)) is { } t && t.length > TimeSpan.Zero) return Do($"Start a timer for {Timers.Words(t.length)}", Glyphs.Clock, () => timers.Add(t.name, t.length), "Start");
         if (Asked(text).FirstOrDefault(i => i.Run != null) is { } it) return it;
@@ -115,7 +115,7 @@ sealed partial class Launcher
 
     // ---------- taking it back ----------
     /// What was done, how to undo it, and the timers it set.
-    sealed record Deed1(string Title, string Said, string? Back, List<Countdown> Set, long At);
+    sealed record Deed1(string Title, string Said, string? Back, List<Countdown> Set, long At) { public Countdown? Gone; }
     readonly List<Deed1> did = [];
     (string said, string title, long at) lastSaid;
 
@@ -131,6 +131,7 @@ sealed partial class Launcher
 
     Item? Undo(Deed1 d)
     {
+        if (d.Gone is { } gone) return new() { Key = "undo", Title = "Bring back " + (gone.Name == "" ? "the timer" : "“" + gone.Name + "”"), Right = gone.Left(), Glyph = Glyphs.Again, Verb = "Undo", Run = () => { did.Remove(d); timers.Return(gone); return true; } };
         var it = d.Back != null ? Act(d.Back) : null;
         if (it == null && d.Set.Count == 0) return null;
         return new()
@@ -162,7 +163,7 @@ sealed partial class Launcher
     }
 
     // ---------- when something happens ----------
-    const string RulesPage = "When something happens", AnyGame = "game";
+    const string RulesPage = "Automations", AnyGame = "game";
     static bool IsGame(OpenWindow w) => w.Path.Contains(@"\steamapps\common\", StringComparison.OrdinalIgnoreCase);
 
     /// The app someone means by this. Running: likelier one that's open.
@@ -334,9 +335,10 @@ sealed partial class Launcher
 
     List<Item> Arranged(string text)
     {
-        if (Sayings.Layout(text) is { } called) return [KeepLayout(called)];
+        if (Sayings.Layout(text) is { } called) return [Uses("scenes") ? KeepLayout(called) : ScenesOn()];
         if (text.Trim().Equals(WindowsBack, StringComparison.OrdinalIgnoreCase)) return Layouts.CanGoBack ? [Do("Put the windows back", Glyphs.Tiles, () => InBackground(() => { Layouts.GoBack(); return true; }, _ => { }), "Put back", () => WindowsBack)] : [];
         if (Regex.Match(text.Trim(), "^(?:(?:open|start|use|restore|go to|switch to|load|bring back|get) )?(?:the |my )?(?<n>.+?) (?:window )?layout$", RegexOptions.IgnoreCase) is { Success: true } l && cfg.Scenes.FirstOrDefault(s => s.Name.Equals(l.Groups["n"].Value, StringComparison.OrdinalIgnoreCase)) is { } scene) return [SceneItem(scene)];
+        if (Bare(text) is { } full) text = full;
         if (Sayings.Windows(text) is not { } x) return [];
         Item W(string title, Func<bool> run, string verb = "Run", string? icon = null) => new() { Key = "win:" + x.deed, Title = title, Glyph = Glyphs.Windows, IconPath = icon, Verb = verb, Run = run };
         if (x.deed == "down") { var it = W("Minimize everything", () => { Dismiss(false); InBackground(() => Others.All(false), _ => { }); return false; }, "Minimize"); it.Back = () => "restore everything"; return [it]; }
@@ -425,7 +427,7 @@ sealed partial class Launcher
             Motion.Soon(() =>
             {
                 if (filesAsked != key) return; // typed on
-                InBackground(() => Shelves.Find(ask, pictures, videos, () => filesAsked != key), f => { if (filesAsked != key) return; filesFound = f; Refresh(Query != ""); });
+                InBackground(() => Shelves.Find(ask, pictures, videos, () => filesAsked != key), f => { if (filesAsked != key) return; filesFound = f; Refresh(Live); });
             }, 180);
         }
         if (filesFound == null) return ask.Sure ? [new() { Key = "pc:files", Title = "Looking through your files", Glyph = Glyphs.File, Verb = "" }] : null;
@@ -450,6 +452,11 @@ sealed partial class Launcher
         if (sky.Count > 0) { foreach (var i in sky) yield return i; yield break; }
         var news = NewsAsked(text).Concat(BrainAsked(text)).Concat(NotesAsked(text)).ToList();
         if (news.Count > 0) { foreach (var i in news) yield return i; yield break; }
+        if (Is(@"^(?:what(?:'s|s| is) (?:my |the )?)?(?:windows|os) version$|^winver$|^(?:what|which) version of windows\b.*$|^windows build(?: number)?$"))
+        {
+            yield return Fact(WindowsVersion(), "For a bug report", Glyphs.Windows, "");
+            yield break;
+        }
         if (Sayings.Until(q, now) is { } u) yield return Fact(Timers.Words(TimeSpan.FromMinutes(Math.Max(1, Math.Ceiling(u.left.TotalMinutes)))), "Until " + Phrases.Say(u.at, now).Replace("at ", ""), Glyphs.Clock, "");
         else if (Is(@"^what(?:'s|s| is)? (?:the |today's |todays )?date(?: today| is it)?$|^what(?:'s|s| is) today$|^what day is (?:it|today)(?: today)?$|^today's date$")) yield return Fact(now.ToString("dddd, MMMM d, yyyy"), "", Glyphs.Clock, "Today");
         else if (Is(@"^what time is it(?: now)?$|^what(?:'s|s| is) the time$")) yield return Fact(now.ToShortTimeString(), "", Glyphs.Clock, "Now");
@@ -485,6 +492,13 @@ sealed partial class Launcher
         }
         else if (Is(@"^(?:what(?:'s|s| is| do i have| apps are) (?:open|running)(?: right now)?|what(?:'s| is) open)$")) yield return Page(Switcher, Glyphs.Windows, windows.Count.ToString());
         else if (Is(@"^(?:my |show (?:my )?|list (?:my )?|what(?:'s| are) my |what )?(?:timers?|reminders|alarms|upcoming reminders)(?: do i have| are set)?$") && cfg.Timers.Count > 0) foreach (var t in cfg.Timers) { var it = TimerItem(t); it.Key = "pc:" + it.Key; yield return it; }
+    }
+
+    static string WindowsVersion()
+    {
+        using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+        int build = Environment.OSVersion.Version.Build;
+        return $"Windows {(build >= 22000 ? 11 : 10)} {k?.GetValue("DisplayVersion")} ({build}{(k?.GetValue("UBR") is int u ? "." + u : "")})".Replace("  ", " ");
     }
 
     static string? Address()

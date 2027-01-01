@@ -78,6 +78,7 @@ sealed partial class Launcher
 
     // ---------- where you are ----------
     DateTime foundAt;
+    string locationOff = "";
     string hereSays = ""; // what's going on with it, on the page where you turn it on
 
     /// Where the PC is now. When that doesn't work, the last place is still a good guess.
@@ -98,8 +99,8 @@ sealed partial class Launcher
             (cfg.Follow, foundAt, hereSays) = (true, DateTime.UtcNow, "");
             cfg.Save();
         }
-        catch (UnauthorizedAccessException) { hereSays = "no"; }
-        catch (Exception ex) { Log.Write("location", ex); hereSays = "Windows couldn't find it. Type your city instead"; }
+        catch (UnauthorizedAccessException) { hereSays = "no"; locationOff = Here.Off(); }
+        catch (Exception ex) { Log.Write("location", ex); hereSays = "Windows couldn't tell. Type your city instead"; }
         finally
         {
             if (open) { Activate(); box.Focus(); }
@@ -137,10 +138,10 @@ sealed partial class Launcher
             bool finding = hereSays.StartsWith("Finding");
             yield return new()
             {
-                Key = "city:here", Title = "Use my location", By = hereSays == "no" ? "Windows isn't sharing it" : hereSays, Glyph = Glyphs.Target, Switch = cfg.Follow, Verb = cfg.Follow ? "Turn off" : "Turn on",
+                Key = "city:here", Title = "Use my location", By = hereSays == "no" ? "" : hereSays, Glyph = Glyphs.Target, Switch = cfg.Follow, Verb = cfg.Follow ? "Turn off" : "Turn on",
                 Run = finding ? null : () => { if (cfg.Follow) { cfg.Follow = false; cfg.Save(); moved = true; Render(false); } else FollowMe(); return false; }
             };
-            if (hereSays == "no") yield return new() { Key = "city:allow", Title = "Allow it in Windows", Right = "Windows settings", Glyph = Glyphs.Gear, Run = () => { hereSays = ""; return Shell.Open("ms-settings:privacy-location"); } };
+            if (hereSays == "no") yield return new() { Key = "city:allow", Title = locationOff != "" ? $"Turn on “{locationOff}”" : "Windows said no. Look at its settings", Right = "Windows settings", Glyph = Glyphs.Gear, Run = () => { hereSays = ""; return Shell.Open("ms-settings:privacy-location"); } };
             if (cfg.City is { } now)
             {
                 yield return new() { Key = "city:now", Title = now.Name, By = now.Region, Glyph = Glyphs.Check, Right = cfg.Follow ? "Where you are" : "Now", Gap = true, Verb = "" };

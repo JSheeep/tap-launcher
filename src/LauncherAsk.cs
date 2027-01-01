@@ -26,7 +26,7 @@ sealed partial class Launcher
             if (Environment.TickCount64 - spaceAt > 5000)
             {
                 spaceAt = Environment.TickCount64;
-                InBackground(() => DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => (d.VolumeLabel, d.Name, d.AvailableFreeSpace, d.TotalSize)).ToList(), s => { bool same = space?.SequenceEqual(s) == true; space = s; if (!same) Refresh(Query != ""); });
+                InBackground(() => DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => (d.VolumeLabel, d.Name, d.AvailableFreeSpace, d.TotalSize)).ToList(), s => { bool same = space?.SequenceEqual(s) == true; space = s; if (!same) Refresh(Live); });
             }
             if (space == null) { yield return Fact("Looking at your drives", "", Glyphs.Folder); yield break; }
             foreach (var d in space.Take(4))
@@ -41,7 +41,7 @@ sealed partial class Launcher
             if (Environment.TickCount64 - eatersAt > 8000)
             {
                 eatersAt = Environment.TickCount64;
-                InBackground(Eaters, s => { eaters = s; Refresh(Query != ""); });
+                InBackground(Eaters, s => { eaters = s; Refresh(Live); });
             }
             if (eaters == null) { yield return Fact("Looking at what's running", "", Glyphs.Pulse); yield break; }
             foreach (var (name, bytes) in eaters) yield return Fact($"{name} uses {Bytes(bytes)}", "Memory", Glyphs.Pulse, "Open Task Manager", () => Shell.Open("taskmgr.exe"));

@@ -10,26 +10,9 @@ namespace Winnow;
 /// Everything Winnow can do in one list, and commands of your own.
 sealed partial class Launcher
 {
-    const string AllCommands = "All commands", AboutPage = "About this command", Links = "Your commands", AddLink = "Add a command", AddWord = "Name for it", MakeCommand = "Make it a command";
+    const string AllCommands = "Commands", AboutPage = "About this command", Links = "Your commands", AddLink = "Add command", AddWord = "Name for it", MakeCommand = "Make it a command";
 
     // ---------- everything it can do ----------
-    /// Pressing it only puts the words in the box, so nothing happens before you've seen what it would do.
-    /// With the example that's most like what was typed.
-    Item CanItem(Can c, string about)
-    {
-        var words = about.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w.Length > 3).ToList();
-        string like = c.Also.Prepend(c.Try).MaxBy(t => words.Count(w => t.Contains(w, StringComparison.OrdinalIgnoreCase)))!;
-        var it = CanItem(c);
-        (it.Right, it.Run) = (like, () => { if (view != Home) Go(Home); box.Text = like; box.CaretIndex = like.Length; return false; });
-        return it;
-    }
-
-    Item CanItem(Can c) => new()
-    {
-        Key = "can:" + c.Title, CanOf = c, Title = c.Title, Glyph = c.Glyph, Right = c.Try, Verb = "Try it",
-        Run = () => { if (view != Home) Go(Home); box.Text = c.Try; box.CaretIndex = c.Try.Length; return false; }
-    };
-
     Can? about;
     string cameWith = ""; // what was typed before going there
 
@@ -69,7 +52,7 @@ sealed partial class Launcher
         if (q == "") { if (own.Count == 0) add.Heading = "Yours"; yield return add; }
         string group = "";
         int n = own.Count;
-        foreach (var c in q == "" ? Catalog.All.Where(c => Uses(c.Extra)) : Catalog.Find(q, 12))
+        foreach (var c in q == "" ? Catalog.All.Where(c => Uses(c.Extra)) : Catalog.Find(q, 12).Where(c => Uses(c.Extra)))
         {
             var i = CanItem(c);
             if (q == "" && c.Group != group) i.Heading = group = c.Group;
@@ -80,6 +63,11 @@ sealed partial class Launcher
         {
             yield return Everywhere(q, n > 0);
             yield break;
+        }
+        for (int w = 0; w < Catalog.Ways.Length; w++)
+        {
+            var (what, example, glyph) = Catalog.Ways[w];
+            yield return new() { Key = "tip:way" + w, Title = what, Glyph = glyph, Right = example, Heading = w == 0 ? "Put it together" : null, Verb = "Try it", Run = () => { Go(Home); box.Text = example; box.CaretIndex = example.Length; return false; } };
         }
         var extras = ExtensionsRow();
         extras.Heading = "More, when you want it";
@@ -130,7 +118,7 @@ sealed partial class Launcher
         var others = Page(Snips, Glyphs.Caret, Many(cfg.Snips.Count));
         others.Heading = "Also yours";
         yield return others;
-        yield return Page(Scenes, Glyphs.Layers, Many(cfg.Scenes.Count));
+        if (Uses("scenes")) yield return Page(Scenes, Glyphs.Layers, Many(cfg.Scenes.Count));
         yield return Page(RulesPage, Glyphs.Spark, Many(cfg.Rules.Count));
     }
 

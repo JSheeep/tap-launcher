@@ -47,8 +47,10 @@ sealed partial class Launcher
 
     Item TurnOn(Extension x) => new() { Key = "on:" + x.Id, Title = $"Let Winnow work with {x.Name}", By = x.About, Glyph = x.Glyph, Verb = "Turn on", Run = () => { cfg.ExtensionsOff.Remove(x.Id); cfg.Save(); Render(true); Say($"{x.Name} is on. Press Enter to do it"); return false; } };
 
+    Item ScenesOn() => new() { Key = "on:scenes", Title = "Turn on scenes and window layouts", By = "", Glyph = Glyphs.Layers, Verb = "Turn on", Run = () => { cfg.UseScenes = true; cfg.Save(); Render(true); return false; } };
+
     /// Whether you use one of the extras. The first three are off until you choose sites, get a model or switch it on.
-    bool Uses(string extra) => extra switch { "" => true, "news" => cfg.Feeds.Count > 0, "ai" => Brain.Ready(cfg.Model), "overlay" => cfg.Overlay, _ => On.Any(x => x.Id == extra) };
+    bool Uses(string extra) => extra switch { "" => true, "news" => cfg.Feeds.Count > 0, "ai" => Brain.Ready(cfg.Model), "overlay" => cfg.Overlay, "scenes" => cfg.UseScenes ?? cfg.Scenes.Count > 0, _ => On.Any(x => x.Id == extra) };
 
     IEnumerable<Item> ExtensionRows()
     {
@@ -60,6 +62,8 @@ sealed partial class Launcher
         var over = OverlayRow();
         over.By = "Frame rate and temperatures, over your game";
         foreach (var i in new[] { news, ai, over }) yield return i;
+        bool scenes = Uses("scenes");
+        yield return new() { Key = "ext:scenes", Title = "Scenes", By = "Screen, sound, apps and window layouts with one word", Glyph = Glyphs.Layers, Switch = scenes, Verb = scenes ? "Turn off" : "Turn on", More = scenes ? [("Open your scenes", () => Go(Scenes))] : null, Run = () => { cfg.UseScenes = !scenes; cfg.Save(); moved = true; Render(false); return false; } };
         bool top = true;
         foreach (var x in AllExtensions.OrderBy(x => !Has(x)))
         {
@@ -81,7 +85,7 @@ sealed partial class Launcher
         }
     }
 
-    Item ExtensionsRow() => Page(ExtensionsPage, Glyphs.Layers, "News, AI, game overlay, apps");
+    Item ExtensionsRow() => Page(ExtensionsPage, Glyphs.Layers, "News, AI, scenes, game overlay, apps");
 
     // ---------- RivaTuner ----------
     static string Exe(string path) => Path.GetFileName(path);

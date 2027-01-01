@@ -11,7 +11,7 @@ namespace Winnow;
 /// Small things for every day: emoji, notes, bookmarks and cleaning up.
 sealed partial class Launcher
 {
-    const string Emojis = "Emoji and symbols", NotesPage = "Notes", EditNote = "Edit note", CleanUp = "Clean up";
+    const string Emojis = "Emoji", NotesPage = "Notes", EditNote = "Edit note", CleanUp = "Clean up";
 
     // ---------- emoji ----------
     Item SignItem(Sign s) => new()
@@ -171,9 +171,9 @@ sealed partial class Launcher
     IEnumerable<(int score, Item item)> DailyPages(string q)
     {
         int W(string name, string words) => q.Length < 3 ? 0 : Search.Words(name, words, q);
-        if (W("Emoji and symbols", "emojis smiley special characters") is > 0 and var e) { if (q.StartsWith("emo")) WarmSigns(); yield return (e + 80, Page(Emojis, Glyphs.Smile, "")); }
-        if (W("Notes", "write down jot memo") is > 0 and var n) yield return (n + 60, Page(NotesPage, Glyphs.File, "note, then what to remember"));
-        if (W("Clean up", "recycle bin trash empty temp temporary files disk space free storage delete") is > 0 and var c) yield return (c + 100, Page(CleanUp, Glyphs.Trash, "Recycle Bin and temporary files"));
+        if (W("Emoji", "symbols emojis smiley special characters") is > 0 and var e) { if (q.StartsWith("emo")) WarmSigns(); yield return (e + 80, Page(Emojis, Glyphs.Smile, "")); }
+        if (W("Notes", "write down jot memo") is > 0 and var n) yield return (n + 60, Page(NotesPage, Glyphs.File, ""));
+        if (W("Clean up", "recycle bin trash empty temporary disk space free storage delete") is > 0 and var c) yield return (c + 100, Page(CleanUp, Glyphs.Trash, ""));
         if (q.Length > 2)
             foreach (var (name, run, words) in Search.Deep)
                 if ((q.Length > 3 || name.StartsWith(q, StringComparison.OrdinalIgnoreCase)) && Search.Words(name, words, q) is > 0 and var d && !apps.Any(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))

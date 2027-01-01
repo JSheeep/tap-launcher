@@ -28,7 +28,7 @@ sealed partial class Launcher : Window
     const int MaxRows = 8;
     const double BarStage = 620; // the window behind the bar when it opens from the middle
     const string Home = "", Sound = "Sound", Screen = "Display", Rates = "Refresh rate", Devices = "Devices", Options = "Settings",
-        AllApps = "All apps", Switcher = "Open windows", Clipboards = "Clipboard history", Rename = "Rename", PickIcon = "Choose an icon", Hidden = "Hidden apps";
+        AllApps = "All apps", Switcher = "Switch windows", Clipboards = "Clipboard history", Rename = "Rename", PickIcon = "Choose an icon", Hidden = "Hidden apps";
 
     sealed class Row
     {
@@ -163,7 +163,7 @@ sealed partial class Launcher : Window
         box.SetResourceReference(TextBoxBase.CaretBrushProperty, "Text");
         box.TextChanged += (_, _) =>
         {
-            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat)) view = Home; // elsewhere, typing searches everything
+            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName)) view = Home; // elsewhere, typing searches everything
             if (box.Text == "?" && view == Home) { Go(AllCommands); return; }
             notice = "";
             settle.Stop();
@@ -262,6 +262,7 @@ sealed partial class Launcher : Window
         BuildDropMark();
         BuildPeek();
         BuildMix();
+        PreviewKeyUp += (_, e) => { if (e.Key is Key.LeftCtrl or Key.RightCtrl) ShowNumbers(false); };
         PreviewKeyUp += (_, e) => { if (e.Key == Key.Snapshot || e.SystemKey == Key.Snapshot) Bind(e); }; // that key only shows itself when it's let go
         Content = stage;
         ApplyLayout();
@@ -296,7 +297,7 @@ sealed partial class Launcher : Window
                 }, DispatcherPriority.Input);
                 return;
             }
-            if (!menuOpen && open && !carrying) { Dismiss(false); lostAt = ClosedAt; }
+            if (!menuOpen && open && !carrying) { Keep4Later(); Dismiss(false); lostAt = ClosedAt; }
         };
         Closing += (_, e) => { e.Cancel = true; Dismiss(false); }; // Alt+F4 only hides it
         tick.Tick += (_, _) => { link.RefreshMedia(); LookAtStats(); ReadLevels(); ShowProgress(); if (BarOnly || cfg.AsTaskbar) ShowBar(); if (view == Switcher || view == Home && !BarOnly && Query == "") LoadWindows(); Hear(); };
@@ -350,7 +351,7 @@ sealed partial class Launcher : Window
         link.RefreshMedia();
     }
 
-    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat ? "" : box.Text.Trim();
+    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName ? "" : box.Text.Trim();
     string Filter => box.Text.Trim().ToLowerInvariant();
 
     /// Size, font and behavior that can change while it's running.
@@ -476,7 +477,7 @@ sealed partial class Launcher : Window
             lent = false;
             if (cfg.AsTaskbar) Taskbar.Remove(); // also after you asked to see it for a moment
             ApplyTheme();
-            if (called) Render(true);
+            if (called) Render(true); else { ShowBar(); ReadLevels(); } // a countdown went on in the meantime
             called = false;
             ShowGlow(); // the icons and lines go by the theme too, and it may have changed since
             Place();
@@ -500,6 +501,7 @@ sealed partial class Launcher : Window
             KeepUpToDate();
             Hear();
             TourOpened();
+            BackToIt();
         }
         Activate();
         Native.Focus(hwnd);
@@ -578,7 +580,7 @@ sealed partial class Launcher : Window
     void Place()
     {
         Native.GetCursorPos(out var p);
-        var mon = Native.MonitorFromPoint(p, 2);
+        var mon = cfg.OpensOn == 2 ? Native.MonitorFromPoint(new() { X = 0, Y = 0 }, 1) : cfg.OpensOn == 1 && before != IntPtr.Zero ? Display.Monitor(before) : Native.MonitorFromPoint(p, 2);
         var mi = new Native.MonitorInfo { size = Marshal.SizeOf<Native.MonitorInfo>() };
         Native.GetMonitorInfoW(mon, ref mi);
         screen = mi.monitor;
@@ -604,6 +606,7 @@ sealed partial class Launcher : Window
         Reorder.Cancel();
         LetHeldGo();
         ForgetUseful();
+        ShowNumbers(false);
         ShowTray(false, true);
         HidePeek();
         open = justUpdated = older = moreOpen = false;
@@ -720,7 +723,7 @@ sealed partial class Launcher : Window
         string from = view;
         if (view == AddApp) { BackToDraft(); return; }
         if (view == Inside) { LeaveGuest(); return; }
-        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, AddSnip or SnipWord => Snips, EditNote => NotesPage, SaveScene => Scenes, AddFeed => Sources, Sources or OverlayPage or BrainPage => ExtensionsPage, ExtensionsPage => Options, Rates => Screen, Rename or PickIcon or Hidden => Sound, _ => Home };
+        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, AddSnip or SnipWord => Snips, EditNote => NotesPage, SaveScene => Scenes, AddFeed => Sources, Sources or OverlayPage or BrainPage => ExtensionsPage, ExtensionsPage => Options, Rates => Screen, Rename or PickIcon or Hidden => Sound, ShortName => AllCommands, _ => Home };
         up.Remove(view);
         goingBack = true;
         Go(to);
@@ -737,6 +740,7 @@ sealed partial class Launcher : Window
     {
         if (Bind(e)) return;
         bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
+        if (e.Key is Key.LeftCtrl or Key.RightCtrl) { if (!e.IsRepeat) ShowNumbers(true); return; }
         var cur = foot < 0 && selected < rows.Count ? rows[selected] : null;
         bool handled = true;
         if (e.Key == Key.Escape && (Reorder.Cancel() || LetHeldGo())) { }
@@ -786,12 +790,16 @@ sealed partial class Launcher : Window
             else if (right) link.Next();
             else link.Previous();
         }
-        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && cur?.Item.CanOf is { } can) Explain(can);
-        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && view == Home && !BarOnly && GuestOf(cur?.Item) is { } g) EnterGuest(g);
+        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && view == Inside && guest?.Of?.Title == "Calculate" && cur?.Item.Key == "calc") { Worked(box.Text.Trim(), cur.Item.Title); box.Text = cur.Item.Title.Replace(",", ""); box.CaretIndex = box.Text.Length; }
+        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && cur?.Item.CanOf is { Ask: "" } && cur.Item.Run != null && cur.Item.Opens) Run(cur.Item);
+        else if (e.Key == Key.System && e.SystemKey is Key.Up or Key.Down && Keyboard.Modifiers == ModifierKeys.Alt) Recall(e.SystemKey == Key.Up ? 1 : -1);
+        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && view is Home or AllCommands && !BarOnly && GuestOf(cur?.Item) is { } g) EnterGuest(g);
         else if (e.Key == Key.Right && view == Home && box.Text == "" && !BarOnly && GuestOf(cur?.Item) is { } pinned) EnterGuest(pinned);
         else if (e.Key == Key.Tab) { } // it only ever goes inside an app
         else if (e.Key == Key.Space && box.Text == "" && cur != null && cur.Item.IsMedia) { if (!e.IsRepeat) link.PlayPause(); }
+        else if (e.Key == Key.Enter && ctrl && cur != null && Second(cur.Item) is { } second) { if (!e.IsRepeat) { Typed(box.Text.Trim()); if (cur.Item.Key == "calc") Worked(box.Text.Trim(), cur.Item.Title); if (second.run()) Dismiss(false); } }
         else if (e.Key == Key.Enter && cur != null) { if (!e.IsRepeat) Run(cur.Item, Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)); }
+        else if (ctrl && e.Key == Key.Z && BringBack()) { }
         else if (e.Key == Key.T && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { if (!e.IsRepeat) { if (Lately.Latest().FirstOrDefault() is { } shut) { if (Reopen(shut)) Dismiss(false); } else Say("Nothing to reopen yet"); } }
         else if (ctrl && e.Key == Key.K && cur != null) ItemMenu(cur.Box, cur.Item);
         else if (ctrl && e.Key == Key.P && cur?.Item.TogglePin is { } toggle) { if (!e.IsRepeat) toggle(); }
@@ -913,13 +921,14 @@ sealed partial class Launcher : Window
         }
         if (view != Home) Add("Back", "Esc");
         if (cur == null) return;
-        var into = view == Home ? GuestOf(cur) : null;
+        var into = view is Home or AllCommands ? GuestOf(cur) : null;
         if (cur.Sorted) Add("Move", "Ctrl Up or Down");
         if (cur.TogglePin != null) Add(cur.Key.StartsWith("tray:") ? cur.Pinned ? "Hide from the clock" : "Keep by the clock" : cur.Pinned ? "Unpin" : "Pin", "Ctrl P");
         if (!(cur.Sorted && cur.TogglePin != null) && (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null)) Add("More", "Ctrl K");
         if (cur.Options.Length > 1) Add("Change", "Left or Right");
         if (into != null) Add(into.Tab, "Tab");
-        if (cur.CanOf != null) Add("Details", "Tab");
+        if (view == Inside && guest?.Of?.Title == "Calculate" && cur.Key == "calc") Add("Go on with it", "Tab");
+        if (Second(cur) is { } second) Add(second.verb, "Ctrl Enter");
         if (cur.IsMedia) { Add("Skip", "Left or Right"); Add(media?.Playing == true ? "Pause" : "Play", "Space"); }
         if (cur.Level != null) { Add("Adjust", "Left or Right"); if (cur.Run != null) Add(cur.Verb, "Enter"); }
         else if (cur.Run != null) Add(cur.Verb, "Enter");
@@ -937,6 +946,9 @@ sealed partial class Launcher : Window
         }
         if (Query != "" && item.Learn != null) { cfg.Learn(Query.ToLowerInvariant(), item.Learn); cfg.Save(); }
         string said = Query;
+        if (view is Home or Inside) Typed(view == Inside && guest?.Of is { Ask: not "" } ? "" : box.Text.Trim());
+        actedAt = Environment.TickCount64;
+        if (item.Key == "calc") Worked(box.Text.Trim(), item.Title);
         var (back, had) = (item.Back?.Invoke(), cfg.Timers.ToList());
         if (item.AppId != null)
         {
@@ -1250,9 +1262,30 @@ sealed partial class Launcher : Window
 
     Item TimerItem(Countdown t) => new()
     {
-        Key = "t:" + t.End.Ticks, Title = t.Name == "" ? "Timer" : t.Name, By = t.Every != "" ? First(Sayings.Often(t.Every, t.End)) : t.Does == "" || t.Steam ? "" : Phrases.Say(t.End, DateTime.Now), Glyph = Glyphs.Clock, Right = t.Left(), ReadRight = t.Left, Verb = "Cancel", Confirm = "Press Enter again to cancel",
-        Run = () => { timers.Remove(t); return false; }
+        Key = "t:" + t.End.Ticks, Title = t.Name == "" ? "Timer" : t.Name, By = t.Every != "" ? First(Sayings.Often(t.Every, t.End)) : t.Does == "" || t.Steam ? "" : Phrases.Say(t.End, DateTime.Now), Glyph = Glyphs.Clock, Right = t.Left(), ReadRight = t.Left, Verb = "Cancel",
+        Run = () => { CancelTimer(t); return false; }
     };
+
+    Countdown? canceled; // the last one, for as long as the line about it is there
+    void CancelTimer(Countdown t)
+    {
+        timers.Remove(t);
+        canceled = t;
+        did.Add(new("cancel " + (t.Name == "" ? "the timer" : t.Name), "", null, [], Environment.TickCount64) { Gone = t });
+        Render(false);
+        Say($"{(t.Name == "" ? "Timer" : t.Name.Length > 24 ? t.Name[..24] + "…" : t.Name)} canceled. Ctrl+Z brings it back");
+    }
+
+    bool BringBack()
+    {
+        if (canceled is not { } t || !notice.Contains("canceled")) return false;
+        canceled = null;
+        did.RemoveAll(d => d.Gone == t);
+        timers.Return(t);
+        Render(false);
+        Say("It's back");
+        return true;
+    }
 
     Item AllPage() => Page(AllApps, Glyphs.Tiles, apps.Count > 0 ? apps.Count.ToString() : "");
 
@@ -1399,10 +1432,22 @@ sealed partial class Launcher : Window
         }
         else if (view == Sound)
         {
-            res.AddRange(outputs.Select(OutputItem));
-            if (VolumeItem() is { } loud) { loud.Gap = true; res.Add(loud); }
-            foreach (var a in volumes.Where(v => !cfg.HiddenVolumes.ContainsKey(v.Path)).Take(8))
-                res.Add(new() { Key = a.Path, Title = a.Name, IconPath = a.Path, VolumePath = a.Path, Level = a.Level, SetLevel = l => Audio.SetApp(a.Path, l) });
+            if (VolumeItem() is { } loud) res.Add(loud);
+            foreach (var o in outputs) { var i = OutputItem(o); if (o == outputs[0]) i.Heading = "Play through"; res.Add(i); }
+            bool lead = true;
+            foreach (var a in volumes.Where(v => !cfg.HiddenVolumes.ContainsKey(v.Path)).OrderByDescending(v => v.Active).Take(8))
+            {
+                res.Add(new()
+                {
+                    Key = a.Path, Title = a.Name, IconPath = a.Path, VolumePath = a.Path, Level = a.Level, SetLevel = l => Audio.SetApp(a.Path, l), Heading = lead ? "Apps" : null, By = a.Muted ? "Muted" : "", Verb = a.Muted ? "Unmute" : "Mute",
+                    Run = () =>
+                    {
+                        InBackground(() => { Audio.MuteApp([a.Path], !a.Muted); return Audio.AppVolumes(); }, v => { volumes = v; moved = true; Refresh(view == Sound); });
+                        return false;
+                    }
+                });
+                lead = false;
+            }
             if (cfg.HiddenVolumes.Count > 0) { var h = Page(Hidden, Glyphs.Muted, cfg.HiddenVolumes.Count.ToString(), true); res.Add(h); }
             var more = Setting("All sound settings", "sound"); more.Gap = cfg.HiddenVolumes.Count == 0; res.Add(more);
         }
@@ -1492,6 +1537,7 @@ sealed partial class Launcher : Window
         else if (view is LookPage or WindowsPage or SearchPage or CapturePage) res.AddRange(SettingsOn(view));
         else if (view == Fallbacks) res.AddRange(FallbackPage());
         else if (view == AllCommands) res.AddRange(CommandRows());
+        else if (view == ShortName) res.AddRange(ShortDraft());
         else if (view == BackupPage) res.AddRange(BackupRows());
         else if (view == AboutPage) res.AddRange(AboutRows());
         else if (view == Emojis) res.AddRange(EmojiRows());
@@ -1542,7 +1588,7 @@ sealed partial class Launcher : Window
     {
         bool was = Search.Strict;
         Search.Strict = true;
-        try { var res = Match(text); OwnFirst(text, res); return res; } finally { Search.Strict = was; }
+        try { var res = Match(text); OwnFirst(text, res); ShortFirst(text, res); return res; } finally { Search.Strict = was; }
     }
 
     List<Item> Match(string text)
@@ -1558,7 +1604,7 @@ sealed partial class Launcher : Window
         if (Timers.Read(text) is { } timer && !Regex.IsMatch(text, @"^timer (until|till|til|at)\b", RegexOptions.IgnoreCase))
             res.Add(timer.length > TimeSpan.Zero
                 ? new() { Key = "timer", Title = $"Start a timer for {Timers.Words(timer.length)}", By = timer.name, Glyph = Glyphs.Clock, Verb = "Start", Run = () => { timers.Add(timer.name, timer.length); return true; } }
-                : new() { Key = "timer", Title = "Timer", By = "Add a time, like 10m or 1h 30m laundry", Glyph = Glyphs.Clock });
+                : CanItem(Catalog.Named("Timer")));
         if (cfg.AsTaskbar && TrayAsked(q) && Tray.Icons.Count > 0)
         {
             // All of them, and nothing else.
@@ -1568,6 +1614,7 @@ sealed partial class Launcher : Window
         }
         var (said, whole) = Said(text);
         res.AddRange(said);
+        if (q == "undo") res.RemoveAll(r => r.Run == null); // its own command says so when you press Enter
         if (!seeking) missed = "";
         if (whole) { res.AddRange(FallbackRows(text, false).Take(1)); return res; }
         if (q.Length > 2 && "volume".StartsWith(q) && VolumeItem() is { } loud) res.Add(loud);
@@ -1620,6 +1667,7 @@ sealed partial class Launcher : Window
         // Your own folders, without waiting for the file search.
         if (q.Length > 3) foreach (var (name, folder) in OwnFolders()) if (Search.Score(name, q.EndsWith(" folder") ? q[..^7] : q) is >= 700 and var fs) scored.Add((fs + 40, FileItem(new(name, folder, true))));
         int ours = q.Length > 3 ? 200 : 0; // once it's clear what's meant, Winnow's own page beats the Windows one with the same name
+        var sets = new List<(int score, Item item)>(); // Winnow's own settings: under what can be done, and above those of Windows
         var aside = new List<(int score, Item item)>(); // settings that only have it among their keywords
         string[] about = ["volume audio mixer headphones headset speakers output", "monitor screen refresh rate hz hdr brightness", "bluetooth headphones headset controller battery"];
         foreach (var (p, words) in Pages().Zip(about))
@@ -1637,13 +1685,11 @@ sealed partial class Launcher : Window
         if (q.Length > 2) foreach (var (it, words) in Preferences())
             if (Words(it.Title, words) is > 0 and var pr)
             {
-                it.By = "Winnow"; it.Heading = null; it.Gap = false;
-                if (it.Title.StartsWith(q, StringComparison.OrdinalIgnoreCase)) scored.Add((pr + 50 + ours, it));
-                else if (Search.Score(it.Title, q) > 0) scored.Add((Math.Max(2, pr - 300), it));
-                else aside.Add((1, it));
+                it.Heading = null; it.Gap = false;
+                if (Search.Score(it.Title, q) is > 0 and var named) sets.Add((named, it)); else aside.Add((1, it));
             }
         if (Words("Winnow settings", "preferences options") is > 0 and var own)
-            scored.Add((own + 50, new() { Opens = true, Key = Options, Learn = Options, Title = "Winnow settings", Glyph = Glyphs.Gear, Verb = "Open", Run = () => { Go(Options); return false; } }));
+            scored.Add((own + ("settings".StartsWith(q) ? 400 : 50), new() { Opens = true, Key = Options, Learn = Options, Title = "Winnow settings", Glyph = Glyphs.Gear, Verb = "Open", Run = () => { Go(Options); return false; } }));
         // Windows' own pages come after anything that can be done without leaving.
         bool app = apps.Any(a => a.Name == Options); // then "Settings home" is that same thing twice
         foreach (var (name, uri, words) in Search.Settings)
@@ -1679,15 +1725,15 @@ sealed partial class Launcher : Window
         if (q.Length > 5 && Search.Score(AddFeed, q) is > 0 and var af) scored.Add((af, new() { Key = AddFeed, Title = AddFeed, Glyph = Glyphs.Plus, Right = "Any site or blog with a feed", Verb = "Add", Run = () => { Go(AddFeed); return false; } }));
         if (Words(Chat, "chat local model private offline assistant question llm") is > 0 and var ch) scored.Add((ch + 60 + ours, ChatRow()));
         if (q.Length > 2 && Words(BrainPage, "model download local llm qwen phi private offline chat") is > 0 and var br) scored.Add((br + 30, BrainRow()));
-        if (q.Length > 2 && Words(BackupPage, "backup settings export import save copy move another new pc computer transfer setup reinstall sync") is > 0 and var bk) scored.Add((bk + 60 + ours, Page(BackupPage, Glyphs.Disk, "Your setup in one file")));
+        if (q.Length > 2 && Words(BackupPage, "backup settings export import another new pc computer setup reinstall sync") is > 0 and var bk) scored.Add((bk + 60 + ours, Page(BackupPage, Glyphs.Disk, "Your setup in one file")));
         if (q.Length > 2 && Words("Take the tour", "welcome opening intro") is > 0 and var tr) scored.Add((tr + 50, TourRow()));
         if (q.Length > 2 && Words(CapturePage, "hotkeys keyboard keys") is > 0 and var kp) scored.Add((kp + 70 + ours, Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys")));
         if (Words(Links, "own custom shortcuts links quicklinks keywords websites site searches sites scripts aliases") is > 0 and var lk) scored.Add((lk + 40 + ours, Page(Links, Glyphs.Link, "")));
         if (q.Length > 2 && Words(AddLink, "new create make custom shortcut script alias link site") is > 0 and var ad) scored.Add((ad + 20, AddRow()));
-        foreach (var s in cfg.Scenes)
+        if (Uses("scenes")) foreach (var s in cfg.Scenes)
             if (Search.Score(s.Name, q) is > 0 and var fit) scored.Add((fit + 260, SceneItem(s)));
-        if (Words(Scenes, "setup mode routine") is > 0 and var sc) scored.Add((sc + 60 + ours, Page(Scenes, Glyphs.Layers, cfg.Scenes.Count > 0 ? cfg.Scenes.Count.ToString() : "")));
-        if (q.Length > 2 && Words(SaveScene, "new save scene how things are now create") is > 0 and var ns) scored.Add((ns + 30, NewSceneItem()));
+        if (Uses("scenes") && Words(Scenes, "setup mode routine window layouts") is > 0 and var sc) scored.Add((sc + 60 + ours, Page(Scenes, Glyphs.Layers, cfg.Scenes.Count > 0 ? cfg.Scenes.Count.ToString() : "")));
+        if (q.Length > 2 && Uses("scenes") && Words(SaveScene, "new save scene how things are now create") is > 0 and var ns) scored.Add((ns + 30, NewSceneItem()));
         if (Words(AllApps, "programs installed list browse") is > 0 and var ap) scored.Add((ap + 60 + ours, AllPage()));
         if (Words(Switcher, "switch windows alt tab") is > 0 and var sw) scored.Add((sw + 60 + ours + (q == "windows" ? 600 : 0), Page(Switcher, Glyphs.Windows, "")));
         if (cfg.KeepClips && Words(Clipboards, "clipboard copy copied paste") is > 0 and var cl) scored.Add((cl + 60 + ours, Page(Clipboards, Glyphs.Clip, "")));
@@ -1714,21 +1760,35 @@ sealed partial class Launcher : Window
             if (s > 0) scored.Add((s, c));
         }
 
+        // Every command by its name, unless a row for it is there already. One you've hidden only comes up in the list of commands.
+        foreach (var c in Catalog.All)
+        {
+            var there = scored.Where(x => x.item.Title == c.Title && (x.item.Key == c.Page || x.item.Key == c.Does)).ToList();
+            if (WayOf(c)?.Hidden == true) { scored.RemoveAll(there.Contains); continue; }
+            if (there.Count > 0) { foreach (var x in there) Belongs(x.item); continue; }
+            if (res.Any(r => r.CanOf == c)) continue;
+            if (Search.Score(c.Title, q) is > 0 and var cs) scored.Add((cs + 60 + (Uses(c.Extra) ? ours : -400), CanItem(c)));
+        }
+
+        // Then by what people call it otherwise: "remind" is a timer. Only when its name isn't what's typed already.
+        if (q.Length > 2 && !seeking && said.Count + daily.Count + res.Count == 0 && !scored.Any(x => x.item.CanOf != null && Search.Score(x.item.Title, q) >= 700))
+            foreach (var c in Catalog.Find(asked, 2).Where(c => Shows(c) && scored.All(x => x.item.Title != c.Title))) scored.Add((380, CanItem(c)));
+
         // "spotify" is about the app, not about whether music shows.
-        if (!scored.Any(x => x.score >= 300 && (x.item.AppId != null || x.item.Key.StartsWith("w:")))) scored.AddRange(aside);
+        if (!scored.Any(x => x.score >= 300)) sets.AddRange(aside);
 
         // A pick made at least twice for exactly this goes first.
         if (cfg.Usual(q) is { } usual && !(usual == Sound && sounds.Count > 0)) // that page was only the way to them
             for (int i = 0; i < scored.Count; i++) if (scored[i].item.Learn == usual) scored[i] = (scored[i].score + 3000, scored[i].item);
 
-        if (scored.Count == 0 && res.Count == 0 && Search.Strict)
+        if (scored.Count == 0 && sets.Count == 0 && res.Count == 0 && Search.Strict)
         {
             Search.Strict = false;
             try { return Match(text); } finally { Search.Strict = true; }
         }
 
         // "open my downloads folder" is about "downloads".
-        if (scored.Count == 0 && res.Count == 0 && !seeking && Wishes.Sought(asked) is { } sought)
+        if (scored.Count == 0 && sets.Count == 0 && res.Count == 0 && !seeking && Wishes.Sought(asked) is { } sought)
         {
             seeking = true;
             List<Item> inner;
@@ -1742,7 +1802,7 @@ sealed partial class Launcher : Window
         }
 
         // Nothing at all? Then it's probably a typo.
-        if (scored.Count == 0 && res.Count == 0 && !seeking)
+        if (scored.Count == 0 && sets.Count == 0 && res.Count == 0 && !seeking)
         {
             void Maybe(string name, int more, Func<Item> make) { if (Search.Near(name, q) is > 0 and var s) scored.Add((s + more, make())); }
             foreach (var a in apps) Maybe(a.Name, 20, () => AppItem(a));
@@ -1768,32 +1828,46 @@ sealed partial class Launcher : Window
             best.RemoveAll(first.Contains);
             best.InsertRange(theirsAt, first);
         }
+        // Settings go under what can be done: Winnow's first, then Windows'. They only lead when that's plainly what was typed.
+        var usually = cfg.Usual(q);
+        bool Settled(Item b) => b.AppId == null && Theirs(b) && (usually == null || b.Learn != usually);
+        var windowsOwn = best.Where(Settled).ToList();
+        best.RemoveAll(Settled);
+        var settings = sets.Where(x => scored.All(o => o.item.Title != x.item.Title)).OrderByDescending(x => x.score).Select(x => x.item).ToList();
+        int bestFit = best.Count == 0 ? 0 : best.Max(b => b.Learn != null && b.Learn == usually ? 1000 : Search.Score(b.Title, q));
+        int near1 = settings.Concat(windowsOwn).Select(b => Search.Score(b.Title, q)).DefaultIfEmpty(0).Max();
+        if (best.Any(b => b.CanOf != null)) bestFit = Math.Max(bestFit, 900);
+        bool settingsLead = settings.Any(b => Search.Score(b.Title, q) == 1000) && bestFit < 1000 || near1 == 1000 && bestFit <= 900 && !best.Any(b => Search.Score(b.Title, q) > 700) || near1 >= 500 && bestFit < 450;
+        var after = settings.Concat(windowsOwn).Take(settingsLead ? settings.Count > 0 ? 4 : 3 : best.Count + res.Count == 0 ? 5 : 2).ToList();
+        if (settingsLead) { best.InsertRange(0, after); after.Clear(); }
         found = found.Where(f => best.All(b => b.Key != f.Path)).ToList();
-        if (!seeking && res.Count + best.Count + found.Count == 0) missed = asked.Trim();
-        if (!seeking && res.Count + best.Count + found.Count == 0 && q switch { "reopen" => "Nothing to reopen yet", "eject" => "There's no drive to unplug", "cancel" or "stop" => "Nothing to cancel", _ => null } is { } none) { best.Add(new() { Key = "none", Title = none, Glyph = q == "eject" ? Glyphs.Drive : Glyphs.Again, Verb = "" }); missed = ""; }
+        if (!seeking && res.Count + best.Count + after.Count + found.Count == 0) missed = asked.Trim();
+        if (!seeking && res.Count + best.Count + after.Count + found.Count == 0 && q switch { "reopen" => "Nothing to reopen yet", "eject" => "There's no drive to unplug", "cancel" or "stop" => "Nothing to cancel", _ => null } is { } none) { best.Add(new() { Key = "none", Title = none, Glyph = q == "eject" ? Glyphs.Drive : Glyphs.Again, Verb = "" }); missed = ""; }
         // What it can do that sounds like this. One, quietly at the end, or a few when there's nothing else.
-        var could = seeking || q.Length < 3 || said.Count + daily.Count + res.Count > 0 ? [] : Catalog.Find(asked, 3).Where(c => (best.Count + found.Count == 0 || Uses(c.Extra)) && !c.Try.Equals(q) && best.All(b => b.Title != c.Title)).Take(best.Count + found.Count == 0 ? 3 : q.Length > 3 ? 1 : 0).Select(c => CanItem(c, asked)).ToList();
+        var could = seeking || q.Length < 3 || said.Count + daily.Count + res.Count > 0 ? [] : Catalog.Find(asked, 3).Where(c => (best.Count + found.Count == 0 && WayOf(c)?.Hidden != true || Shows(c)) && best.All(b => b.Title != c.Title)).Take(best.Count + found.Count == 0 ? 3 : q.Length > 3 ? 1 : 0).Select(CanItem).ToList();
         // Nothing at all: then whatever Winnow can do that comes closest, with an example to change. Above the web only when it's clearly about that.
         var (near, sure) = (new List<Item>(), false);
         if (!seeking && missed != "" && could.Count == 0 && asked != taken)
         {
             var (some, fits) = Catalog.Closest(asked, 2);
-            (near, sure) = (some.Select(c => CanItem(c, asked)).ToList(), fits);
+            (near, sure) = (some.Select(CanItem).ToList(), fits);
             if (sure) { could = near; could[0].Heading = NearWords; }
         }
         else if (could.Count > 0) missed = "";
-        var last = FallbackRows(asked, res.Count + best.Count + found.Count + could.Count == 0);
+        var last = FallbackRows(asked, res.Count + best.Count + after.Count + found.Count + could.Count == 0);
         if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && (res[0].Key is "timer" or "unit" or "calc" || res[0].Key.StartsWith("pc") || res[0].Key.StartsWith("wx") || res[0].Key.StartsWith("asknote") || res[0].Key is "ai:ask" or "ai:clip" or "ai:none")) last = last.Take(1).ToList(); // it was understood
-        else if (best.Count > 0 && !asked.EndsWith('?')) last = last.Take(1).ToList(); // three words can be a name as well
+        else if (best.Count + after.Count > 0 && !asked.EndsWith('?')) last = last.Take(1).ToList(); // three words can be a name as well
         int room = MaxRows - Math.Max(1, last.Count) - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
         if (res.Count > 0 && res[0] is { Key: "calc" or "unit", Verb: "Copy" }) res[0].Big = true;
         if (res.Count > 0 && res[0].Big) room--;
         room -= could.Count;
+        if (after.Count > 0) room -= after.Count + (res.Count + best.Count + found.Count > 0 ? 1 : 0);
         if (found.Count > 0 && res.Count + best.Count > 0) room--; // for the word above them
         res.AddRange(best.Take(room - res.Count - Math.Min(3, found.Count)));
         var shownFiles = found.Take(room - res.Count).Select(FileItem).ToList();
         if (shownFiles.Count > 0 && res.Count > 0) (shownFiles[0].Heading, last[0].Gap) = ("Files", true);
         res.AddRange(shownFiles);
+        if (after.Count > 0) { foreach (var i in after) i.Gap = false; if (res.Count > 0) (after[0].Heading, last[0].Gap) = ("Settings", true); res.AddRange(after); }
         if (could.Count > 0 && res.Count > 0) could[0].Gap = true;
         res.AddRange(could);
         if (res.Count > 0 && res[0].SceneOf != null) res[0].Chips = true;
@@ -1809,7 +1883,7 @@ sealed partial class Launcher : Window
         string keep = fromTop || selected >= rows.Count ? "" : rows[selected].Item.Key;
         if (fromTop) moved = false;
         awaitingConfirm = null;
-        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", AboutPage => about?.Title ?? "", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", Headlines => "Search the headlines", AddFeed => "The site's address", Chat => ChatHint, AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
+        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", ShortName => "A few letters", AboutPage => about?.Title ?? "", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", Headlines => "Search the headlines", AddFeed => "The site's address", Chat => ChatHint, AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
@@ -1858,7 +1932,7 @@ sealed partial class Launcher : Window
             list.Children.Add(t);
         }
         int at = keep == "" ? -1 : rows.FindIndex(r => r.Item.Key == keep);
-        if (at < 0 && view is PickIcon or Rates or Sound) at = rows.FindIndex(r => r.Item.Tick);
+        if (at < 0 && view is PickIcon or Rates) at = rows.FindIndex(r => r.Item.Tick);
         // Start on the first app, past the music and timers.
         if (view == Rates && trial != null && !moved) at = 0;
         Select(at >= 0 ? at : view == AboutPage && rows.Count > 1 ? 1 : view == Home && Query == "" ? FirstPick() : 0);
@@ -2092,7 +2166,7 @@ sealed partial class Launcher : Window
     }
 
     // ---------- pictures side by side ----------
-    const int Across = 12;
+    int Across => view == Inside ? 5 : 12;
     UniformGrid? cells; // the one being filled
 
     void AddCell(Item item)
@@ -2107,12 +2181,12 @@ sealed partial class Launcher : Window
         if (cells == null) into.Children.Add(cells = new UniformGrid { Columns = Across });
         var face = item.Picture != null ? item.Picture() : FileIcon(item, 28);
         (face.HorizontalAlignment, face.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Center);
-        var press = new Button { Style = Res("Row"), Height = 46, HorizontalContentAlignment = HorizontalAlignment.Center, Content = face };
+        var press = new Button { Style = Res("Row"), Height = view == Inside ? 72 : 46, HorizontalContentAlignment = HorizontalAlignment.Center, Content = face };
         AutomationProperties.SetName(press, item.Title);
         var row = new Row { Item = item, Mark = new Border(), Spoken = item.Title, Box = new Border { CornerRadius = new CornerRadius(8), Child = press }, Title = Text(item.Title, 14, "Text"), By = Text("", 14, "Mut"), Right = Text("", 13, "Mut") };
         Listen(row, press);
         if (view == Home && item.AppId != null)
-            Reorder.Attach(row.Box, list, () => rows.Where(r => r.Item.Cell).Select(r => (FrameworkElement)r.Box).ToList() is { Count: <= Across } line ? line : [], false, () => cfg.Animate, DropPin, () => Render(false));
+            Reorder.Attach(row.Box, list, () => rows.Where(r => r.Item.Cell).Select(r => (FrameworkElement)r.Box).ToList() is var line && line.Count <= Across ? line : [], false, () => cfg.Animate, DropPin, () => Render(false));
         rows.Add(row);
         cells.Children.Add(row.Box);
     }
@@ -2295,6 +2369,7 @@ sealed partial class Launcher : Window
     {
         "Lock" => Glyphs.Lock, "Sleep" => Glyphs.Moon, "Restart" => Glyphs.Again, "Shut down" => Glyphs.Power, "Sign out" => Glyphs.Leave,
         "Open" or "Switch" or "Show" or "Start" or "Next" or "Try it" => Glyphs.Out, "Use" or "Check off" or "Not done" => Glyphs.Check, "Run" => Glyphs.Play, "Search" => Glyphs.Search, "Run without a window" or "Show its window" => Glyphs.Windows, MakeSnip => Glyphs.Caret, MakeCommand => Glyphs.Plus, "Open the file" => Glyphs.File, "Open the folder" => Glyphs.Folder, "Set a shortcut" or "Change its shortcut" => Glyphs.Bar, "Remove it" => Glyphs.Trash, "Always do this for it" => Glyphs.Pin, "Set" or "Cap" => Glyphs.Check, "Copy the link" => Glyphs.Copy, "Search the web for it" => Glyphs.Web, "Paste where you were" => Glyphs.Clip, "Save it as a note" => Glyphs.File, "Compare with Google" => Glyphs.Web,  "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Pencil, "Open another" => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
+        "Set a shortcut" or "Change the shortcut" => Glyphs.Keys, "Set a short name" or "Change the short name" => Glyphs.Letter, "Hide from search" => Glyphs.Cross, "Show in search" => Glyphs.Check, "About this command" => Glyphs.Info, "Stop putting this first" => Glyphs.Again,
         "Move up" or "Move down" or "Move left" or "Move right" or "Move to the top" => Glyphs.Swap, "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
         "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Hide from the clock" or "Keep by the clock" => Glyphs.Pin, "Show the app's own menu" => Glyphs.More, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") || text.StartsWith("Back to ") ? Glyphs.Back : text.StartsWith("Never keep from ") ? Glyphs.Lock : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" or "Clear all but the pinned" ? Glyphs.Trash : null
     };
@@ -2376,12 +2451,13 @@ sealed partial class Launcher : Window
         void ShowMenu(FrameworkElement at, List<Entry> all, PlacementMode where)
         {
             if (rest) all.RemoveAll(e => e.Text is "Open" or "Switch" or "Quit" or "Pin" or "Unpin" or "Keep on top" || e.Text.StartsWith("Move "));
+            string typed = Query.ToLowerInvariant();
+            if (item.Learn is { } pick && typed != "" && cfg.Usual(typed) == pick) all.Add(new("Stop putting this first", () => { cfg.Habits.Remove(typed); cfg.Save(); moved = false; Render(true); Say($"“{Short(typed)}” goes by the best match again"); }, Gap: true));
             if (all.Count == 0) { Say("Nothing more for this one"); return; }
             all[0] = all[0] with { Gap = false };
             this.ShowMenu(at, all, where);
         }
-        if (item.CanOf is { } can) { Explain(can); return; }
-        if (item.Options.Length > 1 && rows.FirstOrDefault(r => r.Item == item) is { } chosen) { OptionMenu(chosen); return; }
+                if (item.Options.Length > 1 && rows.FirstOrDefault(r => r.Item == item) is { } chosen) { OptionMenu(chosen); return; }
         if (item.SceneOf is { } scene) { SceneMenu(at, item, scene); return; }
         if (item.More is { } extra)
         {
@@ -2406,7 +2482,7 @@ sealed partial class Launcher : Window
             ShowMenu(at, [("Hide from this list", false, () => { cfg.HiddenVolumes[program] = item.Title; cfg.Save(); Render(false); })], PlacementMode.Bottom);
             return;
         }
-        if (item.AppId == null && item.FilePath == null) return;
+        if (item.AppId == null && item.FilePath == null) { if (item.Run != null && item.Learn != null) ShowMenu(at, [(item.Verb, false, () => Run(item))], PlacementMode.Bottom); return; }
         var e = new List<Entry> { (item.Verb, false, () => Run(item)) };
         if (item.AppId is { } id)
         {

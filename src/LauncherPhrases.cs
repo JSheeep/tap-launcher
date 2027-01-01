@@ -48,7 +48,8 @@ sealed partial class Launcher
             string about = r.about == "" ? "Reminder" : r.about;
             if (r.when.At is { } at)
                 res.Add(new() { Key = "remind", Title = $"Remind me {Phrases.Say(at, now)}", By = r.about, Right = In(at - now), Glyph = Glyphs.Clock, Verb = "Set", Run = () => { timers.Add(about, at - DateTime.Now); return true; } });
-            else res.Add(new() { Key = "remind", Title = "Remind me", By = r.about == "" ? "Say what and when, like stretch in 20m" : r.about, Right = r.about == "" ? "" : "Add a time, like in 20m or at 5pm", Glyph = Glyphs.Clock, Verb = "" });
+            else if (r.about == "") res.Add(CanItem(Catalog.Named("Timer"))); // it asks for the rest
+            else res.Add(new() { Key = "remind", Title = "Remind me", By = r.about, Right = "Add a time, like in 20m or at 5pm", Glyph = Glyphs.Clock, Verb = "" });
             return (res, false);
         }
         if (Regex.Match(Phrases.Plain(text), @"^(?:cancel|stop|abort)(?:\s+(?:the|my))?(?:\s+(.*))?$", RegexOptions.IgnoreCase) is { Success: true } c && cfg.Timers.Count > 0)
@@ -95,7 +96,7 @@ sealed partial class Launcher
         text = Regex.Replace(Phrases.Plain(text), "^(?:how much is|convert) ", "", RegexOptions.IgnoreCase);
         if (Money.Read(text, Money.Home, c => Money.Known?.PerDollar.ContainsKey(c) == true) is { } m)
         {
-            var rates = Money.Get(() => Refresh(Query != ""));
+            var rates = Money.Get(() => Refresh(Live));
             string asked = Money.Show(m.n, m.from);
             if (rates == null) return new() { Key = "unit", Title = $"{asked} in {m.to}", By = Money.Failed ? "Couldn't get today's rates" : "Getting today's rates", Glyph = Glyphs.Swap, Verb = "" };
             if (!rates.PerDollar.TryGetValue(m.from, out double from) || !rates.PerDollar.TryGetValue(m.to, out double to)) return null;
@@ -144,7 +145,7 @@ sealed partial class Launcher
     {
         if (Environment.TickCount64 - steamAt < 3000) return;
         steamAt = Environment.TickCount64;
-        InBackground(Steam.Downloading, r => { bool same = steamBusy != null && r != null && steamBusy.SequenceEqual(r); steamBusy = r ?? []; if (!same) Refresh(Query != ""); });
+        InBackground(Steam.Downloading, r => { bool same = steamBusy != null && r != null && steamBusy.SequenceEqual(r); steamBusy = r ?? []; if (!same) Refresh(Live); });
     }
 
     /// Things that are done right away: "volume 30", "mute", "turn off hdr", "120 hz", "quit chrome".
@@ -221,7 +222,7 @@ sealed partial class Launcher
 
     static Item Ours(string title, string? glyph, Func<bool>? run, string verb, Func<string?>? back = null) => new() { Key = "set", Back = back, Title = title, Right = "Winnow", Glyph = glyph, Run = run, Verb = verb };
 
-    void FindBrightness() { var m = monitor; InBackground(() => Display.Brightness(m), b => { if (b == null || b == brightness) return; brightness = b; Refresh(Query != ""); }); }
+    void FindBrightness() { var m = monitor; InBackground(() => Display.Brightness(m), b => { if (b == null || b == brightness) return; brightness = b; Refresh(Live); }); }
 
     /// "theme light", "set size to small", "light theme"
     IEnumerable<Item> Chosen(string q)
