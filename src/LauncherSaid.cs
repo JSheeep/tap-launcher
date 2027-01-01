@@ -146,7 +146,8 @@ sealed partial class Launcher
         long time = Environment.TickCount64;
         if (Sayings.Undoes(text))
         {
-            if (did.LastOrDefault(d => time - d.At < 3_600_000) is { } last && Undo(last) is { } it) yield return it;
+            if (SwapBack() is { } text1) yield return text1;
+            else if (did.LastOrDefault(d => time - d.At < 3_600_000) is { } last && Undo(last) is { } it) yield return it;
             else if (text.Contains("undo", StringComparison.OrdinalIgnoreCase)) yield return new() { Key = "undo", Title = "Nothing to undo", By = "Works for volume, dark mode, settings, timers and more", Glyph = Glyphs.Again, Verb = "" };
             yield break;
         }

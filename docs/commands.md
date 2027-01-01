@@ -6,7 +6,7 @@ You don't have to say it exactly like this: Winnow understands [your own words](
 
 <!-- Made from src/Catalog.cs. Change it there. -->
 
-**On this page:** [Everyday](#everyday) · [Capture](#capture) · [This PC](#this-pc) · [Apps and files](#apps-and-files) · [Winnow](#winnow) · [Extras](#extras) · [Claude](#claude) · [Spotify](#spotify) · [Steam](#steam) · [RivaTuner](#rivatuner) · [OBS](#obs) · [Todoist](#todoist) · [Fantastical](#fantastical) · [File Explorer](#file-explorer) · [Browsers](#browsers)
+**On this page:** [Everyday](#everyday) · [Capture](#capture) · [This PC](#this-pc) · [AI](#ai) · [Apps and files](#apps-and-files) · [Winnow](#winnow) · [Extras](#extras) · [Claude](#claude) · [Spotify](#spotify) · [Steam](#steam) · [RivaTuner](#rivatuner) · [OBS](#obs) · [Todoist](#todoist) · [Fantastical](#fantastical) · [File Explorer](#file-explorer) · [Browsers](#browsers)
 
 ## Everyday
 
@@ -214,6 +214,176 @@ Every page of Windows' settings, and about sixty that are deep inside it, right 
 
 `mouse acceleration` · `screen timeout` · `default browser` · `environment variables` · `device manager`
 
+## AI
+
+### Ask AI
+
+Answers questions and works on your text, without sending it anywhere.
+
+`ai why is the sky blue` · `sum up what i copied` · `how ai answers` · `ai commands` · `ask ai`
+
+An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters. [More in the guide](guide.md#ai-on-this-pc)
+
+### Fix the writing
+
+Fixes spelling, grammar and punctuation, and leaves the rest alone. It shows which words changed.
+
+`fix this`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Make it shorter
+
+Says the same in fewer words.
+
+`shorten this`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Make it clearer
+
+Plain words and shorter sentences, with everything still in it.
+
+`make this clearer`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Make it longer
+
+Writes it out a little more, without adding facts.
+
+`say more`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Change the tone
+
+Makes it friendlier, more formal, firmer, or anything you type.
+
+`make this friendlier`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Turn points into text
+
+Makes full sentences out of short notes.
+
+`write this out`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Turn it into a list
+
+One point on each line.
+
+`make this a list`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Write a title
+
+Three titles or subject lines to choose from.
+
+`title for this`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Change it your way
+
+Rewrites it the way you describe.
+
+`rewrite this as a text message`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Sum it up
+
+The gist, in a few sentences.
+
+`sum this up`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Key points
+
+The most important points, six at most.
+
+`key points`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Explain it
+
+Says it in simple words.
+
+`explain this`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Ask about this text
+
+Answers a question from the text, and says so when it isn't in there.
+
+`ask about this when is it due`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### What do they want?
+
+What a message asks of you, and what you'd have to do.
+
+`what are they asking`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Find the to-dos
+
+Lists what has to be done. Each can become a note, a reminder or a Todoist task.
+
+`to-dos in this`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Find dates and names
+
+Pulls out dates, people, places and numbers.
+
+`dates in this`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Draft a reply
+
+Writes a reply. You choose what it should say first.
+
+`reply to this`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Explain or fix code
+
+Says what the code does and what's wrong with it.
+
+`what's wrong with this code`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Write a command
+
+Writes a PowerShell command and says what it does. Winnow never runs it.
+
+`powershell to list the largest files here`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Write a formula
+
+Writes a formula for Excel or Google Sheets.
+
+`excel formula for the average of the last 7 days`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
 ## Apps and files
 
 ### Move window
@@ -289,14 +459,6 @@ The latest headlines from sites you choose. Enter opens one in your browser.
 `news` · `tech news` · `news about nvidia` · `news sites`
 
 It only gets them when you ask. You can add any site or blog that has a feed. [More in the guide](guide.md#news)
-
-### Ask AI
-
-Answers questions and works on your text, without sending it anywhere.
-
-`ai why is the sky blue` · `sum up what i copied` · `fix what i copied` · `reply to what i copied` · `ask ai`
-
-An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters. [More in the guide](guide.md#ai-on-this-pc)
 
 ### Game overlay
 

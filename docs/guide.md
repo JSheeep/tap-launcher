@@ -59,6 +59,7 @@ Give something a name, then type that name to do it. Type `add command`, say wha
 - **A file, folder, program or script:** choose it, or paste where it is. Options work too: `ipconfig /flushdns`
 - **Anything Winnow does:** `volume 20 and open spotify`
 - **Anything it can find:** an app, a Windows setting, a scene or one of its pages
+- **A job for the AI:** `turn {selection} into three short points`, with [an AI on this PC](#ai-on-this-pc)
 
 Put `%s` where you want to add words of your own. With `github.com/search?q=%s` named `code`, you'd type `code winnow`. It works for scripts and sentences as well.
 
@@ -292,11 +293,21 @@ An optional download. Type `ai on this pc` to see which models your PC can run, 
 |---|---|
 | `ai why is the sky blue` | Asks it something |
 | `ask ai` | Opens the chat, where it remembers what came before |
-| `sum up what i copied` | Also `fix`, `shorten` and `explain` |
+| `ai commands` | Everything it does with text you selected or copied |
+| `sum up what i copied` | Also `fix this`, `make this friendlier`, `to-dos in this`, `what are they asking for?` |
+| `powershell to list big files` | Writes a command. `excel formula for …` writes a formula. Nothing is run |
 | `reply to what i copied` | Asks what the reply should say, then drafts it. Enter pastes it, and nothing is sent by itself |
 | `ask my notes when the rent is due` | Answers from your notes, and shows which ones |
 
 When you use [text you've selected](#with-text-youve-selected), the same ones are in the list. The news page can sum up the headlines.
+
+**With one press.** Give a command like **Fix the writing** a shortcut: type its name, press Ctrl+K, then **Set a shortcut**. Select text in any app and press it, and the fixed text takes its place. Ctrl+Z puts yours back.
+
+**What it's told.** Press Ctrl+K on any answer, then **See what it was told**. That's everything it got, word for word. To change it:
+
+- `how ai answers` sets the length, the format, and up to 500 letters about you and how you want your answers. That goes for questions. Commands on your text leave it out.
+- Ctrl+K on an AI command, then **Change what it's told**. **Back to the original** is in the same menu.
+- `add command` makes your own, like `turn {selection} into three short points`. `{clipboard}` and `{date}` work too, and `%s` is what you type after its name.
 
 It only writes text: it can't run commands, open things or go online, and nothing you ask leaves your PC. It can also be wrong, so check what matters.
 

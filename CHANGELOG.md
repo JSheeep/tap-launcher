@@ -3,6 +3,19 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.61.0 (Jan 1, 2027)
+
+- 16 more things the AI on this PC does with text, like changing the tone or finding the to-dos: `ai commands`
+- Give any of them a shortcut, a short name or a pin with Ctrl+K
+- With a shortcut, one press fixes the text you selected right where it is. Ctrl+Z puts it back
+- See what the AI was told for any answer: Ctrl+K, then See what it was told
+- Choose how long its answers are, their format, and what it should know about you: `how ai answers`
+- Change what any AI command is told, or make your own: `add command`
+- Fix the writing shows what it changed
+- Make an answer shorter, simpler, longer or a list with Alt+1 to 4
+- An answer that stopped because it got long can go on
+- Fixed: an answer that went wrong no longer offers to change it
+
 ## 0.60.0 (Jan 1, 2027)
 
 - A few letters of an app's name are enough: `slk`

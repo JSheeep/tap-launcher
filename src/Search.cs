@@ -17,6 +17,7 @@ sealed class Item
     public Line? Cells;           // the columns of a command, in the table of them
     public string Right = "";     // quiet text at the right edge
     public bool Wraps;            // the title takes as many lines as it needs, up to eight
+    public bool Rich;             // headings and bold in it are shown as that
     public bool Long;             // or as many as there are
     public string Verb = "Open";  // what Enter does, shown in the footer
     public string? Glyph;         // drawn icon

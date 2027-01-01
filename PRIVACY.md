@@ -30,7 +30,7 @@ Like any website, these see your internet address. They have their own privacy p
 
 Winnow talks to OBS on your own PC only, with the password OBS keeps there. The game overlay reads what RivaTuner and MSI Afterburner measure, and keeps none of it.
 
-The AI on this PC never goes online. What you ask it, and its answers, are only in memory until Winnow quits.
+The AI on this PC never goes online. What you ask it, and its answers, are only in memory until Winnow quits. What you write about yourself for it, and the instructions you change, are in Winnow's settings on this PC.
 
 Nothing you type is sent anywhere to understand it. Winnow does that with fixed rules on your PC.
 

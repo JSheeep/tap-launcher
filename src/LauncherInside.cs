@@ -24,6 +24,7 @@ sealed class Shortcut
     public bool Quiet { get; set; } // without its window
     public string Pick { get; set; } = "";      // which of what's found it is, when it isn't a sentence
     public string PickTitle { get; set; } = "";
+    public bool Pastes { get; set; }            // what the AI answers goes where you were
     public int Keys { get; set; }               // a shortcut that runs it from anywhere
     static readonly HashSet<string> came = ["yt YouTube", "maps Google Maps", "amz Amazon", "reddit Reddit", "gh GitHub", "wiki Wikipedia"];
     [JsonIgnore] public bool Given => came.Contains(Word + " " + Name); // it came with Winnow

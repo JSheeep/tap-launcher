@@ -134,20 +134,20 @@ sealed partial class Launcher
     bool NewLine()
     {
         if (view == Home && Regex.Match(box.Text, @"^note(?: to self)?:?\s+(\S.*)$", RegexOptions.IgnoreCase) is { Success: true } n) { Go(NotesPage); box.Text = n.Groups[1].Value; box.CaretIndex = box.Text.Length; }
-        if (view is not (NotesPage or EditNote) || box.Text.Trim() == "") return false;
+        if (view is not (NotesPage or EditNote or SaysPage or MePage) || box.Text.Trim() == "") return false;
         int at = box.SelectionStart;
         box.SelectedText = Environment.NewLine;
         box.Select(at + Environment.NewLine.Length, 0);
         return true;
     }
 
-    bool ManyLines => view is NotesPage or EditNote && (box.Text.Contains('\n') || view == EditNote);
+    bool ManyLines => view is EditNote or SaysPage or MePage || view == NotesPage && box.Text.Contains('\n');
 
     /// The box is as tall as what's in it, up to seven lines.
     void GrowBox()
     {
         bool many = ManyLines;
-        box.AcceptsReturn = view is NotesPage or EditNote; // or what you paste would stop at the first line
+        box.AcceptsReturn = view is NotesPage or EditNote or SaysPage or MePage; // or what you paste would stop at the first line
         box.TextWrapping = many ? TextWrapping.Wrap : TextWrapping.NoWrap;
         int lines = 1;
         if (many) { box.UpdateLayout(); lines = Math.Clamp(box.LineCount, 1, 7); }
@@ -219,6 +219,8 @@ sealed partial class Launcher
         if (W("Notes", "write down jot memo") is > 0 and var n) yield return (n + 60, Page(NotesPage, Glyphs.File, ""));
         if (W("Screenshots", "pictures recordings screen find words text in them gallery") is > 0 and var sh) yield return (sh + 90, Page(ShotsPage, Glyphs.Picture, ""));
         if (W("Deleted notes", "restore trash back") is > 0 and var g && Notes.Gone().Count > 0) yield return (g, Page(GoneNotes, Glyphs.Trash, ""));
+        if (Uses("ai") && W(HowPage, "length format personalize about me instructions prompt system style") is > 0 and var ha) yield return (ha + 60, Page(HowPage, Glyphs.Gear, ""));
+        if (Uses("ai") && W(AiPage, "text writing jobs prompts more ai") is > 0 and var ap) yield return (ap + 70, Page(AiPage, Glyphs.Spark, ""));
         if (W("Clean up", "recycle bin trash empty temporary disk space free storage delete") is > 0 and var c) yield return (c + 100, Page(CleanUp, Glyphs.Trash, ""));
         if (q.Length > 2)
             foreach (var (name, run, words) in Search.Deep)

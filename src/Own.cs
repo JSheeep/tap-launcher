@@ -10,10 +10,10 @@ namespace Winnow;
 /// Your own commands. What one does is kept as text: a link, a file or program with what goes after it, or "say:" and a sentence.
 static class Own
 {
-    public const string Say = "say:";
+    public const string Say = "say:", Ai = "ai:";
     static readonly string[] scripts = [".ps1", ".bat", ".cmd", ".py"];
 
-    public static string Kind(string link) => link.StartsWith(Say) ? "say" : Regex.IsMatch(link, @"^[a-z][\w+.-]+:", RegexOptions.IgnoreCase) ? "web" : "file";
+    public static string Kind(string link) => link.StartsWith(Say) ? "say" : link.StartsWith(Ai) ? "ai" : Regex.IsMatch(link, @"^[a-z][\w+.-]+:", RegexOptions.IgnoreCase) ? "web" : "file";
 
     /// "https://…" for what's a link, also without its beginning.
     public static string? Link(string t)
@@ -122,6 +122,7 @@ static class Own
     public static string About(string link)
     {
         if (Kind(link) == "say") return link[Say.Length..];
+        if (Kind(link) == "ai") return link[Ai.Length..];
         if (Kind(link) == "web") return Regex.Replace(link, @"^https?://(?:www\.)?|/$", "");
         if (File(link) is not { } f) return link;
         return (Path.GetFileName(f.path.TrimEnd('\\')) is { Length: > 0 } n ? n : f.path) + (f.args != "" ? " " + f.args : "");

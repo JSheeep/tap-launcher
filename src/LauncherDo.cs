@@ -33,7 +33,7 @@ sealed partial class Launcher
         bool hidden = WayOf(c)?.Hidden == true, waits = binding == "can:" + c.Title, needs = c.Does == "order" && keys == 0; // it's nothing without one
         return new()
         {
-            Key = "can:" + c.Title, Learn = "can:" + c.Title, CanOf = c, Title = c.Title, Glyph = c.Glyph, By = WayOf(c)?.Short ?? "", Right = !Uses(c.Extra) ? "Off" : hidden ? "Hidden" : waits ? "Press the keys" : keys != 0 ? KeyName(keys) : needs ? "No shortcut yet" : "", Keys = !hidden && !waits && keys != 0 && Uses(c.Extra),
+            Key = "can:" + c.Title, Learn = "can:" + c.Title, CanOf = c, Title = c.Title, Glyph = c.Glyph, By = WayOf(c)?.Short ?? "", Right = !Uses(c.Extra) ? c.Extra == "ai" ? "Needs a download" : "Off" : hidden ? "Hidden" : waits ? "Press the keys" : keys != 0 ? KeyName(keys) : needs ? "No shortcut yet" : "", Keys = !hidden && !waits && keys != 0 && Uses(c.Extra),
             Verb = needs ? "Set a shortcut" : c.Does == "" ? "Open" : c.Does.StartsWith("c:") ? "Start" : "Do it", Opens = c.Does == "" && keys == 0 && !hidden, More = CanMore(c), Run = () => Do(c)
         };
     }
@@ -43,6 +43,7 @@ sealed partial class Launcher
         bool hidden = WayOf(c)?.Hidden == true;
         return
         [
+            .. JobOf(c) is { } job ? JobMore(job) : [],
             (cfg.Pins?.Contains("can:" + c.Title) == true ? "Unpin" : "Pin", () => PinCan(c)),
             (CanKeys(c) != 0 ? "Change the shortcut" : "Set a shortcut", () => BindCan(c)),
             (WayOf(c)?.Short is { Length: > 0 } ? "Change the short name" : "Set a short name", () => { naming = (c.Title, c.Title, c.Ask != ""); Go(ShortName); box.Text = WayOf(c)?.Short ?? ""; box.SelectAll(); }),
@@ -80,6 +81,7 @@ sealed partial class Launcher
     void PressCan(Can c)
     {
         if (c.Does == "order") { if (!open) PasteInOrder(); return; }
+        if (JobOf(c) is { } ai) { PressAi(ai); return; }
         if (c.Does == "say:undo" || c.Does == "dark")
         {
             if (open) { Do(c); return; }
@@ -131,7 +133,9 @@ sealed partial class Launcher
     // ---------- opening one ----------
     bool Do(Can c)
     {
+        if (c.Extra == "ai" && !Uses("ai")) { Go(BrainPage); return false; }
         if (!Uses(c.Extra)) { if (ExtensionOf(c) is { } x) { unfolded.Add(x.Name); Go(CommandTable); if (rows.FindIndex(r => r.Item.Key == "fold:" + x.Name) is >= 0 and var at) Pick(at); Say(Has(x) ? $"Turn on {x.Name} first" : $"{x.Name} isn't on this PC"); } else Go(ExtensionsPage); return false; }
+        if (JobOf(c) is { } ai) return DoAi(ai);
         if (c.Ask != "") { EnterGuest(AskFor(c)); return false; }
         if (c.Page == AddLink) newLink = oldWord = named = "";
         if (c.Page != "") { Go(c.Page == Headlines && cfg.Feeds.Count == 0 ? Sources : c.Page); return false; }
@@ -200,6 +204,7 @@ sealed partial class Launcher
 
     IEnumerable<Item> Before(Can c, AppEntry? app)
     {
+        if (JobOf(c) is { } ai) return Uses("ai") ? JobRows(ai, "") : [Nothing("Needs a download first", "AI on this PC")];
         switch (c.Title)
         {
             case "Calculate": return SumsBefore("");
@@ -224,6 +229,7 @@ sealed partial class Launcher
     // ---------- while you type ----------
     IEnumerable<Item> Answer(Can c, string t, AppEntry? app)
     {
+        if (JobOf(c) is { } ai) return Uses("ai") ? JobRows(ai, t) : [Nothing("Needs a download first", "AI on this PC")];
         switch (c.Title)
         {
             case "Calculate":

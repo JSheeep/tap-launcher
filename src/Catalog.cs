@@ -23,10 +23,18 @@ sealed record Can(string Group, string Title, string Try, string Words, string G
 /// Everything it can do, for the list of commands and to suggest while you type.
 static class Catalog
 {
-    const string Daily = "Everyday", Capture = "Capture", Pc = "This PC", Files = "Apps and files", Own = "Winnow", More = "Extras";
+    const string Daily = "Everyday", Capture = "Capture", Pc = "This PC", Ai = "AI", Files = "Apps and files", Own = "Winnow", More = "Extras";
 
     /// Names are one or two plain words. What people called these before is in Words, so it still finds them.
-    public static readonly Can[] All =
+    public static readonly Can[] All = [.. Most.TakeWhile(c => c.Group is not Files), .. OfAi, .. Most.SkipWhile(c => c.Group is not Files)];
+
+    /// Made from the list of what the AI does, so the two can't differ.
+    static Can[] OfAi => [AskAi, .. AiJobs.All.Select(j => new Can(Ai, j.Title, j.Try, j.Words + " ai", j.Glyph) { Extra = "ai", Does = j.Ask == "" ? "ai:" + j.Does : "", Ask = j.Ask, Eg = j.Eg, About = j.About, Section = "ai-on-this-pc" })];
+
+    static Can AskAi => new(Ai, "Ask AI", "ai why is the sky blue", "local private offline model chat llm question on this pc", Glyphs.Spark)
+            { Extra = "ai", Page = "Ask AI", About = "Answers questions and works on your text, without sending it anywhere.", Also = ["sum up what i copied", "how ai answers", "ai commands", "ask ai"], Note = "An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters.", Section = "ai-on-this-pc" };
+
+    static Can[] Most =>
     [
         new(Daily, "Calculate", "15% of 240", "work out math calculator sum percentage percent split bill tip share mortgage loan monthly payment salary raise wage hourly hours worked pay", Glyphs.Calc)
             { Ask = "Type a sum, or say it", Eg = ["15% of 240", "split 84.50 three ways with 20% tip", "8:30am to 5:15pm minus 30 min lunch"], About = "Any sum, as you type it, and the everyday ones in words: bills, loans, pay and hours. Start the next one with a sign to go on from the last answer.", Also = ["50 is what percent of 200", "split 84.50 three ways with 20% tip", "mortgage 400k at 6.5% for 30 years", "82k a year hourly", "15% raise on 82k", "8:30am to 5:15pm minus 30 min lunch"], Note = "Loans and pay are plain sums, without taxes, insurance or fees.", Section = "type-these" },
@@ -103,8 +111,6 @@ static class Catalog
 
         new(More, "News", "news", "read headlines rss feeds articles stories today", Glyphs.Rows)
             { Extra = "news", Page = "News", About = "The latest headlines from sites you choose. Enter opens one in your browser.", Also = ["tech news", "news about nvidia", "news sites"], Note = "It only gets them when you ask. You can add any site or blog that has a feed.", Section = "news" },
-        new(More, "Ask AI", "ai why is the sky blue", "local private offline model chat llm question on this pc", Glyphs.Spark)
-            { Extra = "ai", Page = "Ask AI", About = "Answers questions and works on your text, without sending it anywhere.", Also = ["sum up what i copied", "fix what i copied", "reply to what i copied", "ask ai"], Note = "An optional download of 2.5 to 5.7 GB. It can be wrong, so check what matters.", Section = "ai-on-this-pc" },
         new(More, "Game overlay", "game overlay", "show frame rate over games fps counter monitor hud osd rivatuner afterburner stats temperature", Glyphs.Pulse)
             { Extra = "overlay", Page = "Game overlay", About = "A slim bar with the frame rate and whatever else you pick, over the game you're in. A shortcut opens the full view.", Also = ["fps cap"], Note = "Works by itself for temperatures and memory. The frame rate needs RivaTuner, a free download.", Section = "game-overlay" },
         new(More, "Scenes", "scenes", "start a scene gaming mode hdr refresh rate routine window layout layouts save where windows are", Glyphs.Layers)

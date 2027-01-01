@@ -128,7 +128,7 @@ sealed partial class Launcher
         var file = kind == "file" ? Own.File(s.Link) : null;
         var more = new List<(string, Action)>
         {
-            ("Edit", () => { (newLink, oldWord, named) = ("", s.Word, ""); Go(AddLink); box.Text = kind == "say" ? s.Link[Own.Say.Length..] : s.Link; box.SelectAll(); }),
+            ("Edit", () => { (newLink, oldWord, named) = ("", s.Word, ""); Go(AddLink); box.Text = kind is "say" or "ai" ? Own.About(s.Link) : s.Link; box.SelectAll(); }),
             ("Rename", () => { (newLink, newPick, newTitle, oldWord, named) = (s.Link, s.Pick, s.PickTitle, s.Word, ""); Go(AddWord); box.Text = s.Name; box.SelectAll(); })
         };
         if (file is { } f)
@@ -137,12 +137,13 @@ sealed partial class Launcher
             if (!Directory.Exists(f.path) && !asks) more.Add(("Run as administrator", () => { if (Own.Run(s.Link, "", false, true)) Dismiss(false); else Say("Couldn't start that. Ctrl+K, then Edit, shows what it runs"); }));
             more.Add(("Show in folder", () => { Shell.Reveal(f.path); Dismiss(false); }));
         }
+        if (kind == "ai") more.Add((s.Pastes ? "Show the answer first" : "Paste with Enter", () => { s.Pastes = !s.Pastes; cfg.Save(); Render(false); Say(s.Pastes ? "Enter pastes the answer where you were" : "Enter copies the answer"); }));
         if (!s.Given) more.Add((s.Keys == 0 ? "Set a shortcut" : "Change its shortcut", () => BindOwn(s)));
         more.Add(("Delete", () => { cfg.Shortcuts.Remove(s); cfg.Save(); if (s.Keys != 0) ListenForKeys(); Render(false); Say("Deleted " + s.Name); }));
         return new()
         {
             Key = "link:" + s.Word, Learn = "link:" + s.Word, Title = s.Name, By = s.Given || !s.Word.Equals(s.Name, StringComparison.OrdinalIgnoreCase) ? s.Word : kind == "file" && file == null ? "Can't find " + Path.GetFileName(s.Link.Trim('"')) : kind == "say" && s.PickTitle != "" ? Short(s.PickTitle) : Short(Own.About(s.Link)),
-            Right = binding == "own:" + s.Word ? "Press the keys" : s.Keys != 0 ? KeyName(s.Keys) : search && view != Links ? "Site search" : "", Keys = s.Keys != 0 && binding == "", Glyph = kind == "say" ? Glyphs.Spark : kind == "web" ? Glyphs.Web : Glyphs.Code, IconPath = file is { } at && !Own.Script(at.path) ? at.path : s.Pick != "" ? apps.FirstOrDefault(a => a.Id == s.Pick)?.Path : null, LinkOf = s,
+            Right = binding == "own:" + s.Word ? "Press the keys" : s.Keys != 0 ? KeyName(s.Keys) : search && view != Links ? "Site search" : "", Keys = s.Keys != 0 && binding == "", Glyph = kind is "say" or "ai" ? Glyphs.Spark : kind == "web" ? Glyphs.Web : Glyphs.Code, IconPath = file is { } at && !Own.Script(at.path) ? at.path : s.Pick != "" ? apps.FirstOrDefault(a => a.Id == s.Pick)?.Path : null, LinkOf = s,
             Verb = search ? "Search" : asks ? "Next" : kind == "web" || file is { } d && Directory.Exists(d.path) ? "Open" : "Run", More = [.. more],
             Run = () => { if (GuestOf(s) is not { } g) return RunOwn(s, ""); EnterGuest(g); return false; }
         };
@@ -151,7 +152,7 @@ sealed partial class Launcher
     /// With what was typed after its name.
     Item LinkItem(Shortcut s, string t) => Own.Kind(s.Link) == "web"
         ? Deed($"Search {s.Name} for “{Short(t)}”", Glyphs.Web, () => Shell.Open(s.Link.Replace("%s", Esc(t))), verb: "Search")
-        : Deed($"{s.Name} “{Short(t)}”", Own.Kind(s.Link) == "say" ? Glyphs.Spark : Glyphs.Code, () => RunOwn(s, t), verb: "Run");
+        : Deed($"{s.Name} “{Short(t)}”", Own.Kind(s.Link) is "say" or "ai" ? Glyphs.Spark : Glyphs.Code, () => RunOwn(s, t), verb: "Run");
 
     bool RunOwn(Shortcut s, string typed)
     {
@@ -159,6 +160,7 @@ sealed partial class Launcher
         {
             case "web":
                 return OpenPage(s.Link.Replace("%s", Esc(typed)));
+            case "ai": RunPrompt(s, typed); return false;
             case "say":
                 string says = s.Link[Own.Say.Length..].Replace("%s", typed).Trim();
                 // While an app is open its windows are in the results instead of it, so it's looked up by itself.
@@ -235,6 +237,12 @@ sealed partial class Launcher
         };
         IEnumerable<Item> Read(string t)
         {
+            // What you select can only go to the AI.
+            if (t.Contains("{selection}", StringComparison.OrdinalIgnoreCase))
+            {
+                yield return Brain.Ready(cfg.Model) ? Use("Have the AI do it", Own.Ai + t, Glyphs.Spark, "With what you select") : new() { Key = "next:ai", Title = "This needs an AI on this PC", By = "Choose one to download", Glyph = Glyphs.Spark, Verb = "Choose", Run = () => { Go(BrainPage); return false; } };
+                yield break;
+            }
             bool asks = t.Contains("%s");
             if (Own.File(t) is { } f && (t.IndexOfAny(['\\', '"', '%']) >= 0 || t.Contains(' ') || t.Contains('.')))
                 yield return Use($"{(Directory.Exists(f.path) || !Own.Script(f.path) && f.args == "" ? "Open" : "Run")} {Short(Own.About(t))}", t, Glyphs.Code, asks ? "With what you type" : "", Own.Script(f.path) ? null : f.path);
@@ -259,6 +267,12 @@ sealed partial class Launcher
                     (use.By, use.AppId) = (i.By, null);
                     yield return use;
                 }
+            // Or a job for the AI, in your own words.
+            if (Brain.Ready(cfg.Model) && t.Count(c => c == ' ') > 1 && (!any || t.Contains("{clipboard}", StringComparison.OrdinalIgnoreCase)))
+            {
+                any = true;
+                yield return Use("Have the AI do it", Own.Ai + t, Glyphs.Spark, t.Contains("%s") || t.Contains("%1") ? "With what you type" : "");
+            }
             if (!any) yield return new() { Key = "next:not", Title = t.Length > 2 && t[1] == ':' ? "There's nothing at that place" : "Winnow doesn't know what that is yet", Glyph = Glyphs.Info, Verb = "" };
             yield break;
         }
@@ -272,6 +286,7 @@ sealed partial class Launcher
         yield return Like("A link", "meet.google.com/abc-defg-hij", Glyphs.Web);
         yield return Like("A search, with %s for your words", "github.com/search?q=%s", Glyphs.Search);
         yield return Like("Anything Winnow does", "volume 20 and open spotify", Glyphs.Spark);
+        if (Brain.Ready(cfg.Model)) yield return Like("A job for the AI", "turn {selection} into three short points", Glyphs.Spark);
         yield return Like("A program with options", "ipconfig /flushdns", Glyphs.Code);
     }
 

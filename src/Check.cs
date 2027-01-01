@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows;
@@ -76,7 +77,7 @@ static class Check
                 "while" => Sayings.While(said, now) is { } w ? $"{w.does}; {(w.app != "" ? w.app : At(w.until))}" : null, "every" => Sayings.Every(said, now) is { } e ? $"{e.rest}; {e.every}; {At(e.first)}" : null,
                 "when" => Sayings.When(said).Select(r => $"{Sayings.Says(r)}: {r.Does}").FirstOrDefault(), "win" => Sayings.Windows(said) is { } x ? string.Join("; ", x.names.Prepend(x.deed)) : null,
                 "files" => Sayings.Files(said, now) is { } f ? $"{f.Words}; {f.Kind}; {f.From?.ToString("MM-dd", us)}..{f.To?.ToString("MM-dd", us)}; {f.Did}" : null, "sum" => Sayings.Sum(said, Search.Calculate)?.answer, "spots" => Sayings.Spots(said) is { } sp ? string.Join("; ", sp.Select(x => $"{x.name}: {x.spot}{(Layouts.Knows(x.spot) ? "" : " (unknown)")}")) : null, "layout" => Sayings.Layout(said) is { } ln ? ln == "" ? "?" : ln : null, "calc" => Search.Calculate(said), "money" => Sums.Read(said, now)?.answer, "units" => Sums.HowMany(said), "ans" => Sums.Onward(said, 50), "wx" => Weather.Read(said, now) is { } wx ? $"{wx.Kind}; {wx.When}; {wx.Place}" : null, "say" => Weather.Read(said, now) is { } asks ? Weather.Say(asks, Sample(now), now)[0] is var a ? $"{a.title} | {a.by}" : null : null,
-                "snip" => Sayings.Snip(said) is { } n ? $"{n.word}; {n.text}" : null, "type" => Typed(said), "cap" => Rtss.Read(said) is { } cap ? $"{(cap.fps is { } fps ? Rtss.Say(fps) : "ask")}; {cap.where}" : null, "ai" => Brain.Read(said) is { } about ? $"{about.does}; {about.words}" : null, "news" => Feeds.Read(said), "asks" => Notes.Asked(said), "obs" => Obs.Read(said) is { } o ? $"{o.does}; {o.name}" : null, "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
+                "snip" => Sayings.Snip(said) is { } n ? $"{n.word}; {n.text}" : null, "type" => Typed(said), "cap" => Rtss.Read(said) is { } cap ? $"{(cap.fps is { } fps ? Rtss.Say(fps) : "ask")}; {cap.where}" : null, "ai" => AiJobs.Read(said) is { } about ? $"{about.does}; {about.words}" : null, "news" => Feeds.Read(said), "asks" => Notes.Asked(said), "obs" => Obs.Read(said) is { } o ? $"{o.does}; {o.name}" : null, "until" => Sayings.Until(said, now) is { } u ? u.left.TotalMinutes + " min" : null, _ => "?"
             }) ?? "-";
             if (got == meant) right++; else wrong.Add($"{l} (got {got})");
         }
@@ -124,7 +125,7 @@ static class Check
                 if (m == Brain.Models[1]) { while (Brain.Partly(m) < 200_000_000 && !get.IsCompleted) Thread.Sleep(100); Brain.Pause(); try { get.GetAwaiter().GetResult(); Say("BAD  it didn't pause"); } catch (OperationCanceledException) { Say($"ok   paused at {Brain.Partly(m) >> 20} MB"); } get = Brain.Get(m); }
                 get.GetAwaiter().GetResult();
                 Say($"ok   {m.Name} in {t.Elapsed.TotalSeconds:0} s, {new FileInfo(m.File).Length} bytes, said {m.Size}");
-                foreach (var (asks, light) in new[] { ("Why is the sky blue? One sentence.", false), (Brain.Jobs[1].says + "\n\nThe text:\n\nhi sam, their is a meeting on tuesday at 3 and i cant make it, can you go insted", true) })
+                foreach (var (asks, light) in new[] { ("Why is the sky blue? One sentence.", false), (AiJobs.Of("fix").Says + "\n\nThe text:\n\nhi sam, their is a meeting on tuesday at 3 and i cant make it, can you go insted", true) })
                 {
                     t.Restart();
                     string all = "";
@@ -135,7 +136,7 @@ static class Check
                 foreach (var (to, gist) in new[] { ("Hey! Are you still coming Saturday? We're meeting at 6 at Rosa's, let me know if you need a ride", "yes, no ride needed"), ("Hi, could you send me the updated schedule by end of day? Thanks, Dana", "that more time is needed, and that an answer will follow"), ("¿Puedes cubrir mi turno el viernes?", "a kind no, without making up a reason") })
                 {
                     string all = "";
-                    Brain.Ask(m, [("user", Brain.Jobs.First(j => j.does == "reply").says + " The reply should say: " + gist + "\n\nThe message:\n\n" + to)], false, b => all += b, default).GetAwaiter().GetResult();
+                    Brain.Ask(m, [("user", AiJobs.Of("reply").Says + " The reply should say: " + gist + "\n\nThe message:\n\n" + to)], false, b => all += b, default).GetAwaiter().GetResult();
                     Say($"reply ({gist}) -> {Brain.Clean(all).Replace("\n", " / ")}");
                 }
                 foreach (var asks in new[] { "when is the supplier coming?", "what's the wifi password for the cabin?", "what do I still need to buy?", "how old is my car?" })
@@ -367,6 +368,56 @@ static class Check
         say("app icons in one color", got == string.Concat(System.Linq.Enumerable.Repeat("tile tile plain ", 4)), got);
     }
 
+    /// Every command of the AI on every model, with something to look for in each answer. Takes long, so only when it's asked for.
+    public static int Ai(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        var report = new List<string>();
+        void Say(string s) { report.Add(s); File.WriteAllLines(System.IO.Path.Combine(folder, "ai.txt"), report); }
+        const string rough = "hi sam, their is a meeting on tuesday at 3 and i cant make it, can you go insted", mail = "Hi Zach, the clinic is moving the Friday meeting to Tuesday January 12 at 2:30 PM in room 204, because Dr. Lee is away. Please send me your numbers for December by Monday, and tell Maria that she has to bring the new splint samples. Let me know if that time doesn't work for you. My number is 201-555-0134. Thanks, Ana";
+        const string points = "tuesday 2:30 room 204\nbring splint samples\nana needs december numbers by monday", code = "def average(xs):\n    total = 0\n    for x in xs:\n        total += x\n    return total / len(x)";
+        bool Has(string s, params string[] all) => all.All(a => s.Contains(a, StringComparison.OrdinalIgnoreCase));
+        int Count(string s) => s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+        var tries = new (string does, string words, string text, Func<string, bool> fine)[]
+        {
+            ("fix", "", rough, a => Has(a, "there is", "instead", "Tuesday") && Math.Abs(Count(a) - Count(rough)) <= 2), ("short", "", mail, a => Count(a) < Count(mail) * 0.85 && Has(a, "204", "Maria")), ("clear", "", mail, a => Has(a, "204", "Maria", "12")),
+            ("long", "", "The clinic is closed on Friday. Please call on Monday.", a => Count(a) > 11 && Has(a, "Friday", "Monday")), ("tone", "more formal", rough, a => !Has(a, "hi sam") && Has(a, "Tuesday")), ("tone", "friendlier", "Send me the file today.", a => Has(a, "file", "today")),
+            ("write", "", points, a => Has(a, "204", "splint", "Monday") && !a.Contains("\n- ")), ("list", "", mail, a => AiJobs.Points(a).Count >= 3 && Has(a, "204")), ("title", "", mail, a => AiJobs.Points(a).Count == 3), ("way", "as a text message", mail, a => Count(a) < Count(mail) && Has(a, "Tuesday")),
+            ("sum", "", mail, a => Count(a) < Count(mail) && Has(a, "Tuesday")), ("points", "", mail, a => AiJobs.Points(a).Count is >= 3 and <= 6), ("explain", "", "Photosynthesis converts light energy into chemical energy.", a => Count(a) is > 8 and < 120), ("about", "which room is it in", mail, a => a.Contains("204") && Count(a) < 30),
+            ("about", "how much does it cost", mail, a => Has(a, "n't") || Has(a, "not") || Has(a, "no ")), ("want", "", mail, a => Has(a, "December") && AiJobs.Points(a).Count >= 2), ("todos", "", mail, a => AiJobs.Points(a).Count is >= 2 and <= 5 && Has(a, "Maria")), ("todos", "", "It was a lovely day and the sun was out.", a => Has(a, "nothing to do")),
+            ("dates", "", mail, a => Has(a, "201-555-0134", "Maria", "2:30")), ("reply", "yes, gladly", mail, a => Count(a) < 90 && !Has(a, "subject:")), ("reply", "a question about the one thing that is most unclear in the message", mail, a => a.Contains('?')), ("code", "", code, a => Has(a, "len(xs)")),
+            ("command", "list the ten largest files in this folder", "", a => Has(a, "Get-ChildItem", "Length") || Has(a, "gci", "Length")), ("formula", "add up column B where column A says Paid", "", a => Has(a, "=SUMIF"))
+        };
+        foreach (var m in Brain.Models.Reverse())
+            try
+            {
+                Brain.Get(m).GetAwaiter().GetResult();
+                int right = 0;
+                var took = System.Diagnostics.Stopwatch.StartNew();
+                foreach (var (does, words, text, fine) in tries)
+                {
+                    var j = AiJobs.Of(does);
+                    string says = j.Says + (does == "reply" ? " The reply should say: " + words : ""), all = "";
+                    Brain.Ask(m, [("user", AiJobs.Tell(says, words, text))], false, b => all += b, default, Brain.Rules(0, 0, ""), j.Heat).GetAwaiter().GetResult();
+                    string a = Brain.Clean(all);
+                    bool ok = fine(a) && a != "";
+                    if (ok) right++;
+                    Say($"{(ok ? "ok  " : "BAD ")} {m.Id} {does}{(words != "" ? " (" + words + ")" : "")}: {a.Replace("\n", " / ")}");
+                }
+                // Whether what you choose for its answers makes a difference, and whether it goes on where it stopped.
+                int Long(int length) { string all = ""; Brain.Ask(m, [("user", "How do I keep a houseplant alive?")], false, b => all += b, default, Brain.Rules(length, 1, "")).GetAwaiter().GetResult(); return Count(all); }
+                var (few, many) = (Long(0), Long(2));
+                Say($"{(many > few * 1.4 ? "ok  " : "BAD ")} {m.Id} length: short {few} words, detailed {many}");
+                string me = ""; Brain.Ask(m, [("user", "What should I have for lunch?")], false, b => me += b, default, Brain.Rules(0, 0, "I'm a vegetarian and I live in New Jersey.")).GetAwaiter().GetResult();
+                Say($"{(!Regex.IsMatch(me, @"\b(?:chicken|beef|turkey|tuna|salmon|bacon|ham|pork)\b", RegexOptions.IgnoreCase) ? "ok  " : "BAD ")} {m.Id} about you: {Brain.Clean(me).Replace("\n", " / ")}");
+                Say($"{m.Name}: {right} of {tries.Length} in {took.Elapsed.TotalMinutes:0.0} min");
+                Brain.LetGo();
+                Brain.Remove(m);
+            }
+            catch (Exception ex) { Say($"BAD  {m.Name}: {ex.Message.Replace("\n", " / ")} | {Brain.Said.Replace("\n", " / ")}"); }
+        return 0;
+    }
+
     /// Notes of several lines, sunset, paste in order, pages that are open already and the words in screenshots.
     static void Newer(string folder, Action<string, bool, string> say)
     {
@@ -414,6 +465,13 @@ static class Check
             var slept = Sun.Step(day.AddHours(60), true, next.last, next.hold, c);                            // the PC was off at sunrise
             say("dark at sunset", first.to == false && dusk.to == true && hand.to == null && late.to == null && next.to == true && slept.to == false, $"{first.to} {dusk.to} {hand.to} {late.to} {next.to} {slept.to}, held until {hand.hold:ddd HH:mm}");
         }
+
+        var diff = AiJobs.Changed("their is a meeting and i cant go", "There is a meeting and I can't go");
+        say("what changed", string.Join("; ", diff.Select(d => $"{d.was}>{d.now}")) == "their>There; i>I; cant>can't" && AiJobs.Changed("same words", "same  words").Count == 0 && AiJobs.Changed("a b", "a c b") is [("", "c")], string.Join("; ", diff));
+        say("points of a list", string.Join("|", AiJobs.Points("Here:\n- one\n* two\n3. three\n- [ ] four\nnot this")) == "one|two|three|four", "");
+        string lost = string.Join(", ", AiJobs.All.Where(j => (AiJobs.Read(j.Try) is not { } g || g.does != j.Does) || (j.Ask != "") != j.Says.Contains("%1") || Catalog.All.Count(c => c.Title == j.Title) != 1).Select(j => j.Title));
+        say("commands of the AI", lost == "" && AiJobs.All.Length == 20, $"{AiJobs.All.Length} commands{(lost != "" ? ", wrong: " + lost : "")}");
+        say("what it's told", Brain.Rules(0, 1, "I'm a teacher.").Contains("I'm a teacher.") && Brain.Rules(2, 2, "").Contains("Markdown") && new[] { 0, 1, 2 }.All(i => Brain.Rules(i, i, "").EndsWith(Brain.Fixed)) && AiJobs.Tell("Make it %1.", "warmer.", "x") == "Make it warmer.\n\nThe text:\n\nx", Brain.Rules(0, 1, "").Replace("\n", " / "));
 
         string All(string q) => string.Join(",", new[] { "Slack", "Visual Studio Code", "Spotify", "Discord", "Steam", "Malwarebytes", "Microsoft Edge", "Calculator" }.Select(a => (a, s: Search.Loose(a, q))).Where(x => x.s > 0).OrderByDescending(x => x.s).Select(x => x.a));
         say("only some of the letters", All("slk") == "Slack" && All("vsc") == "Visual Studio Code" && All("dsc") == "Discord" && All("spfy") == "Spotify" && All("zzz") == "" && All("the") == "" && All("me") == "", $"slk {All("slk")}, vsc {All("vsc")}, mse {All("mse")}, mail {All("mail")}");

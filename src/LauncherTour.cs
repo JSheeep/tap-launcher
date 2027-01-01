@@ -198,6 +198,21 @@ sealed partial class Launcher
     void UseSelected()
     {
         if (open) { Dismiss(true); Motion.Soon(UseSelected, 200); return; } // what's selected is in the window behind this
+        Grab(whole =>
+        {
+            string t = string.Join(" ", whole.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            if (t.Length > 2000) t = t[..2000];
+            Open();
+            if (t == "") { Say("Nothing was selected"); return; }
+            Take(t, whole);
+            box.Text = t;
+            box.SelectAll();
+        });
+    }
+
+    /// Gets what's selected in the window in front, without anyone losing what they'd copied. Empty when there's nothing.
+    void Grab(Action<string> then)
+    {
         if (grabbing || page != null || opening != null || CaptureView.Showing) return;
         grabbing = true;
         var from = Native.GetForegroundWindow();
@@ -227,14 +242,7 @@ sealed partial class Launcher
                 ownClip = Environment.TickCount64 + 1500;
                 if (had != null) Copy(had); // back to what you had copied
             }
-            string whole = t;
-            t = string.Join(" ", t.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            if (t.Length > 2000) t = t[..2000];
-            Open();
-            if (t == "") { Say("Nothing was selected"); return; }
-            Take(t, whole);
-            box.Text = t;
-            box.SelectAll();
+            then(t);
         });
     }
 }

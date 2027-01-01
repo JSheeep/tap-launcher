@@ -257,9 +257,19 @@ static class Brain
         r.P.Dispose();
     }
 
-    /// The answer to the last of these, bit by bit. Who: user or assistant.
-    public static async Task Ask(Model m, List<(string who, string text)> talk, bool light, Action<string> more, CancellationToken stop)
+    /// What it's told before anything else. The last part is always there, or it would say it did things it can't do.
+    public static string Rules(int length, int format, string about)
     {
+        string how = (length, format) switch { (2, _) => "Answer thoroughly, with the reasons, and examples where they help.", (1, _) => "Answer in one to three short paragraphs.", _ => "Answer as briefly as the question allows." };
+        string looks = format switch { 2 => "You may use Markdown: headings, bold and lists.", 1 => "Answer in plain text without Markdown. Where there are several things to name, put each on a line of its own starting with a dash.", _ => "Answer in plain text without Markdown." };
+        return $"You are a helpful assistant in a small window on someone's PC. {looks} {how}{(about.Trim() == "" ? "" : "\nAbout the person asking, in their own words: " + about.Trim())}\n{Fixed}";
+    }
+    public static string Fixed => $"Today is {DateTime.Now.ToString("dddd, MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)}. You can't go online, open anything or do anything on the PC. Say so when you don't know something, or when it may have changed since you were trained.";
+
+    /// The answer to the last of these, bit by bit. Who: user or assistant. True when it had to stop before it was done.
+    public static async Task<bool> Ask(Model m, List<(string who, string text)> talk, bool light, Action<string> more, CancellationToken stop, string? rules = null, double heat = 0.5)
+    {
+        bool cut = false;
         Interlocked.Increment(ref asked);
         bool mine = false;
         try
@@ -267,8 +277,8 @@ static class Brain
             await one.WaitAsync(stop);
             mine = true;
             var r = await Wake(m, light, stop);
-            string about = $"You are a helpful assistant in a small window on someone's PC. Answer in plain text without Markdown, as briefly as the question allows. Today is {DateTime.Now.ToString("dddd, MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)}. You can't go online, open anything or do anything on the PC. Say so when you don't know something, or when it may have changed since you were trained.";
-            var body = JsonSerializer.Serialize(new { messages = talk.Select(t => new { role = t.who, content = t.text }).Prepend(new { role = "system", content = about }), stream = true, max_tokens = 1500, temperature = 0.6, top_p = 0.9, cache_prompt = true });
+            string about = rules ?? Rules(0, 0, "");
+            var body = JsonSerializer.Serialize(new { messages = talk.Select(t => new { role = t.who, content = t.text }).Prepend(new { role = "system", content = about }), stream = true, max_tokens = 1500, temperature = heat, top_p = 0.9, cache_prompt = true });
             using var ask = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{r.Port}/v1/chat/completions") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
             ask.Headers.Authorization = new("Bearer", r.Key);
             using var res = await local.SendAsync(ask, HttpCompletionOption.ResponseHeadersRead, stop);
@@ -278,43 +288,24 @@ static class Brain
             {
                 if (!line.StartsWith("data: ") || line == "data: [DONE]") continue;
                 using var doc = JsonDocument.Parse(line[6..]);
+                if (doc.RootElement.TryGetProperty("choices", out var ends) && ends.GetArrayLength() > 0 && ends[0].TryGetProperty("finish_reason", out var why) && why.ValueKind == JsonValueKind.String && why.GetString() == "length") cut = true;
                 if (doc.RootElement.TryGetProperty("choices", out var c) && c.GetArrayLength() > 0 && c[0].TryGetProperty("delta", out var d) && d.TryGetProperty("content", out var t) && t.ValueKind == JsonValueKind.String) more(t.GetString()!);
             }
+            return cut;
         }
         finally { last = Environment.TickCount64; if (mine) one.Release(); Interlocked.Decrement(ref asked); }
     }
 
     /// Without the marks these like to put in, which would only show as stars here.
-    public static string Clean(string s)
+    public static string Clean(string s, bool marks = false)
     {
         s = Regex.Replace(s, @"<think>.*?(?:</think>|$)", "", RegexOptions.Singleline);
+        if (marks) return s.Replace("\r", "").Trim();
+        s = Regex.Replace(s, @"^\s*```\w*\s*$\n?", "", RegexOptions.Multiline);
         s = Regex.Replace(s, @"\*\*(.+?)\*\*", "$1");
         s = Regex.Replace(s, @"^\s{0,3}#{1,6}\s+", "", RegexOptions.Multiline);
         s = Regex.Replace(s, @"^(\s*)[*•]\s+", "$1- ", RegexOptions.Multiline);
         s = Regex.Replace(s.TrimStart(), @"^(?:the (?:new |fixed )?text|fixed text|summary):\s*\n\s*", "", RegexOptions.IgnoreCase); // some say again what they were given
         return s.Replace("\r", "").Trim();
-    }
-
-    // ---------- what's asked ----------
-    public static readonly (string does, string title, string glyph, string says)[] Jobs =
-    [
-        ("sum", "Sum it up", Glyphs.Rows, "Sum up this text in a few short sentences, in the language it's written in. Keep names, numbers and dates as they are."),
-        ("fix", "Fix the writing", Glyphs.Check, "Fix the spelling, grammar and punctuation of this text. Keep its words, tone, language and line breaks where they're fine already. Answer with only the fixed text."),
-        ("short", "Make it shorter", Glyphs.Caret, "Make this text shorter and clearer. Keep the meaning, the tone, the language, and every name, number and date. Answer with only the new text."),
-        ("reply", "Draft a reply", Glyphs.Out, "Write a reply to this message, for the person who got it to send. Keep it short, natural and friendly, in the language of the message. Don't make up facts, names, times or reasons: if the reply can't do without one you don't know, put a word for it in square brackets, and otherwise use no brackets at all. Answer with only the reply, without a subject line."),
-        ("explain", "Explain it", Glyphs.Bulb, "Explain this in simple words, in a few sentences.")
-    ];
-
-    /// "ai why is the sky blue", or something with what you copied: "sum up what i copied".
-    public static (string does, string words)? Read(string text)
-    {
-        text = text.Trim();
-        if (!text.Contains(' ') || !text.Contains("ai", StringComparison.OrdinalIgnoreCase) && !text.Contains("copied", StringComparison.OrdinalIgnoreCase) && !text.Contains("clipboard", StringComparison.OrdinalIgnoreCase)) return null;
-        if (Regex.Match(text, @"^(?:ai|ask (?:the )?(?:local )?ai|local ai)[,:]?\s+(?!on this pc$|chat$|model)(\S.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline) is { Success: true } a) return ("ask", a.Groups[1].Value.Trim());
-        var m = Regex.Match(text.TrimEnd('?', '.'), @"^(?:please )?(?<d>sum up|summari[sz]e|fix|correct|proofread|shorten|explain|make|reply to|answer|draft (?:a )?reply to|write (?:a )?reply to)\s+(?:the )?(?:what(?: i|'s| is)?(?: just| have)? (?:copied|on my clipboard|on the clipboard)|(?:text|thing) i(?: just)? copied|(?:my |the )?clipboard)(?<s> shorter)?$", RegexOptions.IgnoreCase);
-        if (!m.Success) return null;
-        string d = m.Groups["d"].Value.ToLowerInvariant();
-        if (d == "make" != m.Groups["s"].Success) return null;
-        return (d.StartsWith("sum") ? "sum" : d is "shorten" or "make" ? "short" : d == "explain" ? "explain" : d.Contains("reply") || d == "answer" ? "reply" : "fix", "");
     }
 }

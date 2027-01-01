@@ -214,7 +214,7 @@ sealed partial class Launcher
         var groups = Catalog.All.GroupBy(c => c.Group).ToList();
         foreach (var g in groups.Where(g => AllExtensions.All(x => x.Name != g.Key)))
         {
-            yield return FoldRow(g.Key, g.Key switch { "Everyday" => Glyphs.Sun, "Capture" => Glyphs.Camera, "This PC" => Glyphs.Screen, "Apps and files" => Glyphs.Folder, "Extras" => Glyphs.Layers, _ => Glyphs.Gear }, g.Count(), found);
+            yield return FoldRow(g.Key, g.Key switch { "Everyday" => Glyphs.Sun, "Capture" => Glyphs.Camera, "This PC" => Glyphs.Screen, "AI" => Glyphs.Spark, "Apps and files" => Glyphs.Folder, "Extras" => Glyphs.Layers, _ => Glyphs.Gear }, g.Count(), found);
             if (Open(g.Key)) foreach (var c in g) yield return Row(c);
         }
 

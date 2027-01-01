@@ -115,6 +115,10 @@ sealed class Config
     public Dictionary<string, Habit> Habits { get; set; } = new(); // what was typed, and what was picked for it
     public string WebSearch { get; set; } = "https://www.google.com/search?q={0}";
     public List<string> Fallbacks { get; set; } = ["web", "claude", "chatgpt"]; // in order
+    public Dictionary<string, string> AiSays { get; set; } = new(); // what you've changed in what the AI is told, for each of its commands
+    public int AiLength { get; set; }                // short, normal or detailed
+    public int AiFormat { get; set; } = 1;           // plain, with lists, or everything
+    public string AiAbout { get; set; } = "";        // about you, and how to answer
     public string TodoistKey { get; set; } = "";     // encrypted for this Windows account
     public List<Shortcut> Shortcuts { get; set; } =
     [
