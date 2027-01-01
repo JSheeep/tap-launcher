@@ -50,6 +50,8 @@ static class Shell
     public static List<AppEntry> Apps()
     {
         var res = new List<AppEntry>();
+        var games = new HashSet<string>();
+        var played = Played();
         try
         {
             var iid = typeof(IShellItem).GUID;
@@ -60,25 +62,54 @@ static class Shell
                     while (((IEnumShellItems)en).Next(1, out var item, out uint got) == 0 && got == 1)
                     {
                         string name = Name(item, 0), id = Name(item, 0x80018001);
-                        if (name != "" && id != "" && !id.StartsWith("http", StringComparison.OrdinalIgnoreCase) && !IsGone(item)) res.Add(new(id, name, "shell:AppsFolder\\" + id));
+                        if (name != "" && id != "" && !id.StartsWith("http", StringComparison.OrdinalIgnoreCase) && !IsGone(item, out string at))
+                        {
+                            res.Add(new(id, name, "shell:AppsFolder\\" + id));
+                            if (GameLinks.IsMatch(id) || at != "" && (GameFolders.IsMatch(at) || played.Contains(at))) games.Add(id);
+                        }
                         Marshal.ReleaseComObject(item);
                     }
             }
         }
         catch (Exception ex) { Log.Write("apps", ex); }
+        Games = games;
         if (res.Count == 0) res = StartMenuShortcuts();
         return res.Where(a => !a.Name.Contains("uninstall", StringComparison.OrdinalIgnoreCase))
                   .GroupBy(a => a.Id, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
                   .OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
-    /// Windows can go on listing an app for a while after it's uninstalled, so see whether its program is still there.
-    static bool IsGone(object item)
+    /// The ones among them that are games: started by a store for those, kept where one puts them, or seen as a game by Windows.
+    public static volatile HashSet<string> Games = [];
+    internal static readonly System.Text.RegularExpressions.Regex GameLinks = new(@"^(?:com\.epicgames\.launcher://apps|steam://rungameid|uplay://launch|goggalaxy://|battlenet://|origin2?://|link2ea://)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    internal static readonly System.Text.RegularExpressions.Regex GameFolders = new(@"\\(?:steamapps\\common|XboxGames|GOG Games|GOG Galaxy\\Games|Ubisoft Game Launcher\\games|EA Games|Origin Games|Epic Games\\(?!Launcher\\|Epic Online)|Riot Games\\(?!Riot Client))", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// Programs Windows' Game Bar took for a game when they ran.
+    static HashSet<string> Played()
     {
+        var res = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var all = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"System\GameConfigStore\Children");
+            foreach (string name in all?.GetSubKeyNames() ?? [])
+            {
+                using var k = all!.OpenSubKey(name);
+                if (k?.GetValue("MatchedExeFullPath") is string { Length: > 3 } exe) res.Add(exe);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { Log.Write("games", ex); }
+        return res;
+    }
+
+    /// Windows can go on listing an app for a while after it's uninstalled, so see whether its program is still there.
+    static bool IsGone(object item, out string at)
+    {
+        at = "";
         try
         {
             var key = new PropKey { fmt = new Guid("B9B4B3FC-2B51-4A42-B5D8-324146AFCF25"), pid = 2 }; // where its shortcut points
             if (((IShellItem2)item).GetString(ref key, out var t) != 0 || t is not { Length: > 3 } || t[1] != ':' || t[2] != '\\' || !Path.HasExtension(t)) return false;
+            at = t;
             return !File.Exists(t) && !Directory.Exists(t) && new DriveInfo(t[..1]) is { DriveType: DriveType.Fixed, IsReady: true };
         }
         catch { return false; }

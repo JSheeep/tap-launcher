@@ -42,6 +42,8 @@ sealed class Item
     public string? Heading;       // a quiet line above the row
     public Action? HeadRun;       // with a small button beside it, to change what's under it
     public bool Found;            // from the file search, so it goes under "Files"
+    public string Kind = "";      // what it is, in the results: an application, a command, a window
+    public bool Pref;             // one of Winnow's own settings
     public bool Dot;              // it's open right now
     public string? Lead;          // the letter this starts, in the list of all apps
     public int? Battery;

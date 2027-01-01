@@ -7,7 +7,11 @@ Newest first. Winnow shows this too: type `what's new`.
 
 - What you find is in groups: Results, Files, and then where else to search
 - The button beside that last one chooses what's in it
-- Apps show their own name and **Application**, with a mark under the icon when they're open. With more than one window open, those are right below
+- Every result says what it is at the right: **Application**, **Game**, **Command**, **Windows settings**, **Window** and more
+- And after its name, where it belongs: `bluetooth`
+- Files show the folder they're in right after their name
+- Games from Epic, Xbox, GOG and others count as games too, not only the ones from Steam
+- Apps have a mark under their icon when they're open. With more than one window open, those are right below
 - Messages you haven't seen are under **Notifications**, which was called Missed
 
 ## 0.62.1 (Jan 1, 2027)

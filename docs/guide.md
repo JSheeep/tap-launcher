@@ -127,8 +127,21 @@ Add a time to shut down, restart, sleep, sign out or lock: `shut down in 90 min`
 ### How results are grouped
 
 - **Results:** apps, answers, commands and settings. An app that's open has a mark under its icon, and Enter switches to it. With more than one window open, each of them is right below.
-- **Files** from your PC.
+- **Files** from your PC, each with its folder after the name.
 - **Use “…” with:** search the web for it, or ask somewhere else. The button beside it chooses what's there.
+
+What a result is stands at the right, and where it belongs right after its name:
+
+| At the right | What it is |
+| --- | --- |
+| **Application**, **Game** | Something installed. Games are the ones from Steam, Epic, Xbox, GOG and others, and what Windows' Game Bar knows as a game |
+| **Window**, **Tab** | Something open already |
+| **Command** | Something Winnow does, with its group or app after the name |
+| **Windows settings**, **Control Panel**, **Windows tool** | A part of Windows, with its section after the name |
+| **Your command**, **Link**, **Site search**, **Snippet**, **Scene** | What you added yourself |
+| **Bookmark**, **Note**, **Copied**, **Folder** | Things you kept |
+
+Winnow's own settings say **Winnow settings** after the name, so their switch stays at the right.
 
 ### Search elsewhere
 

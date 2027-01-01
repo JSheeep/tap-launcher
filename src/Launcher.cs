@@ -1260,7 +1260,7 @@ sealed partial class Launcher : Window
         var w = windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault();
         return new()
         {
-            Key = a.Id, Title = a.Name, Dot = w != null, Right = a.Id.StartsWith(Steam.Run) ? "Steam game" : view != Home || Query == "" ? "" : a.Name == Options ? "Windows settings" : "Application", IconPath = a.Path, AppId = a.Id, Learn = a.Id, Verb = w != null ? "Switch" : "Open",
+            Key = a.Id, Title = a.Name, Dot = w != null, Right = IsGame(a.Id) ? "Game" : a.Name == Options && view == Home && Query != "" ? OfWindows : "", IconPath = a.Path, AppId = a.Id, Learn = a.Id, Verb = w != null ? "Switch" : "Open",
             Run = () => { if (w == null || !Native.IsWindow(w.Handle)) return Shell.Open(a.Path); OpenWindows.Focus(w.Handle); return true; }
         };
     }
@@ -1756,7 +1756,7 @@ sealed partial class Launcher : Window
         if (q.Length > 2) foreach (var (it, words) in Preferences())
             if (Words(it.Title, words) is > 0 and var pr)
             {
-                it.Heading = null; it.Gap = false;
+                (it.Heading, it.Gap, it.Pref) = (null, false, true);
                 if (Search.Score(it.Title, q) is > 0 and var named) sets.Add((named, it)); else aside.Add((1, it));
             }
         if (Words("Winnow settings", "preferences options") is > 0 and var own)
@@ -1881,7 +1881,7 @@ sealed partial class Launcher : Window
             foreach (var p in Pages()) { p.Gap = false; Maybe(p.Title, 10, () => p); }
             if (cfg.KeepClips) Maybe(Clipboards, 10, () => Page(Clipboards, Glyphs.Clip, ""));
             foreach (var c in Commands()) Maybe(c.Title, 5, () => c);
-            foreach (var (it, _) in Preferences()) { it.Heading = null; it.Gap = false; Maybe(it.Title, 8, () => it); }
+            foreach (var (it, _) in Preferences()) { (it.Heading, it.Gap, it.Pref) = (null, false, true); Maybe(it.Title, 8, () => it); }
             foreach (var (name, uri, _) in Search.Settings) if (name is not (Sound or Screen)) Maybe(name, 0, () => Setting(name, uri));
             scored = scored.OrderByDescending(x => x.score).Take(4).ToList();
         }
@@ -2111,6 +2111,13 @@ sealed partial class Launcher : Window
             line.Children.Add(answer);
         }
         else if (!fills) line.Children.Add(name);
+        if (item.Kind != "")
+        {
+            var kind = Text(item.Kind, 13, "Mut");
+            kind.Margin = new Thickness(item.Right != "" || item.Battery != null || item.Tick ? 14 : 0, 0, 0, 0);
+            DockPanel.SetDock(kind, Dock.Right);
+            line.Children.Add(kind);
+        }
         if (item.Battery is { } charge)
         {
             string tone = charge <= 15 ? "Low" : "Mut";
@@ -2140,7 +2147,7 @@ sealed partial class Launcher : Window
         }
         else if (item.Options.Length < 2)
         {
-            if (item.Opens) // there's more behind this one
+            if (item.Opens && item.Kind == "") // there's more behind this one
             {
                 var on = Draw("M9 6l6 6-6 6", 13, "Mut");
                 on.Margin = new Thickness(5, 0, -2, 0);
@@ -2180,7 +2187,7 @@ sealed partial class Launcher : Window
         if (item.Wraps) line.Margin = new Thickness(0, 11, 0, 11);
         double tall = item.Big ? BigHeight : under != "" ? 52 : Config.RowHeight;
         var press = new Button { Style = Res("Row"), Height = item.Wraps ? double.NaN : tall, MinHeight = tall, HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = line };
-        string spokenAs = string.Join(", ", new[] { item.Title, item.By, item.Battery is { } left ? left + "% battery" : "", item.Level is { } at ? at + "%" : "", item.Right, item.Switch is { } sets ? sets ? "on" : "off" : "", item.Tick ? "selected" : "", item.Fold is { } f0 ? f0 ? "open" : "closed" : "", item.Check is { } ck ? ck ? "included" : "left out" : "", item.Chips ? string.Join(", ", item.SceneOf!.Parts().Select(p => p.text)) : "" }.Where(s => s != ""));
+        string spokenAs = string.Join(", ", new[] { item.Title, item.By, item.Battery is { } left ? left + "% battery" : "", item.Level is { } at ? at + "%" : "", item.Right, item.Kind, item.Switch is { } sets ? sets ? "on" : "off" : "", item.Tick ? "selected" : "", item.Fold is { } f0 ? f0 ? "open" : "closed" : "", item.Check is { } ck ? ck ? "included" : "left out" : "", item.Chips ? string.Join(", ", item.SceneOf!.Parts().Select(p => p.text)) : "" }.Where(s => s != ""));
         AutomationProperties.SetName(press, spokenAs);
         var whole = new DockPanel();
         // The fill alone is faint by design, so a small bar at the edge makes the selected row plain to see.

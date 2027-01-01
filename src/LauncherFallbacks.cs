@@ -42,6 +42,7 @@ sealed partial class Launcher
     /// What was found, then files, then where else your words can go. Whatever has a line of its own above it keeps that.
     List<Item> Grouped(List<Item> all, string text)
     {
+        foreach (var i in all) Classify(i);
         int last = -1;
         foreach (var i in all)
         {
