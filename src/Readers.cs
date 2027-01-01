@@ -82,11 +82,14 @@ static class Readers
                 }
             }
             link = Address(browser, window);
-            if (Tidy(best) is { Length: > 60 } text) return new(Cut(text), title, "", link);
+            if (Tidy(Apart(best)) is { Length: > 60 } text) return new(Cut(text), title, "", link);
         }
         catch (Exception ex) when (ex is ElementNotAvailableException or COMException or InvalidOperationException or ArgumentException or TimeoutException) { Log.Write("page " + ex.GetType().Name); }
         return new("", title, browser.App == "" ? "The browser didn't show the page" : $"{browser.App} didn't show the page", link);
     }
+
+    /// Firefox gives its paragraphs without anything between them.
+    internal static string Apart(string s) => s.Count(c => c == '\n') > s.Length / 600 ? s : Regex.Replace(s, @"(?<=[\p{Ll}\d][.!?:…)”""])(?=[\p{Lu}“""])", "\n");
 
     static string Bare(string title) => Regex.Replace(title, @"\s+[-–—]\s+(?:Google Chrome|Mozilla Firefox|Zen Browser|Brave|Vivaldi|Opera|(?:Personal|Work|Profile \d+)?\s*[-–—]?\s*Microsoft\W*Edge|LibreWolf|Waterfox|Floorp).*$", "").Trim();
 

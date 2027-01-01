@@ -47,8 +47,8 @@ static class AiJobs
             { Heat = 0.2, Pastes = true, Words = "bullets bullet points dashes", About = "One point on each line." },
         new("title", "Write a title", Glyphs.Letter, "Write three short titles for this text, in its language, each on a line of its own starting with a dash. Each has at most eight words, and says what it's about without exaggerating. Answer with only those.", "title for this")
             { Heat = 0.8, Words = "subject line headline name heading", About = "Three titles or subject lines to choose from." },
-        new("way", "Change it your way", Glyphs.Spark, "Rewrite this text like this: %1. Keep the meaning." + Same + Only, "rewrite this as a text message")
-            { Heat = 0.5, Pastes = true, Ask = "How should it be?", Eg = ["as a text message", "for a ten-year-old", "without jargon"], Words = "rewrite custom rephrase", About = "Rewrites it the way you describe." },
+        new("way", "Change it your way", Glyphs.Spark, "Rewrite this text %1. It should really read like that, so change the words, the greeting and the length as much as that takes. Keep what it says, its language, and every name, number and date." + Only, "rewrite this as a text message")
+            { Heat = 0.6, Pastes = true, Ask = "How should it be?", Eg = ["as a text message", "for a ten-year-old", "without jargon"], Words = "rewrite custom rephrase", About = "Rewrites it the way you describe." },
 
         new("sum", "Sum it up", Glyphs.Rows, "Sum up this text in your own words, in one to three short sentences and at most half its length, in the language it's written in. Say what it's about and what matters. Keep names, numbers and dates as they are.", "sum this up")
             { Heat = 0.3, Least = 160, Words = "summary summarize tldr gist", About = "The gist, in a few sentences." },
