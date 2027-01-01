@@ -204,7 +204,7 @@ It works in borderless and windowed games. A game in exclusive full screen cover
 
 ### When it doesn't understand
 
-Then it shows the closest thing it can do, with an example you can change. Press Tab on it for other ways to say it. When it's clearly about that, it comes before searching the web, and otherwise after.
+Then it shows the closest thing it can do, with an example you can change. Press Ctrl+K on it, then **About this command**, for other ways to say it. When it's clearly about that, it comes before searching the web, and otherwise after.
 
 Winnow reads sentences with fixed rules, not with AI, so it's quick, and nothing you type leaves your PC for it. That also means some wording won't work.
 

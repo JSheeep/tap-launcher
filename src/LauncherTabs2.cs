@@ -99,10 +99,11 @@ sealed partial class Launcher
             return sum;
         }
         var res = new List<Item>();
-        foreach (var (key, name, _) in Groups)
+        // The group with the best match goes first.
+        foreach (var (name, fits) in Groups.Select(g => (g.name, fits: InGroup(g.key, true).Select(i => (i, s: Points(i, g.name))).Where(x => x.s > 0).OrderByDescending(x => x.s).ToList())).Where(g => g.fits.Count > 0).OrderByDescending(g => g.fits[0].s))
         {
             bool first = true;
-            foreach (var i in InGroup(key, true).Select(i => (i, s: Points(i, name))).Where(x => x.s > 0).OrderByDescending(x => x.s).Select(x => x.i))
+            foreach (var i in fits.Select(x => x.i))
             {
                 (i.Heading, i.Gap) = (first ? name : null, false);
                 first = false;
@@ -262,7 +263,7 @@ sealed partial class Launcher
         }
         TextBlock Quiet(string t) { var q = Text(t, 13, "Mut"); q.Opacity = 0.75; return q; }
         res.Children.Add(Cell(l.Short != "" ? Text(l.Short, 13, "Text") : l.Rename != null ? Quiet("Add") : new Grid(), l.Short != "" ? "Short name " + l.Short : "Add a short name", l.Rename, 82));
-        FrameworkElement keys = l.Waits ? Text("Press the keys", 13, "Text") : l.Keys == "" ? Quiet("Add") : l.Clash ? Text(l.Keys, 13, "Low") : Caps(l.Keys);
+        FrameworkElement keys = l.Bind == null ? new Grid() : l.Waits ? Text("Press the keys", 13, "Text") : l.Keys == "" ? Quiet("Add") : l.Clash ? Text(l.Keys, 13, "Low") : Caps(l.Keys);
         res.Children.Add(Cell(keys, l.Keys != "" ? "Shortcut " + l.Keys + (l.Clash ? ", already in use" : "") : "Add a shortcut", l.Bind, 132));
         var end = new Grid { Width = 36 };
         if (l.On is { } on)
