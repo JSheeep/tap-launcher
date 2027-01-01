@@ -33,7 +33,7 @@ static class AiJobs
             { Heat = 0.3, Pastes = true, Words = "clear simplify plain readable rewrite improve", About = "Plain words and shorter sentences, with everything still in it." },
         new("long", "Make it longer", Glyphs.Rows, "Write this text out a little more, about half as long again. Only say more about what's already there, and make nothing up." + Same + Only, "say more")
             { Heat = 0.3, Pastes = true, Words = "expand longer elaborate more", About = "Writes it out a little more." },
-        new("tone", "Change the tone", Glyphs.Smile, "Rewrite this text so it sounds %1. Change as little as that takes, and keep the meaning." + Same + Only, "make this friendlier")
+        new("tone", "Change the tone", Glyphs.Smile, "Rewrite this text so it sounds %1. Also the greeting and the ending, if there are any. Keep the meaning and about the same length, and write no comments on it." + Same + Only, "make this friendlier")
             { Heat = 0.4, Pastes = true, Ask = "Friendlier, more formal, firmer", Eg = ["friendlier", "more formal", "firmer", "more casual"], Words = "friendly friendlier formal firm polite professional casual tone", About = "Makes it friendlier, more formal, firmer, or anything you type." },
         new("write", "Turn points into text", Glyphs.Pencil, "Turn these notes into flowing text, in full sentences. Use everything in them and nothing else." + Same + Only, "write this out")
             { Heat = 0.4, Pastes = true, Words = "notes points draft paragraph prose email write out", About = "Makes full sentences out of short notes." },
