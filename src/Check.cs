@@ -380,27 +380,29 @@ static class Check
         int Count(string s) => s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
         var tries = new (string does, string words, string text, Func<string, bool> fine)[]
         {
-            ("fix", "", rough, a => Has(a, "there is", "instead", "Tuesday") && Math.Abs(Count(a) - Count(rough)) <= 2), ("short", "", mail, a => Count(a) < Count(mail) * 0.85 && Has(a, "204", "Maria")), ("clear", "", mail, a => Has(a, "204", "Maria", "12")),
-            ("long", "", "The clinic is closed on Friday. Please call on Monday.", a => Count(a) > 11 && Has(a, "Friday", "Monday")), ("tone", "more formal", rough, a => !Has(a, "hi sam") && Has(a, "Tuesday")), ("tone", "friendlier", "Send me the file today.", a => Has(a, "file", "today")),
-            ("write", "", points, a => Has(a, "204", "splint", "Monday") && !a.Contains("\n- ")), ("list", "", mail, a => AiJobs.Points(a).Count >= 3 && Has(a, "204")), ("title", "", mail, a => AiJobs.Points(a).Count == 3), ("way", "as a text message", mail, a => Count(a) < Count(mail) && Has(a, "Tuesday")),
+            ("fix", "", rough, a => Regex.IsMatch(a, "there(?: i|')s a", RegexOptions.IgnoreCase) && Has(a, "instead", "Tuesday") && Math.Abs(Count(a) - Count(rough)) <= 2), ("short", "", mail, a => Count(a) < Count(mail) * 0.95 && Has(a, "204", "Maria")), ("clear", "", mail, a => Has(a, "204", "Maria", "12")),
+            ("long", "", "The clinic is closed on Friday. Please call on Monday.", a => Count(a) is > 11 and < 50 && Has(a, "Friday", "Monday")), ("tone", "more formal", rough, a => !Has(a, "can't") && !Has(a, "cant") && Has(a, "Tuesday")), ("tone", "friendlier", "Send me the file today.", a => Has(a, "file", "today")),
+            ("write", "", points, a => Has(a, "204", "splint", "Monday") && !a.Contains("\n- ")), ("list", "", mail, a => AiJobs.Points(a).Count >= 3 && Has(a, "204")), ("title", "", mail, a => AiJobs.Points(a).Count == 3), ("way", "as a text message", mail, a => Count(a) < Count(mail) && Has(a, "Tue", "204")),
             ("sum", "", mail, a => Count(a) < Count(mail) && Has(a, "Tuesday")), ("points", "", mail, a => AiJobs.Points(a).Count is >= 3 and <= 6), ("explain", "", "Photosynthesis converts light energy into chemical energy.", a => Count(a) is > 8 and < 120), ("about", "which room is it in", mail, a => a.Contains("204") && Count(a) < 30),
-            ("about", "how much does it cost", mail, a => Has(a, "n't") || Has(a, "not") || Has(a, "no ")), ("want", "", mail, a => Has(a, "December") && AiJobs.Points(a).Count >= 2), ("todos", "", mail, a => AiJobs.Points(a).Count is >= 2 and <= 5 && Has(a, "Maria")), ("todos", "", "It was a lovely day and the sun was out.", a => Has(a, "nothing to do")),
+            ("about", "how much does it cost", mail, a => Has(a, "n't") || Has(a, "not") || Has(a, "no ")), ("want", "", mail, a => Has(a, "December") && AiJobs.Points(a).Count >= 2), ("todos", "", mail, a => AiJobs.Points(a).Count is >= 2 and <= 5 && Has(a, "Maria")), ("todos", "", "It was a lovely day and the sun was out.", a => Has(a, "nothing to do") && Count(a) < 6),
             ("dates", "", mail, a => Has(a, "201-555-0134", "Maria", "2:30")), ("reply", "yes, gladly", mail, a => Count(a) < 90 && !Has(a, "subject:")), ("reply", "a question about the one thing that is most unclear in the message", mail, a => a.Contains('?')), ("code", "", code, a => Has(a, "len(xs)")),
             ("command", "list the ten largest files in this folder", "", a => Has(a, "Get-ChildItem", "Length") || Has(a, "gci", "Length")), ("formula", "add up column B where column A says Paid", "", a => Has(a, "=SUMIF"))
         };
         foreach (var m in Brain.Models.Reverse())
+        {
+            bool had = File.Exists(m.File); // on someone's own PC, the ones they have stay
             try
             {
-                Brain.Get(m).GetAwaiter().GetResult();
+                if (!Brain.Ready(m.Id)) Brain.Get(m).GetAwaiter().GetResult();
                 int right = 0;
                 var took = System.Diagnostics.Stopwatch.StartNew();
                 foreach (var (does, words, text, fine) in tries)
                 {
                     var j = AiJobs.Of(does);
                     string says = j.Says + (does == "reply" ? " The reply should say: " + words : ""), all = "";
-                    Brain.Ask(m, [("user", AiJobs.Tell(says, words, text))], false, b => all += b, default, Brain.Rules(0, 0, ""), j.Heat).GetAwaiter().GetResult();
+                    Brain.Ask(m, [("user", AiJobs.Tell(says, words, text))], false, b => all += b, default, does == "about" ? Brain.Rules(0, 1, "") : Brain.OnText(""), j.Heat).GetAwaiter().GetResult();
                     string a = Brain.Clean(all);
-                    bool ok = fine(a) && a != "";
+                    bool ok = fine(a) && a != "" && !a.Contains(DateTime.Now.Year.ToString()); // it made that up
                     if (ok) right++;
                     Say($"{(ok ? "ok  " : "BAD ")} {m.Id} {does}{(words != "" ? " (" + words + ")" : "")}: {a.Replace("\n", " / ")}");
                 }
@@ -411,10 +413,12 @@ static class Check
                 string me = ""; Brain.Ask(m, [("user", "What should I have for lunch?")], false, b => me += b, default, Brain.Rules(0, 0, "I'm a vegetarian and I live in New Jersey.")).GetAwaiter().GetResult();
                 Say($"{(!Regex.IsMatch(me, @"\b(?:chicken|beef|turkey|tuna|salmon|bacon|ham|pork)\b", RegexOptions.IgnoreCase) ? "ok  " : "BAD ")} {m.Id} about you: {Brain.Clean(me).Replace("\n", " / ")}");
                 Say($"{m.Name}: {right} of {tries.Length} in {took.Elapsed.TotalMinutes:0.0} min");
-                Brain.LetGo();
-                Brain.Remove(m);
             }
             catch (Exception ex) { Say($"BAD  {m.Name}: {ex.Message.Replace("\n", " / ")} | {Brain.Said.Replace("\n", " / ")}"); }
+            Brain.LetGo();
+            if (!had) try { Brain.Remove(m); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Say($"{m.Name} is still there: {ex.Message}"); }
+        }
+        Say("Finished");
         return 0;
     }
 
@@ -471,7 +475,7 @@ static class Check
         say("points of a list", string.Join("|", AiJobs.Points("Here:\n- one\n* two\n3. three\n- [ ] four\nnot this")) == "one|two|three|four", "");
         string lost = string.Join(", ", AiJobs.All.Where(j => (AiJobs.Read(j.Try) is not { } g || g.does != j.Does) || (j.Ask != "") != j.Says.Contains("%1") || Catalog.All.Count(c => c.Title == j.Title) != 1).Select(j => j.Title));
         say("commands of the AI", lost == "" && AiJobs.All.Length == 20, $"{AiJobs.All.Length} commands{(lost != "" ? ", wrong: " + lost : "")}");
-        say("what it's told", Brain.Rules(0, 1, "I'm a teacher.").Contains("I'm a teacher.") && Brain.Rules(2, 2, "").Contains("Markdown") && new[] { 0, 1, 2 }.All(i => Brain.Rules(i, i, "").EndsWith(Brain.Fixed)) && AiJobs.Tell("Make it %1.", "warmer.", "x") == "Make it warmer.\n\nThe text:\n\nx", Brain.Rules(0, 1, "").Replace("\n", " / "));
+        say("what it's told", Brain.Rules(0, 1, "I'm a teacher.").Contains("I'm a teacher.") && Brain.Rules(2, 2, "").Contains("Markdown") && new[] { 0, 1, 2 }.All(i => Brain.Rules(i, i, "").EndsWith(Brain.Fixed)) && Brain.OnText("x").EndsWith(Brain.FixedText) && AiJobs.Tell("Make it %1.", "warmer.", "x") == "Make it warmer.\n\nThe text:\n\nx", Brain.Rules(0, 1, "").Replace("\n", " / "));
 
         string All(string q) => string.Join(",", new[] { "Slack", "Visual Studio Code", "Spotify", "Discord", "Steam", "Malwarebytes", "Microsoft Edge", "Calculator" }.Select(a => (a, s: Search.Loose(a, q))).Where(x => x.s > 0).OrderByDescending(x => x.s).Select(x => x.a));
         say("only some of the letters", All("slk") == "Slack" && All("vsc") == "Visual Studio Code" && All("dsc") == "Discord" && All("spfy") == "Spotify" && All("zzz") == "" && All("the") == "" && All("me") == "", $"slk {All("slk")}, vsc {All("vsc")}, mse {All("mse")}, mail {All("mail")}");

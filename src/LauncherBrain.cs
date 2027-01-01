@@ -326,7 +326,7 @@ sealed partial class Launcher
         talk.Clear();
         Begin(new()
         {
-            Shown = "The headlines, summed up", Told = Brain.Rules(0, 0, ""), Heat = 0.3,
+            Shown = "The headlines, summed up", Told = Brain.OnText(""), Heat = 0.3,
             Asks = "These are today's headlines from a few news sites. In at most eight short lines, say what the main stories are. Put headlines about the same thing together, name the sites in brackets, and stick to what the headlines say: don't add anything you think you know.\n\n" + string.Join("\n", from.Take(50).Select(s => $"- {s.Title} ({s.From})"))
         });
     }

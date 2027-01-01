@@ -48,7 +48,7 @@ sealed partial class Launcher
         return new()
         {
             Shown = shown ?? j.Title + (j.Ask != "" && words != "" ? ": " + words : ""), Asks = AiJobs.Tell(says, words, j.NoText ? "" : text), Pastes = j.Pastes, Cut = cut, Job = j, Text = text, Heat = j.Heat,
-            Told = chatty ? Brain.Rules(cfg.AiLength, cfg.AiFormat, cfg.AiAbout) : Brain.Rules(0, 0, j.Does == "reply" ? cfg.AiAbout : ""), Rich = chatty && cfg.AiFormat == 2
+            Told = chatty ? Brain.Rules(cfg.AiLength, cfg.AiFormat, cfg.AiAbout) : Brain.OnText(j.Does == "reply" ? cfg.AiAbout : ""), Rich = chatty && cfg.AiFormat == 2
         };
     }
 
@@ -123,9 +123,9 @@ sealed partial class Launcher
     {
         if (told is not { } t) yield break;
         Item Part(string head, string text, string glyph, Action? change = null) => new() { Key = "told:" + head, Heading = head, Title = text, Wraps = true, Long = true, Glyph = glyph, Verb = change != null ? "Change" : "Copy", Run = () => { if (change != null) change(); else if (Copy(text)) Say("Copied"); return false; } };
-        string free = t.Told.Replace(Brain.Fixed, "").Trim();
+        string always = t.Told.EndsWith(Brain.FixedText) ? Brain.FixedText : Brain.Fixed, free = t.Told.Replace(always, "").Trim();
         yield return Part("How to answer", free, Glyphs.Gear, t.Job == null ? () => Go(HowPage) : null);
-        yield return Part("Always there", Brain.Fixed, Glyphs.Lock);
+        yield return Part("Always there", always, Glyphs.Lock);
         string asks = t.Asks;
         int at = asks.IndexOf("\n\nThe text:\n\n", StringComparison.Ordinal);
         if (asks != "") yield return Part(at > 0 ? "What to do" : "Your question", at > 0 ? asks[..at] : asks, at > 0 ? Glyphs.Spark : Glyphs.Chat, at > 0 && t.Job is { } j ? () => ChangeSays(j) : null);
@@ -146,7 +146,7 @@ sealed partial class Launcher
             Run = t == "" || same || misses || t.Length > 2000 ? null : () => { if (t == j.Says) cfg.AiSays.Remove(j.Does); else cfg.AiSays[j.Does] = t; cfg.Save(); GoBack(); Say("Saved. Ctrl+K has Back to the original"); return false; }
         };
         if (cfg.AiSays.ContainsKey(j.Does)) yield return Original(j);
-        yield return new() { Key = "says:fixed", Title = "After this comes your text. Before it: " + Brain.Fixed, Glyph = Glyphs.Lock, Wraps = true, Verb = "", Gap = true };
+        yield return new() { Key = "says:fixed", Title = "After this comes your text. Before it: " + (j.Does == "about" ? Brain.Fixed : Brain.OnText("")), Glyph = Glyphs.Lock, Wraps = true, Verb = "", Gap = true };
     }
 
     Item Original(AiJob j) => new() { Key = "says:back", Title = "Back to the original", Glyph = Glyphs.Again, Verb = "Put it back", Run = () => { cfg.AiSays.Remove(j.Does); cfg.Save(); if (view == SaysPage) { box.Text = j.Says.ReplaceLineEndings(); } Say("It's told what it was at first"); return false; } };

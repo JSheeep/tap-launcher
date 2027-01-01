@@ -250,7 +250,7 @@ Plain words and shorter sentences, with everything still in it.
 
 ### Make it longer
 
-Writes it out a little more, without adding facts.
+Writes it out a little more.
 
 `say more`
 

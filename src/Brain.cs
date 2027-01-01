@@ -266,6 +266,10 @@ static class Brain
     }
     public static string Fixed => $"Today is {DateTime.Now.ToString("dddd, MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture)}. You can't go online, open anything or do anything on the PC. Say so when you don't know something, or when it may have changed since you were trained.";
 
+    /// For work on a text, or on what it's given. Today's date isn't in there: the small models put it into the text.
+    public static string OnText(string about) => "You work on text for someone on their PC. Answer in plain text without Markdown." + (about.Trim() == "" ? "" : "\nAbout them, in their own words: " + about.Trim()) + "\n" + FixedText;
+    public const string FixedText = "Never add a date, name or number that you weren't given.";
+
     /// The answer to the last of these, bit by bit. Who: user or assistant. True when it had to stop before it was done.
     public static async Task<bool> Ask(Model m, List<(string who, string text)> talk, bool light, Action<string> more, CancellationToken stop, string? rules = null, double heat = 0.5)
     {

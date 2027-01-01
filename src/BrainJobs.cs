@@ -31,8 +31,8 @@ static class AiJobs
             { Heat = 0.3, Pastes = true, Least = 160, Words = "shorten trim cut concise", About = "Says the same in fewer words." },
         new("clear", "Make it clearer", Glyphs.Bulb, "Rewrite this text so it's easier to understand. Use plain words and short sentences, and keep everything it says." + Same + Only, "make this clearer")
             { Heat = 0.3, Pastes = true, Words = "clear simplify plain readable rewrite improve", About = "Plain words and shorter sentences, with everything still in it." },
-        new("long", "Make it longer", Glyphs.Rows, "Write this text out a little more, about half as long again. Explain what's already there and don't add facts." + Same + Only, "say more")
-            { Heat = 0.5, Pastes = true, Words = "expand longer elaborate more", About = "Writes it out a little more, without adding facts." },
+        new("long", "Make it longer", Glyphs.Rows, "Write this text out a little more, about half as long again. Only say more about what's already there, and make nothing up." + Same + Only, "say more")
+            { Heat = 0.3, Pastes = true, Words = "expand longer elaborate more", About = "Writes it out a little more." },
         new("tone", "Change the tone", Glyphs.Smile, "Rewrite this text so it sounds %1. Change as little as that takes, and keep the meaning." + Same + Only, "make this friendlier")
             { Heat = 0.4, Pastes = true, Ask = "Friendlier, more formal, firmer", Eg = ["friendlier", "more formal", "firmer", "more casual"], Words = "friendly friendlier formal firm polite professional casual tone", About = "Makes it friendlier, more formal, firmer, or anything you type." },
         new("write", "Turn points into text", Glyphs.Pencil, "Turn these notes into flowing text, in full sentences. Use everything in them and nothing else." + Same + Only, "write this out")
@@ -46,7 +46,7 @@ static class AiJobs
 
         new("sum", "Sum it up", Glyphs.Rows, "Sum up this text in a few short sentences, in the language it's written in. Keep names, numbers and dates as they are.", "sum this up")
             { Heat = 0.3, Least = 160, Words = "summary summarize tldr gist", About = "The gist, in a few sentences." },
-        new("points", "Key points", Glyphs.Marker, "List the most important points of this text, at most six, each on a line of its own starting with a dash. Keep each to one short sentence." + Same + " Answer with only the list.", "key points")
+        new("points", "Key points", Glyphs.Marker, "List the most important points of this text, three to six and no more, each on a line of its own starting with a dash. Keep each to one short sentence." + Same + " Answer with only the list.", "key points")
             { Heat = 0.3, Least = 160, Words = "main takeaways bullets summary important", About = "The most important points, six at most." },
         new("explain", "Explain it", Glyphs.Bulb, "Explain this in simple words, in a few sentences.", "explain this")
             { Words = "meaning what does mean simple understand", About = "Says it in simple words." },
@@ -54,7 +54,7 @@ static class AiJobs
             { Heat = 0.3, Ask = "What do you want to know?", Eg = ["when is it due", "who has to do what"], Words = "question find in text document", About = "Answers a question from the text, and says so when it isn't in there." },
         new("want", "What do they want?", Glyphs.Info, "Say what the person who wrote this wants from the reader, in one or two short sentences. Then list what the reader has to do or answer, each on a line of its own starting with a dash. If they don't ask for anything, say that. Stick to what the text says.", "what are they asking")
             { Heat = 0.3, Words = "asking request email message need action", About = "What a message asks of you, and what you'd have to do." },
-        new("todos", "Find the to-dos", Glyphs.Check, "List everything in this text that somebody has to do, each on a line of its own starting with a dash and a verb. Say who and by when, if the text does. Don't add any. If there's nothing to do, answer only: Nothing to do." , "to-dos in this")
+        new("todos", "Find the to-dos", Glyphs.Check, "List everything in this text that somebody has to do, each on a line of its own starting with a dash and a verb. Say who and by when, if the text does. Don't add any. If nobody has to do anything, answer only: Nothing to do." , "to-dos in this")
             { Heat = 0.2, Words = "todo tasks action items todos", About = "Lists what has to be done. Each can become a note, a reminder or a Todoist task." },
         new("dates", "Find dates and names", Glyphs.Clock, "List the dates, times, people, places, phone numbers and addresses in this text, each on a line of its own starting with a dash, with a few words on what it is. Copy them exactly. If there are none, answer only: None in there.", "dates in this")
             { Heat = 0.1, Words = "dates names people phone addresses extract contacts when who", About = "Pulls out dates, people, places and numbers." },
@@ -74,7 +74,7 @@ static class AiJobs
     public static AiJob? Called(string title) => All.FirstOrDefault(j => j.Title == title);
 
     /// What it's told, with your words and the text in it.
-    public static string Tell(string says, string words, string text) => says.Replace("%1", words.Trim().TrimEnd('.')) + (text == "" ? "" : "\n\nThe text:\n\n" + text);
+    public static string Tell(string says, string words, string text) => says.Replace("%1", words.Trim().TrimEnd('.')) + (text == "" ? "" : "\n\nThe text:\n\n" + text + (says.StartsWith("Answer this question") ? "\n\nThe question: " + words.Trim() : "")); // the small models forget a question that's only before a long text
 
     const string This = @"(?:this|it|this text|this message|this email|(?:the )?(?:text|thing) i(?: just)? (?:copied|selected)|what(?: i|'s| is)?(?: just| have)? (?:copied|selected|on my clipboard|on the clipboard)|(?:my |the )?clipboard)";
     static readonly (string does, string pattern)[] ways =
