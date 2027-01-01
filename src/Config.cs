@@ -64,6 +64,7 @@ sealed class Config
     public bool TakeStart { get; set; }              // open instead of Start, however Start was opened
     public bool BatteryAlerts { get; set; } = true;
     public bool ShowMusic { get; set; } = true;
+    public int FileReach { get; set; } = 2;          // files in the results: 0 none, 1 only close matches, 2 balanced, 3 more
     public bool ShowRecent { get; set; }
     public bool Alerts { get; set; } = true;         // the little tab at the bottom of the screen when an app wants you
     public int News { get; set; }                    // notifications from other apps: 0 off, 1 on, 2 without what they say

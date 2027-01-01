@@ -29,7 +29,7 @@ sealed class Shortcut
     [JsonIgnore] public bool Given => came.Contains(Word + " " + Name); // it came with Winnow
 }
 
-/// Tab on Claude, Spotify and others goes inside them: what's typed next is for that app.
+/// A command that asks for words, also the ones for Claude, Spotify and others: what's typed next is for that.
 sealed partial class Launcher
 {
     const string Inside = "Inside";
@@ -63,8 +63,7 @@ sealed partial class Launcher
         if (item == null) return null;
         if (item.CanOf is { Ask: not "" } can) return AskFor(can);
         if (item.LinkOf is { } l) return GuestOf(l);
-        var app = item.AppId is { } id ? apps.FirstOrDefault(a => a.Id == id) : item.AppOf?.Invoke();
-        return app == null ? null : GuestOf(app);
+        return null; // an app only opens. What else it can do is in the rows under it
     }
 
     Guest? GuestOf(Shortcut s) => !s.Link.Contains("%s") ? null : Own.Kind(s.Link) != "web" ? new(s.Name, "Add your words", "What goes with it", null, Glyphs.Code, t => t == "" ? [] : [LinkItem(s, t)]) : new(s.Name, "Search " + s.Name, "Search " + s.Name, null, Glyphs.Web, t => t == ""
@@ -165,7 +164,7 @@ sealed partial class Launcher
                 cfg.TodoistKey = Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(t), null, DataProtectionScope.CurrentUser));
                 cfg.Save();
                 Clips.All.RemoveAll(c => c.Text.Trim() == t); Clips.Touch(); // it was just copied, and shouldn't sit in the history
-                EnterGuest(GuestOf(guest!.App!)!);
+                AskAgain();
                 Say("Saved. Type a task");
                 return false;
             }, "Kept encrypted on this PC", "Save");
@@ -174,7 +173,7 @@ sealed partial class Launcher
             yield break;
         }
         if (t != "") yield return Deed($"Add “{Short(t)}”", Glyphs.Plus, () => { AddTask(t); return false; }, "Dates, #project and p1 work", "Add");
-        else yield return Deed("Forget the API key", Glyphs.Trash, () => { cfg.TodoistKey = ""; cfg.Save(); EnterGuest(GuestOf(guest!.App!)!); return false; });
+        else yield return Deed("Forget the API key", Glyphs.Trash, () => { cfg.TodoistKey = ""; cfg.Save(); AskAgain(); return false; });
     }
 
     static readonly HttpClient todoist = new() { Timeout = TimeSpan.FromSeconds(12) };
@@ -223,6 +222,9 @@ sealed partial class Launcher
         Go(Inside);
         Announce(g.Prompt);
     }
+
+    /// The same one from the start, since what it asks for has changed.
+    void AskAgain() { if (guest is not { Of: { } c, App: { } a }) return; guest = AskFor(c, a) with { Up = guest.Up, From = guest.From, Words = guest.Words }; if (box.Text != "") box.Text = ""; Go(Inside); }
 
     void LeaveGuest()
     {

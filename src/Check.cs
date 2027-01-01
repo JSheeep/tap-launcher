@@ -283,6 +283,15 @@ static class Check
         try { Everyday(folder, Say); } catch (Exception ex) { Say("everyday things", false, ex.Message); }
         // Not a reason to stop: the build's Windows may not have search turned on.
         var clock = System.Diagnostics.Stopwatch.StartNew();
+        {
+            string d = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + "\\", home = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + "\\";
+            string Kept(int reach) => string.Join(" ", new[] { ("a", d + "invoice.pdf"), ("b", d + "May invoice 12.pdf"), ("c", d + @"My Games\Some\Saves\One\invoice.cfg"), ("d", home + @"Tool\invoice.json"), ("e", d + "reinvoiced.pdf") }.Where(x => Clutter.Worth(new(System.IO.Path.GetFileName(x.Item2), x.Item2, false), "invoice", ["invoice"], 0, reach) > 0).Select(x => x.Item1));
+            string one = Kept(1), two = Kept(2), three = Kept(3);
+            Say("file matches", one == "a b" && three == "a b c d e" && two.Length is > 3 and < 9, $"close {one}, balanced {two}, more {three}");
+            var wide = Shell.Files("nnow", 20, () => false, 3);
+            report.Add($"info files with it in the middle: {wide.Count}, {string.Join(", ", wide.Take(4).Select(f => f.Name))}");
+        }
+        clock.Restart();
         var files = Shell.Files("winnow", 20, () => false);
         report.Add($"info file search: {files.Count} found in {clock.ElapsedMilliseconds} ms, {string.Join(", ", files.Take(4).Select(f => f.Name))}");
         report.Add($"info folders open: {string.Join(", ", Lately.Folders().Values)}");

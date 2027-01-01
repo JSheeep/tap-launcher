@@ -77,7 +77,6 @@ sealed partial class Launcher
         first.Heading = "Keys and mouse";
         yield return first;
         yield return Know("More for the selected row", Glyphs.Rows, "Ctrl+K");
-        yield return Know("Go inside an app, like Claude or Spotify", Glyphs.Leave, "Tab");
         if (cfg.PictureKeys != 0) yield return Know("Screenshot from anywhere", Glyphs.Camera, KeyName(cfg.PictureKeys), true);
         if (cfg.SelectKeys != 0) yield return Know("Use text you've selected", Glyphs.Caret, KeyName(cfg.SelectKeys), true);
         yield return Know("Put two windows side by side", Glyphs.Screen, "Ctrl+click both in the bar");

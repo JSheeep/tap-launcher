@@ -120,7 +120,7 @@ sealed partial class Launcher
     // ---------- opening one ----------
     bool Do(Can c)
     {
-        if (!Uses(c.Extra)) { Go(ExtensionsPage); return false; }
+        if (!Uses(c.Extra)) { if (ExtensionOf(c) is { } x) { unfolded.Add(x.Name); Go(CommandTable); if (rows.FindIndex(r => r.Item.Key == "fold:" + x.Name) is >= 0 and var at) Pick(at); Say(Has(x) ? $"Turn on {x.Name} first" : $"{x.Name} isn't on this PC"); } else Go(ExtensionsPage); return false; }
         if (c.Ask != "") { EnterGuest(AskFor(c)); return false; }
         if (c.Page == AddLink) newLink = oldWord = named = "";
         if (c.Page != "") { Go(c.Page == Headlines && cfg.Feeds.Count == 0 ? Sources : c.Page); return false; }
@@ -135,7 +135,15 @@ sealed partial class Launcher
         return Catches().Select(x => x.item).FirstOrDefault(i => i.Key == c.Does) is { Run: { } go } ? go() : Catches().Select(x => x.item).FirstOrDefault(i => i.Key == "c:stop")?.Run?.Invoke() ?? false;
     }
 
-    Guest AskFor(Can c) => new(c.Title, "Type here", c.Ask, null, c.Glyph, t => Told(c, t)) { Of = c };
+    Guest AskFor(Can c, AppEntry? app = null)
+    {
+        app ??= AppOf(c);
+        string asks = c.Title == "Add task" && cfg.TodoistKey == "" ? "Paste your Todoist API key" : c.Ask;
+        return new(c.Group == "Browsers" && app != null ? "Search in " + app.Name : c.Title, "Type here", asks, app, c.Glyph, t => Told(c, t, app)) { Of = c, Bare = true };
+    }
+
+    /// What one of the apps has to say to these words.
+    IEnumerable<Item> InApp(Can c, string t, AppEntry? app) => ExtensionOf(c)?.Inside is { } i && app != null ? i.deeds(app, t) : [];
 
     Item Example(string t, bool first) => new() { Key = "eg:" + t, Title = t, Glyph = Glyphs.Play, Heading = first ? "Try" : null, Verb = "Try it", Run = () => { box.Text = t; box.CaretIndex = t.Length; return false; } };
     static Item Nothing(string title, string by = "") => new() { Key = "none", Title = title, By = by, Glyph = Glyphs.Info, Verb = "" };
@@ -150,10 +158,10 @@ sealed partial class Launcher
 
     List<Item> FirstHeard(string[] ways, params string[] kinds) => ways.Select(w => Heard(w, kinds)).FirstOrDefault(r => r.Any(i => i.Run != null)) ?? [];
 
-    IEnumerable<Item> Told(Can c, string t)
+    IEnumerable<Item> Told(Can c, string t, AppEntry? app = null)
     {
-        var rows = (t == "" ? Before(c) : Answer(c, t)).ToList();
-        if (t == "") rows.AddRange(c.Eg.Select((e, i) => Example(e, i == 0)));
+        var rows = (t == "" ? Before(c, app) : Answer(c, t, app)).ToList();
+        if (t == "" && !(c.Title == "Add task" && cfg.TodoistKey == "")) rows.AddRange(c.Eg.Select((e, i) => Example(e, i == 0)));
         else if (rows.Count == 0) rows.Add(Nothing(c.Eg.Length > 0 ? $"Say it like “{c.Eg[0]}”" : "Nothing like that"));
         return rows;
     }
@@ -178,7 +186,7 @@ sealed partial class Launcher
         }
     }
 
-    IEnumerable<Item> Before(Can c)
+    IEnumerable<Item> Before(Can c, AppEntry? app)
     {
         switch (c.Title)
         {
@@ -194,15 +202,15 @@ sealed partial class Launcher
             case "Search a site": return Sites("");
             case "Ask Claude": return AskClaude("");
             case "Frame cap": return ToApps("fps cap");
-            case "OBS": return InObs("");
-            default: return [];
+            case "Control OBS": return InObs("");
+            default: return InApp(c, "", app);
         }
     }
 
     Item CityRow() { var p = Page(CityPage, Weather.Glyph(2), cfg.City?.Name ?? "Not set"); p.Title = "City"; p.Gap = true; return p; }
 
     // ---------- while you type ----------
-    IEnumerable<Item> Answer(Can c, string t)
+    IEnumerable<Item> Answer(Can c, string t, AppEntry? app)
     {
         switch (c.Title)
         {
@@ -224,8 +232,8 @@ sealed partial class Launcher
             case "Search a site": return Sites(t);
             case "Ask Claude": return AskClaude(t);
             case "Frame cap": return ToApps("cap " + t);
-            case "OBS": return InObs(t);
-            default: return [];
+            case "Control OBS": return InObs(t);
+            default: return InApp(c, t, app);
         }
     }
 
@@ -292,7 +300,7 @@ sealed partial class Launcher
         Motion.Soon(() =>
         {
             if (id != searchId) return;
-            InBackground(() => Shell.Files(q, 20, () => id != System.Threading.Volatile.Read(ref searchId)), f => { if (id != searchId) return; (sought, soughtFor) = (f, q); Refresh(view == Inside); });
+            InBackground(() => Shell.Files(q, 20, () => id != System.Threading.Volatile.Read(ref searchId), cfg.FileReach == 3 ? 3 : 2), f => { if (id != searchId) return; (sought, soughtFor) = (f, q); Refresh(view == Inside); });
         }, 120);
         return sought.Where(f => f.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).Select(FileItem).DefaultIfEmpty(Nothing("Looking"));
     }

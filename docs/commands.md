@@ -6,7 +6,7 @@ You don't have to say it exactly like this: Winnow understands [your own words](
 
 <!-- Made from src/Catalog.cs. Change it there. -->
 
-**On this page:** [Everyday](#everyday) · [Capture](#capture) · [This PC](#this-pc) · [Apps and files](#apps-and-files) · [Winnow](#winnow) · [Extras](#extras)
+**On this page:** [Everyday](#everyday) · [Capture](#capture) · [This PC](#this-pc) · [Apps and files](#apps-and-files) · [Winnow](#winnow) · [Extras](#extras) · [Claude](#claude) · [Spotify](#spotify) · [Steam](#steam) · [RivaTuner](#rivatuner) · [OBS](#obs) · [Todoist](#todoist) · [Fantastical](#fantastical) · [File Explorer](#file-explorer) · [Browsers](#browsers)
 
 ## Everyday
 
@@ -228,14 +228,6 @@ Goes straight to the results on YouTube, Maps, Amazon, Reddit, GitHub or Wikiped
 
 Add other sites under Your commands. [More in the guide](guide.md#your-own-commands)
 
-### Ask Claude
-
-Opens Claude with your question already in it.
-
-`claude plan my week` · `claude`
-
-Tab after a few letters of its name goes inside it. Nothing is sent until you press Enter. [More in the guide](guide.md#inside-an-app)
-
 ## Winnow
 
 ### Automations
@@ -296,22 +288,6 @@ A slim bar with the frame rate and whatever else you pick, over the game you're 
 
 Works by itself for temperatures and memory. The frame rate needs RivaTuner, a free download. [More in the guide](guide.md#game-overlay)
 
-### Frame cap
-
-Holds the game you're in to that many frames a second. Outside a game, it's for all of them.
-
-`cap 60` · `cap off` · `cap 60 for an hour` · `cap 60 everywhere` · `fps cap`
-
-An extra, so turn on RivaTuner first. It needs RivaTuner Statistics Server, which comes with MSI Afterburner. [More in the guide](guide.md#extras)
-
-### OBS
-
-Starts and stops OBS, switches its scenes and saves a replay, without leaving your game.
-
-`obs record` · `obs stop` · `save replay` · `obs scene gaming` · `obs mute`
-
-An extra, so turn on OBS first. Then turn on OBS's own remote control once: Tools, WebSocket Server Settings. [More in the guide](guide.md#extras)
-
 ### Scenes
 
 A scene sets HDR, refresh rate, sound, volume, dark mode, apps and where their windows are with one word. Type its name to start it, and again to put things back.
@@ -319,6 +295,96 @@ A scene sets HDR, refresh rate, sound, volume, dark mode, apps and where their w
 `scenes` · `add a scene` · `save this layout as work`
 
 An extra, so turn it on first. Apps it opened stay open when you put it back. [More in the guide](guide.md#scenes)
+
+## Claude
+
+### Ask Claude
+
+Opens Claude with your question already in it.
+
+`claude plan my week` · `claude`
+
+Nothing is sent until you press Enter. Without the app, it opens in your browser. [More in the guide](guide.md#commands-for-your-apps)
+
+## Spotify
+
+### Search Spotify
+
+Looks for a song, an artist or an album in Spotify. Before you type, it has play, pause and skip.
+
+`spotify daft punk`
+
+[More in the guide](guide.md#commands-for-your-apps)
+
+## Steam
+
+### Search Steam
+
+Starts a game you have or finds one in the store, and opens your library, downloads or friends.
+
+`steam` · `shut down when steam is done`
+
+[More in the guide](guide.md#commands-for-your-apps)
+
+## RivaTuner
+
+### Frame cap
+
+Holds the game you're in to that many frames a second. Outside a game, it's for all of them.
+
+`cap 60` · `cap off` · `cap 60 for an hour` · `cap 60 everywhere` · `fps cap`
+
+Turn on RivaTuner first, in Settings under Commands. It needs RivaTuner Statistics Server, which comes with MSI Afterburner. [More in the guide](guide.md#commands-for-your-apps)
+
+## OBS
+
+### Control OBS
+
+Starts and stops OBS, switches its scenes and saves a replay, without leaving your game.
+
+`obs record` · `obs stop` · `save replay` · `obs scene gaming` · `obs mute`
+
+Turn on OBS first, in Settings under Commands. Then turn on OBS's own remote control once: Tools, WebSocket Server Settings. [More in the guide](guide.md#commands-for-your-apps)
+
+## Todoist
+
+### Add task
+
+Adds a task to Todoist. Dates, #projects and p1 work.
+
+`todo call the dentist tomorrow at 9`
+
+It asks for your Todoist key once, and keeps it encrypted on this PC. [More in the guide](guide.md#commands-for-your-apps)
+
+## Fantastical
+
+### Add event
+
+Opens Fantastical and types the event for you to check.
+
+`event lunch with Ana friday at 1pm`
+
+[More in the guide](guide.md#commands-for-your-apps)
+
+## File Explorer
+
+### Go to folder
+
+Opens one of your own folders, or searches your files in File Explorer.
+
+`downloads folder`
+
+[More in the guide](guide.md#commands-for-your-apps)
+
+## Browsers
+
+### Search in browser
+
+Searches or goes to a page in the browser you use most, also in a private window. Type a browser's name to use that one.
+
+`private window`
+
+[More in the guide](guide.md#commands-for-your-apps)
 
 ## Put it together
 

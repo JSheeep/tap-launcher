@@ -88,7 +88,7 @@ sealed partial class Launcher
         var more = AllSettings().ToDictionary(s => s.item.Key, s => s.words, StringComparer.Ordinal);
         int Points(Item i, string name)
         {
-            string title = i.Title.ToLowerInvariant(), rest = $"{i.Note} {i.By} {more.GetValueOrDefault(i.Key)} {name} {i.CanOf?.Words}".ToLowerInvariant();
+            string title = i.Title.ToLowerInvariant(), rest = $"{i.Note} {i.By} {more.GetValueOrDefault(i.Key)} {name} {i.CanOf?.Words} {i.CanOf?.Group}".ToLowerInvariant();
             int sum = 0;
             foreach (var p in parts)
             {
@@ -99,10 +99,11 @@ sealed partial class Launcher
             return sum;
         }
         var res = new List<Item>();
-        foreach (var (key, name, _) in Groups)
+        // The group with the best match goes first.
+        foreach (var (name, fits) in Groups.Select(g => (g.name, fits: InGroup(g.key, true).Select(i => (i, s: Points(i, g.name))).Where(x => x.s > 0).OrderByDescending(x => x.s).ToList())).Where(g => g.fits.Count > 0).OrderByDescending(g => g.fits[0].s))
         {
             bool first = true;
-            foreach (var i in InGroup(key, true).Select(i => (i, s: Points(i, name))).Where(x => x.s > 0).OrderByDescending(x => x.s).Select(x => x.i))
+            foreach (var i in fits.Select(x => x.i))
             {
                 (i.Heading, i.Gap) = (first ? name : null, false);
                 first = false;
@@ -115,7 +116,7 @@ sealed partial class Launcher
     IEnumerable<Item> InGroup(string key, bool found = false)
     {
         if (key == LookPage && !found) for (int n = 0; n < 3; n++) yield return ThemeCell(n);
-        if (key == CommandTable) foreach (var i in TableRows()) yield return i;
+        if (key == CommandTable) foreach (var i in TableRows(found)) yield return i;
         if (key == ExtensionsPage) foreach (var i in ExtensionRows()) yield return i;
         foreach (var i in SettingsOn(key)) if (found || i.Key != "Theme") yield return i;
         if (key != UpdatesPage) yield break;
@@ -167,27 +168,75 @@ sealed partial class Launcher
     }
 
     // ---------- every command, with its letters and its keys ----------
-    IEnumerable<Item> TableRows()
+    readonly HashSet<string> unfolded = [];
+
+    /// A heading in the table. Enter opens it, and an app's has the switch that lets Winnow work with it.
+    Item FoldRow(string name, string glyph, int count, bool found, Extension? x = null)
+    {
+        bool open = unfolded.Contains(name), on = x != null && !cfg.ExtensionsOff.Contains(x.Id);
+        void Turn()
+        {
+            if (found) unfolded.Add(name); else if (!unfolded.Remove(name)) unfolded.Add(name);
+            if (found) { ToGroup(CommandTable); if (rows.FindIndex(r => r.Item.Key == "fold:" + name) is >= 0 and var at) Pick(at); return; }
+            moved = true;
+            Render(false);
+            // What came out at the bottom of the page should be seen as well.
+            if (!open && selected + 1 < rows.Count) { UpdateLayout(); rows[Math.Min(rows.Count - 1, selected + Math.Min(count, 4))].Box.BringIntoView(); }
+        }
+        void Flip() { if (on) cfg.ExtensionsOff.Add(x!.Id); else cfg.ExtensionsOff.Remove(x!.Id); cfg.Save(); moved = true; Render(false); }
+        return new()
+        {
+            Key = "fold:" + name, Title = name, Glyph = glyph, IconPath = x == null || x.Id == "browsers" ? null : AppFor(x)?.Path ?? (x.Program?.Invoke() is { Length: > 0 } p ? p : null),
+            Fold = open, Verb = open ? "Close" : "Open", Right = x == null ? count.ToString() : "", Cells = x == null || !Has(x) ? null : new("", "", false, false, on, null, null, Flip),
+            More = x == null || !Has(x) ? null : [(on ? "Turn off" : "Turn on", Flip)], Run = () => { Turn(); return false; }
+        };
+    }
+
+    IEnumerable<Item> TableRows(bool found)
     {
         // The same keys twice, or keys another app has, are both worth seeing.
         var used = Enumerable.Range(0, keyRows.Length).Select(KeysFor).Concat(cfg.Ways.Values.Select(w => w.Keys)).Concat(cfg.Shortcuts.Select(s => s.Keys)).Where(k => k != 0).GroupBy(k => k).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
         bool Clash(int k) => k != 0 && (used.Contains(k) || keysTaken.Contains(k));
-        string last = "";
-        foreach (var c in Catalog.All)
+        bool Open(string name) => found || unfolded.Contains(name);
+        Item Row(Can c)
         {
             int keys = CanKeys(c);
             bool has = Uses(c.Extra), hidden = WayOf(c)?.Hidden == true;
             string waits = KeyRowOf(c) is >= 0 and var n ? keyRows[n] : "can:" + c.Title;
-            void Flip() { if (!has) { ToGroup(ExtensionsPage); return; } OwnWay(c).Hidden = !hidden; KeepWays(); moved = true; Render(false); }
-            yield return new()
+            void Flip() { if (!has) { Do(c); return; } OwnWay(c).Hidden = !hidden; KeepWays(); moved = true; Render(false); }
+            return new()
             {
-                Key = "can:" + c.Title, CanOf = c, Title = c.Title, Glyph = c.Glyph, More = CanMore(c), Heading = c.Group != last ? c.Group : null, Verb = !has ? "Turn on in Extras" : hidden ? "Show in search" : "Hide from search",
+                Key = "can:" + c.Title, CanOf = c, Title = c.Title, Glyph = c.Glyph, Inset = !found, More = CanMore(c), Verb = !has ? "Turn it on first" : hidden ? "Show in search" : "Hide from search",
                 Cells = new(WayOf(c)?.Short ?? "", keys == 0 ? "" : KeyName(keys), binding == waits, Clash(keys), has && !hidden, () => { naming = c; Go(ShortName); box.Text = WayOf(c)?.Short ?? ""; box.SelectAll(); }, () => BindCan(c), Flip),
                 Run = () => { Flip(); return false; }
             };
-            last = c.Group;
         }
+        var groups = Catalog.All.GroupBy(c => c.Group).ToList();
+        foreach (var g in groups.Where(g => AllExtensions.All(x => x.Name != g.Key)))
+        {
+            yield return FoldRow(g.Key, g.Key switch { "Everyday" => Glyphs.Sun, "Capture" => Glyphs.Camera, "This PC" => Glyphs.Screen, "Apps and files" => Glyphs.Folder, "Extras" => Glyphs.Layers, _ => Glyphs.Gear }, g.Count(), found);
+            if (Open(g.Key)) foreach (var c in g) yield return Row(c);
+        }
+
         bool first = true;
+        foreach (var x in AllExtensions.Where(x => Has(x) || x.Id == "claude").OrderBy(x => x.Name))
+        {
+            var mine = groups.FirstOrDefault(g => g.Key == x.Name)?.ToList() ?? [];
+            var head = FoldRow(x.Name, x.Glyph, mine.Count, found, x);
+            if (first) head.Heading = "Your apps";
+            first = false;
+            yield return head;
+            if (Open(x.Name)) foreach (var c in mine) yield return Row(c);
+        }
+        var others = AllExtensions.Where(x => !Has(x) && x.Id != "claude").OrderBy(x => x.Name).ToList();
+        if (others.Count > 0)
+        {
+            const string none = "Apps you don't have";
+            yield return FoldRow(none, Glyphs.Tiles, others.Count, found);
+            if (Open(none)) foreach (var x in others) yield return new() { Key = "ext:" + x.Id, Title = x.Name, Glyph = x.Glyph, Inset = !found, Right = x.About, Verb = "" };
+        }
+
+        first = true;
         var select = KeyRow(3, Glyphs.Caret);
         yield return new() { Key = select.Key, Title = select.Title, Glyph = Glyphs.Caret, Heading = "More shortcuts", Verb = "Set a shortcut", Cells = new("", KeysFor(3) == 0 ? "" : KeyName(KeysFor(3)), binding == keyRows[3], Clash(KeysFor(3)), null, null, () => select.Run!(), null), Run = select.Run };
         foreach (var s in cfg.Shortcuts.Where(s => !s.Given || s.Keys != 0))
@@ -216,7 +265,7 @@ sealed partial class Launcher
         }
         TextBlock Quiet(string t) { var q = Text(t, 13, "Mut"); q.Opacity = 0.75; return q; }
         res.Children.Add(Cell(l.Short != "" ? Text(l.Short, 13, "Text") : l.Rename != null ? Quiet("Add") : new Grid(), l.Short != "" ? "Short name " + l.Short : "Add a short name", l.Rename, 82));
-        FrameworkElement keys = l.Waits ? Text("Press the keys", 13, "Text") : l.Keys == "" ? Quiet("Add") : l.Clash ? Text(l.Keys, 13, "Low") : Caps(l.Keys);
+        FrameworkElement keys = l.Bind == null ? new Grid() : l.Waits ? Text("Press the keys", 13, "Text") : l.Keys == "" ? Quiet("Add") : l.Clash ? Text(l.Keys, 13, "Low") : Caps(l.Keys);
         res.Children.Add(Cell(keys, l.Keys != "" ? "Shortcut " + l.Keys + (l.Clash ? ", already in use" : "") : "Add a shortcut", l.Bind, 132));
         var end = new Grid { Width = 36 };
         if (l.On is { } on)

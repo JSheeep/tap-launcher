@@ -54,9 +54,8 @@ sealed partial class Launcher
 
     IEnumerable<Item> ExtensionRows()
     {
-        bool first = true;
         var news = Page(Sources, Glyphs.Rows, cfg.Feeds.Count == 0 ? "Off" : string.Join(", ", cfg.Feeds.Take(3).Select(f => f.Name)));
-        (news.Title, news.By, news.Heading) = ("News", "Headlines from sites you choose", "From Winnow");
+        (news.Title, news.By) = ("News", "Headlines from sites you choose");
         var ai = BrainRow();
         ai.By = "Answers, fixes and sums up, without going online";
         var over = OverlayRow();
@@ -64,28 +63,23 @@ sealed partial class Launcher
         foreach (var i in new[] { news, ai, over }) yield return i;
         bool scenes = Uses("scenes");
         yield return new() { Key = "ext:scenes", Title = "Scenes", By = "Screen, sound, apps and window layouts with one word", Glyph = Glyphs.Layers, Switch = scenes, Verb = scenes ? "Turn off" : "Turn on", More = scenes ? [("Open your scenes", () => Go(Scenes))] : null, Run = () => { cfg.UseScenes = !scenes; cfg.Save(); moved = true; Render(false); return false; } };
-        bool top = true;
-        foreach (var x in AllExtensions.OrderBy(x => !Has(x)))
-        {
-            bool has = Has(x), on = has && !cfg.ExtensionsOff.Contains(x.Id);
-            var it = new Item { Key = "ext:" + x.Id, Title = x.Name, By = x.About, Glyph = x.Glyph, IconPath = x.Id == "browsers" ? null : AppFor(x)?.Path ?? (x.Program?.Invoke() is { Length: > 0 } p ? p : null) };
-            if (!has) { (it.Right, it.Verb) = ("Not installed", ""); if (first) { it.Heading = "When you have them"; first = false; } yield return it; continue; }
-            (it.Switch, it.Verb) = (on, on ? "Turn off" : "Turn on");
-            if (top) { it.Heading = "Apps you have"; top = false; }
-            it.Run = () =>
-            {
-                if (on) cfg.ExtensionsOff.Add(x.Id); else cfg.ExtensionsOff.Remove(x.Id);
-                cfg.Save();
-                moved = true;
-                Render(false);
-                return false;
-            };
-            if (x.Try.Length > 0) it.More = [.. x.Try.Select(t => ("Try “" + t + "”", (Action)(() => { Go(Home); box.Text = t; box.CaretIndex = t.Length; })))];
-            yield return it;
-        }
     }
 
-    Item ExtensionsRow() => Page(ExtensionsPage, Glyphs.Layers, "News, AI, scenes, game overlay, apps");
+    // ---------- its commands ----------
+    Extension? ExtensionOf(Can c) => c.Extra == "" && c.Group != "Claude" ? null : AllExtensions.FirstOrDefault(x => x.Name == c.Group);
+    /// What belongs under an app in the results.
+    IEnumerable<Can> CansOf(AppEntry a) => On.FirstOrDefault(x => x.Fits(a)) is { } x ? Catalog.All.Where(c => c.Group == x.Name && Shows(c)) : [];
+    /// The app one of these is for. With several browsers, the one you use most.
+    AppEntry? AppOf(Can c) => ExtensionOf(c) is { } x ? apps.Where(x.Fits).OrderByDescending(a => cfg.Uses.GetValueOrDefault(a.Id)).FirstOrDefault() : null;
+
+    Item CanItem(Can c, AppEntry a)
+    {
+        var i = CanItem(c);
+        if (c.Group == "Browsers") (i.Title, i.Key, i.Learn, i.Run) = ("Search in " + a.Name, "can:" + c.Title + a.Id, "can:" + c.Title + a.Id, () => { EnterGuest(AskFor(c, a)); return false; });
+        return i;
+    }
+
+    Item ExtensionsRow() => Page(ExtensionsPage, Glyphs.Layers, "News, AI, scenes, game overlay");
 
     // ---------- RivaTuner ----------
     static string Exe(string path) => Path.GetFileName(path);

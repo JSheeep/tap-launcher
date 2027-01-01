@@ -60,12 +60,32 @@ static class Clutter
     /// "a50ae14a97940a8e10ee7c449d53c19c" and the like: named by a program, for itself.
     public static bool Random(string bare) => bare.Length > 11 && System.Text.RegularExpressions.Regex.IsMatch(bare, @"^(?=.*\d)(?=.*[a-f])(?:[0-9a-f]{12,}|\{?[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\}?)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-    /// How likely it is that this is the file someone means, or 0 when it isn't worth showing. Newest: how many newer ones there were.
-    public static double Worth(FileEntry f, string q, string[] words, int newest)
+    /// Whether it fits well enough to come up while you search for anything: its name starts with what was typed or has it as a whole word, and it's not far down in your own folders.
+    static bool Close(FileEntry f, string q, string[] words, string bare, string ext, bool asked)
+    {
+        const StringComparison any = StringComparison.OrdinalIgnoreCase;
+        if (!f.Folder && !asked && !papers.Contains(ext)) return false;
+        if (yours.Where(y => f.Path.StartsWith(y, any)).MaxBy(y => y.Length) is not { } home || f.Path[home.Length..].Count(c => c == '\\') > 2 && !asked) return false;
+        var parts = System.Text.RegularExpressions.Regex.Split(bare.ToLowerInvariant(), @"[^\p{L}\p{N}]+");
+        return bare.StartsWith(q, any) || f.Name.StartsWith(q, any) || words.All(w => parts.Contains(w.ToLowerInvariant()));
+    }
+
+    /// How likely it is that this is the file someone means, or 0 when it isn't worth showing. Newest: how many newer ones there were. Reach: 1 only close matches, 2 balanced, 3 more.
+    public static double Worth(FileEntry f, string q, string[] words, int newest, int reach = 2)
     {
         const StringComparison any = StringComparison.OrdinalIgnoreCase;
         string ext = f.Folder ? "" : Path.GetExtension(f.Name), bare = f.Folder ? f.Name : Path.GetFileNameWithoutExtension(f.Name);
         bool asked = ext.Length > 1 && q.Contains(ext, any); // typed the ending, so it's meant
+        if (reach == 3) // whatever has it in its name, with the better ones still first
+        {
+            double fits = bare.Equals(q, any) || f.Name.Equals(q, any) ? 100 : bare.StartsWith(q, any) ? 60 : 30;
+            if (yours.Any(y => f.Path.StartsWith(y, any))) fits += 40;
+            if (!asked && (theirs.Contains(ext) || Holds(f.Path))) fits -= 50;
+            if (!asked && system.Any(s => f.Path.StartsWith(s, any))) fits -= 30;
+            if (f.Folder || papers.Contains(ext) || asked) fits += 15;
+            return Math.Max(1, fits + 100 + 20 * Math.Exp(-newest / 20.0));
+        }
+        if (reach == 1 && !Close(f, q, words, bare, ext, asked)) return 0;
         if (!asked && (theirs.Contains(ext) || Holds(f.Path) || system.Any(s => f.Path.StartsWith(s, any)))) return 0;
 
         if (q.Length < 8 && Random(bare)) return 0;
