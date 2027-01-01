@@ -69,7 +69,7 @@ sealed partial class Launcher
                 var app = apps.FirstOrDefault(a => OpenWindows.Belongs(w, a));
                 string name = app?.Name ?? (w.App != "" ? w.App : w.Title);
                 var icon = app != null ? AppItem(app) : new Item { Title = name, IconPath = w.Path };
-                WantsTab.Show(name, () => icon.IconPath is { Length: > 0 } ? FileIcon(icon, 26) : null, () => OpenWindows.Focus(w.Handle), () => !Wants.Has(w.Handle));
+                WantsTab.Show(name, size => icon.IconPath is { Length: > 0 } ? FileIcon(icon, size) : null, () => OpenWindows.Focus(w.Handle), () => !Wants.Has(w.Handle), why: w.Title);
             }
         });
     }

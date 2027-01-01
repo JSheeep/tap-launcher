@@ -81,6 +81,7 @@ sealed partial class Launcher
             var going = Brain.Get(m);
             moved = true;
             Render(false);
+            if (!open) StillGetting();
             await going;
             if (cfg.Model == "" || !Brain.Ready(cfg.Model)) cfg.Model = m.Id;
             cfg.Save();

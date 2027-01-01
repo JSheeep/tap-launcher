@@ -11,6 +11,8 @@ sealed class Item
     public bool? Switch;          // on or off, drawn as a switch at the right
     public string Key = "";       // keeps the selection on the same row when the list refreshes
     public string By = "";        // quiet text after the title
+    public string Note = "";      // or under it, in settings
+    public Line? Cells;           // the columns of a command, in the table of them
     public string Right = "";     // quiet text at the right edge
     public bool Wraps;            // the title takes as many lines as it needs, up to eight
     public bool Long;             // or as many as there are
@@ -27,6 +29,9 @@ sealed class Item
     public Scene? SceneOf;
     public Shortcut? LinkOf;
     public Can? CanOf;
+    public Clip? ClipOf;          // what there is to see beside the list
+    public Note? NoteOf;
+    public (string a, string b)? Sides; // what you typed and the answer, next to each other
     public bool Chips;            // spelled out under the row, with this many done
     public int ChipsDone;
     public bool? Check;           // a checkbox in front

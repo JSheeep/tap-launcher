@@ -24,6 +24,8 @@ sealed class Clip
     public string Picture { get; set; } = "";  // its name, when it's one
     public int W { get; set; }
     public int H { get; set; }
+    public bool Files { get; set; }            // the text is where they are, one on each line
+    public string Name { get; set; } = "";     // one you gave it
     [JsonIgnore] public byte[]? Png;           // only while it isn't on the disk
     [JsonIgnore] public BitmapSource? Small;
     [JsonIgnore] public bool Asked;
@@ -70,12 +72,16 @@ static class Clips
             // Password managers mark what they copy so that history tools leave it alone.
             if (d.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing") || d.GetDataPresent("Clipboard Viewer Ignore")) return true;
             if (d.GetDataPresent("CanIncludeInClipboardHistory") && d.GetData("CanIncludeInClipboardHistory") is MemoryStream m && m.ReadByte() == 0) return true;
+            if (d.GetDataPresent(DataFormats.FileDrop))
+            {
+                if (d.GetData(DataFormats.FileDrop) is string[] { Length: > 0 and < 500 } files) Add(new() { Text = string.Join("\n", files), Files = true, At = DateTime.Now, App = app });
+                return true;
+            }
             if (d.GetDataPresent(DataFormats.UnicodeText))
             {
                 if (d.GetData(DataFormats.UnicodeText) is string s && s.Trim() != "" && s.Length <= Longest) Add(new() { Text = s, At = DateTime.Now, App = app });
                 return true;
             }
-            if (d.GetDataPresent(DataFormats.FileDrop)) return true;
             byte[]? png = d.GetDataPresent("PNG") && d.GetData("PNG") is MemoryStream p ? p.ToArray() : null;
             BitmapSource? raw = null;
             if (png == null && d.GetDataPresent(DataFormats.Bitmap) && Clipboard.GetImage() is { } image)
@@ -131,7 +137,7 @@ static class Clips
 
     static void Add(Clip c)
     {
-        if (All.FirstOrDefault(o => o.Key == c.Key && o.IsPicture == c.IsPicture) is { } same) { c.Pin = same.Pin; c.Png ??= same.Png; All.Remove(same); }
+        if (All.FirstOrDefault(o => o.Key == c.Key && o.IsPicture == c.IsPicture) is { } same) { (c.Pin, c.Name) = (same.Pin, same.Name); c.Png ??= same.Png; All.Remove(same); }
         All.Insert(0, c);
         Trim();
         Touch();
@@ -146,6 +152,8 @@ static class Clips
     }
 
     public static void Remove(Clip c) { All.Remove(c); Touch(); }
+    /// Everything since then, apart from what's pinned.
+    public static int Forget(DateTime since) { int n = All.RemoveAll(c => !c.Pin && c.At >= since); Touch(); return n; }
     public static void Clear() { All.RemoveAll(c => !c.Pin); Touch(); }
 
     /// The whole picture, from memory or the disk.

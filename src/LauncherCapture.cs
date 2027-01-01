@@ -221,7 +221,22 @@ sealed partial class Launcher
         CaughtTab.Show(Copy(code) ? $"{code} is copied" : code, swatch, null);
     }
 
-    void KeepText(BitmapSource picture)
+    void KeepText(BitmapSource picture) => ReadWords(picture, lines =>
+    {
+        if (lines == null) { CaughtTab.Show("Windows can't read text in your language yet", null, () => Shell.Open("ms-settings:regionlanguage")); return; }
+        if (lines.Count == 0) { CaughtTab.Show("No text found there", null, null); return; }
+        bool copied = Copy(string.Join(Environment.NewLine, lines));
+        string t = string.Join(" ", lines);
+        if (t.Length > 2000) t = t[..2000];
+        if (!open) Open();
+        Take(t);
+        takenLines = copied ? lines.Count : 0;
+        box.Text = t;
+        box.SelectAll();
+    });
+
+    /// The lines of text in a picture, or nothing when Windows can't read this language.
+    void ReadWords(BitmapSource picture, Action<List<string>?> done)
     {
         // Small letters read better enlarged.
         double by = Math.Clamp(1800.0 / Math.Max(picture.PixelWidth, picture.PixelHeight), 1, 2.5);
@@ -235,19 +250,7 @@ sealed partial class Launcher
         big.CopyPixels(inner, w * 4, 0);
         var all = new byte[fw * 4 * fh];
         for (int y = 0; y < fh; y++) for (int x = 0; x < fw; x++) Buffer.BlockCopy(inner, (Math.Clamp(y - pad, 0, h - 1) * w + Math.Clamp(x - pad, 0, w - 1)) * 4, all, (y * fw + x) * 4, 4);
-        link.ReadText(all, fw, fh, lines => Dispatcher.BeginInvoke(() =>
-        {
-            if (lines == null) { CaughtTab.Show("Windows can't read text in your language yet", null, () => Shell.Open("ms-settings:regionlanguage")); return; }
-            if (lines.Count == 0) { CaughtTab.Show("No text found there", null, null); return; }
-            bool copied = Copy(string.Join(Environment.NewLine, lines));
-            string t = string.Join(" ", lines);
-            if (t.Length > 2000) t = t[..2000];
-            if (!open) Open();
-            Take(t);
-            takenLines = copied ? lines.Count : 0;
-            box.Text = t;
-            box.SelectAll();
-        }));
+        link.ReadText(all, fw, fh, lines => Dispatcher.BeginInvoke(() => done(lines)));
     }
 
     void Record(Native.Rc r)

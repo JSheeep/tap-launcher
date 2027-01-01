@@ -113,7 +113,7 @@ sealed partial class Launcher
         foreach (var m in due.TakeLast(WantsTab.Lines))
         {
             var (title, text) = Words(m);
-            WantsTab.Show(m.Name, () => ToastIcon(m, 20), () => OpenToast(m), () => !unread.Contains(m), title, text);
+            WantsTab.Show(m.Name, size => ToastIcon(m, size), () => OpenToast(m), () => !unread.Contains(m), title, text);
         }
         due.Clear();
     }

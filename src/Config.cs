@@ -102,6 +102,7 @@ sealed class Config
 
     /// Moves only if Windows itself does. That switch is under Accessibility, Visual effects.
     [System.Text.Json.Serialization.JsonIgnore] public bool Animate => System.Windows.SystemParameters.ClientAreaAnimation;
+    public bool Details { get; set; } = true;  // the whole of the chosen row, beside the list
     public const double Dim = 0.13, RowHeight = 38;
     public double Zoom() => new[] { 0.88, 1, 1.15 }[Math.Clamp(Size, 0, 2)];
     public bool? Welcomed { get; set; }              // has seen the welcome

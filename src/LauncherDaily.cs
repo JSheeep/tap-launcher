@@ -94,7 +94,7 @@ sealed partial class Launcher
         {
             yield return new()
             {
-                Key = "note:" + n.At.Ticks + n.Text, Title = n.Text, Glyph = n.Done ? Glyphs.Check : Glyphs.File, Heading = n.Done && !done ? "Done" : null, Right = n.At == default ? "" : Clips.Ago(n.At), Verb = "Copy",
+                Key = "note:" + n.At.Ticks + n.Text, NoteOf = n, Title = n.Text, Glyph = n.Done ? Glyphs.Check : Glyphs.File, Heading = n.Done && !done ? "Done" : null, Right = n.At == default ? "" : Clips.Ago(n.At), Verb = "Copy",
                 Run = () => { if (Copy(n.Text)) Say("Copied"); return false; },
                 More =
                 [

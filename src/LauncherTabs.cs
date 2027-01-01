@@ -92,6 +92,8 @@ sealed partial class Launcher
         return item;
     }
 
+    static FrameworkElement Middled(FrameworkElement e) { (e.HorizontalAlignment, e.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Center); return e; }
+
     Button AppButton(Item item, string key, List<OpenWindow> mine, Action press)
     {
         var dots = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Opacity = 0.8 };
@@ -103,7 +105,7 @@ sealed partial class Launcher
         }
         bool wanted = Wants.Any(mine);
         string says = wanted ? ", wants you" : mine.Count == 0 ? "" : mine.Count == 1 ? ", open" : $", {mine.Count} windows";
-        var b = Flat(new Grid { Width = 28, Height = 44, Children = { FileIcon(item, 28), wanted ? Mark() : dots } }, item.Title + says, () => { if (Keyboard.Modifiers == ModifierKeys.Control && mine.Count > 0) PairWith(key, item, mine); else press(); }, 40, 46);
+        var b = Flat(new Grid { Width = 28, Height = 44, Children = { item.Picture != null ? Middled(item.Picture()) : FileIcon(item, 28), wanted ? Mark() : dots } }, item.Title + says, () => { if (Keyboard.Modifiers == ModifierKeys.Control && mine.Count > 0) PairWith(key, item, mine); else press(); }, 40, 46);
         if (PairBadge(key) is { } badge) ((Grid)b.Content).Children.Add(badge);
         else if (MutedBadge(item.Title, mine) is { } noise) { ((Grid)b.Content).Children.Add(noise); NoiseClick(b, noise, item.Title, mine); }
         HoldOver(b, "Hold to " + (mine.Count > 0 ? "bring " + item.Title + " forward" : "open " + item.Title), () => BringForward(item, mine));
@@ -179,10 +181,10 @@ sealed partial class Launcher
     /// Something that floats just outside the launcher, with its own shadow.
     Grid Floating(UIElement inside, double pad)
     {
-        var face = new Border { CornerRadius = new CornerRadius(11), BorderThickness = new Thickness(1), Padding = new Thickness(pad), Child = inside };
+        var face = new Border { CornerRadius = new CornerRadius(Look.Outside), BorderThickness = new Thickness(1), Padding = new Thickness(pad), Child = inside };
         face.SetResourceReference(Border.BackgroundProperty, "Float");
         face.SetResourceReference(Border.BorderBrushProperty, "Edge");
-        var under = new Border { CornerRadius = new CornerRadius(11), Margin = new Thickness(18, 10, 18, 0), Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 8, Direction = 270, Opacity = 0.5 } }; // on its own, so the icons stay sharp, and narrower, so the window's edge doesn't cut it off
+        var under = new Border { CornerRadius = new CornerRadius(Look.Outside), Margin = new Thickness(18, 10, 18, 0), Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 8, Direction = 270, Opacity = 0.5 } }; // on its own, so the icons stay sharp, and narrower, so the window's edge doesn't cut it off
         under.SetResourceReference(Border.BackgroundProperty, "Bg");
         var g = new Grid { Children = { under, face }, LayoutTransform = zoom, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Visibility = Visibility.Collapsed };
         stage.Children.Add(g);

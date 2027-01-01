@@ -10,7 +10,7 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 |---|---|
 | Win | Open and close |
 | Type | Search apps, Steam games, open windows, files, settings and commands |
-| Tab | Go inside the selected app or command, when the footer offers it |
+| Tab | Go inside the selected app or command, when the footer offers it. Swap the two sides of a conversion. In Settings, go to the next group |
 | Enter | Open. On the music row, bring up the app that's playing |
 | Space | Play or pause, on the music row |
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
@@ -23,7 +23,7 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 | Ctrl+Shift+T | Bring back what you closed last |
 | Ctrl+click | Two open apps in the bar, to put them side by side |
 | Ctrl+Up / Down | Move a pinned app. Where pins are a row of icons, it's Ctrl+Left / Right. You can also drag them, in the list or the bar |
-| Ctrl+K, or right-click | More for the selected row: quit an open app, pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
+| Ctrl+K, or right-click | More for the selected row. Type to find something in it: quit an open app, pin, reorder, run as administrator, rename a sound output or change its icon, hide an app from the volume list, open an app's folder, uninstall it |
 | Ctrl+Esc | The regular Start menu, always |
 
 If Winnow isn't running, the Windows key opens the Start menu as usual.
@@ -41,6 +41,14 @@ A command opens in one of three ways:
 Tab does the same as Enter for the last two. You can also say it in one go, like `translate good morning`.
 
 Press Ctrl+K on a command to give it a **shortcut** that works anywhere, or a **short name**: with `tr` for Translate, `tr good morning` translates right away. **Hide from search** takes one out of the results. It stays in the list, so you can bring it back.
+
+All of them are in one table in Settings, under **Commands**, with their short names, shortcuts and a switch for the results. Click one to change it. A shortcut that's used twice, or that another app already has, is orange.
+
+**Pin** in that same menu puts a command next to your pinned apps.
+
+## Settings
+
+Type `settings`. The groups are on the left, and Tab goes to the next one. Type to search all of them at once. Every setting also turns up by itself in the normal search.
 
 ## Your own commands
 
@@ -200,7 +208,7 @@ Then it shows the closest thing it can do, with an example you can change. Press
 
 Winnow reads sentences with fixed rules, not with AI, so it's quick, and nothing you type leaves your PC for it. That also means some wording won't work.
 
-To help with that, turn on **Keep a list of what isn't understood** in Settings, under **More**. For one thing only, press Ctrl+K on it and choose **Stop putting this first**. It's off unless you turn it on. Then type `not understood` to see the list, try something again, or copy it to share. The list is a plain text file on your PC, `%APPDATA%\Winnow\missed.txt`. Single words, anything over 80 characters, and what looks like an email address, a link, a long number or a code are left out. Names aren't, so look through it before you share it.
+To help with that, turn on **Keep a list of what isn't understood** in Settings, under **Winnow**. For one thing only, press Ctrl+K on it and choose **Stop putting this first**. It's off unless you turn it on. Then type `not understood` to see the list, try something again, or copy it to share. The list is a plain text file on your PC, `%APPDATA%\Winnow\missed.txt`. Single words, anything over 80 characters, and what looks like an email address, a link, a long number or a code are left out. Names aren't, so look through it before you share it.
 
 ## Capture
 
@@ -211,9 +219,9 @@ Press Alt+Shift+1 for a screenshot, Alt+Shift+2 to select text or Alt+Shift+3 to
 - **Record:** saved in **Videos\Screen Recordings**, or the folder you choose, as an MP4, with whatever the PC is playing unless you turn off **Record sound**. Your microphone isn't recorded. Press **Stop**, or the same shortcut again. The red line and the button aren't in the video. It records that part of the screen, so it doesn't follow a window you move.
 - **Pick color:** the pixels around the mouse are shown larger, with the color's code, like `#E8744A`. Click to copy the code.
 
-To have them go somewhere else, choose **Save screenshots in** or **Save recordings in** in Settings, under **Capture and shortcuts**. The ones you already have stay where they are. If that folder can't be reached, like on a drive that isn't plugged in, they go to the usual place and Winnow says so.
+To have them go somewhere else, choose **Save screenshots in** or **Save recordings in** in Settings, under **Capture**. The ones you already have stay where they are. If that folder can't be reached, like on a drive that isn't plugged in, they go to the usual place and Winnow says so.
 
-To change a shortcut, choose it in Settings under **Capture and shortcuts** and press the keys you want, or Backspace for none. If another app already has one, it says so there.
+To change a shortcut, choose it in Settings under **Capture** or **Commands** and press the keys you want, or Backspace for none. If another app already has one, it says so there.
 
 ## Translate
 
@@ -222,7 +230,7 @@ Type `translate` and what to say, `how do you say good night in spanish`, or jus
 It works on text from anywhere too: select it and press Alt+Shift+4. Another language is translated to English right away. For English, choose **Translate to Spanish**, or whichever language you've set. Enter then puts the translation in place of what you selected.
 
 - **These are translated on your PC,** and nothing you translate is sent anywhere: Spanish, French, German, Italian, Portuguese, Dutch, Polish, Russian, Ukrainian, Turkish, Swedish and Greek. Each is a download of 36 to 65 MB, for both ways.
-- **Type `translation`,** or go to **Search** in Settings, to download and remove them. **Get the basic pack** gets the first five at once. With more than one, **Translate English to** sets where English goes when you don't say.
+- **Type `translation`,** or go to **Extras** in Settings, to download and remove them. **Get the basic pack** gets the first five at once. With more than one, **Translate English to** sets where English goes when you don't say.
 - Between two other languages it goes by way of English, which is a little less exact.
 - The languages come straight from Mozilla, which makes them for Firefox. Spanish comes with Winnow's releases on GitHub.
 - **All other languages** open in Google Translate, in your browser, once you press Enter. That does send Google your text.
@@ -295,8 +303,11 @@ Forecasts come from [Open-Meteo.com](https://open-meteo.com) ([CC BY 4.0](https:
 
 ## Clipboard
 
-Type `clipboard` for the texts and pictures you copied. Enter pastes one where you were, and Ctrl+P pins it to the top. You can give it keys of its own with **Clipboard history shortcut** in Settings.
+Type `clipboard` for the texts, pictures and files you copied. Enter pastes one where you were, and Ctrl+P pins it to the top. The whole of it is beside the list, with where it came from. Press Right to hide that, or to bring it back. Notes and Find files have the same. You can give it keys of its own with **Clipboard history shortcut** in Settings.
 
+- **Only one kind:** type `links`, `emails`, `colors`, `files` or `pictures`, and more words to narrow it down
+- **More with Ctrl+K:** open a link, give something a name to find it by, edit it before pasting, or copy the text in a picture. Text is always pasted without its formatting
+- **Forgetting:** type `forget` there for the last 15 minutes, hour or day. What you pinned stays
 - **How long it stays:** until Winnow quits, unless you choose a day, a week or a month under **Keep what you copy**. What you pin always stays, except when that's set to **Off**.
 - **By when and where:** `what did i copy yesterday`, `what did i copy from chrome`
 - **What's left out:** password managers, and any app you turn on under **Apps to leave out**. Or press Ctrl+K on something you copied and choose **Never keep from** that app.
@@ -346,6 +357,8 @@ Winnow opens as a small bar in the middle of the screen. Start typing for result
 
 The first row is search. The second has your pinned apps (a dot means it's open) and what's playing. Pins keep the order you give them, open or not. Drag one to move it.
 
+Beside the clock, only the most important thing shows: a timer, messages you missed, a low battery, a new file or an update. A number says there's more. Click it for the list.
+
 With **Replace the taskbar** on, open apps you haven't pinned follow in the same row. Drag one in among your pins to pin it there, or right-click it and choose **Pin**, which puts it after your other pins. In the full list, pins that aren't open are a row of icons above what's open.
 
 When the row gets full, the song title makes way first and only the cover stays. Point at it for the title and the buttons. With even more apps, pins that aren't open wait behind a number like **+4**, which opens the full list.
@@ -362,8 +375,8 @@ While something plays, the cover's colors wash down from the top. Turn that off 
 
 ### With your open apps
 
-- **An app needs you:** the dot under its icon turns orange and pulses, for the same reasons its taskbar button would flash. It goes away once you've looked. A small tab also slides up from the bottom of the screen for six seconds. Click an icon in it to go there, or right-click the tab to put it away. **Alerts stay for** makes that 3, 10 or 20 seconds, or **Until I look**, for this and for notifications. It waits until you leave a full-screen game or video, and stays away during Do not disturb. To never see it, turn off **Alert when an app needs you** in Settings.
-- **Notifications:** off until you want them. Type `show notifications` and choose **On**, or **On, without the text** to only see which app it was. Each one slides up from the bottom of the screen on one line, for as long as **Alerts stay for** says, or while you point at it. Click it to go to the app. Winnow can't press the notification itself, so it opens the app rather than the exact message, and you answer there. During a full-screen game or video they wait until you're out of it, and during Do not disturb they don't come up at all.
+- **An app needs you:** the dot under its icon turns orange and pulses, for the same reasons its taskbar button would flash. It goes away once you've looked. A card at the bottom of the screen also says which app it is, and which window, for six seconds. Click **Go there**, or right-click it to put it away. **Alerts stay for** makes that 3, 10 or 20 seconds, or **Until I look**, for this and for notifications. It waits until you leave a full-screen game or video, and stays away during Do not disturb. To never see it, turn off **Alert when an app needs you** in Settings.
+- **Notifications:** off until you want them. Type `show notifications` and choose **On**, or **On, without the text** to only see which app it was. Each one comes up in the card at the bottom of the screen, for as long as **Alerts stay for** says, or while you point at it. Several from one app share a line, with a number. Point at it for the others, and to open or dismiss it. Right-click it for **Quiet for an hour**. Click it to go to the app. Winnow can't press the notification itself, so it opens the app rather than the exact message, and you answer there. During a full-screen game or video they wait until you're out of it, and during Do not disturb they don't come up at all.
   - **The ones you missed** are at the top of the full list, three at most, until you've opened the app. Right-click one to clear it, or all of them.
   - **Seeing everything twice?** Turn on **Hide Windows' own popups**. It unticks Windows' "Show notification banners" box for apps that send any, and ticks it again when you turn this off, quit Winnow or uninstall it. Alarms and Phone Link keep Windows' popups, for their buttons.
   - Winnow keeps notifications in memory only, and never sends them anywhere. If Windows doesn't let apps read them, Winnow says so and takes you to the right setting.
@@ -430,7 +443,7 @@ It's a copy, so later changes don't follow by themselves. Anyone who opens the f
 
 They arrive by themselves, and nothing is installed until you say so. When one is ready, press the download icon in the bar, or **Update to** in Settings, and Winnow restarts with it. To look for one yourself, type `updates` and choose **Check for updates**. You can close Winnow while it updates: the bar shows how far it is, and Winnow opens again when it's done.
 
-Each new version is a test version first, and comes to everyone once it has proven itself. To be among the first, turn on **Get test versions** in Settings, under **More**. If one misbehaves, type `report a problem`.
+Each new version is a test version first, and comes to everyone once it has proven itself. To be among the first, turn on **Get test versions** in Settings, under **Winnow**. If one misbehaves, type `report a problem`.
 
 Winnow used to be called Tap Launcher. Updating from it keeps your settings, pins, scenes and shortcuts.
 
@@ -447,7 +460,7 @@ Winnow used to be called Tap Launcher. Updating from it keeps your settings, pin
 - **Devices** also shows wireless gear that uses its own USB receiver or base: Astro A50, GameSir Cyclone 2 and G7 Pro, many MCHOSE, Logitech and Razer mice, and wireless keyboards from Logitech and Razer. If [Battery Hub](https://github.com/DORON177/Battery-Hub) is running, Winnow shows what it reads instead, which covers many more, and leaves the alerts to it.
 - **Quit** closes an app's windows the normal way, so it can still ask about unsaved work. Apps that only hide in the tray when you do that, like Discord, are ended a few seconds later.
 - Uninstalling runs the app's own uninstaller, after a second press.
-- It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it in Settings, under **More**.
+- It learns. Pick the same thing twice for the same letters and it goes first from then on. That stays on your PC, and you can clear it in Settings, under **Winnow**.
 - A new refresh rate asks to be kept, and goes back by itself after 15 seconds if you don't answer.
 - **Clipboard history** is explained [above](#clipboard).
 - It goes online for four things: looking for a new version here every four hours and downloading it (not during full-screen games, or on connections Windows marks as metered), getting exchange rates once you type a currency, downloading what it needs to translate if you ask for that, and adding a task to Todoist when you ask it to. Everything else opens in your browser or the app itself. Your Todoist key is kept encrypted for your Windows account.

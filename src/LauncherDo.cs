@@ -42,6 +42,7 @@ sealed partial class Launcher
         bool hidden = WayOf(c)?.Hidden == true;
         return
         [
+            (cfg.Pins?.Contains("can:" + c.Title) == true ? "Unpin" : "Pin", () => PinCan(c)),
             (CanKeys(c) != 0 ? "Change the shortcut" : "Set a shortcut", () => BindCan(c)),
             (WayOf(c)?.Short is { Length: > 0 } ? "Change the short name" : "Set a short name", () => { naming = c; Go(ShortName); box.Text = WayOf(c)?.Short ?? ""; box.SelectAll(); }),
             (hidden ? "Show in search" : "Hide from search", () => { OwnWay(c).Hidden = !hidden; KeepWays(); moved = true; Render(false); Say(hidden ? $"{c.Title} is back in search" : $"{c.Title} is hidden. Type ? to find it again"); }),
@@ -371,6 +372,7 @@ sealed partial class Launcher
     (string verb, Func<bool> run)? Second(Item i)
     {
         if (i.Run == null || i.Confirm != null) return null;
+        if (i.ClipOf != null && i.More?.FirstOrDefault(m => m.text is "Open the link" or "Write to them" or "Show in folder") is { text: not null } go) return (go.text, () => { go.run(); return false; });
         if (i.FilePath is { } f) return ("Show in folder", () => { Shell.Reveal(f); return true; });
         if (i.More?.FirstOrDefault(m => m.text == "Open another") is { text: not null } more) return ("Open another", () => { more.run(); return false; });
         if (i.Verb == "Paste" && i.More?.FirstOrDefault(m => m.text == "Copy") is { text: not null } copy) return ("Copy", () => { copy.run(); return false; });

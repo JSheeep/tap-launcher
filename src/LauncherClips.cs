@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,8 +22,10 @@ sealed partial class Launcher
 
     IEnumerable<Item> ClipRows()
     {
-        string q = Filter;
-        bool Fits(Clip c) => q == "" || c.Text.Contains(q, StringComparison.OrdinalIgnoreCase) || c.App.Contains(q, StringComparison.OrdinalIgnoreCase) || c.IsPicture && ("picture".StartsWith(q) || "image".StartsWith(q));
+        var (only, q) = Kinds.Asked(Filter);
+        if (Regex.Match(Filter, @"^(?:forget|clear|delete|remove)(?: (?:the )?(?:last|past))? ?(.*)$") is { Success: true } wipe)
+            foreach (var (name, back) in Spans) if (name.Contains(wipe.Groups[1].Value)) yield return ForgetRow(name, back);
+        bool Fits(Clip c) => (only == null || Kinds.Of(c) == only) && (q == "" || c.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || c.Text.Contains(q, StringComparison.OrdinalIgnoreCase) || c.App.Contains(q, StringComparison.OrdinalIgnoreCase) || c.IsPicture && ("picture".StartsWith(q) || "image".StartsWith(q)));
         var show = Clips.All.Where(Fits).OrderBy(c => !c.Pin).ToList(); // each part still the newest first
         bool pins = show.Any(c => c.Pin), first = true, rest = true;
         foreach (var c in show.Take(150))
@@ -38,13 +41,22 @@ sealed partial class Launcher
     {
         void Keep() { c.Pin = !c.Pin; Clips.Touch(); moved = true; Render(false); }
         var more = new List<(string, Action)> { ("Copy", () => { if (CopyClip(c)) Say("Copied"); }) };
-        if (!c.IsPicture) more.Add((MakeSnip, () => { newSnip = c.Text; Go(SnipWord); }));
+        var kind = Kinds.Of(c);
+        string text = c.Text.Trim(), first = text.Split('\n')[0];
+        if (kind == Kind.Link) more.Insert(0, ("Open the link", () => { if (Shell.Open(text.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? "https://" + text : text)) Dismiss(false); }));
+        if (kind == Kind.Email) more.Insert(0, ("Write to them", () => { if (Shell.Open("mailto:" + text)) Dismiss(false); }));
+        if (kind == Kind.Files) { more.Insert(0, ("Show in folder", () => { Shell.Reveal(first); Dismiss(false); })); more.Add(("Copy path", () => { if (Copy(text.Replace("\n", Environment.NewLine))) Say("Path copied"); })); }
+        if (c.IsPicture) more.Add(("Copy the text in it", () => WordsIn(c)));
+        if (kind is Kind.Text or Kind.Link or Kind.Email && !text.Contains('\n') && text.Length <= 2000) more.Add(("Edit, then paste", () => { clipped = c; Go(EditClip); box.Text = text; box.CaretIndex = text.Length; }));
+        more.Add((c.Name == "" ? "Give it a name" : "Change its name", () => { clipped = c; Go(NameClip); box.Text = c.Name; box.SelectAll(); }));
+        if (!c.IsPicture && !c.Files) more.Add((MakeSnip, () => { newSnip = c.Text; Go(SnipWord); }));
         more.Add(("Remove", () => { Clips.Remove(c); Render(false); }));
         if (c.App != "" && !cfg.ClipSkip.ContainsKey(c.App)) more.Add(("Never keep from " + ClipApp(c), () => { string name = ClipApp(c); SkipApp(c.App, name); Render(true); Say($"Nothing from {name} is kept anymore"); }));
+        foreach (var (name, back) in Spans) more.Add(("Forget the last " + name, () => Forgets(name, back)));
         more.Add(("Clear all but the pinned", () => { Clips.Clear(); Render(true); }));
         return new()
         {
-            Key = "clip:" + c.Key, Title = c.IsPicture ? "Picture" : Clips.Line(c.Text), By = c.IsPicture ? $"{c.W} × {c.H}{(c.App != "" ? ", from " + ClipApp(c) : "")}" : "", Glyph = Glyphs.Clip, Picture = c.IsPicture ? () => Thumb(c) : null,
+            Key = "clip:" + c.Key, ClipOf = c, Title = c.Name != "" ? c.Name : c.IsPicture ? "Picture" : kind == Kind.Files ? FilesSay(c.Text) : Clips.Line(c.Text), By = c.Name != "" && !c.IsPicture ? kind == Kind.Files ? FilesSay(c.Text) : Clips.Line(c.Text) : c.IsPicture ? $"{c.W} × {c.H}{(c.App != "" ? ", from " + ClipApp(c) : "")}" : "", Glyph = kind switch { Kind.Link => Glyphs.Link, Kind.Email => Glyphs.Chat, Kind.Files => Glyphs.File, _ => Glyphs.Clip }, Picture = c.IsPicture ? () => Thumb(c) : kind == Kind.Color ? () => Swatch(text) : null,
             Right = Clips.Ago(c.At), Verb = "Paste", Pinned = c.Pin, TogglePin = Keep, Run = () => { PasteClip(c); return false; }, More = [.. more]
         };
     }
@@ -83,6 +95,7 @@ sealed partial class Launcher
 
     bool CopyClip(Clip c)
     {
+        if (c.Files) return FilesAgain(c) is { } d && CopyData(d);
         if (!c.IsPicture) return Copy(c.Text);
         if (Clips.Full(c) is not { } png) { Say("That picture is gone"); return false; }
         return CopyData(PictureData(png));
@@ -96,7 +109,54 @@ sealed partial class Launcher
         return d;
     }
 
-    void PasteClip(Clip c) { if (c.IsPicture) { if (CopyClip(c)) PasteNow(); } else Paste(c.Text); }
+    /// The ones that are still there.
+    DataObject? FilesAgain(Clip c)
+    {
+        var list = new System.Collections.Specialized.StringCollection();
+        foreach (var f in c.Text.Split('\n')) if (f.StartsWith(@"\\") || File.Exists(f) || Directory.Exists(f)) list.Add(f);
+        if (list.Count == 0) { Say("Those files aren't there anymore"); return null; }
+        var d = new DataObject();
+        d.SetFileDropList(list);
+        return d;
+    }
+
+    static string FilesSay(string paths) { var all = paths.Split('\n'); string one = Path.GetFileName(all[0].TrimEnd('\\')); return (one == "" ? all[0] : one) + (all.Length > 1 ? $" and {all.Length - 1} more" : ""); }
+
+    static FrameworkElement Swatch(string code)
+    {
+        var b = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Background = new SolidColorBrush(Kinds.Color(code) ?? Colors.Gray) };
+        b.SetResourceReference(Border.BorderBrushProperty, "Edge");
+        return b;
+    }
+
+    // ---------- a name, other words, or gone ----------
+    const string NameClip = "Name for what you copied", EditClip = "Edit what you copied";
+    Clip? clipped;
+    static readonly (string name, TimeSpan back)[] Spans = [("15 minutes", TimeSpan.FromMinutes(15)), ("hour", TimeSpan.FromHours(1)), ("day", TimeSpan.FromDays(1))];
+
+    void Forgets(string name, TimeSpan back) { int n = Clips.Forget(DateTime.Now - back); Render(true); Say(n == 0 ? $"Nothing was copied in the last {name}" : $"Forgot {n}. Pinned ones stay"); }
+    Item ForgetRow(string name, TimeSpan back) => new() { Key = "clip:forget" + name, Title = "Forget the last " + name, Glyph = Glyphs.Trash, Verb = "Forget", Run = () => { box.Text = ""; Forgets(name, back); return false; } };
+
+    IEnumerable<Item> ClipDraft()
+    {
+        if (clipped is not { } c) yield break;
+        string t = box.Text.Trim();
+        if (view == EditClip) yield return new() { Key = "save", Title = t == "" ? "Type what it should say" : "Paste it like this", Glyph = Glyphs.Clip, Verb = t == "" ? "" : "Paste", Run = t == "" ? null : () => { Paste(t); return false; } };
+        else yield return new() { Key = "save", Title = t == "" ? c.Name == "" ? "Type a name to find it by" : $"Remove “{c.Name}”" : $"Save as “{Short(t)}”", Glyph = Glyphs.Check, Verb = t == "" && c.Name == "" ? "" : t == "" ? "Remove" : "Save", Run = t == "" && c.Name == "" ? null : () => { c.Name = t; Clips.Touch(); Go(Clipboards); Say(t == "" ? "Removed" : "Saved"); return false; } };
+    }
+
+    void WordsIn(Clip c)
+    {
+        if (Clips.Full(c) is not { } png) { Say("That picture is gone"); return; }
+        Say("Reading it");
+        ReadWords(BitmapFrame.Create(new MemoryStream(png), BitmapCreateOptions.None, BitmapCacheOption.OnLoad), lines =>
+        {
+            string says = lines == null ? "Windows can't read text in your language yet" : lines.Count == 0 ? "No text found in it" : Copy(string.Join(Environment.NewLine, lines)) ? $"Copied {WordCount(string.Join(" ", lines))} words" : "The clipboard is busy. Try again";
+            if (open) Say(says); else CaughtTab.Show(says, null, null);
+        });
+    }
+
+    void PasteClip(Clip c) { if (c.IsPicture || c.Files) { if (CopyClip(c)) PasteNow(); } else Paste(c.Text); }
 
     void OpenClips()
     {
