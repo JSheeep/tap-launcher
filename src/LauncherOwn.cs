@@ -14,6 +14,16 @@ sealed partial class Launcher
 
     // ---------- everything it can do ----------
     /// Pressing it only puts the words in the box, so nothing happens before you've seen what it would do.
+    /// With the example that's most like what was typed.
+    Item CanItem(Can c, string about)
+    {
+        var words = about.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w.Length > 3).ToList();
+        string like = c.Also.Prepend(c.Try).MaxBy(t => words.Count(w => t.Contains(w, StringComparison.OrdinalIgnoreCase)))!;
+        var it = CanItem(c);
+        (it.Right, it.Run) = (like, () => { if (view != Home) Go(Home); box.Text = like; box.CaretIndex = like.Length; return false; });
+        return it;
+    }
+
     Item CanItem(Can c) => new()
     {
         Key = "can:" + c.Title, CanOf = c, Title = c.Title, Glyph = c.Glyph, Right = c.Try, Verb = "Try it",

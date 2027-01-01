@@ -54,7 +54,7 @@ sealed partial class Launcher
     {
         bool first = true;
         var news = Page(Sources, Glyphs.Rows, cfg.Feeds.Count == 0 ? "Off" : string.Join(", ", cfg.Feeds.Take(3).Select(f => f.Name)));
-        (news.Title, news.By, news.Heading) = ("News", "Headlines from sites you choose", "Off until you want them");
+        (news.Title, news.By, news.Heading) = ("News", "Headlines from sites you choose", "From Winnow");
         var ai = BrainRow();
         ai.By = "Answers, fixes and sums up, without going online";
         var over = OverlayRow();
