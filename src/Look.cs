@@ -5,10 +5,13 @@ namespace Winnow;
 
 static class Look
 {
-    static readonly string[] Names = ["Bg", "Line", "Text", "Mut", "Sel", "Track", "Edge", "Pick", "Low"];
+    static readonly string[] Names = ["Bg", "Line", "Text", "Mut", "Sel", "Track", "Edge", "Pick", "Low", "Bad"];
     // Quiet text and the selected row are see-through, so they also work on top of a cover's colors.
-    static readonly string[] Light = ["#FCFCFC", "#EBEBEC", "#1B1B1C", "#AA1B1B1C", "#0C000004", "#CFCFD2", "#C2C2C7", "#16000004", "#A34F0C"];
-    static readonly string[] Dark = ["#1B1B1C", "#2C2C2E", "#EDEDEE", "#9CEDEDF2", "#11FFFFFF", "#48484B", "#48484D", "#1BF8F8FF", "#F0A35C"];
+    static readonly string[] Light = ["#FCFCFC", "#EBEBEC", "#1B1B1C", "#AA1B1B1C", "#0C000004", "#CFCFD2", "#C2C2C7", "#16000004", "#A34F0C", "#B3362B"];
+    static readonly string[] Dark = ["#1B1B1C", "#2C2C2E", "#EDEDEE", "#9CEDEDF2", "#11FFFFFF", "#48484B", "#48484D", "#1BF8F8FF", "#F0A35C", "#F08A80"];
+
+    /// Corners: what stands by itself, and what's in it.
+    public const double Outside = 14, Within = 8;
 
     /// Geist ships in the fonts folder next to the app. Without it, Windows' own font is used.
     public static readonly FontFamily Font = new(new global::System.Uri(global::System.AppContext.BaseDirectory), "./fonts/#Geist, Segoe UI Variable Text, Segoe UI, Tahoma");
@@ -109,8 +112,8 @@ static class Look
     <Setter Property="Template"><Setter.Value>
       <ControlTemplate TargetType="ContextMenu">
         <Grid Margin="16,8,16,22">
-          <Border CornerRadius="10" Background="{DynamicResource Bg}"><Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="5" Direction="270" Opacity="0.34"/></Border.Effect></Border>
-          <Border CornerRadius="10" Background="{DynamicResource Float}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="4"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border>
+          <Border CornerRadius="14" Background="{DynamicResource Bg}"><Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="5" Direction="270" Opacity="0.34"/></Border.Effect></Border>
+          <Border CornerRadius="14" Background="{DynamicResource Float}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="5"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/></Border>
         </Grid>
       </ControlTemplate>
     </Setter.Value></Setter>
@@ -119,7 +122,7 @@ static class Look
     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
     <Setter Property="Template"><Setter.Value>
       <ControlTemplate TargetType="MenuItem">
-        <Border x:Name="B" Background="Transparent" CornerRadius="6" Padding="10,0" Height="34" MinWidth="96">
+        <Border x:Name="B" Background="Transparent" CornerRadius="8" Padding="10,0" Height="34" MinWidth="96">
           <DockPanel VerticalAlignment="Center">
             <TextBlock x:Name="Tick" DockPanel.Dock="Right" Text="&#x2713;" Foreground="{DynamicResource Text}" Margin="16,0,0,0" Visibility="Collapsed"/>
             <ContentPresenter ContentSource="Header"/>

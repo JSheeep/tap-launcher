@@ -52,7 +52,7 @@ sealed partial class Launcher
             if (answer == "") { yield return new() { Key = "translate", Title = "Couldn't translate that", Glyph = Glyphs.Swap, Verb = "" }; yield return WithGoogle(r); yield break; }
             yield return new()
             {
-                Key = "translate", Title = answer, Wraps = true, Right = r.To, Glyph = Glyphs.Swap, Verb = "Paste", Run = () => { Paste(ready); return false; },
+                Key = "translate", Title = answer, Wraps = r.Words.Length > 34 || answer.Length > 34 || answer.Contains('\n'), Sides = r.Words.Length > 34 || answer.Length > 34 || answer.Contains('\n') ? null : (r.Words, answer), Right = r.To, Glyph = Glyphs.Swap, Verb = "Paste", Run = () => { Paste(ready); return false; },
                 More = [("Copy", () => { if (Copy(ready)) Say("Copied"); }), ("Compare with Google", () => { if (Shell.Open(Online(r))) Dismiss(false); })]
             };
             yield break;
@@ -100,6 +100,7 @@ sealed partial class Launcher
         Translation.Fetch(codes, (code, wrong) =>
         {
             if (wrong != null) { Log.Write("translate download", wrong); Translation.Stop(); if (open) Say($"Couldn't download {Translation.NameOf(code)}. Try again later"); }
+            if (!open && wrong == null && !Translation.Fetching) CaughtTab.Show(Translation.NameOf(code) + " is ready", null, () => { Open(); Go(Languages); }); else if (!open) StillGetting();
             Refresh(open);
         });
         moved = true;

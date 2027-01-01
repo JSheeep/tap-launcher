@@ -35,10 +35,10 @@ sealed class TourWindow : Window
         FocusVisualStyle = null;
         Focusable = !card;
         UseLayoutRounding = true;
-        var face = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = card ? new Thickness(20, 17, 16, 15) : new Thickness(32, 28, 28, 24), Child = Body };
+        var face = new Border { CornerRadius = new CornerRadius(Look.Outside), BorderThickness = new Thickness(1), Padding = card ? new Thickness(20, 17, 16, 15) : new Thickness(32, 28, 28, 24), Child = Body };
         face.SetResourceReference(Border.BackgroundProperty, "Bg");
         face.SetResourceReference(Border.BorderBrushProperty, "Edge");
-        var shadow = new Border { CornerRadius = new CornerRadius(10), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 26, ShadowDepth = 7, Direction = 270, Opacity = 0.38 } };
+        var shadow = new Border { CornerRadius = new CornerRadius(Look.Outside), Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 26, ShadowDepth = 7, Direction = 270, Opacity = 0.38 } };
         shadow.SetResourceReference(Border.BackgroundProperty, "Bg");
         Content = new Grid { Margin = new Thickness(30), LayoutTransform = new ScaleTransform(zoom, zoom), Children = { shadow, face } };
         SourceInitialized += (_, _) =>

@@ -3,6 +3,24 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.58.0 (Jan 1, 2027)
+
+- Settings has its groups on the left, and the box at the top searches all of them: `settings`
+- All commands in one table, with their short names, shortcuts and a switch. Keys that clash are orange
+- One card at the bottom for messages, notifications, timers and downloads
+- Notifications show the sender, the app and two lines of text. Point at one to open or dismiss it, or right-click for an hour of quiet
+- Several messages from one app share a line, with a number
+- An app that needs you says its name, and which window it is
+- See the whole text or picture beside the list in Clipboard history, Notes and Find files. Right hides it: `clipboard`
+- What you copied knows links, emails, colors and files. Type `links` or `pictures` there to see only those
+- Name something you copied, edit it before pasting, or copy the text in a picture
+- Forget what you copied in the last 15 minutes, hour or day
+- Menus are searchable: press Ctrl+K and type
+- Conversions show both sides, and Tab swaps them: `180 lb in kg`
+- Pin a command next to your apps, with Ctrl+K and Pin
+- Only the most important thing shows by the clock. A number says there's more
+- Downloads show how far they are after Winnow closes
+
 ## 0.57.0 (Jan 1, 2027)
 
 - Commands have short, plain names: Calculate, Convert, Timer, Sound, Move window. What you typed before still finds them

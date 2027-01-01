@@ -176,7 +176,7 @@ sealed class Backdrop
             }
         }
         // Nothing is drawn where the window itself sits (a rounded rectangle, a hair smaller than the window).
-        const double inset = 1, round = 9;
+        const double inset = 1, round = Look.Outside - 1;
         double lo = Reach + inset + round, hi = n - Reach - inset - round, low = m - Reach - inset - round;
         for (int y = Reach; y < m - Reach; y++)
             for (int x = Reach; x < n - Reach; x++)

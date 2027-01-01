@@ -11,55 +11,6 @@ using System.Windows.Threading;
 
 namespace Winnow;
 
-/// A small note at the bottom of the screen with what was just caught. Click it to open that.
-sealed class CaughtTab : Window
-{
-    static CaughtTab? now;
-
-    public static void Show(string says, BitmapSource? picture, Action? open)
-    {
-        now?.Close();
-        now = new CaughtTab(says, picture, open);
-        now.Show();
-    }
-
-    CaughtTab(string says, BitmapSource? picture, Action? open)
-    {
-        Title = "Winnow caught";
-        WindowStyle = WindowStyle.None;
-        ResizeMode = ResizeMode.NoResize;
-        AllowsTransparency = true;
-        Background = Brushes.Transparent;
-        ShowInTaskbar = ShowActivated = false;
-        Topmost = true;
-        SizeToContent = SizeToContent.WidthAndHeight;
-        FontFamily = Look.Font;
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
-        if (picture != null)
-        {
-            double by = Math.Min(72.0 / picture.PixelWidth, 44.0 / picture.PixelHeight);
-            var small = new Image { Source = picture, Width = Math.Max(12, picture.PixelWidth * by), Height = Math.Max(8, picture.PixelHeight * by), Margin = new Thickness(0, 0, 12, 0) };
-            RenderOptions.SetBitmapScalingMode(small, BitmapScalingMode.HighQuality);
-            row.Children.Add(small);
-        }
-        var text = new TextBlock { Text = says, FontSize = 14, FontWeight = FontWeights.Medium, VerticalAlignment = VerticalAlignment.Center };
-        text.SetResourceReference(TextBlock.ForegroundProperty, "Text");
-        row.Children.Add(text);
-        var box = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Padding = new Thickness(12, 10, 16, 10), MinHeight = 44, HorizontalAlignment = HorizontalAlignment.Center, Child = row };
-        box.SetResourceReference(Border.BackgroundProperty, "Bg");
-        box.SetResourceReference(Border.BorderBrushProperty, "Edge");
-        Content = box;
-        AutomationProperties.SetName(this, says);
-        SourceInitialized += (_, _) => { var h = new WindowInteropHelper(this).Handle; Native.SetWindowLongPtr(h, -20, Native.GetWindowLongPtr(h, -20) | 0x08000080); };
-        SizeChanged += (_, _) => { var a = SystemParameters.WorkArea; Left = a.Left + (a.Width - ActualWidth) / 2; Top = a.Bottom - ActualHeight - 24 - Notice.Tall; };
-        if (open != null) { box.Cursor = System.Windows.Input.Cursors.Hand; box.MouseLeftButtonUp += (_, _) => { Close(); open(); }; }
-        var end = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        end.Tick += (_, _) => { if (!IsMouseOver) Close(); };
-        end.Start();
-        Closed += (_, _) => { end.Stop(); if (now == this) now = null; };
-    }
-}
-
 /// Around what's being recorded: a thin line, and how long it's been, with a button to stop. Neither is in the video.
 sealed class RecordingTab : Window
 {

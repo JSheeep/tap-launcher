@@ -69,12 +69,12 @@ sealed class Opening : Window
 
         Color(typed, TextBlock.ForegroundProperty, "Text");
         Color(caret, Shape.FillProperty, "Text");
-        card = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Child = new Canvas { ClipToBounds = true, Children = { rest } }, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
+        card = new Border { CornerRadius = new CornerRadius(Look.Outside), BorderThickness = new Thickness(1), Child = new Canvas { ClipToBounds = true, Children = { rest } }, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
         Canvas.SetTop(rest, RowHeight);
         Color(card, Border.BackgroundProperty, "Bg");
         Color(card, Border.BorderBrushProperty, "Edge");
         // Behind the card and not on it, so its text stays sharp and the shadow is only drawn when the size changes.
-        shade = new Border { CornerRadius = new CornerRadius(12), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Black, Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 60, ShadowDepth = 18, Direction = 270, Opacity = 0.5 } };
+        shade = new Border { CornerRadius = new CornerRadius(Look.Outside), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Black, Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 60, ShadowDepth = 18, Direction = 270, Opacity = 0.5 } };
         AutomationProperties.SetName(this, Hello + ". " + says);
         Content = new Grid { Children = { desk, night, tree, shade, card, typed, caret } };
 

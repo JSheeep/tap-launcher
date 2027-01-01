@@ -70,7 +70,7 @@ sealed partial class Launcher : Window
     readonly StackPanel barTools = new() { Orientation = Orientation.Horizontal };
     readonly TextBlock barNote;
     readonly Button barNews;
-    readonly Button barTimer, barUpdate;
+    readonly Button barTimer, barUpdate, barMissed, barMore;
     readonly Border barLowText;
     readonly TextBlock clock = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
     readonly StackPanel barLow;
@@ -163,7 +163,7 @@ sealed partial class Launcher : Window
         box.SetResourceReference(TextBoxBase.CaretBrushProperty, "Text");
         box.TextChanged += (_, _) =>
         {
-            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName)) view = Home; // elsewhere, typing searches everything
+            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName or NameClip or EditClip or Options)) view = Home; // elsewhere, typing searches everything
             if (box.Text == "?" && view == Home) { Go(AllCommands); return; }
             notice = "";
             settle.Stop();
@@ -190,7 +190,10 @@ sealed partial class Launcher : Window
         barLowText = new Border { Child = lowText, ClipToBounds = true, Width = 0, Opacity = 0 };
         barLow = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent, Height = 36, Margin = new Thickness(6, 0, 0, 0), Children = { barLowText, new Border() } };
         BuildFresh();
-        foreach (var e in new UIElement[] { barNews, barNote, barLow, barTimer, barFresh, barUpdate }) barTools.Children.Add(e);
+        barMissed = Flat(Text("", 13, "Text"), "Missed messages", () => { expanded = true; Render(true); }, double.NaN, 32);
+        barMore = Flat(Text("", 13, "Mut"), "More", BarMore, double.NaN, 32);
+        barTimer.SetResourceReference(BackgroundProperty, "Sel");
+        foreach (var e in new UIElement[] { barNews, barNote, barLow, barTimer, barMissed, barFresh, barUpdate, barMore }) barTools.Children.Add(e);
         DockPanel.SetDock(barTools, Dock.Right);
         noteGone.Tick += (_, _) => { noteGone.Stop(); if (BarOnly) { notice = ""; ShowBar(); } };
         BuildCorner();
@@ -239,15 +242,16 @@ sealed partial class Launcher : Window
         scroll.ScrollChanged += (_, e) => { if (e.VerticalChange != 0 && e.ExtentHeightChange == 0 && e.ViewportHeightChange == 0 && open) ShowScroll(); };
         scrolled.Tick += (_, _) => { if (ScrollBarOf() is { IsMouseOver: true }) return; scrolled.Stop(); if (ScrollBarOf() is { } b) Ease(b, OpacityProperty, 0, 260); };
         into = list;
-        listArea = Lined(new Grid { Children = { scroll, rail } });
+        sideLine.SetResourceReference(Border.BackgroundProperty, "Line");
+        listArea = Lined(BuildBody());
         footArea = Lined(footer);
         footArea.RenderTransform = footSlide;
-        shell = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Opacity = 0, RenderTransform = grow, RenderTransformOrigin = new Point(0.5, 0.5) };
+        shell = new Border { CornerRadius = new CornerRadius(Look.Outside), BorderThickness = new Thickness(1), Opacity = 0, RenderTransform = grow, RenderTransformOrigin = new Point(0.5, 0.5) };
         inner = new StackPanel { Children = { top, dock, listArea, footArea }, LayoutTransform = zoom, VerticalAlignment = VerticalAlignment.Top };
         var glow = new Grid { Children = { wash, lane, ghost, progress }, IsHitTestVisible = false };
         glow.SizeChanged += (_, e) =>
         {
-            glow.Clip = new RectangleGeometry(new Rect(e.NewSize), 9, 9);
+            glow.Clip = new RectangleGeometry(new Rect(e.NewSize), Look.Outside - 1, Look.Outside - 1);
             wash.Height = Math.Max(118 * cfg.Zoom(), e.NewSize.Height * 0.86); // reaches further down a longer list
         };
         BuildMusic();
@@ -351,7 +355,7 @@ sealed partial class Launcher : Window
         link.RefreshMedia();
     }
 
-    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName ? "" : box.Text.Trim();
+    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName or NameClip or EditClip or Options ? "" : box.Text.Trim();
     string Filter => box.Text.Trim().ToLowerInvariant();
 
     /// Size, font and behavior that can change while it's running.
@@ -395,7 +399,7 @@ sealed partial class Launcher : Window
                 for (DependencyObject? e = deep; e != null && e != shell; e = VisualTreeHelper.GetParent(e)) (e as UIElement)?.InvalidateMeasure();
             inner.Measure(new Size(Width - 2, double.PositiveInfinity));
         }
-        listArea.MinHeight = 0;
+        listArea.MinHeight = view == Options || detailArea.Visibility == Visibility.Visible ? Math.Min(SettingsTall, roof) + 1 : 0; // the same for every group, so the page holds still
         Measure();
         // Results come and go with every letter, so there's one size for them all until you pause. Then it closes up to what was found.
         double need = listArea.DesiredSize.Height;
@@ -575,7 +579,7 @@ sealed partial class Launcher : Window
     double SearchHeight => Math.Min(MaxRows * Config.RowHeight + 17, roof + 1);
 
     /// No list gets taller than this, whatever is in it. The half row at the end says there's more.
-    void CapList() => scroll.MaxHeight = Math.Min(roof, 12.5 * Config.RowHeight + 8);
+    void CapList() => scroll.MaxHeight = Math.Min(roof, view == Options || Detailed ? SettingsTall - (columnNames.Visibility == Visibility.Visible ? 28 : 0) : 12.5 * Config.RowHeight + 8);
 
     void Place()
     {
@@ -609,7 +613,7 @@ sealed partial class Launcher : Window
         ShowNumbers(false);
         ShowTray(false, true);
         HidePeek();
-        open = justUpdated = older = moreOpen = false;
+        open = justUpdated = older = false;
         ClosedAt = Environment.TickCount64;
         closedFor.Stop(); closedFor.Start();
         bool found = Query.Length > 1;
@@ -629,6 +633,7 @@ sealed partial class Launcher : Window
         UpdateLayout();
         TourClosed(found);
         StillUpdating();
+        StillGetting();
         if (giveFocusBack) Native.GoBack(before);
         Motion.Soon(() => { if (!open) Hide(); }); // once the clear frame is on screen
     }
@@ -705,6 +710,7 @@ sealed partial class Launcher : Window
 
     void Go(string to)
     {
+        if (IsGroup(to)) (group, to) = (to, Options); // the groups are all on one page
         if (!goingBack && to != view) { if ((InSettings || view is Links or AllCommands or Headlines or Chat) && to is not (Options or Home or Inside)) up[to] = view; else up.Remove(to); }
         view = to;
         expanded = wasList; // back to where you came from, the bar or the list
@@ -723,7 +729,7 @@ sealed partial class Launcher : Window
         string from = view;
         if (view == AddApp) { BackToDraft(); return; }
         if (view == Inside) { LeaveGuest(); return; }
-        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, AddSnip or SnipWord => Snips, EditNote => NotesPage, SaveScene => Scenes, AddFeed => Sources, Sources or OverlayPage or BrainPage => ExtensionsPage, ExtensionsPage => Options, Rates => Screen, Rename or PickIcon or Hidden => Sound, ShortName => AllCommands, _ => Home };
+        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, AddSnip or SnipWord => Snips, EditNote => NotesPage, NameClip or EditClip => Clipboards, SaveScene => Scenes, AddFeed => Sources, Sources or OverlayPage or BrainPage => ExtensionsPage, ExtensionsPage => Options, Rates => Screen, Rename or PickIcon or Hidden => Sound, ShortName => AllCommands, _ => Home };
         up.Remove(view);
         goingBack = true;
         Go(to);
@@ -774,6 +780,7 @@ sealed partial class Launcher : Window
             int next = selected + (e.Key == Key.Right ? 1 : -1);
             if (next >= 0 && next < rows.Count && rows[next].Item.Cell) Pick(next);
         }
+        else if (e.Key == Key.Right && Keyboard.Modifiers == ModifierKeys.None && HasDetails && box.CaretIndex == box.Text.Length && box.SelectionLength == 0 && (cur?.Item.ClipOf ?? cur?.Item.NoteOf ?? (object?)cur?.Item.FilePath) != null) FlipDetails();
         else if (e.Key is Key.PageDown or Key.PageUp && rows.Count > 0 && !BarOnly) Pick(Math.Clamp(selected + (e.Key == Key.PageDown ? 8 : -8), 0, rows.Count - 1));
         else if (e.Key is Key.Down or Key.Up && rows.Count > 0) Step(e.Key == Key.Down ? 1 : -1);
         else if (e.Key is Key.Left or Key.Right && cur?.Item.Options.Length > 1) // even with something typed: these rows are all about the value
@@ -791,10 +798,12 @@ sealed partial class Launcher : Window
             else link.Previous();
         }
         else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && view == Inside && guest?.Of?.Title == "Calculate" && cur?.Item.Key == "calc") { Worked(box.Text.Trim(), cur.Item.Title); box.Text = cur.Item.Title.Replace(",", ""); box.CaretIndex = box.Text.Length; }
+        else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && cur?.Item is { Sides: not null } two && Turned(two) is { } turned) { box.Text = turned; box.CaretIndex = turned.Length; }
         else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && cur?.Item.CanOf is { Ask: "" } && cur.Item.Run != null && cur.Item.Opens) Run(cur.Item);
         else if (e.Key == Key.System && e.SystemKey is Key.Up or Key.Down && Keyboard.Modifiers == ModifierKeys.Alt) Recall(e.SystemKey == Key.Up ? 1 : -1);
         else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && view is Home or AllCommands && !BarOnly && GuestOf(cur?.Item) is { } g) EnterGuest(g);
         else if (e.Key == Key.Right && view == Home && box.Text == "" && !BarOnly && GuestOf(cur?.Item) is { } pinned) EnterGuest(pinned);
+        else if (e.Key == Key.Tab && view == Options) NextGroup((Keyboard.Modifiers & ModifierKeys.Shift) != 0 ? -1 : 1);
         else if (e.Key == Key.Tab) { } // it only ever goes inside an app
         else if (e.Key == Key.Space && box.Text == "" && cur != null && cur.Item.IsMedia) { if (!e.IsRepeat) link.PlayPause(); }
         else if (e.Key == Key.Enter && ctrl && cur != null && Second(cur.Item) is { } second) { if (!e.IsRepeat) { Typed(box.Text.Trim()); if (cur.Item.Key == "calc") Worked(box.Text.Trim(), cur.Item.Title); if (second.run()) Dismiss(false); } }
@@ -837,6 +846,7 @@ sealed partial class Launcher : Window
         {
             if (selected == 0) scroll.ScrollToTop(); else if (selected == rows.Count - 1) scroll.ScrollToBottom(); else rows[selected].Box.BringIntoView();
         }
+        ShowDetails();
         if (open && rows.Count > 0) Announce(rows[selected].Spoken);
         ShowHints();
     }
@@ -898,6 +908,9 @@ sealed partial class Launcher : Window
             return;
         }
         Hints(Add);
+        // Only as much as fits beside the icons. What Enter does is last, and always stays.
+        keyHints.Measure(new Size(double.PositiveInfinity, 40));
+        while (keyHints.DesiredSize.Width > W - 300 && keyHints.Inlines.Count > 5) { for (int i = 0; i < 3; i++) keyHints.Inlines.Remove(keyHints.Inlines.FirstInline); keyHints.InvalidateMeasure(); keyHints.Measure(new Size(double.PositiveInfinity, 40)); }
         if (status.Text != "") while (keyHints.Inlines.Count > 5) keyHints.Inlines.Remove(keyHints.Inlines.FirstInline); // the last two leave room for a message
 
         void Add(string what, string key)
@@ -920,8 +933,11 @@ sealed partial class Launcher : Window
             return;
         }
         if (view != Home) Add("Back", "Esc");
+        if (HasDetails && (cur?.ClipOf ?? cur?.NoteOf ?? (object?)cur?.FilePath) != null) Add(cfg.Details ? "Hide details" : "Details", "Right");
+        if (view == Options) Add("Next group", "Tab");
         if (cur == null) return;
         var into = view is Home or AllCommands ? GuestOf(cur) : null;
+        if (cur.Sides != null && Turned(cur) != null) Add("Swap", "Tab");
         if (cur.Sorted) Add("Move", "Ctrl Up or Down");
         if (cur.TogglePin != null) Add(cur.Key.StartsWith("tray:") ? cur.Pinned ? "Hide from the clock" : "Keep by the clock" : cur.Pinned ? "Unpin" : "Pin", "Ctrl P");
         if (!(cur.Sorted && cur.TogglePin != null) && (cur.More != null || cur.AppId != null || cur.FilePath != null || cur.OutputId != null || cur.VolumePath != null || cur.SceneOf != null)) Add("More", "Ctrl K");
@@ -950,7 +966,7 @@ sealed partial class Launcher : Window
         actedAt = Environment.TickCount64;
         if (item.Key == "calc") Worked(box.Text.Trim(), item.Title);
         var (back, had) = (item.Back?.Invoke(), cfg.Timers.ToList());
-        if (item.AppId != null)
+        if (item.AppId != null && item.CanOf == null)
         {
             Count(item.AppId);
             Keep(item, said, back, had);
@@ -1007,6 +1023,7 @@ sealed partial class Launcher : Window
         barFresh.Visibility = freshPath != "" && line == "" ? Visibility.Visible : Visibility.Collapsed;
         freshSeen |= open && barFresh.Visibility == Visibility.Visible;
         ShowUpdate();
+        OnlyOne();
         // Next to nothing, it shouldn't take room: the arrow belongs right beside the tray's icons.
         bool any = barTools.Children.OfType<UIElement>().Any(e => e.Visibility == Visibility.Visible);
         barTools.Margin = new Thickness(any ? 8 : 0, 0, corner.Visibility != Visibility.Visible ? -8 : any ? 4 : 0, 0);
@@ -1204,6 +1221,7 @@ sealed partial class Launcher : Window
     /// An app that's open is switched to, like on the taskbar. "Open another" is behind Ctrl K.
     Item AppItem(AppEntry a)
     {
+        if (CanPin(a.Id) is { } can) return PinnedCan(can);
         var w = windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault();
         return new()
         {
@@ -1534,7 +1552,6 @@ sealed partial class Launcher : Window
             }
         }
         else if (view == Options) res.AddRange(OptionsPage());
-        else if (view is LookPage or WindowsPage or SearchPage or CapturePage) res.AddRange(SettingsOn(view));
         else if (view == Fallbacks) res.AddRange(FallbackPage());
         else if (view == AllCommands) res.AddRange(CommandRows());
         else if (view == ShortName) res.AddRange(ShortDraft());
@@ -1543,12 +1560,12 @@ sealed partial class Launcher : Window
         else if (view == Emojis) res.AddRange(EmojiRows());
         else if (view == NotesPage) res.AddRange(NoteRows());
         else if (view == EditNote) res.AddRange(NoteDraft());
+        else if (view is NameClip or EditClip) res.AddRange(ClipDraft());
         else if (view == CleanUp) res.AddRange(CleanRows());
         else if (view == WhatsNew) res.AddRange(News());
         else if (view == ReportPage) res.AddRange(ReportRows());
         else if (view == SystemPage) res.AddRange(StatRows());
         else if (view == OverlayPage) res.AddRange(OverlayRows());
-        else if (view == ExtensionsPage) res.AddRange(ExtensionRows());
         else if (view == Headlines) res.AddRange(HeadlineRows());
         else if (view == Sources) res.AddRange(SourceRows());
         else if (view == AddFeed) res.AddRange(FeedDraft());
@@ -1727,7 +1744,7 @@ sealed partial class Launcher : Window
         if (q.Length > 2 && Words(BrainPage, "model download local llm qwen phi private offline chat") is > 0 and var br) scored.Add((br + 30, BrainRow()));
         if (q.Length > 2 && Words(BackupPage, "backup settings export import another new pc computer setup reinstall sync") is > 0 and var bk) scored.Add((bk + 60 + ours, Page(BackupPage, Glyphs.Disk, "Your setup in one file")));
         if (q.Length > 2 && Words("Take the tour", "welcome opening intro") is > 0 and var tr) scored.Add((tr + 50, TourRow()));
-        if (q.Length > 2 && Words(CapturePage, "hotkeys keyboard keys") is > 0 and var kp) scored.Add((kp + 70 + ours, Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys")));
+        if (q.Length > 2 && Words(CommandTable, "hotkeys keyboard keys shortcut") is > 0 and var kp) scored.Add((kp + 70 + ours, Page(CommandTable, Glyphs.Keys, "Short names and keys")));
         if (Words(Links, "own custom shortcuts links quicklinks keywords websites site searches sites scripts aliases") is > 0 and var lk) scored.Add((lk + 40 + ours, Page(Links, Glyphs.Link, "")));
         if (q.Length > 2 && Words(AddLink, "new create make custom shortcut script alias link site") is > 0 and var ad) scored.Add((ad + 20, AddRow()));
         if (Uses("scenes")) foreach (var s in cfg.Scenes)
@@ -1858,7 +1875,7 @@ sealed partial class Launcher : Window
         if (said.Count > 0 || daily.Count > 0 || res.Count > 0 && (res[0].Key is "timer" or "unit" or "calc" || res[0].Key.StartsWith("pc") || res[0].Key.StartsWith("wx") || res[0].Key.StartsWith("asknote") || res[0].Key is "ai:ask" or "ai:clip" or "ai:none")) last = last.Take(1).ToList(); // it was understood
         else if (best.Count + after.Count > 0 && !asked.EndsWith('?')) last = last.Take(1).ToList(); // three words can be a name as well
         int room = MaxRows - Math.Max(1, last.Count) - (res.Count == 0 && best.Count > 0 && best[0].SceneOf != null ? 1 : 0); // a scene on top is taller
-        if (res.Count > 0 && res[0] is { Key: "calc" or "unit", Verb: "Copy" }) res[0].Big = true;
+        if (res.Count > 0 && res[0] is { Key: "calc" or "unit", Verb: "Copy" }) { res[0].Big = true; if (res[0].Key == "unit" && res[0].By.Length is > 0 and < 30 && res[0].Title.Length < 30) res[0].Sides = (res[0].By, res[0].Title); }
         if (res.Count > 0 && res[0].Big) room--;
         room -= could.Count;
         if (after.Count > 0) room -= after.Count + (res.Count + best.Count + found.Count > 0 ? 1 : 0);
@@ -1883,7 +1900,7 @@ sealed partial class Launcher : Window
         string keep = fromTop || selected >= rows.Count ? "" : rows[selected].Item.Key;
         if (fromTop) moved = false;
         awaitingConfirm = null;
-        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", ShortName => "A few letters", AboutPage => about?.Title ?? "", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", Headlines => "Search the headlines", AddFeed => "The site's address", Chat => ChatHint, AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
+        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", Options => "Search settings", NameClip => "A name for it", EditClip => "Change it", ShortName => "A few letters", AboutPage => about?.Title ?? "", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", Headlines => "Search the headlines", AddFeed => "The site's address", Chat => ChatHint, AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", EditNote => "What it should say", _ => view };
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         back.Visibility = view is not (Home or Inside) ? Visibility.Visible : Visibility.Collapsed;
@@ -1891,6 +1908,8 @@ sealed partial class Launcher : Window
         if (view == Home) wasList = expanded;
         list.Children.Clear();
         rows.Clear();
+        ShowSide();
+        NameColumns();
         CapList();
         if (fromTop && scrolled.IsEnabled) { scrolled.Stop(); if (ScrollBarOf() is { } b) Ease(b, OpacityProperty, 0, 0); }
         ShowBar();
@@ -1932,6 +1951,7 @@ sealed partial class Launcher : Window
             list.Children.Add(t);
         }
         int at = keep == "" ? -1 : rows.FindIndex(r => r.Item.Key == keep);
+        if (at < 0 && view == Options && group == LookPage && Filter == "") at = Math.Max(0, Array.IndexOf(Themes, cfg.Theme));
         if (at < 0 && view is PickIcon or Rates) at = rows.FindIndex(r => r.Item.Tick);
         // Start on the first app, past the music and timers.
         if (view == Rates && trial != null && !moved) at = 0;
@@ -1977,6 +1997,9 @@ sealed partial class Launcher : Window
         var by = Text(item.By, 14, "Mut");
         by.TextTrimming = TextTrimming.CharacterEllipsis;
         by.Margin = new Thickness(10, 0, 10, 0);
+        string under = Detailed || view != Options || item.Cells != null ? "" : item.Note != "" ? item.Note : item.By;
+        bool fills = (view == Options || Detailed) && !item.Wraps && !item.Big;
+        if (fills) name.MaxWidth = double.PositiveInfinity;
         if (item.Big) (title.FontSize, title.MaxWidth, by.FontSize, by.Margin) = (26, 460, 13, new Thickness(0, 1, 10, 0));
         var right = Text(item.Right, 13, "Mut");
         right.MaxWidth = item.TogglePin != null || item.Key.StartsWith("can:") ? 330 : item.Key.StartsWith("tip:") || item.Key.StartsWith("like:") || item.Key == AddLink ? 260 : 200;
@@ -1992,7 +2015,12 @@ sealed partial class Launcher : Window
             line.Children.Add(tickBox);
         }
         line.Children.Add(icon);
-        if (item.Big)
+        if (item.Sides is { } sides)
+        {
+            line.Children.Clear();
+            line.Children.Add(BothSides(sides.a, sides.b, item.Right));
+        }
+        else if (item.Big)
         {
             var answer = new StackPanel { Margin = new Thickness(12, 0, 0, 2), Children = { name } };
             name.Margin = default;
@@ -2000,7 +2028,7 @@ sealed partial class Launcher : Window
             DockPanel.SetDock(answer, Dock.Left);
             line.Children.Add(answer);
         }
-        else line.Children.Add(name);
+        else if (!fills) line.Children.Add(name);
         if (item.Battery is { } charge)
         {
             string tone = charge <= 15 ? "Low" : "Mut";
@@ -2044,23 +2072,31 @@ sealed partial class Launcher : Window
                 DockPanel.SetDock(caps, Dock.Right);
                 line.Children.Add(caps);
             }
-            else line.Children.Add(right);
+            else if (item.Sides == null) line.Children.Add(right);
         }
         if (item.Full is { } used)
         {
             var part = new Border { Width = 110 * Math.Clamp(used, 0, 1), Height = 5, CornerRadius = new CornerRadius(2.5), HorizontalAlignment = HorizontalAlignment.Left };
             part.SetResourceReference(Border.BackgroundProperty, used > 0.93 ? "Low" : "Text");
-            var under = new Border { Height = 5, CornerRadius = new CornerRadius(2.5), Opacity = 0.22 };
-            under.SetResourceReference(Border.BackgroundProperty, "Text");
-            var bar = new Grid { Width = 110, Height = 5, VerticalAlignment = VerticalAlignment.Center, Children = { under, part } };
+            var track5 = new Border { Height = 5, CornerRadius = new CornerRadius(2.5), Opacity = 0.22 };
+            track5.SetResourceReference(Border.BackgroundProperty, "Text");
+            var bar = new Grid { Width = 110, Height = 5, VerticalAlignment = VerticalAlignment.Center, Children = { track5, part } };
             DockPanel.SetDock(bar, Dock.Right);
             line.Children.Add(bar);
         }
-        if (!item.Big) line.Children.Add(by);
+        if (item.Cells is { } columns) { var c = Columns(columns); DockPanel.SetDock(c, Dock.Right); line.Children.Add(c); }
+        if (item.Sides != null) { }
+        else if (fills)
+        {
+            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { name } };
+            if (under != "") { by.Text = under; (by.FontSize, by.Margin) = (12.5, new Thickness(12, 1, 10, 0)); words.Children.Add(by); }
+            line.Children.Add(words);
+        }
+        else if (!item.Big) line.Children.Add(by);
         else line.Children.Add(new Grid()); // takes what's left
 
         if (item.Wraps) line.Margin = new Thickness(0, 11, 0, 11);
-        double tall = item.Big ? BigHeight : Config.RowHeight;
+        double tall = item.Big ? BigHeight : under != "" ? 52 : Config.RowHeight;
         var press = new Button { Style = Res("Row"), Height = item.Wraps ? double.NaN : tall, MinHeight = tall, HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = line };
         string spokenAs = string.Join(", ", new[] { item.Title, item.By, item.Battery is { } left ? left + "% battery" : "", item.Level is { } at ? at + "%" : "", item.Right, item.Switch is { } sets ? sets ? "on" : "off" : "", item.Tick ? "selected" : "", item.Check is { } ck ? ck ? "included" : "left out" : "", item.Chips ? string.Join(", ", item.SceneOf!.Parts().Select(p => p.text)) : "" }.Where(s => s != ""));
         AutomationProperties.SetName(press, spokenAs);
@@ -2166,7 +2202,7 @@ sealed partial class Launcher : Window
     }
 
     // ---------- pictures side by side ----------
-    int Across => view == Inside ? 5 : 12;
+    int Across => view == Options ? 3 : view == Inside ? 5 : 12;
     UniformGrid? cells; // the one being filled
 
     void AddCell(Item item)
@@ -2181,7 +2217,7 @@ sealed partial class Launcher : Window
         if (cells == null) into.Children.Add(cells = new UniformGrid { Columns = Across });
         var face = item.Picture != null ? item.Picture() : FileIcon(item, 28);
         (face.HorizontalAlignment, face.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Center);
-        var press = new Button { Style = Res("Row"), Height = view == Inside ? 72 : 46, HorizontalContentAlignment = HorizontalAlignment.Center, Content = face };
+        var press = new Button { Style = Res("Row"), Height = view == Options ? 96 : view == Inside ? 72 : 46, HorizontalContentAlignment = HorizontalAlignment.Center, Content = face };
         AutomationProperties.SetName(press, item.Title);
         var row = new Row { Item = item, Mark = new Border(), Spoken = item.Title, Box = new Border { CornerRadius = new CornerRadius(8), Child = press }, Title = Text(item.Title, 14, "Text"), By = Text("", 14, "Mut"), Right = Text("", 13, "Mut") };
         Listen(row, press);
@@ -2370,7 +2406,8 @@ sealed partial class Launcher : Window
         "Lock" => Glyphs.Lock, "Sleep" => Glyphs.Moon, "Restart" => Glyphs.Again, "Shut down" => Glyphs.Power, "Sign out" => Glyphs.Leave,
         "Open" or "Switch" or "Show" or "Start" or "Next" or "Try it" => Glyphs.Out, "Use" or "Check off" or "Not done" => Glyphs.Check, "Run" => Glyphs.Play, "Search" => Glyphs.Search, "Run without a window" or "Show its window" => Glyphs.Windows, MakeSnip => Glyphs.Caret, MakeCommand => Glyphs.Plus, "Open the file" => Glyphs.File, "Open the folder" => Glyphs.Folder, "Set a shortcut" or "Change its shortcut" => Glyphs.Bar, "Remove it" => Glyphs.Trash, "Always do this for it" => Glyphs.Pin, "Set" or "Cap" => Glyphs.Check, "Copy the link" => Glyphs.Copy, "Search the web for it" => Glyphs.Web, "Paste where you were" => Glyphs.Clip, "Save it as a note" => Glyphs.File, "Compare with Google" => Glyphs.Web,  "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Pencil, "Open another" => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
         "Set a shortcut" or "Change the shortcut" => Glyphs.Keys, "Set a short name" or "Change the short name" => Glyphs.Letter, "Hide from search" => Glyphs.Cross, "Show in search" => Glyphs.Check, "About this command" => Glyphs.Info, "Stop putting this first" => Glyphs.Again,
-        "Move up" or "Move down" or "Move left" or "Move right" or "Move to the top" => Glyphs.Swap, "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, "Paste" => Glyphs.Clip,
+        "Open the link" => Glyphs.Out, "Write to them" => Glyphs.Chat, "Copy the text in it" => Glyphs.Scan, "Edit, then paste" => Glyphs.Pencil, "Give it a name" or "Change its name" => Glyphs.Letter,
+        "Move up" or "Move down" or "Move left" or "Move right" or "Move to the top" => Glyphs.Swap, "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, _ when text.StartsWith("Forget the last ") => Glyphs.Trash, "Paste" => Glyphs.Clip,
         "Close window" or "Hide from this list" => Glyphs.Cross, "Quit" => Glyphs.Power, "Hide from the clock" or "Keep by the clock" => Glyphs.Pin, "Show the app's own menu" => Glyphs.More, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") || text.StartsWith("Back to ") ? Glyphs.Back : text.StartsWith("Never keep from ") ? Glyphs.Lock : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" or "Clear all but the pinned" ? Glyphs.Trash : null
     };
 
@@ -2411,9 +2448,11 @@ sealed partial class Launcher : Window
         bool pictures = entries.Any(e => (e.Glyph ?? EntryGlyph(e.Text)) != null);
         foreach (var e in entries)
         {
+            string? picture = e.Glyph ?? EntryGlyph(e.Text);
             var label = new TextBlock { Text = e.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 3, 0) }; // as much room after the words as before the icons, so the menu looks as centered as it is
             var icon = new Grid { Width = 16, Height = 16, Margin = new Thickness(0, 0, 11, 0) };
-            if ((e.Glyph ?? EntryGlyph(e.Text)) is { } g) icon.Children.Add(Draw(g, 15, "Mut"));
+            if (picture == Glyphs.Trash) label.SetResourceReference(TextBlock.ForegroundProperty, "Bad"); // it can't be brought back
+            if (picture is { } g) icon.Children.Add(Draw(g, 15, g == Glyphs.Trash ? "Bad" : "Mut"));
             var key = Text(e.Key, 12, "Mut");
             key.Margin = new Thickness(e.Key == "" ? 0 : 18, 0, 0, 0);
             DockPanel.SetDock(icon, Dock.Left);
@@ -2433,7 +2472,8 @@ sealed partial class Launcher : Window
             m.Items.Add(i);
         }
         if (m.Items.Count == 0) return;
-        m.Opened += (_, _) => (m.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsChecked) ?? (MenuItem)m.Items[0]!).Focus();
+        if (m.Items.Count >= 6) Finds(m, entries.Select(e => e.Text).ToList());
+        m.Opened += (_, _) => (m.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsChecked) ?? m.Items.OfType<MenuItem>().First(i => i.Focusable)).Focus();
         m.Closed += (_, _) =>
         {
             menuOpen = false;
@@ -2454,7 +2494,8 @@ sealed partial class Launcher : Window
             string typed = Query.ToLowerInvariant();
             if (item.Learn is { } pick && typed != "" && cfg.Usual(typed) == pick) all.Add(new("Stop putting this first", () => { cfg.Habits.Remove(typed); cfg.Save(); moved = false; Render(true); Say($"“{Short(typed)}” goes by the best match again"); }, Gap: true));
             if (all.Count == 0) { Say("Nothing more for this one"); return; }
-            all[0] = all[0] with { Gap = false };
+            all[0] = all[0] with { Gap = false, Key = all[0].Text == item.Verb ? "Enter" : all[0].Key };
+            if (Second(item) is { } also && all.FindIndex(x => x.Text == also.verb) is > 0 and var n) all[n] = all[n] with { Key = "Ctrl Enter" }; // the keys teach the faster way
             this.ShowMenu(at, all, where);
         }
                 if (item.Options.Length > 1 && rows.FirstOrDefault(r => r.Item == item) is { } chosen) { OptionMenu(chosen); return; }
@@ -2594,7 +2635,7 @@ sealed partial class Launcher : Window
     /// Closing Winnow doesn't stop it, and this says so.
     void StillUpdating()
     {
-        if (updating) WantsTab.Show("Winnow", () => Draw(Glyphs.Down, 18, "Text", 2.2), Open, () => !updating, "Updating Winnow", "It opens again when it's done");
+        if (updating) ProgressTab.Show("Updating Winnow", () => -1, () => "It opens again when it's done", () => !updating, Open);
     }
 
     async void InstallUpdate(Release r)
