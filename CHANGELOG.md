@@ -3,6 +3,11 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.58.1 (Jan 1, 2027)
+
+- Winnow's own settings come first again, also while a Windows settings window is open: `settings`
+- Choose how many files show up in the results, from none to more: `files in results`
+
 ## 0.58.0 (Jan 1, 2027)
 
 - Settings has its groups on the left, and the box at the top searches all of them: `settings`

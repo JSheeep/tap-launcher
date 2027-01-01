@@ -1197,9 +1197,11 @@ sealed partial class Launcher : Window
     {
         string q = Query.ToLowerInvariant();
         if (q.Length < 2) return;
+        int reach = cfg.FileReach;
+        if (reach == 0) { ++searchId; looking = false; files = []; return; }
         int id = ++searchId;
         looking = true;
-        InBackground(() => Shell.Files(q, 5, () => id != Volatile.Read(ref searchId)), f =>
+        InBackground(() => Shell.Files(q, 5, () => id != Volatile.Read(ref searchId), reach), f =>
         {
             if (id != searchId || q != Query.ToLowerInvariant()) return;
             looking = false;
@@ -1857,6 +1859,9 @@ sealed partial class Launcher : Window
         bool settingsLead = settings.Any(b => Search.Score(b.Title, q) == 1000) && bestFit < 1000 || near1 == 1000 && bestFit <= 900 && !best.Any(b => Search.Score(b.Title, q) > 700) || near1 >= 500 && bestFit < 450;
         var after = settings.Concat(windowsOwn).Take(settingsLead ? settings.Count > 0 ? 4 : 3 : best.Count + res.Count == 0 ? 5 : 2).ToList();
         if (settingsLead) { best.InsertRange(0, after); after.Clear(); }
+        // "settings" is about Winnow's own first, also while a window of Windows' settings is open.
+        if (best.FirstOrDefault(b => b.Key == Options && b.Learn == Options) is { } home && best.FindIndex(b => Theirs(b) || b.Key.StartsWith("s:")) is >= 0 and var under && under < best.IndexOf(home)) { best.Remove(home); best.Insert(under, home); }
+        foreach (var b in best) if (b.Right == Options && Theirs(b)) b.Right = "Windows settings";
         found = found.Where(f => best.All(b => b.Key != f.Path)).ToList();
         if (!seeking && res.Count + best.Count + after.Count + found.Count == 0) missed = asked.Trim();
         if (!seeking && res.Count + best.Count + after.Count + found.Count == 0 && q switch { "reopen" => "Nothing to reopen yet", "eject" => "There's no drive to unplug", "cancel" or "stop" => "Nothing to cancel", _ => null } is { } none) { best.Add(new() { Key = "none", Title = none, Glyph = q == "eject" ? Glyphs.Drive : Glyphs.Again, Verb = "" }); missed = ""; }

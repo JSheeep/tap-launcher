@@ -292,7 +292,7 @@ sealed partial class Launcher
         Motion.Soon(() =>
         {
             if (id != searchId) return;
-            InBackground(() => Shell.Files(q, 20, () => id != System.Threading.Volatile.Read(ref searchId)), f => { if (id != searchId) return; (sought, soughtFor) = (f, q); Refresh(view == Inside); });
+            InBackground(() => Shell.Files(q, 20, () => id != System.Threading.Volatile.Read(ref searchId), cfg.FileReach == 3 ? 3 : 2), f => { if (id != searchId) return; (sought, soughtFor) = (f, q); Refresh(view == Inside); });
         }, 120);
         return sought.Where(f => f.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).Select(FileItem).DefaultIfEmpty(Nothing("Looking"));
     }

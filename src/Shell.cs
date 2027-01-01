@@ -140,12 +140,12 @@ static class Shell
     static readonly object indexGate = new(); // two searches at once get in each other's way inside Windows, and one of them fails
 
     /// File names from the index Windows already keeps.
-    public static List<FileEntry> Files(string q, int max, Func<bool> stale)
+    public static List<FileEntry> Files(string q, int max, Func<bool> stale, int reach = 2)
     {
-        lock (indexGate) return stale() ? [] : Find(q, max); // typed on while it was waiting its turn
+        lock (indexGate) return stale() ? [] : Find(q, max, reach); // typed on while it was waiting its turn
     }
 
-    static List<FileEntry> Find(string q, int max)
+    static List<FileEntry> Find(string q, int max, int reach)
     {
         var res = new List<FileEntry>();
         var words = new string(q.Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -158,7 +158,10 @@ static class Shell
             if (type == null) return res;
             con = Activator.CreateInstance(type)!;
             Late.Call(con, "Open", "Provider=Search.CollatorDSO;Extended Properties='Application=Windows';");
-            rs = Late.Call(con, "Execute", $"SELECT TOP 400 System.ItemPathDisplay, System.ItemType FROM SystemIndex WHERE SCOPE='file:' AND CONTAINS(System.FileName, '{match}') ORDER BY System.DateModified DESC");
+            // The index goes by how words start. To show more, it also has to look in the middle of them, which takes longer.
+            string has = $"CONTAINS(System.FileName, '{match}')";
+            if (reach == 3 && words.All(w => w.Length > 2)) has = $"({has} OR ({string.Join(" AND ", words.Select(w => $"System.FileName LIKE '%{w}%'"))}))";
+            rs = Late.Call(con, "Execute", $"SELECT TOP 400 System.ItemPathDisplay, System.ItemType FROM SystemIndex WHERE SCOPE='file:' AND {has} ORDER BY System.DateModified DESC");
             // Newest first. The index knows nothing about which of them a person would look for, so that's worked out here.
             var found = new List<(double score, FileEntry file)>();
             // All rows at once, as [column, row]. Asking for them one by one is hundreds of trips.
@@ -167,7 +170,7 @@ static class Shell
                     if (rows[0, i] is string p && !p.Contains(@"\Microsoft\Windows\Start Menu\", StringComparison.OrdinalIgnoreCase))
                     {
                         var f = new FileEntry(Path.GetFileName(p), p, rows[1, i] as string == "Directory");
-                        if (Clutter.Worth(f, q, words, i) is > 0 and var score) found.Add((score, f));
+                        if (Clutter.Worth(f, q, words, i, reach) is > 0 and var score) found.Add((score, f));
                     }
             // The same name over and over is a tool at work, but two can be yours.
             res.AddRange(found.OrderByDescending(x => x.score).GroupBy(x => x.file.Name.ToLowerInvariant()).SelectMany(g => g.Take(2)).OrderByDescending(x => x.score).Take(max).Select(x => x.file));
