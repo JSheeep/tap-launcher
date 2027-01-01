@@ -1796,7 +1796,7 @@ sealed partial class Launcher : Window
 
         // Then by what people call it otherwise: "remind" is a timer. Only when its name isn't what's typed already.
         if (q.Length > 2 && !seeking && said.Count + daily.Count + res.Count == 0 && !scored.Any(x => x.item.CanOf != null && Search.Score(x.item.Title, q) >= 700))
-            foreach (var c in Catalog.Find(asked, 2).Where(c => Shows(c) && scored.All(x => x.item.Title != c.Title && (x.item.Right == "" || x.item.Right != c.Group)))) scored.Add((380, CanItem(c)));
+            foreach (var c in Catalog.Find(asked, 2).Where(c => Shows(c) && !under.Any(u => u.item.CanOf == c) && scored.All(x => x.item.Title != c.Title && (x.item.Right == "" || x.item.Right != c.Group)))) scored.Add((380, CanItem(c)));
 
         // "spotify" is about the app, not about whether music shows.
         if (!scored.Any(x => x.score >= 300)) sets.AddRange(aside);
@@ -1879,7 +1879,7 @@ sealed partial class Launcher : Window
         if (!seeking && res.Count + best.Count + after.Count + found.Count == 0) missed = asked.Trim();
         if (!seeking && res.Count + best.Count + after.Count + found.Count == 0 && q switch { "reopen" => "Nothing to reopen yet", "eject" => "There's no drive to unplug", "cancel" or "stop" => "Nothing to cancel", _ => null } is { } none) { best.Add(new() { Key = "none", Title = none, Glyph = q == "eject" ? Glyphs.Drive : Glyphs.Again, Verb = "" }); missed = ""; }
         // What it can do that sounds like this. One, quietly at the end, or a few when there's nothing else.
-        var could = seeking || q.Length < 3 || said.Count + daily.Count + res.Count > 0 ? [] : Catalog.Find(asked, 3).Where(c => (best.Count + found.Count == 0 && WayOf(c)?.Hidden != true || Shows(c)) && best.All(b => b.Title != c.Title && (b.Right == "" || b.Right != c.Group))).Take(best.Count + found.Count == 0 ? 3 : q.Length > 3 ? 1 : 0).Select(CanItem).ToList();
+        var could = seeking || q.Length < 3 || said.Count + daily.Count + res.Count > 0 ? [] : Catalog.Find(asked, 3).Where(c => (best.Count + found.Count == 0 && WayOf(c)?.Hidden != true || Shows(c)) && !under.Any(u => u.item.CanOf == c) && best.All(b => b.Title != c.Title && (b.Right == "" || b.Right != c.Group))).Take(best.Count + found.Count == 0 ? 3 : q.Length > 3 ? 1 : 0).Select(CanItem).ToList();
         // Nothing at all: then whatever Winnow can do that comes closest, with an example to change. Above the web only when it's clearly about that.
         var (near, sure) = (new List<Item>(), false);
         if (!seeking && missed != "" && could.Count == 0 && asked != taken)
