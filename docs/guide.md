@@ -243,7 +243,8 @@ It works on text from anywhere too: select it and press Alt+Shift+4. Another lan
 - **Type `translation`,** or go to **Extras** in Settings, to download and remove them. **Get the basic pack** gets the first five at once. With more than one, **Translate English to** sets where English goes when you don't say.
 - Between two other languages it goes by way of English, which is a little less exact.
 - The languages come straight from Mozilla, which makes them for Firefox. Spanish comes with Winnow's releases on GitHub.
-- **All other languages** open in Google Translate, in your browser, once you press Enter. That does send Google your text.
+- **30 more, like Japanese, Chinese, Arabic and Thai,** go through [the AI on this PC](#ai-on-this-pc), if you have one. How good that is depends on the language and the model, so Winnow marks it as less certain.
+- **Any language** can also open in Google Translate, in your browser, once you press Enter. That does send Google your text.
 - It's the same kind of translation Firefox does: good for understanding something and for everyday messages. It makes mistakes, so have someone check anything medical, legal or otherwise important.
 
 ## When something happens
@@ -295,6 +296,9 @@ An optional download. Type `ai on this pc` to see which models your PC can run, 
 | `ask ai` | Opens the chat, where it remembers what came before |
 | `ai commands` | Everything it does with text you selected or copied |
 | `sum up what i copied` | Also `fix this`, `make this friendlier`, `to-dos in this`, `what are they asking for?` |
+| `what does this error mean` | Reads the window behind Winnow. Also `what's on my screen` and `ask about my screen …` |
+| `sum up this page` | Reads the page in your browser. Also `ask about this page …` |
+| `sum up report.pdf` | Reads a file. Ctrl+K on any file has **Sum it up** and **Ask about it** |
 | `powershell to list big files` | Writes a command. `excel formula for …` writes a formula. Nothing is run |
 | `reply to what i copied` | Asks what the reply should say, then drafts it. Enter pastes it, and nothing is sent by itself |
 | `ask my notes when the rent is due` | Answers from your notes, and shows which ones |
@@ -302,6 +306,18 @@ An optional download. Type `ai on this pc` to see which models your PC can run, 
 When you use [text you've selected](#with-text-youve-selected), the same ones are in the list. The news page can sum up the headlines.
 
 **With one press.** Give a command like **Fix the writing** a shortcut: type its name, press Ctrl+K, then **Set a shortcut**. Select text in any app and press it, and the fixed text takes its place. Ctrl+Z puts yours back.
+
+**What it can read.** Only what you point it at, and only when you ask.
+
+- **The window behind Winnow,** the way you see it. Small or fancy letters can come out wrong.
+- **The page in your browser,** from the browser itself. That works for pages you're signed in to, and the website doesn't notice. If the browser doesn't show it, you can have Winnow read it from the website instead, which goes online.
+- **Files:** text, Word, PowerPoint, OpenDocument, RTF, web pages and PDF. For a scanned PDF it reads the first 60 pages as pictures, which takes a while.
+
+A long text is read in parts, and then put together. That takes longer, and details can get lost, so ask about the one thing you need.
+
+**Other models.** At the bottom of `ai on this pc` you can add a `.gguf` file of your own. Models you have in [Ollama](https://ollama.com) show up there by themselves, except the ones that run in its cloud. With two or more, **For work on text** lets a small one do the quick things while the best one answers questions.
+
+**Chats** are gone when Winnow quits. `how ai answers` has **Keep chats**, which keeps them until you delete them, encrypted for your Windows account. `your chats` finds them again.
 
 **What it's told.** Press Ctrl+K on any answer, then **See what it was told**. That's everything it got, word for word. To change it:
 

@@ -95,7 +95,7 @@ static class Native
 
     [DllImport("user32")] static extern IntPtr GetShellWindow();
     [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h);
-    [DllImport("user32")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32")] public static extern bool IsIconic(IntPtr h);
     [DllImport("dwmapi")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int v, int size);
     [DllImport("advapi32", SetLastError = true)] static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
 

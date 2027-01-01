@@ -32,7 +32,7 @@ Works out the language by itself and translates on your PC. Enter pastes the ans
 
 `translate see you tomorrow` · `how do you say thank you in spanish` · `translate good morning to french`
 
-Each language is a download. Others open in Google Translate, which does get your text. [More in the guide](guide.md#translate)
+Each language is a download. For others there is the AI on this PC, or Google Translate, which does get your text. [More in the guide](guide.md#translate)
 
 ### Weather
 
@@ -349,6 +349,46 @@ Lists what has to be done. Each can become a note, a reminder or a Todoist task.
 Pulls out dates, people, places and numbers.
 
 `dates in this`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Explain the screen
+
+Reads the window behind Winnow, and says what an error means or what it's about.
+
+`what does this error mean`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Ask about the screen
+
+Answers a question about the window behind Winnow.
+
+`ask about my screen which one is cheapest`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Sum up this page
+
+Reads the page that's open in your browser and gives you the gist.
+
+`sum up this page`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Ask about this page
+
+Answers a question from the page that's open in your browser.
+
+`ask about this page how much is shipping`
+
+[More in the guide](guide.md#ai-on-this-pc)
+
+### Sum up a file
+
+Reads a text, Word, PowerPoint or PDF file and gives you the gist. Ctrl+K on any file does it too.
+
+`sum up a file`
 
 [More in the guide](guide.md#ai-on-this-pc)
 

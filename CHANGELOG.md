@@ -3,6 +3,20 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.62.0 (Jan 1, 2027)
+
+- The AI on this PC can read the window behind Winnow: `what does this error mean`
+- And the page in your browser, without going online for it: `sum up this page`
+- And text, Word, PowerPoint and PDF files, scans too: `sum up a file`, or Ctrl+K on a file
+- Ask about any of them: `ask about this page how much is shipping`
+- Long texts are read in parts and put together, instead of cut off
+- Use a model file of your own, or one you have in Ollama: `ai on this pc`
+- Choose another model for work on text, so quick things stay quick
+- Translate to and from 30 more languages with the AI. It says when it's less certain: `translate good morning to thai`
+- Keep your chats until you delete them, encrypted on this PC, if you turn that on: `your chats`
+- Fixed: selecting a very long text only gave Winnow its first part
+- Fixed: starting something new with the AI left the old one running
+
 ## 0.61.0 (Jan 1, 2027)
 
 - 16 more things the AI on this PC does with text, like changing the tone or finding the to-dos: `ai commands`

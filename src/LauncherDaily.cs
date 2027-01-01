@@ -220,6 +220,7 @@ sealed partial class Launcher
         if (W("Screenshots", "pictures recordings screen find words text in them gallery") is > 0 and var sh) yield return (sh + 90, Page(ShotsPage, Glyphs.Picture, ""));
         if (W("Deleted notes", "restore trash back") is > 0 and var g && Notes.Gone().Count > 0) yield return (g, Page(GoneNotes, Glyphs.Trash, ""));
         if (Uses("ai") && W(HowPage, "length format personalize about me instructions prompt system style") is > 0 and var ha) yield return (ha + 60, Page(HowPage, Glyphs.Gear, ""));
+        if (Uses("ai") && W(ChatsPage, "history kept past ai conversations earlier") is > 0 and var hc) yield return (hc + 55, Page(ChatsPage, Glyphs.Clock, ""));
         if (Uses("ai") && W(AiPage, "text writing jobs prompts more ai") is > 0 and var ap) yield return (ap + 70, Page(AiPage, Glyphs.Spark, ""));
         if (W("Clean up", "recycle bin trash empty temporary disk space free storage delete") is > 0 and var c) yield return (c + 100, Page(CleanUp, Glyphs.Trash, ""));
         if (q.Length > 2)

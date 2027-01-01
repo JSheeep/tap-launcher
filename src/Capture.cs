@@ -57,6 +57,9 @@ static class Shot
             old = SelectObject(dc, bmp);
         }
 
+        /// Has something else draw on it.
+        public bool Draw(Func<IntPtr, bool> how) => how(dc);
+
         public bool Take(bool pointer)
         {
             bool ok = BitBlt(dc, 0, 0, W, H, screen, from.L, from.T, 0x40CC0020);

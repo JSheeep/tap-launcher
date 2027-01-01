@@ -39,15 +39,17 @@ sealed partial class Launcher
 
     Turn Job(AiJob j, string text, string words, string? shown = null)
     {
-        bool cut = text.Length > 18_000;
-        if (cut) text = text[..18_000];
+        // Code makes no sense in parts.
+        int most = j.Does == "code" ? 18_000 : Readers.Most;
+        bool cut = text.Length > most;
+        if (cut) text = text[..most];
         string says = SaysOf(j);
         if (j.Does == "reply" && words != "") says += " The reply should say: " + words;
         // Your own words about yourself go along with a reply. Everything else on your text stays just that.
-        bool chatty = j.Does == "about";
+        bool chatty = j.Does is "about" or "askscreen";
         return new()
         {
-            Shown = shown ?? j.Title + (j.Ask != "" && words != "" ? ": " + words : ""), Asks = AiJobs.Tell(says, words, j.NoText ? "" : text), Pastes = j.Pastes, Cut = cut, Job = j, Text = text, Heat = j.Heat,
+            Shown = shown ?? j.Title + (j.Ask != "" && words != "" ? ": " + words : ""), Says = says, Words = words, Way = AiJobs.How(j), Asks = AiJobs.Tell(says, words, text), Pastes = j.Pastes, Cut = cut, Job = j, Text = text, Heat = j.Heat,
             Told = chatty ? Brain.Rules(cfg.AiLength, cfg.AiFormat, cfg.AiAbout) : Brain.OnText(j.Does == "reply" ? cfg.AiAbout : ""), Rich = chatty && cfg.AiFormat == 2
         };
     }
@@ -62,6 +64,7 @@ sealed partial class Launcher
     IEnumerable<Item> JobRows(AiJob j, string words)
     {
         string text = j.NoText ? "" : TextAtHand();
+        if (j.From != "" && !(j.From == "screen" && takenWhole != "")) return ReadRows(j, words);
         if (!j.NoText && text == "") return [new() { Key = "ai:none", Title = "Select or copy some text first", Glyph = j.Glyph, Verb = "" }];
         if (j.Ask != "" && words == "") return [new() { Key = "ai:for", Title = text == "" ? j.About : Short(Regex.Replace(text, @"\s+", " ")), Glyph = text == "" ? Glyphs.Info : Glyphs.Clip, Right = text == "" ? "" : takenWhole != "" ? "What you selected" : "What you copied", Verb = "" }];
         return [JobItem(j, text, words)];
@@ -72,6 +75,7 @@ sealed partial class Launcher
     {
         if (!Brain.Ready(cfg.Model)) { Go(BrainPage); return false; }
         if (j.Ask != "") { EnterGuest(AskFor(Catalog.Named(j.Title))); return false; }
+        if (j.From != "") { if (ReadRows(j, "").FirstOrDefault() is { } first) { if (first.Run != null) first.Run(); else Say(first.Title); } return false; }
         string text = TextAtHand();
         if (text == "") { Say("Select or copy some text first"); return false; }
         DoJob(j, text, "");
@@ -86,6 +90,7 @@ sealed partial class Launcher
         foreach (var j in AiJobs.All.Where(j => q == "" || Search.Words(j.Title, j.Words, q) > 0))
         {
             var i = CanItem(Catalog.Named(j.Title));
+            if (j.From != "" && first) { yield return i; continue; }
             if (first && text != "") i.Heading = (takenWhole != "" ? "For what you selected: " : "For what you copied: ") + Short(Regex.Replace(text, @"\s+", " "));
             first = false;
             yield return i;
@@ -99,6 +104,7 @@ sealed partial class Launcher
         yield return Choice("Length", Glyphs.Rows, ["Short", "Normal", "Detailed"], Math.Clamp(cfg.AiLength, 0, 2), i => cfg.AiLength = i);
         yield return Choice("Format", Glyphs.Letter, ["Plain", "With lists", "Full formatting"], Math.Clamp(cfg.AiFormat, 0, 2), i => cfg.AiFormat = i);
         yield return new() { Key = MePage, Title = "About you, and how to answer", Glyph = Glyphs.Pencil, Right = cfg.AiAbout == "" ? "Nothing yet" : Short(cfg.AiAbout.Replace("\n", " ")), Opens = true, Verb = "Write it", Run = () => { Go(MePage); box.Text = cfg.AiAbout.ReplaceLineEndings(); box.CaretIndex = box.Text.Length; return false; } };
+        yield return KeepChoice();
         yield return new() { Key = "how:for", Title = "This is for questions. Jobs on your text, like Fix the writing, leave it out, so your text stays yours. Each of those can be changed with Ctrl+K.", Glyph = Glyphs.Info, Wraps = true, Verb = "", Gap = true };
         yield return new() { Key = "how:all", Title = "See everything it's told", Glyph = Glyphs.File, Opens = true, Verb = "Show", Run = () => { told = new() { Shown = "A question", Told = Brain.Rules(cfg.AiLength, cfg.AiFormat, cfg.AiAbout), Asks = "", Heat = 0.5 }; Go(ToldPage); return false; } };
     }
@@ -129,8 +135,9 @@ sealed partial class Launcher
         string asks = t.Asks;
         int at = asks.IndexOf("\n\nThe text:\n\n", StringComparison.Ordinal);
         if (asks != "") yield return Part(at > 0 ? "What to do" : "Your question", at > 0 ? asks[..at] : asks, at > 0 ? Glyphs.Spark : Glyphs.Chat, at > 0 && t.Job is { } j ? () => ChangeSays(j) : null);
-        if (at > 0) yield return Part("The text it read", asks[(at + 13)..], Glyphs.File);
-        yield return new() { Key = "told:model", Title = t.Model == "" ? Brain.Of(cfg.Model)?.Name ?? "No model yet" : t.Model, By = (t.Heat < 0.3 ? "Told to stick to the words it has" : t.Heat > 0.7 ? "Free to come up with things" : "Somewhat free with words") + (t.Cut ? ". It only read the first 18,000 letters" : ""), Glyph = Glyphs.Chip, Heading = "With", Verb = "" };
+        if (at > 0) { string text = asks[(at + 13)..]; yield return Part("The text it read", text.Length > 6000 ? text[..6000].TrimEnd() + "…" : text, Glyphs.File); }
+        if (t.Parts > 0 && t.Way is Parting.Notes or Parting.Seek) yield return Part("For each part first", t.Way == Parting.Seek ? AiJobs.PartSeek(t.Words) : AiJobs.PartNotes, Glyphs.Layers);
+        yield return new() { Key = "told:model", Title = t.Model == "" ? Brain.Of(cfg.Model)?.Name ?? "No model yet" : t.Model, By = (t.Heat < 0.3 ? "Told to stick to the words it has" : t.Heat > 0.7 ? "Free to come up with things" : "Somewhat free with words") + (t.Parts > 0 ? $". It read the text in {t.Parts} parts" + (t.Cut ? ", and not all of it" : "") : t.Cut ? ". It only read the first part" : ""), Glyph = Glyphs.Chip, Heading = "With", Verb = "" };
     }
 
     void ChangeSays(AiJob j) { (saysFor, saysOwn) = (j, null); Go(SaysPage); box.Text = SaysOf(j).ReplaceLineEndings(); box.CaretIndex = box.Text.Length; }
@@ -167,7 +174,7 @@ sealed partial class Launcher
     void Adjust(int i)
     {
         if (talk.Count == 0 || talk[^1] is not { Done: true, Answer: not "" } t) return;
-        Begin(new() { Shown = adjust[i].title, Asks = adjust[i].says + (t.Pastes ? " Answer with only the new text." : ""), Pastes = t.Pastes, Told = t.Told, Heat = 0.4, Text = t.Text, Rich = t.Rich });
+        Begin(Onward(t, adjust[i].title, adjust[i].says));
     }
 
     Item AdjustRow() => new()
@@ -180,6 +187,8 @@ sealed partial class Launcher
     IEnumerable<Item> ChangedRow(Turn t)
     {
         if (t.Job?.Does != "fix" || t.Cut) yield break;
+        if (Words(t.Text) * (long)Words(t.Answer) > 9_000_000) yield break; // too much to compare word by word
+        static int Words(string s) => s.Count(c => c is ' ' or '\n') + 1;
         var all = AiJobs.Changed(t.Text, t.Answer);
         yield return new() { Key = "chat:changed", Title = Count(all), By = string.Join(", ", all.Take(6).Select(c => c.was == "" ? "+ " + c.now : c.now == "" ? "− " + c.was : c.was[^1] == c.now[^1] && char.IsPunctuation(c.now[^1]) ? $"{c.was[..^1]} → {c.now[..^1]}" : $"{c.was} → {c.now}")), Glyph = Glyphs.Info, Verb = "" };
         static string Count(List<(string, string)> c) => c.Count == 0 ? "Nothing to fix" : c.Count == 1 ? "1 change" : c.Count + " changes";
@@ -220,13 +229,13 @@ sealed partial class Launcher
 
     void Swap(AiJob j, string text, IntPtr from)
     {
-        if (Brain.Of(cfg.Model) is not { } m) return;
-        if (Thinking) hush?.Cancel();
+        hush?.Cancel();
         cfg.Count("ai:" + j.Does);
         cfg.Save();
         talk.Clear();
         var t = Job(j, text.Replace("\r\n", "\n"), "");
         t.Swaps = true;
+        if (BrainFor(t) is not { } m) return;
         talk.Add(t);
         CaughtTab.Show(Brain.Awake ? "Working on it" : "Waking up the AI", null, () => { Open(); Go(Chat); });
         // The blank space around what was selected stays as it was.
@@ -237,14 +246,14 @@ sealed partial class Launcher
             if (t.Wrong != "" || t.Answer == "") { CaughtTab.Show(t.Wrong != "" ? t.Wrong : "It had no answer", null, Show); return; }
             if (t.Cut || t.Stopped) { CaughtTab.Show("That's too long to replace in one go. Click to see it", null, Show); return; }
             var changes = AiJobs.Changed(t.Text, t.Answer);
-            if (changes.Count == 0) { CaughtTab.Show("Nothing to change", null, null); return; }
+            if (changes.Count == 0 && string.Join(" ", t.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) == string.Join(" ", t.Answer.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))) { CaughtTab.Show("Nothing to change", null, null); return; }
             if (Native.GetForegroundWindow() != from) { CaughtTab.Show("It's ready. Click to see it", null, Show); return; }
             string now = before1 + t.Answer.Trim().Replace("\n", Environment.NewLine) + after1;
             PasteAsIs(now, from, ok =>
             {
                 if (!ok) { CaughtTab.Show("It's ready. Click to see it", null, Show); return; }
                 swapped = (text, now, from, Environment.TickCount64);
-                string said = j.Does == "fix" ? changes.Count == 1 ? "1 change" : changes.Count + " changes" : "Done";
+                string said = j.Does == "fix" && changes.Count > 0 ? changes.Count == 1 ? "1 change" : changes.Count + " changes" : "Done";
                 CaughtTab.Show($"{said}. Ctrl+Z puts your text back", null, Show);
             });
         });

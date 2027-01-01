@@ -153,6 +153,9 @@ sealed class Config
     public bool OverlayWarns { get; set; } = true;
     public List<string> OverlayShows { get; set; } = new(); // on the slim bar, besides the frame rate
     public string Model { get; set; } = "";          // the AI on this PC
+    public string ModelText { get; set; } = "";      // another one for work on text, if you chose that
+    public List<string> AiMine { get; set; } = new(); // model files of your own
+    public bool KeepChats { get; set; }              // what you asked the AI, encrypted
 
     public static Config Load()
     {

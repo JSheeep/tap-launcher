@@ -23,7 +23,7 @@ static class Translation
     /// What can be downloaded, and about how many MB that is.
     public static readonly (string code, string name, int mb)[] Packs = [("es", "Spanish", 46), ("fr", "French", 65), ("de", "German", 65), ("it", "Italian", 65), ("pt", "Portuguese", 65), ("nl", "Dutch", 65), ("pl", "Polish", 65), ("ru", "Russian", 65), ("uk", "Ukrainian", 51), ("tr", "Turkish", 36), ("sv", "Swedish", 36), ("el", "Greek", 36)];
     public static readonly string[] Basic = ["es", "fr", "de", "it", "pt"];
-    public static string NameOf(string code) => code == "en" ? "English" : Packs.FirstOrDefault(p => p.code == code).name ?? code;
+    public static string NameOf(string code) => code == "en" ? "English" : Packs.FirstOrDefault(p => p.code == code).name ?? languages.FirstOrDefault(l => l.code == code).name ?? code;
 
     static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Winnow", "translate");
     static string FolderOf(string code) => code == "es" ? Folder : Path.Combine(Folder, code);
@@ -43,7 +43,10 @@ static class Translation
         ("Spanish", "es", "spanish español espanol castellano"), ("English", "en", "english inglés ingles"), ("French", "fr", "french français"), ("German", "de", "german deutsch"),
         ("Italian", "it", "italian italiano"), ("Portuguese", "pt", "portuguese português"), ("Chinese", "zh-CN", "chinese mandarin"), ("Japanese", "ja", "japanese"), ("Korean", "ko", "korean"),
         ("Arabic", "ar", "arabic"), ("Hebrew", "iw", "hebrew"), ("Russian", "ru", "russian"), ("Ukrainian", "uk", "ukrainian"), ("Polish", "pl", "polish"), ("Dutch", "nl", "dutch"), ("Greek", "el", "greek"),
-        ("Turkish", "tr", "turkish"), ("Hindi", "hi", "hindi"), ("Vietnamese", "vi", "vietnamese"), ("Tagalog", "tl", "tagalog filipino"), ("Haitian Creole", "ht", "creole"), ("Swedish", "sv", "swedish"), ("Latin", "la", "latin")
+        ("Turkish", "tr", "turkish"), ("Hindi", "hi", "hindi"), ("Vietnamese", "vi", "vietnamese"), ("Tagalog", "tl", "tagalog filipino"), ("Haitian Creole", "ht", "creole"), ("Swedish", "sv", "swedish"), ("Latin", "la", "latin"),
+        ("Indonesian", "id", "indonesian"), ("Thai", "th", "thai"), ("Czech", "cs", "czech"), ("Hungarian", "hu", "hungarian"), ("Romanian", "ro", "romanian"), ("Danish", "da", "danish"), ("Norwegian", "no", "norwegian"), ("Finnish", "fi", "finnish"),
+        ("Bulgarian", "bg", "bulgarian"), ("Croatian", "hr", "croatian"), ("Serbian", "sr", "serbian"), ("Slovak", "sk", "slovak"), ("Catalan", "ca", "catalan"), ("Persian", "fa", "persian farsi"), ("Urdu", "ur", "urdu"), ("Bengali", "bn", "bengali"),
+        ("Punjabi", "pa", "punjabi"), ("Tamil", "ta", "tamil"), ("Malay", "ms", "malay"), ("Swahili", "sw", "swahili")
     ];
 
     public sealed record Request(string Words, string To, string Code, string From)
@@ -96,6 +99,19 @@ static class Translation
     {
         if (text.Count(c => c is >= '\u0370' and <= '\u03FF') * 2 > text.Count(char.IsLetter)) return "el";
         if (text.Count(c => c is >= '\u0400' and <= '\u04FF') * 2 > text.Count(char.IsLetter)) return text.Any(c => "іїєґІЇЄҐ".Contains(c)) ? "uk" : "ru";
+        // Letters that only one language here has, or nearly.
+        int written = text.Count(char.IsLetter);
+        bool Mostly(char from, char to, double share = 0.5) => written > 0 && text.Count(c => c >= from && c <= to) > written * share;
+        if (Mostly('\u3040', '\u30FF', 0.15)) return "ja";
+        if (Mostly('\u4E00', '\u9FFF')) return "zh-CN";
+        if (Mostly('\uAC00', '\uD7AF')) return "ko";
+        if (Mostly('\u0590', '\u05FF')) return "iw";
+        if (Mostly('\u0600', '\u06FF')) return text.Any(c => "ٹڈڑےں".Contains(c)) ? "ur" : text.Any(c => "پچژگ".Contains(c)) ? "fa" : "ar";
+        if (Mostly('\u0E00', '\u0E7F')) return "th";
+        if (Mostly('\u0900', '\u097F', 0.3)) return "hi";
+        if (Mostly('\u0980', '\u09FF', 0.3)) return "bn";
+        if (Mostly('\u0A00', '\u0A7F', 0.3)) return "pa";
+        if (Mostly('\u0B80', '\u0BFF', 0.3)) return "ta";
         var words = Regex.Matches(text.ToLowerInvariant(), @"\p{L}+(?:['’]\p{L}+)?").Select(m => m.Value.Replace('’', '\'')).Distinct().ToList();
         if (words is ["no"]) return "en";
         int english = words.Sum(w => en.Contains(w) || w is "hard" or "land" or "me" || w.EndsWith("'s") || w.EndsWith("n't") ? 2 : 0), best = 0;

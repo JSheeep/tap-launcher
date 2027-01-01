@@ -170,7 +170,7 @@ sealed partial class Launcher
         takenLines = 0;
         askedFor = "";
         takenWhole = (whole ?? t).Replace("\r\n", "\n").Trim();
-        if (takenWhole.Length > 10_000) takenWhole = t;
+        if (takenWhole.Length > Readers.Most) takenWhole = takenWhole[..Readers.Most];
     }
 
     int takenLines; // already on the clipboard, when it was read off the screen

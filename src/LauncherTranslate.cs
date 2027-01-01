@@ -39,10 +39,11 @@ sealed partial class Launcher
 
     IEnumerable<Item> Translated(Translation.Request r)
     {
-        if (r.Missing is not { } missing || r.Words.Length > 10_000) { yield return WithGoogle(r); yield break; }
+        if (r.Missing is not { } missing || r.Words.Length > 10_000) { if (Brain.Ready(cfg.Model)) yield return WithAi(r); yield return WithGoogle(r); yield break; }
         if (missing.Count > 0)
         {
             foreach (var code in missing) yield return LanguageRow(code, $"Get {Translation.NameOf(code)} on this PC");
+            if (Brain.Ready(cfg.Model)) yield return WithAi(r);
             yield return WithGoogle(r);
             yield break;
         }

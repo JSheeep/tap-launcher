@@ -22,6 +22,7 @@ It listens to the keyboard to notice the Windows key and your own shortcuts. If 
 | You ask about the weather, or look up a city | Open-Meteo | The place you typed, or your city, rounded to about a kilometer |
 | You turned on **Use my location**, and ask about the weather | Windows' location service, then Open-Meteo | Windows finds your location its own way. Open-Meteo gets it rounded to about a kilometer |
 | You open the news | The sites you chose | Nothing about you: only that their headlines were asked for |
+| You choose **Read it from the website** for a page your browser didn't show | That website | The same as when you open the page, without your sign-in |
 | You download an AI model | Hugging Face, and GitHub for the program that runs it | Which model |
 | You add a task to Todoist | Todoist | The task, with the key you gave |
 | You search the web, or ask Claude, ChatGPT or another service | Your browser or that app | What you typed |
@@ -30,7 +31,7 @@ Like any website, these see your internet address. They have their own privacy p
 
 Winnow talks to OBS on your own PC only, with the password OBS keeps there. The game overlay reads what RivaTuner and MSI Afterburner measure, and keeps none of it.
 
-The AI on this PC never goes online. What you ask it, and its answers, are only in memory until Winnow quits. What you write about yourself for it, and the instructions you change, are in Winnow's settings on this PC.
+The AI on this PC never goes online, and a model in Ollama is only used when it runs on this PC. What you ask it, and its answers, are only in memory until Winnow quits. If you turn on **Keep chats**, they're in a file on this PC, encrypted for your Windows account, until you delete them. It reads a window, a page in your browser or a file only when you ask for that, and doesn't keep what it read unless you keep the chat. What you write about yourself for it, and the instructions you change, are in Winnow's settings on this PC.
 
 Nothing you type is sent anywhere to understand it. Winnow does that with fixed rules on your PC.
 

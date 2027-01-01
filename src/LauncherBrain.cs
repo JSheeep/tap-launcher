@@ -24,6 +24,7 @@ sealed partial class Launcher
 
     IEnumerable<Item> BrainRows()
     {
+        MindOwn();
         if (pc == null) InBackground(Brain.Look, p => { pc = p; Refresh(open && view == BrainPage); });
         if (Brain.Ready(cfg.Model)) yield return new() { Key = "ai:go", Title = "Ask it something", Glyph = Glyphs.Chat, Run = () => { Go(Chat); return false; } };
         if (pc is not { } has) { yield return new() { Key = "ai:look", Title = "Looking at what this PC can run", Glyph = Glyphs.Chip, Verb = "" }; yield break; }
@@ -40,7 +41,7 @@ sealed partial class Launcher
             else if (here)
             {
                 (it.Right, it.Check, it.Verb) = ("Downloaded", used, used ? "" : "Use this one");
-                if (!used) it.Run = () => { Brain.LetGo(); cfg.Model = m.Id; cfg.Save(); moved = true; Render(false); return false; };
+                if (!used) it.Run = () => { UseModel(m); return false; };
                 it.More = [("Remove it", () => Forget(m))];
             }
             else if (fits == 0) it.Verb = "";
@@ -52,6 +53,8 @@ sealed partial class Launcher
             }
             yield return it;
         }
+        if (TwoModels() is { } two) { two.Gap = true; yield return two; }
+        foreach (var i in OwnModels()) yield return i;
         if (brainWrong != "") yield return new() { Key = "ai:wrong", Title = brainWrong, Glyph = Glyphs.Info, Gap = true, Wraps = true, Verb = "" };
         yield return new() { Key = "ai:about", Title = "Answers questions and works on your text, without sending it anywhere. It can't run anything, and it can be wrong.", Glyph = Glyphs.Info, Gap = brainWrong == "", Wraps = true, Verb = "" };
         yield return new() { Key = "ai:mem", Title = "Loads when you ask something, and gives its memory back 5 minutes later, or right away when a game starts", Glyph = Glyphs.Chip, Wraps = true, Verb = "" };
@@ -64,6 +67,7 @@ sealed partial class Launcher
         try
         {
             Brain.Remove(m);
+            if (cfg.ModelText == m.Id) cfg.ModelText = "";
             if (cfg.Model == m.Id) { cfg.Model = Brain.Models.FirstOrDefault(o => Brain.Ready(o.Id))?.Id ?? ""; cfg.Save(); }
             talk.Clear();
             Say("Removed " + m.Name);
@@ -83,7 +87,7 @@ sealed partial class Launcher
             Render(false);
             if (!open) StillGetting();
             await going;
-            if (cfg.Model == "" || !Brain.Ready(cfg.Model)) cfg.Model = m.Id;
+            if (cfg.Model == "" || !Brain.Ready(cfg.Model) || m.Mine) cfg.Model = m.Id;
             cfg.Save();
             if (!open || view != BrainPage) CaughtTab.Show(m.Name + " is ready", null, () => { Open(); Go(Chat); });
             else Say(m.Name + " is ready");
@@ -115,7 +119,7 @@ sealed partial class Launcher
     static bool Playing() => WinKey.GameIsFullScreen() || OpenWindows.All().Any(IsGame);
 
     // ---------- asking ----------
-    sealed class Turn { public string Shown = "", Asks = "", Answer = ""; public bool Done, Pastes, Cut, Stopped, Rich, Swaps; public string Wrong = "", Told = "", Text = "", Model = ""; public double Heat = 0.5; public AiJob? Job; public List<Note>? From, Gave; }
+    sealed class Turn { public string Shown = "", Asks = "", Answer = "", Says = "", Words = "", Doing = "", Link = "", Chat = "", Final = ""; public int Parts; public Parting Way; public Func<Action<string>, CancellationToken, Found>? Read; public bool Done, Pastes, Cut, Stopped, Rich, Swaps, Unsure; public string Wrong = "", Told = "", Text = "", Model = ""; public double Heat = 0.5; public AiJob? Job; public List<Note>? From, Gave; }
     readonly List<Turn> talk = [];
     CancellationTokenSource? hush;
     long drawnAt;
@@ -123,62 +127,167 @@ sealed partial class Launcher
     string replyTo = ""; // the message a reply is being drafted for, until you've said what it should say
 
     bool Thinking => talk.Count > 0 && !talk[^1].Done;
-    string ChatHint => replyTo != "" ? "What should it say? A few words will do" : Thinking ? "Answering" : talk.Count == 0 ? "Ask anything" : talk[^1].Pastes ? "Say what to change, or ask something else" : "Ask something else";
+    string ChatHint => replyTo != "" ? "What should it say? A few words will do" : Thinking ? talk[^1] is { Doing: not "", Answer: not "" } t ? t.Doing : "Answering" : talk.Count == 0 ? "Ask anything" : talk[^1].Pastes ? "Say what to change, or ask something else" : "Ask something else";
 
     void AskHere(string text) { replyTo = ""; talk.Clear(); Begin(Question(text)); }
     Turn Question(string text, bool pastes = false) => new() { Shown = text, Asks = text, Pastes = pastes, Told = Brain.Rules(cfg.AiLength, cfg.AiFormat, cfg.AiAbout), Heat = AiJobs.HeatOf(text), Rich = cfg.AiFormat == 2 };
 
     void Begin(Turn t)
     {
-        if (Brain.Of(cfg.Model) is not { } m || !Brain.Ready(m.Id)) { Go(BrainPage); return; }
-        if (Thinking) hush?.Cancel();
+        if (BrainFor(t) is not { } m || !Brain.Ready(m.Id)) { Go(BrainPage); return; }
+        hush?.Cancel(); // also one that was taken off the list already
         replyTo = "";
         talk.Add(t);
         if (view != Chat) Go(Chat); else if (box.Text != "") box.Text = ""; else Render(true);
         Think(m, t);
     }
 
+    /// What works on a text goes to the model you chose for that. Questions go to the other one.
+    Model? BrainFor(Turn t) => Brain.Of(t.Job is { } j && AiJobs.ForText(j) && cfg.ModelText != "" && Brain.Ready(cfg.ModelText) ? cfg.ModelText : cfg.Model);
+
     async void Think(Model m, Turn t, Action? after = null)
     {
         t.Model = m.Name;
         string had = t.Answer; // when it goes on with one that stopped
         using var stop = hush = new CancellationTokenSource();
-        // What came before goes along, as far as it fits.
-        var all = new List<(string, string)>();
-        int room = 20_000 - t.Asks.Length;
-        foreach (var o in talk.TakeWhile(o => o != t).Where(o => o.Done && o.Answer != "").Reverse())
+        bool light = Playing(), read = false;
+        string so = "";
+        void Now(string doing) { if (t.Doing == doing) return; t.Doing = doing; if (Dispatcher.CheckAccess()) Refresh(open && view == Chat && box.Text == ""); else Dispatcher.BeginInvoke(() => Refresh(open && view == Chat && box.Text == "")); }
+        // What's answered so far, now and then.
+        void Show(string now)
         {
-            if ((room -= o.Asks.Length + o.Answer.Length) < 0) break;
-            all.InsertRange(0, [("user", o.Asks), ("assistant", o.Answer)]);
+            if (Environment.TickCount64 - drawnAt < 180) return;
+            drawnAt = Environment.TickCount64;
+            Dispatcher.BeginInvoke(() => { if (t.Done) return; t.Answer = now; Refresh(open && view == Chat && box.Text == ""); });
         }
-        all.Add(("user", t.Asks));
-        if (had != "") all.AddRange([("assistant", had), ("user", "Go on exactly where you stopped. Don't repeat anything and don't comment on it.")]);
-        bool light = Playing();
-        var said = new System.Text.StringBuilder();
-        brainRest.Start();
-        try
+        async System.Threading.Tasks.Task<(string text, bool cut)> Answer(List<(string, string)> all, double heat, Action<string>? live)
         {
-            t.Stopped = await System.Threading.Tasks.Task.Run(() => Brain.Ask(m, all, light, bit =>
+            var said = new System.Text.StringBuilder();
+            bool cut = await System.Threading.Tasks.Task.Run(() => Brain.Ask(m, all, light, bit =>
             {
                 string now;
                 lock (said) now = said.Append(bit).ToString();
-                if (Environment.TickCount64 - drawnAt < 180) return;
-                drawnAt = Environment.TickCount64;
-                Dispatcher.BeginInvoke(() => { if (t.Done) return; t.Answer = had + (t.From != null ? marks.Replace(Brain.Clean(now), "") : Brain.Clean(now, t.Rich)); Refresh(open && view == Chat && box.Text == ""); });
-            }, stop.Token, t.Told == "" ? null : t.Told, t.Heat));
-            string more = Brain.Clean(said.ToString(), t.Rich);
-            // It may have stopped in the middle of a word, or at the end of a line.
-            t.Answer = had == "" ? more : had + (char.IsLetterOrDigit(had[^1]) && more.Length > 0 && char.IsLetterOrDigit(more[0]) ? " " : "") + more;
+                live?.Invoke(t.From != null ? marks.Replace(Brain.Clean(now), "") : Brain.Clean(now, t.Rich));
+            }, stop.Token, t.Told == "" ? null : t.Told, heat));
+            return (Brain.Clean(said.ToString(), t.Rich), cut);
+        }
+        brainRest.Start();
+        try
+        {
+            if (t.Read is { } reads && t.Text == "")
+            {
+                read = true;
+                Now("Reading it");
+                var found = await System.Threading.Tasks.Task.Run(() => reads(Now, stop.Token));
+                read = false;
+                stop.Token.ThrowIfCancellationRequested();
+                t.Link = found.Link;
+                if (found.From != "") t.Shown = t.Job?.Does == "file" ? "Sum up " + found.From : t.Shown + ": " + found.From;
+                if (found.Wrong != "") { t.Wrong = found.Wrong; return; }
+                t.Text = found.Text;
+                t.Cut = found.Text.Length >= Readers.Most;
+                t.Asks = AiJobs.Tell(t.Says, t.Words, t.Text);
+                Now("");
+            }
+            int size = t.Way == Parting.Join ? 5_000 : 14_000;
+            if (had == "" && t.Says != "" && Readers.Weight(t.Text) > size + size / 5) (t.Answer, t.Stopped) = await InParts(t, size, Answer, Now, s => { so = s; Show(s); });
+            else
+            {
+                // What came before goes along, as far as it fits. A long text that was worked on doesn't.
+                var all = new List<(string, string)>();
+                int room = 20_000 - Readers.Weight(t.Final != "" ? t.Final : t.Asks);
+                foreach (var o in talk.TakeWhile(o => o != t).Where(o => o.Done && o.Answer != "").Reverse())
+                {
+                    string asked = Readers.Weight(o.Asks) > 15_000 ? WithoutText(o.Asks) : o.Asks;
+                    if ((room -= Readers.Weight(asked) + Readers.Weight(o.Answer)) < 0) break;
+                    all.InsertRange(0, [("user", asked), ("assistant", o.Answer)]);
+                }
+                all.Add(("user", t.Final != "" ? t.Final : t.Asks));
+                if (had != "") all.AddRange([("assistant", had), ("user", "Go on exactly where you stopped. Don't repeat anything and don't comment on it.")]);
+                (string more, t.Stopped) = await Answer(all, t.Heat, s => { so = had + s; Show(so); });
+                // It may have stopped in the middle of a word, or at the end of a line.
+                t.Answer = Joined(had, more);
+            }
             if (t.From is { } given) (t.Answer, t.From) = Cited(t.Answer, given);
             if (t.Answer == "") t.Wrong = "It had no answer. Ask it another way";
         }
-        catch (OperationCanceledException) { t.Answer = had + Brain.Clean(said.ToString(), t.Rich); if (t.Answer == "") t.Wrong = "Stopped"; }
-        catch (Exception ex) { Log.Write("ai", ex); Brain.LetGo(); t.Wrong = "The AI couldn't start. There may not be enough free memory right now"; }
-        t.Done = true;
-        if (hush == stop) hush = null;
-        if (after != null) { after(); return; }
-        if (!open && t.Answer != "") CaughtTab.Show("Your answer is ready", null, () => { Open(); Go(Chat); });
-        Refresh(open && view == Chat);
+        catch (OperationCanceledException) { t.Answer = read ? "" : so; if (t.Answer == "") t.Wrong = "Stopped"; }
+        catch (Exception ex)
+        {
+            Log.Write("ai", ex);
+            Brain.LetGo();
+            t.Wrong = read ? "That couldn't be read" : m.Id.StartsWith(Model.OfOllama) ? ex is System.Net.Http.HttpRequestException ? "Ollama isn't running. Start it, then try again" : "Ollama couldn't run " + m.Name : m.Mine ? "That model couldn't start. It may not fit, or not be one that answers questions" : "The AI couldn't start. There may not be enough free memory right now";
+        }
+        finally
+        {
+            (t.Done, t.Doing) = (true, "");
+            if (hush == stop) hush = null;
+            if (after != null) after();
+            else
+            {
+                KeepChat();
+                if (!open && t.Answer != "") CaughtTab.Show("Your answer is ready", null, () => { Open(); Go(Chat); });
+                Refresh(open && view == Chat);
+            }
+        }
+    }
+
+    static string WithoutText(string asks) => asks.IndexOf("\n\nThe text:\n\n", StringComparison.Ordinal) is > 0 and var at ? asks[..at] + "\n\n(The text isn't shown here again.)" : asks;
+    static string Joined(string had, string more) => had == "" ? more : had + (char.IsLetterOrDigit(had[^1]) && more.Length > 0 && char.IsLetterOrDigit(more[0]) ? " " : "") + more;
+
+    const int PartsMost = 80;
+
+    /// A long text, one part after the other, and then put together.
+    async System.Threading.Tasks.Task<(string, bool)> InParts(Turn t, int size, Func<List<(string, string)>, double, Action<string>?, System.Threading.Tasks.Task<(string text, bool cut)>> answer, Action<string> now, Action<string> show)
+    {
+        var parts = Readers.Parts(t.Text, size);
+        if (parts.Count > PartsMost) { parts = parts[..PartsMost]; t.Cut = true; }
+        t.Parts = parts.Count;
+        if (t.Way is Parting.Join or Parting.Gather)
+        {
+            var whole = new System.Text.StringBuilder();
+            var lines = new List<string>();
+            string nothing = "";
+            for (int i = 0; i < parts.Count; i++)
+            {
+                now($"Part {i + 1} of {parts.Count}");
+                string before1 = whole.ToString(), got = "";
+                string asks = AiJobs.Tell(t.Says, t.Words, parts[i].text);
+                for (int tries = 0; tries < 4; tries++) // a part that turns out longer than it was goes on until it's done
+                {
+                    List<(string, string)> all = got == "" ? [("user", asks)] : [("user", asks), ("assistant", got), ("user", "Go on exactly where you stopped. Don't repeat anything and don't comment on it.")];
+                    string sofar = got;
+                    var (text, cut) = await answer(all, t.Heat, t.Way == Parting.Join ? s => show(before1 + sofar + s) : null);
+                    got = Joined(got, text);
+                    if (!cut) break;
+                }
+                if (t.Way == Parting.Join) { whole.Append(got).Append(parts[i].after is "" ? " " : parts[i].after); continue; }
+                var points = AiJobs.Points(got);
+                if (points.Count == 0) nothing = got;
+                lines.AddRange(points.Where(p => !lines.Contains(p, StringComparer.OrdinalIgnoreCase)));
+                if (lines.Count > 0) show(string.Join("\n", lines.Select(l => "- " + l)));
+            }
+            return (t.Way == Parting.Join ? whole.ToString().Trim() : lines.Count > 0 ? string.Join("\n", lines.Select(l => "- " + l)) : nothing, false);
+        }
+        string per = t.Way == Parting.Seek ? AiJobs.PartSeek(t.Words) : AiJobs.PartNotes, notes = "";
+        for (int round = 0; ; round++)
+        {
+            var found = new List<string>();
+            for (int i = 0; i < parts.Count; i++)
+            {
+                now(round == 0 ? $"Reading part {i + 1} of {parts.Count}" : "Putting it together");
+                var (text, _) = await answer([("user", AiJobs.Tell(per, "", parts[i].text))], 0.2, null);
+                if (text != "" && !Regex.IsMatch(text, @"^\W*nothing\W*$", RegexOptions.IgnoreCase)) found.Add(text);
+            }
+            notes = string.Join("\n\n", found);
+            if (notes == "") return ("The text doesn't say.", false);
+            if (Readers.Weight(notes) <= 15_000 || round == 3) break;
+            parts = Readers.Parts(notes, size);
+        }
+        if (Readers.Weight(notes) > 15_000) { notes = Readers.Parts(notes, 15_000)[0].text; t.Cut = true; }
+        now("Putting it together");
+        t.Final = AiJobs.Tell(t.Says, t.Words, AiJobs.FromNotes + notes);
+        return await answer([("user", t.Final)], t.Heat, show);
     }
 
     IEnumerable<Item> ChatRows()
@@ -187,19 +296,20 @@ sealed partial class Launcher
         if (replyTo != "") { foreach (var i in ReplyChoices(q)) yield return i; yield break; }
         if (q != "")
         {
-            yield return new() { Key = "chat:ask", Title = $"{(talk.Count > 0 ? "Say" : "Ask")} “{q}”", Wraps = true, Glyph = Glyphs.Chat, Verb = "Ask", Run = () => { Begin(talk.LastOrDefault() is { Pastes: true } w ? new() { Shown = q, Asks = q + "\nAnswer with only the new text.", Pastes = true, Told = w.Told, Heat = w.Heat, Text = w.Text } : Question(q)); return false; } };
+            yield return new() { Key = "chat:ask", Title = $"{(talk.Count > 0 ? "Say" : "Ask")} “{q}”", Wraps = true, Glyph = Glyphs.Chat, Verb = "Ask", Run = () => { Begin(Next(q)); return false; } };
             yield break;
         }
         if (talk.Count == 0)
         {
             foreach (var (say, glyph) in new[] { ("Write a short thank-you note to a coworker", Glyphs.Pencil), ("What's the difference between a sprain and a strain?", Glyphs.Bulb), ("Give me five names for a cozy puzzle game", Glyphs.Spark) })
                 yield return new() { Key = "chat:eg:" + say, Title = say, Glyph = glyph, Heading = glyph == Glyphs.Pencil ? "Ask something like" : null, Verb = "Ask", Run = () => { AskHere(say); return false; } };
-            yield return new() { Key = "chat:model", Title = Brain.Of(cfg.Model)?.Name ?? BrainPage, Glyph = Glyphs.Gear, Right = "Change", Gap = true, Run = () => { Go(BrainPage); return false; } };
+            if (cfg.KeepChats || Chats.Any) { var kept = Page(ChatsPage, Glyphs.Clock, Chats.All.Count > 0 ? Chats.All.Count.ToString() : ""); kept.Gap = true; yield return kept; }
+            yield return new() { Key = "chat:model", Title = Brain.Of(cfg.Model)?.Name ?? BrainPage, Glyph = Glyphs.Gear, Right = "Change", Gap = !cfg.KeepChats && !Chats.Any, Run = () => { Go(BrainPage); return false; } };
             yield break;
         }
         var t = talk[^1];
         if (t.Wrong != "") yield return new() { Key = "chat:wrong", Title = t.Wrong, Glyph = Glyphs.Info, Heading = Short(t.Shown), Verb = "" };
-        else if (t.Answer == "") yield return new() { Key = "chat:wait", Title = Brain.Awake && Brain.Idle < 300_000 && talk.Count > 1 ? "Thinking" : "Waking up the AI", Glyph = Glyphs.Spark, Heading = Short(t.Shown), Verb = "Stop", Run = () => { hush?.Cancel(); return false; } };
+        else if (t.Answer == "") yield return new() { Key = "chat:wait", Title = t.Doing != "" ? t.Doing : Brain.Awake && Brain.Idle < 300_000 && talk.Count > 1 ? "Thinking" : "Waking up the AI", Glyph = Glyphs.Spark, Heading = Short(t.Shown), Verb = "Stop", Run = () => { hush?.Cancel(); return false; } };
         else
         {
             string whole = t.Answer.Replace("\n", Environment.NewLine);
@@ -221,10 +331,12 @@ sealed partial class Launcher
         }
         if (t.Cut) yield return new() { Key = "chat:cut", Title = "It only read the first part, since the whole text is too long for it", Glyph = Glyphs.Info, Verb = "" };
         if (!t.Done) yield break;
-        if (t.Stopped && t.Answer != "") yield return new() { Key = "chat:more", Title = "Continue", By = "It stopped because the answer got long", Glyph = Glyphs.Play, Verb = "Continue", Run = () => { if (Brain.Of(cfg.Model) is { } m) { (t.Done, t.Stopped) = (false, false); Render(false); Think(m, t); } return false; } };
+        if (t.Unsure && t.Answer != "") yield return new() { Key = "chat:unsure", Title = "The AI translated this, so check it before you count on it", Glyph = Glyphs.Info, Verb = "" };
+        if (t.Wrong != "" && t.Link != "") yield return WebsiteRow(t);
+        if (t.Stopped && t.Answer != "") yield return new() { Key = "chat:more", Title = "Continue", By = "It stopped because the answer got long", Glyph = Glyphs.Play, Verb = "Continue", Run = () => { if (BrainFor(t) is { } m) { (t.Done, t.Stopped) = (false, false); Render(false); Think(m, t); } return false; } };
         if (t.Wrong == "") foreach (var i in ChangedRow(t).Concat(TodoRows(t))) yield return i;
-        if (t.Answer != "" && t.Wrong == "" && t.From == null && t.Job?.Does is not ("fix" or "todos" or "dates" or "command" or "formula" or "title")) yield return AdjustRow();
-        yield return new() { Key = "chat:again", Title = "Try again", Glyph = Glyphs.Again, Gap = t.Answer == "" || t.Job?.Does is "fix" or "todos" or "dates" or "command" or "formula" or "title" || t.From != null, Verb = "Try again", Run = () => { talk.Remove(t); Begin(new() { Shown = t.Shown, Asks = t.Asks, Pastes = t.Pastes, Cut = t.Cut, From = t.Gave, Gave = t.Gave, Told = t.Told, Heat = Math.Min(0.9, t.Heat + 0.15), Text = t.Text, Job = t.Job, Rich = t.Rich }); return false; } };
+        if (t.Answer != "" && t.Wrong == "" && t.From == null && t.Job?.Does is not ("fix" or "todos" or "dates" or "command" or "formula" or "title") && !t.Unsure) yield return AdjustRow();
+        yield return new() { Key = "chat:again", Title = "Try again", Glyph = Glyphs.Again, Gap = t.Answer == "" || t.Job?.Does is "fix" or "todos" or "dates" or "command" or "formula" or "title" || t.From != null, Verb = "Try again", Run = () => { talk.Remove(t); Begin(new() { Says = t.Says, Words = t.Words, Way = t.Way, Link = t.Link, Unsure = t.Unsure, Read = t.Text == "" ? t.Read : null, Shown = t.Text == "" && t.Read != null && t.Job != null ? t.Job.Title : t.Shown, Asks = t.Asks, Pastes = t.Pastes, Cut = t.Cut, From = t.Gave, Gave = t.Gave, Told = t.Told, Heat = Math.Min(0.9, t.Heat + 0.15), Text = t.Text, Job = t.Job, Rich = t.Rich }); return false; } };
         if (talk.Count > 1 || !t.Pastes) yield return new() { Key = "chat:new", Title = "Start over", Glyph = Glyphs.Plus, Verb = "Start over", Run = () => { talk.Clear(); Render(true); return false; } };
         for (int i = talk.Count - 2; i >= 0; i--)
         {
@@ -310,11 +422,12 @@ sealed partial class Launcher
     /// "ai why is the sky blue", "fix this", "sum up what i copied"
     IEnumerable<Item> BrainAsked(string text)
     {
+        if (AiJobs.File(text) is not null && Brain.Ready(cfg.Model)) { foreach (var i in FileAsked(text)) yield return i; yield break; }
         if (AiJobs.Read(text) is not { } ask) yield break;
         if (!Brain.Ready(cfg.Model))
         {
             // Only when it's plainly about that, for someone who may not want one at all.
-            if (ask.does == "ask" || Regex.IsMatch(text, @"\b(?:this|copied|clipboard)\b", RegexOptions.IgnoreCase)) yield return new() { Key = "ai:get", Title = "Get an AI for this PC", By = "Optional, and nothing you ask leaves it", Glyph = Glyphs.Spark, Right = Brain.Getting != "" ? Percent() : "", Run = () => { Go(BrainPage); return false; } };
+            if (ask.does == "ask" || Regex.IsMatch(text, @"\b(?:this|copied|clipboard|my screen)\b", RegexOptions.IgnoreCase)) yield return new() { Key = "ai:get", Title = "Get an AI for this PC", By = "Optional, and nothing you ask leaves it", Glyph = Glyphs.Spark, Right = Brain.Getting != "" ? Percent() : "", Run = () => { Go(BrainPage); return false; } };
             yield break;
         }
         if (ask.does == "ask") { yield return new() { Key = "ai:ask", Title = $"Ask “{Short(ask.words)}”", Glyph = Glyphs.Spark, Right = OnThisPc, Verb = "Ask", Run = () => { AskHere(ask.words); return false; } }; yield break; }

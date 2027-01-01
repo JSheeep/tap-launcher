@@ -165,7 +165,7 @@ sealed partial class Launcher : Window
         box.SetResourceReference(TextBoxBase.CaretBrushProperty, "Text");
         box.TextChanged += (_, _) =>
         {
-            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or GoneNotes or ShotsPage or FolderPage or AiPage or HowPage or ToldPage or SaysPage or MePage or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName or NameClip or EditClip or Options)) view = Home; // elsewhere, typing searches everything
+            if (box.Text != "" && view is not (Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or GoneNotes or ShotsPage or FolderPage or AiPage or HowPage or ToldPage or SaysPage or MePage or ChatsPage or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName or NameClip or EditClip or Options)) view = Home; // elsewhere, typing searches everything
             if (box.Text == "?" && view == Home) { Go(AllCommands); return; }
             notice = "";
             arrowed = false;
@@ -361,7 +361,7 @@ sealed partial class Launcher : Window
         link.RefreshMedia();
     }
 
-    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or GoneNotes or ShotsPage or FolderPage or AiPage or HowPage or ToldPage or SaysPage or MePage or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName or NameClip or EditClip or Options ? "" : box.Text.Trim();
+    string Query => view is Rename or Switcher or Clipboards or AllApps or SaveScene or AddApp or Inside or AddLink or AddWord or Emojis or NotesPage or EditNote or GoneNotes or ShotsPage or FolderPage or AiPage or HowPage or ToldPage or SaysPage or MePage or ChatsPage or AddSnip or SnipWord or CityPage or AllCommands or Headlines or AddFeed or Chat or ShortName or NameClip or EditClip or Options ? "" : box.Text.Trim();
     string Filter => box.Text.Trim().ToLowerInvariant();
 
     /// Size, font and behavior that can change while it's running.
@@ -721,7 +721,7 @@ sealed partial class Launcher : Window
     void Go(string to)
     {
         if (IsGroup(to)) (group, to) = (to, Options); // the groups are all on one page
-        if (!goingBack && to != view) { if ((InSettings || view is Links or AllCommands or Headlines or Chat or AiPage or HowPage or ToldPage) && to is not (Options or Home or Inside)) up[to] = view; else up.Remove(to); }
+        if (!goingBack && to != view) { if ((InSettings || view is Links or AllCommands or Headlines or Chat or AiPage or HowPage or ToldPage or ChatsPage) && to is not (Options or Home or Inside)) up[to] = view; else up.Remove(to); }
         view = to;
         expanded = wasList; // back to where you came from, the bar or the list
         notice = "";
@@ -742,7 +742,7 @@ sealed partial class Launcher : Window
         if (view == AddApp) { BackToDraft(); return; }
         if (view == Inside) { LeaveGuest(); return; }
         if (view == FolderPage) { LeaveFolder(); return; }
-        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, AddSnip or SnipWord => Snips, EditNote or GoneNotes => NotesPage, MePage => HowPage, ToldPage => Chat, NameClip or EditClip => Clipboards, SaveScene => Scenes, AddFeed => Sources, Sources or OverlayPage or BrainPage => ExtensionsPage, ExtensionsPage => Options, Rates => Screen, Rename or PickIcon or Hidden => Sound, ShortName => AllCommands, _ => Home };
+        string to = up.TryGetValue(view, out var above) ? above : view switch { AddLink => Links, AddWord => AddLink, AddSnip or SnipWord => Snips, EditNote or GoneNotes => NotesPage, MePage => HowPage, ToldPage or ChatsPage => Chat, NameClip or EditClip => Clipboards, SaveScene => Scenes, AddFeed => Sources, Sources or OverlayPage or BrainPage => ExtensionsPage, ExtensionsPage => Options, Rates => Screen, Rename or PickIcon or Hidden => Sound, ShortName => AllCommands, _ => Home };
         up.Remove(view);
         goingBack = true;
         Go(to);
@@ -1593,6 +1593,7 @@ sealed partial class Launcher : Window
         else if (view == FolderPage) res.AddRange(FolderRows());
         else if (view == AiPage) res.AddRange(AiRows());
         else if (view == HowPage) res.AddRange(HowRows());
+        else if (view == ChatsPage) res.AddRange(ChatsRows());
         else if (view == ToldPage) res.AddRange(ToldRows());
         else if (view == SaysPage) res.AddRange(SaysDraft());
         else if (view == MePage) res.AddRange(MeDraft());
@@ -1959,7 +1960,7 @@ sealed partial class Launcher : Window
         string keep = fromTop || selected >= rows.Count ? "" : rows[selected].Item.Key;
         if (fromTop) moved = false;
         awaitingConfirm = null;
-        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", Options => "Search settings", NameClip => "A name for it", EditClip => "Change it", ShortName => "A few letters", AboutPage => about?.Title ?? "", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", Headlines => "Search the headlines", AddFeed => "The site's address", Chat => ChatHint, AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", GoneNotes => "Search deleted notes", FolderPage => folderAt, AiPage => "Search AI commands", SaysPage => "What it should do", MePage => "About you, and how to answer", ShotsPage => "Search the words in them", EditNote => "What it should say", _ => view };
+        hint.Text = view switch { Home => expanded && !BarOnly ? "Search, or ? for all commands" : "Search", Rename => "New name", SaveScene => "Name this scene", Inside => guest?.Prompt ?? "", AddLink => named != "" ? $"What should “{Short(named)}” do?" : "What should it do?", AllCommands => "Search commands", Options => "Search settings", NameClip => "A name for it", EditClip => "Change it", ShortName => "A few letters", AboutPage => about?.Title ?? "", AddSnip => "What it turns into", SnipWord => "Letters to type for it", CityPage => "Your city or ZIP code", Headlines => "Search the headlines", AddFeed => "The site's address", Chat => ChatHint, AddWord => "What to call it", AddApp => "Search for an app to add", Switcher => "Search open windows", Clipboards => "Search what you've copied", AllApps => "Search all apps", Emojis => "Search emoji and symbols", NotesPage => "Search, or type a new note", GoneNotes => "Search deleted notes", FolderPage => folderAt, AiPage => "Search AI commands", ChatsPage => "Search your chats", SaysPage => "What it should do", MePage => "About you, and how to answer", ShotsPage => "Search the words in them", EditNote => "What it should say", _ => view };
         hint.Visibility = box.Text == "" ? Visibility.Visible : Visibility.Collapsed;
         ShowGuest();
         GrowBox();
@@ -2475,7 +2476,7 @@ sealed partial class Launcher : Window
     {
         "Lock" => Glyphs.Lock, "Sleep" => Glyphs.Moon, "Restart" => Glyphs.Again, "Shut down" => Glyphs.Power, "Sign out" => Glyphs.Leave,
         "Open" or "Switch" or "Show" or "Start" or "Next" or "Try it" => Glyphs.Out, "Do it" or "Use" or "Check off" or "Not done" => Glyphs.Check, "Run" => Glyphs.Play, "Search" => Glyphs.Search, "Run without a window" or "Show its window" => Glyphs.Windows, MakeSnip => Glyphs.Caret, MakeCommand => Glyphs.Plus, "Open the file" => Glyphs.File, "Open the folder" => Glyphs.Folder, "Set a shortcut" or "Change its shortcut" => Glyphs.Bar, "Remove it" => Glyphs.Trash, "Always do this for it" => Glyphs.Pin, "Set" or "Cap" => Glyphs.Check, "Change what it's told" => Glyphs.Pencil, "Back to the original" => Glyphs.Again, SeeTold => Glyphs.Info, "Remind me" => Glyphs.Clock, "Add it to Todoist" => Glyphs.Plus, "Copy the link" => Glyphs.Copy, "Search the web for it" => Glyphs.Web, "Paste where you were" => Glyphs.Clip, "Save it as a note" => Glyphs.File, "Compare with Google" => Glyphs.Web,  "Start again" or "Update to how things are now" => Glyphs.Again, "Put it back" => Glyphs.Back, "Edit" => Glyphs.Pencil, NewWindow => Glyphs.Plus, ShowTaskbar => Glyphs.Windows, "Run as administrator" => Glyphs.Shield, "Pin" or "Unpin" => Glyphs.Pin,
-        "Paste with Enter" => Glyphs.Clip, "Show the answer first" => Glyphs.Chat, "Set a shortcut" or "Change the shortcut" => Glyphs.Keys, "Set a short name" or "Change the short name" => Glyphs.Letter, "Hide from search" => Glyphs.Cross, "Show in search" => Glyphs.Check, "About this command" => Glyphs.Info, "Stop putting this first" => Glyphs.Again,
+        "Paste with Enter" => Glyphs.Clip, "Sum it up" => Glyphs.Spark, "Ask about it" => Glyphs.Chat, "Copy the chat" => Glyphs.Copy, "Show the answer first" => Glyphs.Chat, "Set a shortcut" or "Change the shortcut" => Glyphs.Keys, "Set a short name" or "Change the short name" => Glyphs.Letter, "Hide from search" => Glyphs.Cross, "Show in search" => Glyphs.Check, "About this command" => Glyphs.Info, "Stop putting this first" => Glyphs.Again,
         "Open the link" => Glyphs.Out, "Write to them" => Glyphs.Chat, "Copy the text in it" or "Copy the words" => Glyphs.Scan, "Put back" => Glyphs.Back, "Open in a new tab" => Glyphs.Out, "Delete for good" => Glyphs.Trash, "Edit, then paste" => Glyphs.Pencil, "Name it" or "Rename it" => Glyphs.Letter,
         "Move up" or "Move down" or "Move left" or "Move right" or "Move to the top" => Glyphs.Swap, "Show in folder" => Glyphs.Folder, "Copy path" or "Copy" => Glyphs.Copy, _ when text.StartsWith("Forget the last ") => Glyphs.Trash, "Paste" => Glyphs.Clip,
         "Close window" or "Hide from this list" or "Minimize" => Glyphs.Cross, Renew => Glyphs.Again, ForceQuit => Glyphs.Power, "Run as a different user" => Glyphs.Shield, "Open with" => Glyphs.Out, "Copy the file" or "Copy the folder" or "Copy name" => Glyphs.Copy, TerminalHere => Glyphs.Code, "Quit" => Glyphs.Power, "Hide from the clock" or "Keep by the clock" => Glyphs.Pin, "Show the app's own menu" => Glyphs.More, "Rename" => Glyphs.Letter, "Choose an icon" => Glyphs.Output, _ => text.StartsWith("Put back") || text.StartsWith("Back to ") ? Glyphs.Back : text.StartsWith("Never keep from ") ? Glyphs.Lock : text.StartsWith("Uninstall") || text is "Delete" or "Remove" or "Clear all" or "Clear all but the pinned" ? Glyphs.Trash : null

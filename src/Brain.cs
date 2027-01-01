@@ -19,7 +19,10 @@ namespace Winnow;
 
 sealed record Model(string Id, string Name, string Maker, string For, string Link, long Size, string Sha256)
 {
-    public string File => Path.Combine(Brain.Folder, Id + ".gguf");
+    public const string OfFile = "file:", OfOllama = "ollama:";
+    /// Yours: a file of your own, or one in Ollama. Winnow uses those, and never changes or deletes them.
+    public bool Mine => Id.StartsWith(OfFile) || Id.StartsWith(OfOllama);
+    public string File => Id.StartsWith(OfFile) ? Id[OfFile.Length..] : Path.Combine(Brain.Folder, Id + ".gguf");
     public string Gb => (Size / 1e9).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " GB";
 }
 
@@ -45,8 +48,66 @@ static class Brain
 
     static readonly Dictionary<string, bool> there = [];
     /// Whether it's downloaded and checked.
-    public static bool Ready(string id) => id != "" && Models.FirstOrDefault(m => m.Id == id) is { } m && (there.TryGetValue(id, out bool b) ? b : there[id] = File.Exists(m.File) && File.Exists(Server));
-    public static Model? Of(string id) => Models.FirstOrDefault(m => m.Id == id);
+    public static bool Ready(string id) => id.StartsWith(Model.OfOllama) || id != "" && Of(id) is { } m && (there.TryGetValue(id, out bool b) ? b : there[id] = File.Exists(m.File) && File.Exists(Server));
+    public static Model? Of(string id) => Models.FirstOrDefault(m => m.Id == id) ?? (id.StartsWith(Model.OfFile) || id.StartsWith(Model.OfOllama) ? Own(id) : null);
+
+    // ---------- your own ----------
+    static Model Own(string id)
+    {
+        if (id.StartsWith(Model.OfOllama)) return new(id, id[Model.OfOllama.Length..], "", "In Ollama", "", 0, "");
+        string path = id[Model.OfFile.Length..];
+        long size = 0;
+        try { size = new FileInfo(path) is { Exists: true } f ? f.Length : 0; } catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException or UnauthorizedAccessException) { }
+        return new(id, Path.GetFileNameWithoutExtension(path), "", "Your file", "", size, "");
+    }
+
+    /// Whether it says it's one of these files at all.
+    public static bool IsModel(string path)
+    {
+        try { using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite); var b = new byte[4]; return f.Read(b) == 4 && b.AsSpan().SequenceEqual("GGUF"u8); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    public static bool HasEngine => File.Exists(Server);
+
+    /// Where Ollama listens. Only ever on this PC, also when it's set to be somewhere else.
+    static string Ollama
+    {
+        get
+        {
+            string set = Environment.GetEnvironmentVariable("OLLAMA_HOST") ?? "";
+            return Regex.Match(set, @":(\d{2,5})/?$") is { Success: true } m ? $"http://127.0.0.1:{m.Groups[1].Value}" : "http://127.0.0.1:11434";
+        }
+    }
+
+    /// What's in Ollama, without the ones that answer from its cloud: those would get what you ask. Null when it isn't running.
+    public static async Task<List<Model>?> InOllama()
+    {
+        try
+        {
+            using var stop = new CancellationTokenSource(2500);
+            return Listed(await local.GetStringAsync(Ollama + "/api/tags", stop.Token));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException or InvalidOperationException) { return null; }
+    }
+
+    internal static List<Model> Listed(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var res = new List<Model>();
+        if (!doc.RootElement.TryGetProperty("models", out var all) || all.ValueKind != JsonValueKind.Array) return res;
+        static string Str(JsonElement e, string name) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+        foreach (var m in all.EnumerateArray())
+        {
+            string name = Str(m, "name");
+            if (name == "" || Elsewhere(name) || Str(m, "remote_host") != "" || Str(m, "remote_model") != "") continue;
+            if (m.TryGetProperty("capabilities", out var can) && can.ValueKind == JsonValueKind.Array && can.GetArrayLength() > 0 && !can.EnumerateArray().Any(c => c.ValueKind == JsonValueKind.String && c.GetString() == "completion")) continue;
+            if (name.Contains("embed", StringComparison.OrdinalIgnoreCase) || m.TryGetProperty("details", out var d) && Str(d, "family").Contains("bert", StringComparison.OrdinalIgnoreCase)) continue; // these don't write
+            res.Add(new(Model.OfOllama + name, name, "", "In Ollama", "", m.TryGetProperty("size", out var s) && s.TryGetInt64(out long n) ? n : 0, ""));
+        }
+        return res;
+    }
+    static bool Elsewhere(string name) => Regex.IsMatch(name, @"[:-]cloud$", RegexOptions.IgnoreCase);
 
     // ---------- whether this PC can ----------
     public sealed record Pc(long Memory, long Video, long Free);
@@ -114,7 +175,7 @@ static class Brain
         {
             string zip = Path.Combine(Folder, "engine.part"), fresh = EngineFolder + ".new";
             if (File.Exists(zip)) File.Delete(zip);
-            await Save(web, EngineLink, zip, EngineSha, 0, _ => { }, stop);
+            await Save(web, EngineLink, zip, EngineSha, 0, d => { if (m.Mine) Done = d; }, stop);
             if (Directory.Exists(fresh)) Directory.Delete(fresh, true);
             ZipFile.ExtractToDirectory(zip, fresh); // refuses anything that would land outside of it
             File.Delete(zip);
@@ -124,7 +185,7 @@ static class Brain
             if (Directory.Exists(fresh)) Directory.Delete(fresh, true);
             foreach (var old in Directory.GetDirectories(Folder, "llama-*")) if (!old.Equals(EngineFolder, StringComparison.OrdinalIgnoreCase)) try { Directory.Delete(old, true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
-        if (File.Exists(m.File)) return;
+        if (m.Mine || File.Exists(m.File)) return;
         await Save(web, m.Link, Part(m), m.Sha256, m.Size, d => Done = d, stop);
         File.Move(Part(m), m.File, true);
     }
@@ -174,13 +235,16 @@ static class Brain
         throw new InvalidDataException($"{Path.GetFileName(to)} isn't what it should be: {got}");
     }
 
+    public static bool KeepEngine; // a file of your own still needs it
+
     /// Takes it off this PC, and the engine with it when no other model is left.
     public static void Remove(Model m)
     {
+        if (m.Mine) return; // that's someone's own file
         LetGo();
         foreach (var f in new[] { m.File, Part(m) }) if (File.Exists(f)) File.Delete(f);
         there.Clear();
-        if (!Models.Any(o => File.Exists(o.File)) && Directory.Exists(Folder)) Directory.Delete(Folder, true);
+        if (!Models.Any(o => File.Exists(o.File)) && !KeepEngine && Directory.Exists(Folder)) Directory.Delete(Folder, true);
     }
 
     // ---------- the program that thinks ----------
@@ -196,9 +260,10 @@ static class Brain
     static int asked; // how many are being answered
     static long last;
 
-    public static bool Awake => now != null;
+    static string lent = ""; // the one Ollama has loaded for us
+    public static bool Awake => now != null || lent != "";
     public static bool Busy => asked > 0;
-    public static bool OnCard => now is { Light: false };
+    public static bool OnCard => now is { Light: false } || lent != "";
     public static long Idle => Environment.TickCount64 - last;
 
     static int FreePort() { var l = new TcpListener(System.Net.IPAddress.Loopback, 0); l.Start(); int p = ((System.Net.IPEndPoint)l.LocalEndpoint).Port; l.Stop(); return p; }
@@ -214,7 +279,7 @@ static class Brain
         int port = FreePort();
         var start = new ProcessStartInfo(Server) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true, WorkingDirectory = EngineFolder };
         var args = new List<string> { "-m", m.File, "--host", "127.0.0.1", "--port", port.ToString(), "-c", "8192", "-np", "1", "--jinja", "--offline", "--no-ui", "--no-slots" };
-        if (m.Id.StartsWith("qwen")) args.AddRange(["--reasoning", "off"]); // straight to the answer
+        if (m.Id.StartsWith("qwen") || m.Mine) args.AddRange(["--reasoning", "off"]); // straight to the answer
         if (light) args.AddRange(["-ngl", "0", "--device", "none", "-t", Math.Max(2, Environment.ProcessorCount / 4).ToString()]);
         foreach (var a in args) start.ArgumentList.Add(a);
         start.Environment["LLAMA_API_KEY"] = key; // so no other program on this PC can use it
@@ -251,6 +316,12 @@ static class Brain
     /// Gives its memory back.
     public static void LetGo()
     {
+        if (lent != "")
+        {
+            string body = JsonSerializer.Serialize(new { model = lent, keep_alive = 0 });
+            lent = "";
+            _ = Task.Run(async () => { try { using var stop = new CancellationTokenSource(5000); using var _ = await local.PostAsync(Ollama + "/api/generate", new StringContent(body, Encoding.UTF8, "application/json"), stop.Token); } catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { } });
+        }
         if (now is not { } r) return;
         now = null;
         try { if (!r.P.HasExited) { r.P.Kill(); r.P.WaitForExit(3000); } } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
@@ -280,8 +351,10 @@ static class Brain
         {
             await one.WaitAsync(stop);
             mine = true;
-            var r = await Wake(m, light, stop);
             string about = rules ?? Rules(0, 0, "");
+            if (m.Id.StartsWith(Model.OfOllama)) return await AskOllama(m.Name, talk.Prepend(("system", about)), light, more, stop, heat);
+            if (lent != "") LetGo();
+            var r = await Wake(m, light, stop);
             var body = JsonSerializer.Serialize(new { messages = talk.Select(t => new { role = t.who, content = t.text }).Prepend(new { role = "system", content = about }), stream = true, max_tokens = 1500, temperature = heat, top_p = 0.9, cache_prompt = true });
             using var ask = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{r.Port}/v1/chat/completions") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
             ask.Headers.Authorization = new("Bearer", r.Key);
@@ -298,6 +371,31 @@ static class Brain
             return cut;
         }
         finally { last = Environment.TickCount64; if (mine) one.Release(); Interlocked.Decrement(ref asked); }
+    }
+
+    static async Task<bool> AskOllama(string name, IEnumerable<(string who, string text)> talk, bool light, Action<string> more, CancellationToken stop, double heat)
+    {
+        if (Elsewhere(name)) throw new InvalidOperationException("That one isn't on this PC.");
+        if (now != null || lent != name) LetGo();
+        lent = name;
+        var options = new Dictionary<string, object> { ["temperature"] = heat, ["top_p"] = 0.9, ["num_ctx"] = 8192, ["num_predict"] = 1500 };
+        if (light) options["num_gpu"] = 0;
+        string body = JsonSerializer.Serialize(new { model = name, messages = talk.Select(t => new { role = t.who, content = t.text }), stream = true, think = false, keep_alive = "5m", options });
+        using var ask = new HttpRequestMessage(HttpMethod.Post, Ollama + "/api/chat") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        using var res = await local.SendAsync(ask, HttpCompletionOption.ResponseHeadersRead, stop);
+        if (!res.IsSuccessStatusCode) throw new IOException($"Ollama said {(int)res.StatusCode}: {await res.Content.ReadAsStringAsync(stop)}");
+        using var from = new StreamReader(await res.Content.ReadAsStreamAsync(stop));
+        bool cut = false;
+        while (await from.ReadLineAsync(stop) is { } line)
+        {
+            if (line.Trim() == "") continue;
+            using var doc = JsonDocument.Parse(line);
+            var e = doc.RootElement;
+            if (e.TryGetProperty("error", out var wrong)) throw new IOException("Ollama: " + wrong);
+            if (e.TryGetProperty("message", out var said) && said.TryGetProperty("content", out var t) && t.ValueKind == JsonValueKind.String && t.GetString() is { Length: > 0 } s) more(s);
+            if (e.TryGetProperty("done_reason", out var why) && why.ValueKind == JsonValueKind.String && why.GetString() == "length") cut = true;
+        }
+        return cut;
     }
 
     /// Without the marks these like to put in, which would only show as stars here.

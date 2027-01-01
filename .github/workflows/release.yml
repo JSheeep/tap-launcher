@@ -48,6 +48,12 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: tools\online.ps1 publish\Winnow.exe "$pwd\check"
+      - name: Read PDFs, pages and windows
+        if: startsWith(github.ref_name, 'try/')
+        timeout-minutes: 9
+        continue-on-error: true
+        shell: pwsh
+        run: tools\reads.ps1 publish\Winnow.exe "$pwd\check"
       - name: Try every command of the AI
         if: startsWith(github.ref_name, 'try/') && contains(github.event.head_commit.message, '(ai)')
         timeout-minutes: 75

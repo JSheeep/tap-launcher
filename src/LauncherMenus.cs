@@ -39,6 +39,7 @@ sealed partial class Launcher
     {
         bool folder = Directory.Exists(f);
         if (!folder) e.Add(("Open with", false, () => { if (Shell.Open("rundll32.exe", false, "shell32.dll,OpenAs_RunDLL " + f)) Dismiss(false); else Say("Windows couldn't show its list of apps"); }));
+        if (!folder) AiEntries(e, f);
         e.Add((TerminalHere, false, () => { if (Terminal(folder ? f : Path.GetDirectoryName(f) ?? f)) Dismiss(false); else Say("No terminal could be started"); }));
         e.Add(new(folder ? "Copy the folder" : "Copy the file", () =>
         {
