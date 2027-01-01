@@ -145,8 +145,6 @@ static class Check
                     Brain.Ask(m, [("user", "Below are someone's own notes, each with a number and the day it was written. Answer their question using only these notes, in one to three sentences. After what you take from a note, put its number in square brackets, like [3]. If the notes don't say, answer that they don't, and don't guess.\n\nNotes:\n" + string.Join("\n", notes) + "\n\nQuestion: " + asks)], false, b => all += b, default).GetAwaiter().GetResult();
                     Say($"notes {asks} -> {Brain.Clean(all).Replace("\n", " / ")}");
                 }
-                foreach (var asks in new[] { "make everything dark once the sun goes down around 7", "my pc feels like an oven", "the sound is coming out of the wrong thing", "stop my game from going over 90 frames", "put my browser and spotify next to each other", "get rid of the junk on my drive", "what is 18 percent of 64 dollars", "write me a poem about frogs", "nudge me about laundry in 40 minutes", "order me a pizza" })
-                    try { t.Restart(); var guess = Brain.Guess(m, asks, ["Movie night"], false).GetAwaiter().GetResult(); Say($"guess {asks} -> {(guess == "" ? "none" : guess)} ({t.ElapsedMilliseconds} ms)"); } catch (Exception ex) { Say($"BAD  guess {asks}: {ex.Message}"); }
                 Brain.LetGo();
                 Say($"ok   awake {Brain.Awake}, left {System.Diagnostics.Process.GetProcessesByName("llama-server").Length}");
                 Brain.Remove(m);

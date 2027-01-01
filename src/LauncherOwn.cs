@@ -59,7 +59,7 @@ sealed partial class Launcher
         if (q == "") { if (own.Count == 0) add.Heading = "Yours"; yield return add; }
         string group = "";
         int n = own.Count;
-        foreach (var c in q == "" ? Catalog.All : [.. Catalog.Find(q, 12)])
+        foreach (var c in q == "" ? Catalog.All.Where(c => Uses(c.Extra)) : Catalog.Find(q, 12))
         {
             var i = CanItem(c);
             if (q == "" && c.Group != group) i.Heading = group = c.Group;
@@ -71,6 +71,9 @@ sealed partial class Launcher
             yield return Everywhere(q, n > 0);
             yield break;
         }
+        var extras = ExtensionsRow();
+        extras.Heading = "More, when you want it";
+        yield return extras;
         Item Know(string what, string glyph, string how, bool keys = false) => new() { Key = "tip:" + what, Title = what, Glyph = glyph, Right = how, Verb = "", Keys = keys };
         var first = Know("Everything open and pinned", Glyphs.Down, "Down");
         first.Heading = "Keys and mouse";

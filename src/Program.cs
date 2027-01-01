@@ -67,6 +67,9 @@ static class Program
         var w = new Launcher();
         OpenWindows.Watch();
         var key = new WinKey(() => app.Dispatcher.BeginInvoke(w.Toggle));
+        // Windows tends to drop what listens to the keyboard while it's asleep or locked.
+        Microsoft.Win32.SystemEvents.PowerModeChanged += (_, e) => { if (e.Mode == Microsoft.Win32.PowerModes.Resume) WinKey.Renew(); };
+        Microsoft.Win32.SystemEvents.SessionSwitch += (_, e) => { if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock or Microsoft.Win32.SessionSwitchReason.ConsoleConnect) WinKey.Renew(); };
         var start = new StartMenu(w);
         var button = new StartButton(() => app.Dispatcher.BeginInvoke(w.Toggle));
         var icon = new StartIcon(w);

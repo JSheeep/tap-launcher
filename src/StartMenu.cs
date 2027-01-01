@@ -115,6 +115,7 @@ sealed class StartMenu
             if (now - launcher.ClosedAt < 700) { Shut(() => { }); return; } // pressed while Winnow was open, so this was to close it
             var under = Under();
             if (!WinKey.InGames && !OnTaskbar() && under != Native.Desktop && Covers(under)) { Tell($"left alone, {Who(under)} fills the screen"); return; }
+            WinKey.Renew(); // it may not have heard the key
             Tell($"opened as {(who == "" ? "an unknown window" : who)}{(sure ? ", Windows said so" : "")}. Taking over from {Holder()}");
             Shut(() => Take(under, 6, true));
         }

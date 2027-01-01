@@ -43,6 +43,13 @@ sealed class WinKey
         new Thread(Loop) { IsBackground = true, Name = "win-key", Priority = ThreadPriority.Highest }.Start();
     }
 
+    const uint Again = 0x8001;
+    static volatile uint me; // the thread that listens
+    [DllImport("kernel32")] static extern uint GetCurrentThreadId();
+    [DllImport("user32")] static extern bool PostThreadMessageW(uint thread, uint m, IntPtr w, IntPtr l);
+    /// Right away, instead of within half a minute: after sleep, after unlocking, or when Start opened although it shouldn't have.
+    public static void Renew() { if (me != 0) PostThreadMessageW(me, Again, 0, 0); }
+
     void Loop()
     {
         Install();
@@ -52,8 +59,10 @@ sealed class WinKey
         spot = CreateWindowExW(0x80080, "Static", "Winnow key", 0x90000000, 0, 0, 1, 1, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
         if (spot == IntPtr.Zero || SetWinEventHook(3, 3, IntPtr.Zero, fronted, 0, 0, 0) == IntPtr.Zero) Log.Write("win key: can't watch the front window");
         Fronted(Native.GetForegroundWindow());
+        me = GetCurrentThreadId();
         while (Native.GetMessageW(out var m, IntPtr.Zero, 0, 0) > 0)
         {
+            if (m.message == Again) { (down, combo) = (false, false); Install(); }
             if (m.message == 0x113)
             {
                 if (down && Native.GetAsyncKeyState(LWin) >= 0 && Native.GetAsyncKeyState(RWin) >= 0) { down = false; Return(); } // its release was never heard

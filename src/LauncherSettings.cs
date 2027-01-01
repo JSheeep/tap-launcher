@@ -74,10 +74,6 @@ sealed partial class Launcher
             Add(Page(ClipSkips, Glyphs.Lock, cfg.ClipSkip.Count == 0 ? "Password managers" : string.Join(", ", cfg.ClipSkip.Values.Take(3))), "clipboard private exclude ignore apps password leave out");
             Add(KeyRow(4, Glyphs.Clip), "hotkey keys paste win v");
         }
-        Add(OverlayRow(), "fps counter frame rate monitor hud games");
-        Add(ExtensionsRow(), "extension integrations plugins connect rivatuner rtss spotify steam todoist");
-        Add(BrainRow(), "local model chat private offline llm download qwen phi");
-        Add(Page(Sources, Glyphs.Rows, cfg.Feeds.Count == 0 ? "None yet" : string.Join(", ", cfg.Feeds.Take(3).Select(f => f.Name))), "headlines rss feeds sites");
         Add(Page(CityPage, Weather.Glyph(2), cfg.City?.Name ?? "Not set"), "weather forecast use my location where am i place zip gps");
         if (cfg.City != null) Add(Choice("Weather units", Weather.Glyph(0), ["Fahrenheit", "Celsius"], (cfg.Celsius ?? System.Globalization.RegionInfo.CurrentRegion.IsMetric) ? 1 : 0, i => cfg.Celsius = i == 1), "temperature degrees units forecast");
         Add(Page(Snips, Glyphs.Caret, cfg.Snips.Count > 0 ? cfg.Snips.Count.ToString() : ""), "text shortcuts expander expansion abbreviation typing");
@@ -86,8 +82,6 @@ sealed partial class Launcher
         Add(Flip("Find tabs in Chrome and Edge", Glyphs.Web, cfg.FindTabs, v => (cfg.FindTabs, tabsAsked, tabs) = (v, false, [])), "browser brave vivaldi opera arc search open");
 
         Add(LanguagesPage(), "translate translation languages spanish french german italian portuguese english language download offline español");
-
-        Add(Flip("Keep a list of what isn't understood", Glyphs.File, cfg.KeepMisses, v => { cfg.KeepMisses = v; Say(v ? "Only on this PC. Type “not understood” to see it" : "Nothing new is added. The list stays until you clear it"); }), "misses missed unknown improve learn sentences private");
 
         page = CapturePage;
         Add(KeyRow(0, Glyphs.Camera), "capture hotkey keys snip print screen");
@@ -101,6 +95,7 @@ sealed partial class Launcher
         page = ""; // under More, and found by typing it
         Add(Choice("Updates", Glyphs.Down, ["Download by themselves", "Only when I check"], cfg.AskForUpdates ? 1 : 0, i => cfg.AskForUpdates = i == 1), "automatic update check download online internet github off");
         Add(Flip("Get test versions", Glyphs.Tool, cfg.TestVersions, SetTests), "beta preview early updates pre-release");
+        Add(Flip("Keep a list of what isn't understood", Glyphs.File, cfg.KeepMisses, v => { cfg.KeepMisses = v; Say(v ? "Only on this PC. Type “not understood” to see it" : "Nothing new is added. The list stays until you clear it"); }), "misses missed unknown improve learn sentences private");
         return res;
     }
 
@@ -117,8 +112,9 @@ sealed partial class Launcher
         foreach (var item in SettingsOn(Options)) yield return item;
         yield return Page(LookPage, Glyphs.Picture, "Colors, icons and what shows", true);
         yield return Page(WindowsPage, Glyphs.Windows, "Win key, alerts");
-        yield return Page(SearchPage, Glyphs.Search, "Web, AI, news, apps, copies");
+        yield return Page(SearchPage, Glyphs.Search, "Web, commands, what you copy");
         yield return Page(CapturePage, Glyphs.Camera, "Screenshots, recording, keys");
+        yield return ExtensionsRow();
         yield return UpdateItem();
         yield return NewsPage();
         yield return new() { Key = "more", Title = moreOpen ? "Less" : "More", Glyph = moreOpen ? "M6 15l6-6 6 6" : Glyphs.More, Verb = moreOpen ? "Close" : "Show", Run = () => { moreOpen = !moreOpen; moved = true; Render(false); return false; } };

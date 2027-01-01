@@ -9,7 +9,7 @@ namespace Winnow;
 /// The apps Winnow works with, and what it can do with each.
 sealed partial class Launcher
 {
-    const string ExtensionsPage = "App extensions";
+    const string ExtensionsPage = "Extras";
 
     List<Extension>? allExtensions;
     List<Extension> AllExtensions => allExtensions ??=
@@ -34,17 +34,40 @@ sealed partial class Launcher
         ? new(a.Name, i.tab, x.Id == "todoist" ? cfg.TodoistKey == "" ? "Paste your Todoist API key" : "Call the dentist tomorrow at 9" : i.prompt, a, x.Glyph, t => i.deeds(a, t)) : null;
 
     /// Sentences for one of the apps you have.
-    IEnumerable<Item> ToApps(string text) => AllExtensions.Where(x => x.Said != null && !cfg.ExtensionsOff.Contains(x.Id)).SelectMany(x => x.Said!(text));
+    IEnumerable<Item> ToApps(string text)
+    {
+        foreach (var x in AllExtensions.Where(x => x.Said != null))
+        {
+            var rows = x.Said!(text).ToList();
+            // You have the app, but Winnow leaves it alone until you say so. Once it's on, the same words do what they say.
+            if (rows.Count > 0 && cfg.ExtensionsOff.Contains(x.Id) && Has(x)) rows = [TurnOn(x)];
+            foreach (var i in rows) yield return i;
+        }
+    }
+
+    Item TurnOn(Extension x) => new() { Key = "on:" + x.Id, Title = $"Let Winnow work with {x.Name}", By = x.About, Glyph = x.Glyph, Verb = "Turn on", Run = () => { cfg.ExtensionsOff.Remove(x.Id); cfg.Save(); Render(true); Say($"{x.Name} is on. Press Enter to do it"); return false; } };
+
+    /// Whether you use one of the extras. The first three are off until you choose sites, get a model or switch it on.
+    bool Uses(string extra) => extra switch { "" => true, "news" => cfg.Feeds.Count > 0, "ai" => Brain.Ready(cfg.Model), "overlay" => cfg.Overlay, _ => On.Any(x => x.Id == extra) };
 
     IEnumerable<Item> ExtensionRows()
     {
         bool first = true;
+        var news = Page(Sources, Glyphs.Rows, cfg.Feeds.Count == 0 ? "Off" : string.Join(", ", cfg.Feeds.Take(3).Select(f => f.Name)));
+        (news.Title, news.By, news.Heading) = ("News", "Headlines from sites you choose", "Off until you want them");
+        var ai = BrainRow();
+        ai.By = "Answers, fixes and sums up, without going online";
+        var over = OverlayRow();
+        over.By = "Frame rate and temperatures, over your game";
+        foreach (var i in new[] { news, ai, over }) yield return i;
+        bool top = true;
         foreach (var x in AllExtensions.OrderBy(x => !Has(x)))
         {
             bool has = Has(x), on = has && !cfg.ExtensionsOff.Contains(x.Id);
             var it = new Item { Key = "ext:" + x.Id, Title = x.Name, By = x.About, Glyph = x.Glyph, IconPath = x.Id == "browsers" ? null : AppFor(x)?.Path ?? (x.Program?.Invoke() is { Length: > 0 } p ? p : null) };
             if (!has) { (it.Right, it.Verb) = ("Not installed", ""); if (first) { it.Heading = "When you have them"; first = false; } yield return it; continue; }
             (it.Switch, it.Verb) = (on, on ? "Turn off" : "Turn on");
+            if (top) { it.Heading = "Apps you have"; top = false; }
             it.Run = () =>
             {
                 if (on) cfg.ExtensionsOff.Add(x.Id); else cfg.ExtensionsOff.Remove(x.Id);
@@ -58,7 +81,7 @@ sealed partial class Launcher
         }
     }
 
-    Item ExtensionsRow() => Page(ExtensionsPage, Glyphs.Layers, string.Join(", ", On.Take(3).Select(x => x.Name)));
+    Item ExtensionsRow() => Page(ExtensionsPage, Glyphs.Layers, "News, AI, game overlay, apps");
 
     // ---------- RivaTuner ----------
     static string Exe(string path) => Path.GetFileName(path);

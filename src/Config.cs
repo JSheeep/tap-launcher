@@ -76,7 +76,7 @@ sealed class Config
     public int SelectKeys { get; set; }
     public bool KeysGiven { get; set; }              // the ones it comes with have been set, so an empty one is empty on purpose
     public bool RecordSound { get; set; } = true;
-    public bool ShowNew { get; set; } = true;        // the newest download, in the bar
+    public bool ShowNew { get; set; }                // the newest download, in the bar
     public string PictureFolder { get; set; } = "";  // where screenshots and recordings go, when it isn't the usual place
     public string VideoFolder { get; set; } = "";
     public bool FoxTabs { get; set; } = true;        // Firefox, Zen and the like: from a file they keep, so it costs them nothing
@@ -126,7 +126,7 @@ sealed class Config
     public Dictionary<string, Lesson> Taught { get; set; } = new(); // words it didn't know, and what they mean
     public string TranslateTo { get; set; } = "es";  // what English goes to when you don't say
     public Dictionary<string, int> Uses { get; set; } = new();
-    public List<string> ExtensionsOff { get; set; } = new(); // apps it could work with, but shouldn't
+    public List<string> ExtensionsOff { get; set; } = ["rtss", "obs"]; // apps it could work with, but shouldn't, or not until you say so
     public List<Feed> Feeds { get; set; } = new();   // where the headlines come from
     public bool Overlay { get; set; }                // the frame rate over games
     public int OverlayCorner { get; set; }           // top left, top right, bottom left, bottom right
