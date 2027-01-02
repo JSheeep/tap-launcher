@@ -8,6 +8,8 @@ Newest first. Winnow shows this too: type `what's new`.
 - Esc goes back one step at a time: it clears what you typed, leaves the page, closes the list, and closes Winnow once only the bar is left
 - Going back from a page brings back what you'd searched for
 - A page you opened with its own shortcut, like Clipboard history, still closes with one Esc
+- Fixed: the shortcut for Clipboard history started a screenshot instead
+- Fixed: results could stay empty on PCs with certain help documents in the Start menu
 
 ## 0.62.3 (Jan 1, 2027)
 

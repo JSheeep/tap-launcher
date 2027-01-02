@@ -11,7 +11,8 @@ namespace Winnow;
 sealed partial class Launcher
 {
     const string OfApp = "app:", OfFile = "file:", OfScene = "scene:", OfLink = "link:";
-    static bool IsThing(string id) => id.StartsWith(OfFile) || id.StartsWith(OfScene) || id.StartsWith(OfLink);
+    /// Windows has apps called "file:///C:/…" too, for documents in the Start menu. Those are ordinary apps.
+    internal static bool IsThing(string id) => id.StartsWith(OfFile) && !id.StartsWith("file:///") || id.StartsWith(OfScene) || id.StartsWith(OfLink);
 
     static string FileName(string path) => Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } n ? n : path;
 

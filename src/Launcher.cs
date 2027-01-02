@@ -335,7 +335,7 @@ sealed partial class Launcher : Window
             if (msg == 0x312)
             {
                 Native.Send(Native.Key(WinKey.Unassigned, false), Native.Key(WinKey.Unassigned, true)); // or letting go of Alt would open that app's menu
-                if ((int)w >= OwnKeys) { if ((int)w - OwnKeys < ownKeys.Count) PressOwn(ownKeys[(int)w - OwnKeys]); } else if ((int)w == 6) ExpandOverlay(); else if ((int)w == 4) UseSelected(); else Catch((Catch)((int)w - 1));
+                if ((int)w >= OwnKeys) { if ((int)w - OwnKeys < ownKeys.Count) PressOwn(ownKeys[(int)w - OwnKeys]); } else if ((int)w == 6) ExpandOverlay(); else if ((int)w == 5) OpenClips(); else if ((int)w == 4) UseSelected(); else Catch((Catch)((int)w - 1));
                 done = true;
             }
             if (msg == 0x31D && cfg.KeepClips && Environment.TickCount64 > ownClip) TakeClip(4); // something was copied
@@ -499,7 +499,7 @@ sealed partial class Launcher : Window
             Place();
             double scrolledTo = 0;
             cameIn = "";
-            if (back) { returning = true; scrolledTo = BackToIt(); returning = false; } else left = null; // before it shows, so that it's there at once
+            if (back) { returning = true; try { scrolledTo = BackToIt(); } catch (Exception ex) { Log.Write("coming back", ex); view = Home; box.Text = ""; } returning = false; } else left = null; // before it shows, so that it's there at once
             returning = true; Fit(); returning = false; Place(); // this monitor may be shorter than the last
             monitor = Display.Monitor(hwnd);
             Ticker.Hz = Display.Rate(monitor);
