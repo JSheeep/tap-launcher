@@ -433,7 +433,7 @@ sealed partial class Launcher
 
     // ---------- coming back to it ----------
     long actedAt; // going to another window because of what you chose isn't clicking away
-    (string view, string text, Guest? guest, string key, int row, bool expanded, bool list, long at)? left;
+    (string view, string text, Guest? guest, string key, int row, bool expanded, bool list, double tall, double scrolled, long at)? left;
 
     /// Pages where the box holds something you're writing, not a search. Esc leaves those the way it always did.
     bool Writing => view is Rename or SaveScene or AddWord or ShortName or AddLink or AddSnip or SnipWord or EditNote or NameClip or EditClip or SaysPage or MePage or AddFeed;
@@ -445,14 +445,15 @@ sealed partial class Launcher
         if (cfg.ComeBack <= 0 || binding != "" || card != null || view is Rename or SaveScene or AddWord or ShortName) return;
         if (!byHand && Environment.TickCount64 - actedAt <= 700) return;
         if (view == Home && box.Text == "" && !expanded) return;
-        left = (view, box.Text, guest, selected < rows.Count && moved ? rows[selected].Item.Key : "", selected, expanded, wasList, Environment.TickCount64);
+        left = (view, box.Text, guest, selected < rows.Count && moved ? rows[selected].Item.Key : "", selected, expanded, wasList, BarOnly ? 0 : listTall, scroll.VerticalOffset, Environment.TickCount64);
     }
 
-    void BackToIt()
+    /// The same page at the same height, and how far down it was.
+    double BackToIt()
     {
-        if (left is not { } l) return;
+        if (left is not { } l) return 0;
         left = null;
-        if (Environment.TickCount64 - l.at > cfg.ComeBack * 1000L) return;
+        if (Environment.TickCount64 - l.at > cfg.ComeBack * 1000L) return 0;
         guest = l.guest;
         if (l.view != Home)
         {
@@ -462,8 +463,12 @@ sealed partial class Launcher
         }
         (wasList, expanded) = (l.list, l.expanded);
         if (l.text != "") box.Text = l.text; else if (l.view == Home) Render(true);
+        settle.Stop(); // it had settled already
+        (held, kept) = (Sifting ? l.tall : 0, l.tall);
+        Fit();
         box.SelectAll(); // so typing something else starts over
         if (l.key != "") BackToRow(l.key, l.row, 6);
+        return l.scrolled;
     }
 
     /// Some rows take a moment to be there again, like files. Not once you've gone on yourself.

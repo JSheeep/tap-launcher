@@ -80,6 +80,9 @@ sealed partial class Launcher : Window
     readonly DispatcherTimer noteGone = new() { Interval = TimeSpan.FromSeconds(4) };
     readonly ScrollViewer scroll;
     double workDip = 900, roof = 700, rest; // the monitor's usable height, how tall the list may get on it, and how far down the launcher's top edge is
+    double listTall; // how tall the list is now
+    double kept;     // how tall it was when you closed it, until you go on from there
+    bool returning;  // setting all of that up again, which shouldn't be seen
     double held; // how tall the list is being kept while you type
     long typedAt;
     bool looking; // for files
@@ -171,6 +174,7 @@ sealed partial class Launcher : Window
             arrowed = false;
             settle.Stop();
             looking = false;
+            kept = 0;
             Render(true);
             typedAt = Environment.TickCount64;
             if (Sifting) settle.Start();
@@ -405,7 +409,7 @@ sealed partial class Launcher : Window
                 for (DependencyObject? e = deep; e != null && e != shell; e = VisualTreeHelper.GetParent(e)) (e as UIElement)?.InvalidateMeasure();
             inner.Measure(new Size(Width - 2, double.PositiveInfinity));
         }
-        listArea.MinHeight = view == Options || detailArea.Visibility == Visibility.Visible ? Math.Min(SettingsTall, roof) + 1 : 0; // the same for every group, so the page holds still
+        listArea.MinHeight = view == Options || detailArea.Visibility == Visibility.Visible ? Math.Min(SettingsTall, roof) + 1 : Math.Min(kept, scroll.MaxHeight + 1); // the same for every group, so the page holds still
         Measure();
         // Results come and go with every letter, so there's one size for them all until you pause. Then it closes up to what was found.
         double need = listArea.DesiredSize.Height;
@@ -416,6 +420,7 @@ sealed partial class Launcher : Window
             listArea.MinHeight = held;
             Measure();
         }
+        listTall = listArea.DesiredSize.Height;
         double tall = Math.Ceiling(inner.DesiredSize.Height + 2), room = Math.Max(200, Math.Floor(workDip - rest));
         if (Middle) // even numbers, so that both ends land on whole pixels
         {
@@ -427,7 +432,7 @@ sealed partial class Launcher : Window
         bool other = stage.Height != room || shell.VerticalAlignment != side;
         shell.VerticalAlignment = side;
         stage.Height = room;
-        if (!open || !IsVisible || !cfg.Animate || was == 0 || other)
+        if (!open || !IsVisible || returning || !cfg.Animate || was == 0 || other)
         {
             shell.BeginAnimation(HeightProperty, null);
             footSlide.BeginAnimation(TranslateTransform.YProperty, null);
@@ -492,7 +497,9 @@ sealed partial class Launcher : Window
             called = false;
             ShowGlow(); // the icons and lines go by the theme too, and it may have changed since
             Place();
-            Fit(); Place(); // this monitor may be shorter than the last
+            double scrolledTo = 0;
+            if (back) { returning = true; scrolledTo = BackToIt(); returning = false; } else left = null; // before it shows, so that it's there at once
+            returning = true; Fit(); returning = false; Place(); // this monitor may be shorter than the last
             monitor = Display.Monitor(hwnd);
             Ticker.Hz = Display.Rate(monitor);
             backdrop.Animate = cfg.Animate;
@@ -512,7 +519,7 @@ sealed partial class Launcher : Window
             KeepUpToDate();
             Hear();
             TourOpened();
-            if (back) BackToIt(); else left = null;
+            if (scrolledTo > 0) { UpdateLayout(); scroll.ScrollToVerticalOffset(scrolledTo); }
         }
         Activate();
         Native.Focus(hwnd);
@@ -726,6 +733,7 @@ sealed partial class Launcher : Window
         if (IsGroup(to)) (group, to) = (to, Options); // the groups are all on one page
         if (!goingBack && to != view) { if ((InSettings || view is Links or AllCommands or Headlines or Chat or AiPage or HowPage or ToldPage or ChatsPage) && to is not (Options or Home or Inside)) up[to] = view; else up.Remove(to); }
         view = to;
+        kept = 0;
         expanded = wasList; // back to where you came from, the bar or the list
         notice = "";
         if (box.Text != "") { box.Text = ""; view = to; }

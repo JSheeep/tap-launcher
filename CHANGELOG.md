@@ -3,6 +3,11 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.62.3 (Jan 1, 2027)
+
+- When Winnow opens where you were, it has the height it had, right away, instead of growing and closing up again
+- And the list is scrolled to where you left it
+
 ## 0.62.2 (Jan 1, 2027)
 
 - What you find is in groups: Results, Files, and then where else to search
