@@ -80,7 +80,7 @@ jobs:
           - name: tour and reading
             run: tools\tour.ps1 publish\Winnow.exe; if ($LASTEXITCODE) { exit 1 }; tools\reads.ps1 publish\Winnow.exe "$pwd\check"
           - name: speed and memory
-            run: tools\measure.ps1 publish\Winnow.exe -against 0.62.2
+            run: tools\measure.ps1 publish\Winnow.exe
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4

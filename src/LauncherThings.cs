@@ -12,7 +12,7 @@ sealed partial class Launcher
 {
     const string OfApp = "app:", OfFile = "file:", OfScene = "scene:", OfLink = "link:";
     /// Windows has apps whose names for itself begin the same way, like documents in the Start menu. Those are ordinary apps.
-    internal static bool IsThing(string id) => id.StartsWith(OfFile) && !id.StartsWith("file:///") || id.StartsWith(OfScene) || id.StartsWith(OfLink);
+    internal static bool IsThing(string id) => id.StartsWith(OfFile) && !id.StartsWith("file://") || id.StartsWith(OfScene) || id.StartsWith(OfLink);
 
     static string FileName(string path) => Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } n ? n : path;
 

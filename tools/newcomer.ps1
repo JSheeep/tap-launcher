@@ -43,7 +43,10 @@ Say "after quitting: $(Copies)"
 $p = Start-Process $dir\Winnow.exe -PassThru; $up = Get-Date
 # It has to run for a minute before the next part, so let Defender have a look meanwhile.
 $d = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+$awake = $false
 if (Test-Path $d) {
+  # On some of these PCs it isn't running yet.
+  for ($i = 0; $i -lt 8 -and !$awake; $i++) { $awake = (Get-MpComputerStatus -ErrorAction SilentlyContinue).AMServiceEnabled -eq $true; if (!$awake) { Start-Service WinDefend -ErrorAction SilentlyContinue; Start-Sleep 4 } }
   function Ask($f) { $o = & $d -Scan -ScanType 3 -File $f -DisableRemediation | Out-String; "$LASTEXITCODE (0 is clean) " + ($o -replace '\s+', ' ').Trim() }
   $old = "$env:TEMP\before.exe"; try { Invoke-WebRequest 'https://github.com/JSheeep/winnow/releases/download/v0.32.0/WinnowSetup.exe' -OutFile $old } catch {}
   $defender = "This installer: $(Ask "$pwd\WinnowSetup.exe")%0AWinnow.exe: $(Ask "$pwd\publish\Winnow.exe")%0A0.32.0: $(Ask $old)%0AService: $((Get-MpComputerStatus | Select-Object AMServiceEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Out-String).Trim() -replace '\s*\n\s*', ', ')%0ADetections: $((Get-MpThreat | ForEach-Object ThreatName) -join ', ')"
@@ -65,5 +68,6 @@ Say "after uninstalling: taskbar $([N]::Bar()), hiding $([N]::Hides()), folder l
 } catch { Say "stopped at line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)" }
 "::notice title=Defender::$defender"
 "::notice title=Newcomer::" + ($said -join '%0A')
-if (!(Expect (@($said) + $defender) 'installed: True', 'first start shows: Winnow welcome', 'after quitting: visible', 'a while after: taskbar HIDDEN, 1 with 1 helper', 'killed again right away: taskbar visible', 'after an update: 1 with 1 helper', 'after uninstalling: taskbar visible, hiding False, folder left False, starts with Windows False, settings left True, running 0', 'This installer: 0 ')) { exit 1 }
+if (!(Expect $said 'installed: True', 'first start shows: Winnow welcome', 'after quitting: visible', 'a while after: taskbar HIDDEN, 1 with 1 helper', 'killed again right away: taskbar visible', 'after an update: 1 with 1 helper', 'after uninstalling: taskbar visible, hiding False, folder left False, starts with Windows False, settings left True, running 0')) { exit 1 }
+if (!$awake) { '::warning title=Defender::It was not running on this PC, so nothing was scanned' } elseif (!(Expect $defender 'This installer: 0 ')) { exit 1 }
 exit 0
