@@ -71,14 +71,13 @@ sealed partial class Launcher
     {
         var on = ChosenFallbacks();
         bool first = true;
-        yield return Choice("Web search", Glyphs.Web, Engines.Select(e => e.name).ToArray(), Array.FindIndex(Engines, e => e.url == cfg.WebSearch), i => cfg.WebSearch = Engines[i].url);
         foreach (var (id, name) in on.Concat(AllFallbacks().Where(a => on.All(o => o.id != a.id))))
         {
             bool used = on.Any(o => o.id == id);
-            yield return new()
+            var it = new Item
             {
-                Key = "use:" + id, Title = name, Switch = used, Sorted = used, Gap = !used && first, Heading = id == on.FirstOrDefault().id ? "Offer these, in this order" : null, Verb = used ? "Turn off" : "Turn on",
-                Glyph = id == "web" || id.StartsWith("s:") ? Glyphs.Web : id == "todoist" ? Glyphs.Check : id == "local" ? Glyphs.Spark : Glyphs.Chat, By = id == "web" ? "Web search" : "", 
+                Key = "use:" + id, Title = id == "web" ? "Web search" : name, Switch = used, Sorted = used, Heading = id == on.FirstOrDefault().id ? "Offer these, in this order" : !used && first ? "More you can offer" : null, Verb = used ? "Turn off" : "Turn on",
+                Glyph = id == "web" || id.StartsWith("s:") ? Glyphs.Web : id == "todoist" ? Glyphs.Check : id == "local" ? Glyphs.Spark : Glyphs.Chat, 
                 Run = () =>
                 {
                     if (used && on.Count == 1) { Say("Keep at least one"); return false; }
@@ -89,6 +88,17 @@ sealed partial class Launcher
                     return false;
                 }
             };
+            if (askers.Any(a => a.id == id))
+            {
+                it.IconPath = apps.FirstOrDefault(x => x.Name == name)?.Path;
+                if (it.IconPath == null) it.Picture = () => Tile(name[..1]);
+            }
+            if (id == "web")
+            {
+                var which = Choice("", Glyphs.Web, Engines.Select(e => e.name).ToArray(), Array.FindIndex(Engines, e => e.url == cfg.WebSearch), i => cfg.WebSearch = Engines[i].url);
+                (it.Options, it.At, it.Take, it.Right) = (which.Options, which.At, which.Take, which.Right);
+            }
+            yield return it;
             if (!used) first = false;
         }
         yield return new() { Key = "use:add", Title = "Add site", Right = "A link with %s for your words", Glyph = Glyphs.Plus, Gap = true, Verb = "Add", Run = () => { newLink = oldWord = named = ""; Go(AddLink); return false; } };

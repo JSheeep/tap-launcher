@@ -113,12 +113,6 @@ sealed partial class Launcher
         yield return add;
         bool first = true;
         foreach (var s in cfg.Shortcuts.Where(s => s.Given)) { var i = ShortcutItem(s); if (first) i.Heading = "Site searches"; first = false; yield return i; }
-        static string Many(int n) => n > 0 ? n.ToString() : "";
-        var others = Page(Snips, Glyphs.Caret, Many(cfg.Snips.Count));
-        others.Heading = "Also yours";
-        yield return others;
-        if (Uses("scenes")) yield return Page(Scenes, Glyphs.Layers, Many(cfg.Scenes.Count));
-        yield return Page(RulesPage, Glyphs.Spark, Many(cfg.Rules.Count));
     }
 
     Item ShortcutItem(Shortcut s)
@@ -143,7 +137,7 @@ sealed partial class Launcher
         return new()
         {
             Key = "link:" + s.Word, Learn = "link:" + s.Word, Title = s.Name, By = s.Given || !s.Word.Equals(s.Name, StringComparison.OrdinalIgnoreCase) ? s.Word : kind == "file" && file == null ? "Can't find " + Path.GetFileName(s.Link.Trim('"')) : kind == "say" && s.PickTitle != "" ? Short(s.PickTitle) : Short(Own.About(s.Link)),
-            Right = binding == "own:" + s.Word ? "Press the keys" : s.Keys != 0 ? KeyName(s.Keys) : search && view != Links ? "Site search" : "", Keys = s.Keys != 0 && binding == "", Glyph = kind is "say" or "ai" ? Glyphs.Spark : kind == "web" ? Glyphs.Web : Glyphs.Code, IconPath = file is { } at && !Own.Script(at.path) ? at.path : s.Pick != "" ? apps.FirstOrDefault(a => a.Id == s.Pick)?.Path : null, LinkOf = s,
+            Right = binding == "own:" + s.Word ? "Press the keys" : s.Keys != 0 ? KeyName(s.Keys) : search && view != Links ? "Site search" : "", Keys = s.Keys != 0 && binding == "", Glyph = kind == "ai" ? Glyphs.Spark : kind == "say" ? Glyphs.Bulb : kind == "web" ? Glyphs.Web : Glyphs.Code, IconPath = file is { } at && !Own.Script(at.path) ? at.path : s.Pick != "" ? apps.FirstOrDefault(a => a.Id == s.Pick)?.Path : null, LinkOf = s,
             Verb = search ? "Search" : asks ? "Next" : kind == "web" || file is { } d && Directory.Exists(d.path) ? "Open" : "Run", More = [.. more],
             Run = () => { if (GuestOf(s) is not { } g) return RunOwn(s, ""); EnterGuest(g); return false; }
         };
@@ -152,7 +146,7 @@ sealed partial class Launcher
     /// With what was typed after its name.
     Item LinkItem(Shortcut s, string t) => Own.Kind(s.Link) == "web"
         ? Deed($"Search {s.Name} for “{Short(t)}”", Glyphs.Web, () => Shell.Open(s.Link.Replace("%s", Esc(t))), verb: "Search")
-        : Deed($"{s.Name} “{Short(t)}”", Own.Kind(s.Link) is "say" or "ai" ? Glyphs.Spark : Glyphs.Code, () => RunOwn(s, t), verb: "Run");
+        : Deed($"{s.Name} “{Short(t)}”", Own.Kind(s.Link) is "ai" ? Glyphs.Spark : Own.Kind(s.Link) == "say" ? Glyphs.Bulb : Glyphs.Code, () => RunOwn(s, t), verb: "Run");
 
     bool RunOwn(Shortcut s, string typed)
     {
@@ -256,7 +250,7 @@ sealed partial class Launcher
             if (!any && Means(t.Replace("%s", "10")) is { } does)
             {
                 any = true;
-                yield return Use(t.Contains("%s") ? $"Do “{Short(t)}”" : does.Title, Own.Say + t, does.Glyph ?? Glyphs.Spark);
+                yield return Use(t.Contains("%s") ? $"Do “{Short(t)}”" : does.Title, Own.Say + t, does.Glyph ?? Glyphs.Bulb);
             }
             // Or anything that can be found: an app, a setting, a scene, a page.
             if (!any && t.Length > 1 && !t.Contains("%s"))
@@ -273,7 +267,7 @@ sealed partial class Launcher
                 any = true;
                 yield return Use("Have the AI do it", Own.Ai + t, Glyphs.Spark, t.Contains("%s") || t.Contains("%1") ? "With what you type" : "");
             }
-            if (!any) yield return new() { Key = "next:not", Title = t.Length > 2 && t[1] == ':' ? "There's nothing at that place" : "Winnow doesn't know what that is yet", Glyph = Glyphs.Info, Verb = "" };
+            if (!any) yield return new() { Key = "next:not", Title = t.Length > 2 && t[1] == ':' ? "There's nothing at that place" : "Winnow doesn't know what that is yet", Says = true };
             yield break;
         }
         string had = "";
@@ -285,7 +279,7 @@ sealed partial class Launcher
         Item Like(string what, string example, string glyph) => new() { Key = "like:" + what, Title = what, Right = example, Glyph = glyph, Verb = "", Heading = glyph == Glyphs.Web ? "Or type" : null };
         yield return Like("A link", "meet.google.com/abc-defg-hij", Glyphs.Web);
         yield return Like("A search, with %s for your words", "github.com/search?q=%s", Glyphs.Search);
-        yield return Like("Anything Winnow does", "volume 20 and open spotify", Glyphs.Spark);
+        yield return Like("Anything Winnow does", "volume 20 and open spotify", Glyphs.Bulb);
         if (Brain.Ready(cfg.Model)) yield return Like("A job for the AI", "turn {selection} into three short points", Glyphs.Spark);
         yield return Like("A program with options", "ipconfig /flushdns", Glyphs.Code);
     }
@@ -304,11 +298,12 @@ sealed partial class Launcher
     IEnumerable<Item> DraftName()
     {
         string t = Regex.Replace(box.Text.Trim(), @"\s+", " "), word = t.ToLowerInvariant();
+        if (t == "") yield break;
         bool taken = word != oldWord && cfg.Shortcuts.Any(s => s.Word == word);
         yield return new()
         {
-            Key = "save", Title = t == "" ? "Type what you want to call it, like standup" : t.Length > 40 ? "That's a bit long" : $"{(taken ? "Replace" : "Save as")} “{t}”", Right = Short(Own.About(newLink)), Glyph = Glyphs.Check, Verb = "Save",
-            Run = t == "" || t.Length > 40 ? null : () => { KeepOwn(t); return false; }
+            Key = "save", Title = t.Length > 40 ? "That's a bit long" : $"{(taken ? "Replace" : "Save as")} “{t}”", Right = Short(Own.About(newLink)), Glyph = Glyphs.Check, Verb = "Save",
+            Run = t.Length > 40 ? null : () => { KeepOwn(t); return false; }
         };
     }
 

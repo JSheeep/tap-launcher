@@ -43,6 +43,9 @@ sealed class Shelf : Window
         public bool Shown => all.Contains(this);
     }
 
+    /// Where its card starts, in Windows' pixels, or nothing when there's none.
+    public static Point? Above => now is { } s && all.Count > 0 && PresentationSource.FromVisual(s.card) != null ? s.card.PointToScreen(new Point(s.card.ActualWidth / 2, 0)) : null;
+
     public static bool Any(Kind k) => all.Any(l => l.Of == k);
 
     public static void Put(Line l)

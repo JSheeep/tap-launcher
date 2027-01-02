@@ -50,17 +50,17 @@ sealed partial class Launcher
         if (said.words == r.Words && said.code == r.Code)
         {
             string answer = said.answer, ready = answer.Replace("\n", Environment.NewLine);
-            if (answer == "") { yield return new() { Key = "translate", Title = "Couldn't translate that", Glyph = Glyphs.Swap, Verb = "" }; yield return WithGoogle(r); yield break; }
+            if (answer == "") { yield return new() { Key = "translate", Title = "Couldn't translate that", Glyph = Glyphs.Trans, Verb = "" }; yield return WithGoogle(r); yield break; }
             yield return new()
             {
-                Key = "translate", Title = answer, Wraps = r.Words.Length > 34 || answer.Length > 34 || answer.Contains('\n'), Sides = r.Words.Length > 34 || answer.Length > 34 || answer.Contains('\n') ? null : (r.Words, answer), Right = r.To, Glyph = Glyphs.Swap, Verb = "Paste", Run = () => { Paste(ready); return false; },
+                Key = "translate", Title = answer, Wraps = r.Words.Length > 34 || answer.Length > 34 || answer.Contains('\n'), Sides = r.Words.Length > 34 || answer.Length > 34 || answer.Contains('\n') ? null : (r.Words, answer), Right = r.To, Glyph = Glyphs.Trans, Verb = "Paste", Run = () => { Paste(ready); return false; },
                 More = [("Copy", () => { if (Copy(ready)) Say("Copied"); }), ("Compare with Google", () => { if (Shell.Open(Online(r))) Dismiss(false); })]
             };
             yield break;
         }
         Ask(r);
         // What was there stays until the new one is ready, so it doesn't flicker while typing.
-        yield return new() { Key = "translate", Title = said.code == r.Code && said.answer != "" && r.Words.StartsWith(said.words) ? said.answer : "Translating", Wraps = true, Right = r.To, Glyph = Glyphs.Swap, Verb = "" };
+        yield return new() { Key = "translate", Title = said.code == r.Code && said.answer != "" && r.Words.StartsWith(said.words) ? said.answer : "Translating", Wraps = true, Right = r.To, Glyph = Glyphs.Trans, Verb = "" };
     }
 
     /// Selected text in another language is nearly always there to be understood. For English it's one of the choices.
@@ -70,21 +70,21 @@ sealed partial class Launcher
         bool foreign = r.Code == "en", now = foreign && r.Missing is { Count: 0 } || askedFor == text;
         if ((foreign || now) != first || !Regex.IsMatch(text, @"\p{L}{2}")) yield break;
         if (now) foreach (var i in Translated(r)) yield return i;
-        else yield return new() { Key = "translate", Title = $"Translate to {r.To}", Glyph = Glyphs.Swap, Verb = "Translate", Run = () => { askedFor = text; Render(true); return false; } };
+        else yield return new() { Key = "translate", Title = $"Translate to {r.To}", Glyph = Glyphs.Trans, Verb = "Translate", Run = () => { askedFor = text; Render(true); return false; } };
     }
 
     // ---------- the languages ----------
     Item LanguagesPage()
     {
         var have = Translation.Packs.Where(p => Translation.Have.Contains(p.code)).Select(p => p.name).ToList();
-        return Page(Languages, Glyphs.Swap, have.Count == 0 ? "On this PC, once downloaded" : have.Count < 4 ? string.Join(", ", have) : have.Count + " languages");
+        return Page(Languages, Glyphs.Trans, have.Count == 0 ? "On this PC, once downloaded" : have.Count < 4 ? string.Join(", ", have) : have.Count + " languages");
     }
 
     /// One language: to download, on its way, or here and to remove.
     Item LanguageRow(string code, string? title = null)
     {
         var (_, name, mb) = Translation.Packs.First(p => p.code == code);
-        var it = new Item { Key = "lang:" + code, Title = title ?? name, By = title != null ? "Nothing you translate is sent anywhere" : "", Glyph = Glyphs.Swap, Right = $"{mb} MB", Verb = "Download", Run = () => { GetLanguages([code]); return false; } };
+        var it = new Item { Key = "lang:" + code, Title = title ?? name, By = title != null ? "Nothing you translate is sent anywhere" : "", Glyph = Glyphs.Trans, Picture = () => Tile(code[..Math.Min(2, code.Length)].ToUpperInvariant()), Right = $"{mb} MB", Verb = "Download", Run = () => { GetLanguages([code]); return false; } };
         if (Translation.Now == code) (it.Right, it.ReadRight, it.Verb, it.Run) = (Translation.Percent + "%", () => Translation.Now == code ? Translation.Percent + "%" : "", "", null);
         else if (Translation.Waits(code)) (it.Right, it.Verb, it.Run) = ("Next", "", null);
         else if (Translation.Have.Contains(code)) (it.Right, it.Verb, it.Confirm, it.Run) = ("Downloaded", "Remove", "Press again to remove " + name, () =>
@@ -129,6 +129,6 @@ sealed partial class Launcher
     Item UsualLanguage()
     {
         var here = Translation.Packs.Where(p => Translation.Have.Contains(p.code)).ToList();
-        return Choice("Translate English to", Glyphs.Swap, here.Select(p => p.name).ToArray(), here.FindIndex(p => p.code == cfg.TranslateTo), i => Translation.Usual = cfg.TranslateTo = here[i].code);
+        return Choice("Translate English to", Glyphs.Trans, here.Select(p => p.name).ToArray(), here.FindIndex(p => p.code == cfg.TranslateTo), i => Translation.Usual = cfg.TranslateTo = here[i].code);
     }
 }

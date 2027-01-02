@@ -13,7 +13,7 @@ sealed partial class Launcher
     bool older;      // the versions from before the last few
     bool justUpdated; // said in the bar, until it's closed once
 
-    Item NewsPage() => Page(WhatsNew, Glyphs.Spark, "In every version");
+    Item NewsPage() => Page(WhatsNew, Glyphs.Gift, "In every version");
 
     IEnumerable<Item> News()
     {
@@ -34,7 +34,7 @@ sealed partial class Launcher
 
     IEnumerable<Item> Rows(string heading, string version, List<(string text, string? tryIt)> lines, bool here) => lines.Select((l, n) => new Item
     {
-        Key = $"news:{version}:{n}", Title = l.text, Heading = n == 0 ? heading : null, Picture = Dot, Right = here ? l.tryIt ?? "" : "", Verb = here && l.tryIt != null ? "Try it" : "",
+        Key = $"news:{version}:{n}", Title = l.text, Wraps = true, Rich = l.text.Contains("**"), Heading = n == 0 ? heading : null, Picture = Dot, Right = here ? l.tryIt ?? "" : "", Verb = here && l.tryIt != null ? "Try it" : "",
         Run = !here || l.tryIt == null ? null : () => { view = Home; box.Text = l.tryIt; box.CaretIndex = box.Text.Length; return false; }
     });
 

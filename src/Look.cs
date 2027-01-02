@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 
@@ -5,10 +6,10 @@ namespace Winnow;
 
 static class Look
 {
-    static readonly string[] Names = ["Bg", "Line", "Text", "Mut", "Sel", "Track", "Edge", "Pick", "Low", "Bad"];
+    static readonly string[] Names = ["Bg", "Line", "Text", "Mut", "Sel", "Track", "Edge", "Pick", "Low", "Bad", "Tile"];
     // Quiet text and the selected row are see-through, so they also work on top of a cover's colors.
-    static readonly string[] Light = ["#FCFCFC", "#EBEBEC", "#1B1B1C", "#AA1B1B1C", "#0C000004", "#CFCFD2", "#C2C2C7", "#16000004", "#A34F0C", "#B3362B"];
-    static readonly string[] Dark = ["#1B1B1C", "#2C2C2E", "#EDEDEE", "#9CEDEDF2", "#11FFFFFF", "#48484B", "#48484D", "#1BF8F8FF", "#F0A35C", "#F08A80"];
+    static readonly string[] Light = ["#FCFCFC", "#EBEBEC", "#1B1B1C", "#AA1B1B1C", "#0C000004", "#CFCFD2", "#C2C2C7", "#16000004", "#A34F0C", "#B3362B", "#EBEBEC"];
+    static readonly string[] Dark = ["#1B1B1C", "#2C2C2E", "#EDEDEE", "#9CEDEDF2", "#11FFFFFF", "#48484B", "#48484D", "#1BF8F8FF", "#F0A35C", "#F08A80", "#2C2C2E"];
 
     /// Corners: what stands by itself, and what's in it.
     public const double Outside = 14, Within = 8;
@@ -20,6 +21,7 @@ static class Look
     /// Quiet text is a bit less quiet on top of a cover's colors, or it can't be read there.
     public static void Quiet(ResourceDictionary r, bool dark, bool color)
     {
+        if (SystemParameters.HighContrast) return;
         var c = (Color)ColorConverter.ConvertFromString((dark ? Dark : Light)[3]);
         if (color) c.A = (byte)(dark ? 0xAA : 0xCC);
         if ((r["Mut"] as SolidColorBrush)?.Color == c) return;
@@ -28,9 +30,37 @@ static class Look
         r["Mut"] = b;
     }
 
+    /// With a contrast theme in Windows, every color comes from that.
+    static string[] Contrast()
+    {
+        Color bg = SystemColors.WindowColor, text = SystemColors.WindowTextColor, pick = SystemColors.HighlightColor;
+        static byte Mid(byte a, byte b) => (byte)(a + (b - a) / 4);
+        var soft = Color.FromRgb(Mid(bg.R, pick.R), Mid(bg.G, pick.G), Mid(bg.B, pick.B)); // text stays plain to read on it
+        string b = bg.ToString(), t = text.ToString(), s = soft.ToString();
+        return [b, t, t, t, s, SystemColors.GrayTextColor.ToString(), t, s, t, t, s];
+    }
+
+    /// The selected row has the theme's own colors for that, text included.
+    public static void Picked(FrameworkElement row, bool on)
+    {
+        bool has = row.Resources.Contains("Text");
+        if (on && SystemParameters.HighContrast && !has)
+        {
+            foreach (string n in new[] { "Text", "Mut", "Mark", "Low", "Bad", "Edge" }) row.Resources[n] = SystemColors.HighlightTextBrush;
+            row.Resources["Bg"] = row.Resources["Tile"] = row.Resources["Pick"] = SystemColors.HighlightBrush;
+        }
+        else if (has && !(on && SystemParameters.HighContrast)) row.Resources.Clear();
+    }
+
+    /// A menu takes its colors from what it belongs to, and a selected row has its own.
+    public static void Plain(ResourceDictionary r)
+    {
+        if (SystemParameters.HighContrast) foreach (string n in Names.Append("Float")) r[n] = Application.Current.Resources[n];
+    }
+
     public static void Apply(ResourceDictionary r, bool dark)
     {
-        var p = dark ? Dark : Light;
+        var p = SystemParameters.HighContrast ? Contrast() : dark ? Dark : Light;
         for (int i = 0; i < Names.Length; i++)
         {
             var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(p[i]));

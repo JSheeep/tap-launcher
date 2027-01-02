@@ -127,7 +127,7 @@ sealed partial class Launcher
     IEnumerable<Item> NoteDraft()
     {
         string t = box.Text.Trim();
-        yield return new() { Key = "note:save", Title = t == "" ? "Type what it should say" : $"Save “{Clips.Line(t.Split('\n')[0])}”", Glyph = Glyphs.Check, Verb = t == "" ? "" : "Save", Run = t == "" ? null : () => { if (noted is { } n && !Notes.Change(n, n with { Text = t })) { Say("Couldn't save it"); return false; } Go(NotesPage); return false; } };
+        if (t != "") yield return new() { Key = "note:save", Title = $"Save “{Clips.Line(t.Split('\n')[0])}”", Glyph = Glyphs.Check, Verb = "Save", Run = () => { if (noted is { } n && !Notes.Change(n, n with { Text = t })) { Say("Couldn't save it"); return false; } Go(NotesPage); return false; } };
     }
 
     /// Shift+Enter starts a new line, where a note is being written. From the search it goes on to the notes.
@@ -220,8 +220,13 @@ sealed partial class Launcher
         if (W(RecordsPage, "videos clips screen recorded gallery") is > 0 and var rc) yield return (rc + 90, Page(RecordsPage, Glyphs.Film, ""));
         if (W("Screenshots", "pictures screen find words text in them gallery") is > 0 and var sh) yield return (sh + 90, Page(ShotsPage, Glyphs.Picture, ""));
         if (W("Deleted notes", "restore trash back") is > 0 and var g && Notes.Gone().Count > 0) yield return (g, Page(GoneNotes, Glyphs.Trash, ""));
+        // Without it, a page of the AI is still found by its own name, and says what it needs.
+        if (!Uses("ai"))
+            foreach (var (name, glyph) in new[] { (AiPage, Glyphs.Spark), (HowPage, Glyphs.Gear), (ChatsPage, Glyphs.Chat), (MePage, Glyphs.Person) })
+                if (q.Length > 4 && name.StartsWith(q, StringComparison.OrdinalIgnoreCase)) yield return (Search.Score(name, q) + 300, new() { Key = "needs:" + name, Title = name, By = "Needs the AI on this PC", Glyph = glyph, Kind = "Command", Verb = "Set it up", Run = () => { Go(BrainPage); up[BrainPage] = Home; return false; } });
+        if (Uses("ai") && Search.Score(MePage, q) >= 900) yield return (Search.Score(MePage, q) + 260, new() { Key = MePage, Title = MePage, Glyph = Glyphs.Person, Kind = "Command", Verb = "Write it", Run = () => { Go(MePage); box.Text = cfg.AiAbout.ReplaceLineEndings(); box.CaretIndex = box.Text.Length; return false; } });
         if (Uses("ai") && W(HowPage, "length format personalize about me instructions prompt system style") is > 0 and var ha) yield return (ha + 60, Page(HowPage, Glyphs.Gear, ""));
-        if (Uses("ai") && W(ChatsPage, "history kept past ai conversations earlier") is > 0 and var hc) yield return (hc + 55, Page(ChatsPage, Glyphs.Clock, ""));
+        if (Uses("ai") && W(ChatsPage, "history kept past ai conversations earlier") is > 0 and var hc) yield return (hc + 55, Page(ChatsPage, Glyphs.Chat, ""));
         if (Uses("ai") && W(AiPage, "text writing jobs prompts more ai") is > 0 and var ap) yield return (ap + 70, Page(AiPage, Glyphs.Spark, ""));
         if (W("Clean up", "recycle bin trash empty temporary disk space free storage delete") is > 0 and var c) yield return (c + 100, Page(CleanUp, Glyphs.Trash, ""));
         if (q.Length > 2)

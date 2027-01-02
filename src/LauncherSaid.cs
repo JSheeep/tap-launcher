@@ -196,7 +196,7 @@ sealed partial class Launcher
             else if (!remind && r.Back && Act(r.Does)?.Back == null) continue;
             return new()
             {
-                Key = "rule", Title = $"{Sayings.Says(r)}: {Small(First(r.Does))}", Right = r.Back ? "Then back" : r.Once ? "Once" : "Every time", Glyph = Glyphs.Spark, IconPath = icon, Verb = "Set",
+                Key = "rule", Title = $"{Sayings.Says(r)}: {Small(First(r.Does))}", Right = r.Back ? "Then back" : r.Once ? "Once" : "Every time", Glyph = Glyphs.Bolt, IconPath = icon, Verb = "Set",
                 Run = () => { cfg.Rules.RemoveAll(o => o.Id == r.Id && o.On == r.On && o.Does.Equals(r.Does, StringComparison.OrdinalIgnoreCase)); cfg.Rules.Add(r); cfg.Save(); Mind(); return true; }
             };
         }
@@ -263,7 +263,7 @@ sealed partial class Launcher
         foreach (var r in cfg.Rules.ToList())
             yield return new()
             {
-                Key = "rule:" + r.On + r.Id + r.Does, Title = $"{Sayings.Says(r)}: {Small(First(r.Does))}", Right = r.Back ? "Then back" : r.Once ? "Once" : "Every time", Glyph = Glyphs.Spark, IconPath = apps.FirstOrDefault(a => a.Id == r.Id)?.Path, Verb = "Delete", Confirm = "Press again to delete it",
+                Key = "rule:" + r.On + r.Id + r.Does, Title = $"{Sayings.Says(r)}: {Small(First(r.Does))}", Right = r.Back ? "Then back" : r.Once ? "Once" : "Every time", Glyph = Glyphs.Bolt, IconPath = apps.FirstOrDefault(a => a.Id == r.Id)?.Path, Verb = "Delete", Confirm = "Press again to delete it",
                 Run = () => { cfg.Rules.Remove(r); backs.Remove(r); cfg.Save(); Mind(); Render(false); return false; }
             };
         bool first = true;

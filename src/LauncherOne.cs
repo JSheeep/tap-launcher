@@ -60,13 +60,26 @@ sealed partial class Launcher
         string typed = "";
         var says = new TextBlock { Text = "Type to find", FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center };
         says.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
-        m.Items.Insert(0, new MenuItem { Header = says, Focusable = false, IsHitTestVisible = false });
+        // A short menu is read at a glance, so there the line only comes once you type.
+        bool few = all.Count < 6;
+        var line = new MenuItem { Header = says, Focusable = false, IsHitTestVisible = false, Visibility = few ? Visibility.Collapsed : Visibility.Visible };
+        m.Items.Insert(0, line);
+        var none = new MenuItem { Focusable = false, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+        m.Items.Insert(1, none);
         void Show()
         {
             says.Text = typed == "" ? "Type to find" : typed;
+            line.Visibility = few && typed == "" ? Visibility.Collapsed : Visibility.Visible;
             says.SetResourceReference(TextBlock.ForegroundProperty, typed == "" ? "Mut" : "Text");
             for (int i = 0; i < all.Count; i++) all[i].Visibility = typed.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(p => names[i].Contains(p, StringComparison.CurrentCultureIgnoreCase)) ? Visibility.Visible : Visibility.Collapsed;
-            all.FirstOrDefault(i => i.Visibility == Visibility.Visible)?.Focus();
+            bool any = all.Any(i => i.Visibility == Visibility.Visible);
+            none.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+            if (any) { all.First(i => i.Visibility == Visibility.Visible).Focus(); return; }
+            var t = new TextBlock { Text = $"Nothing here called “{typed.Trim()}”", FontSize = 12.5, MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis };
+            t.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
+            none.Header = t;
+            m.Focusable = true;
+            m.Focus(); // so Enter doesn't run one that isn't there
         }
         m.PreviewTextInput += (_, e) => { if (e.Text.Length == 0 || char.IsControl(e.Text[0])) return; typed += e.Text; e.Handled = true; Show(); };
         m.PreviewKeyDown += (_, e) =>

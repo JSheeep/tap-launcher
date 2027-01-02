@@ -77,7 +77,7 @@ sealed partial class Launcher
         StopKeys();
         moved = true;
         Render(false);
-        Say($"Press the keys for {name}. Backspace for none, Esc to leave it");
+        Say(""); Announce($"Press the keys for {name}. Backspace for none, Escape to cancel");
     }
 
     void NameTo(string way, string name)
@@ -121,7 +121,7 @@ sealed partial class Launcher
     // ---------- where else apps are ----------
     Item AppFolders() => new()
     {
-        Key = "appfolders", Title = "Look for apps in", Glyph = Glyphs.Folder, Right = cfg.AppFolders.Count == 0 ? "Only the Start menu" : string.Join(", ", cfg.AppFolders), Verb = "Add a folder",
+        Key = "appfolders", Title = "Look for apps in", Opens = true, Glyph = Glyphs.Folder, Right = cfg.AppFolders.Count == 0 ? "Only the Start menu" : string.Join(", ", cfg.AppFolders), Verb = "Add a folder",
         More = [.. cfg.AppFolders.Select(f => ("Stop looking in " + f, (Action)(() => { cfg.AppFolders.Remove(f); cfg.Save(); LoadApps(); Render(false); })))],
         Run = () =>
         {

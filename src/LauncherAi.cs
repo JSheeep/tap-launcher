@@ -66,7 +66,7 @@ sealed partial class Launcher
         string text = j.NoText ? "" : TextAtHand();
         if (j.From != "" && !(j.From == "screen" && takenWhole != "")) return ReadRows(j, words);
         if (!j.NoText && text == "") return [new() { Key = "ai:none", Title = "Select or copy some text first", Glyph = j.Glyph, Verb = "" }];
-        if (j.Ask != "" && words == "") return [new() { Key = "ai:for", Title = text == "" ? j.About : Short(Regex.Replace(text, @"\s+", " ")), Glyph = text == "" ? Glyphs.Info : Glyphs.Clip, Right = text == "" ? "" : takenWhole != "" ? "What you selected" : "What you copied", Verb = "" }];
+        if (j.Ask != "" && words == "") return [new() { Key = "ai:for", Title = text == "" ? j.About : (takenWhole != "" ? "What you selected: " : "What you copied: ") + Short(Regex.Replace(text, @"\s+", " ")), Says = true, Glyph = j.Does == "command" ? Glyphs.Shield : null }];
         return [JobItem(j, text, words)];
     }
 
@@ -105,7 +105,7 @@ sealed partial class Launcher
         yield return Choice("Format", Glyphs.Letter, ["Plain", "With lists", "Full formatting"], Math.Clamp(cfg.AiFormat, 0, 2), i => cfg.AiFormat = i);
         yield return new() { Key = MePage, Title = "About you, and how to answer", Glyph = Glyphs.Pencil, Right = cfg.AiAbout == "" ? "Nothing yet" : Short(cfg.AiAbout.Replace("\n", " ")), Opens = true, Verb = "Write it", Run = () => { Go(MePage); box.Text = cfg.AiAbout.ReplaceLineEndings(); box.CaretIndex = box.Text.Length; return false; } };
         yield return KeepChoice();
-        yield return new() { Key = "how:for", Title = "This is for questions. Jobs on your text, like Fix the writing, leave it out, so your text stays yours. Each of those can be changed with Ctrl+K.", Glyph = Glyphs.Info, Wraps = true, Verb = "", Gap = true };
+        yield return new() { Key = "how:for", Title = "This is for questions. Jobs on your text, like Fix the writing, leave it out, so your text stays yours. Each of those can be changed with Ctrl+K.", Says = true, Gap = true };
         yield return new() { Key = "how:all", Title = "See everything it's told", Glyph = Glyphs.File, Opens = true, Verb = "Show", Run = () => { told = new() { Shown = "A question", Told = Brain.Rules(cfg.AiLength, cfg.AiFormat, cfg.AiAbout), Asks = "", Heat = 0.5 }; Go(ToldPage); return false; } };
     }
 
@@ -113,10 +113,11 @@ sealed partial class Launcher
     {
         string t = box.Text.Trim();
         int over = t.Length - MeMost;
+        if (t == "" && cfg.AiAbout == "") yield break;
         yield return new()
         {
-            Key = "me:save", Title = over > 0 ? $"{over} letters too long. A short note works better" : t == "" ? cfg.AiAbout == "" ? "Like: I'm a teacher. Give the answer first, then why" : "Remove it" : "Save", Right = t == "" || over > 0 ? "" : $"{t.Length} of {MeMost} letters", Glyph = Glyphs.Check, Verb = over > 0 || t == "" && cfg.AiAbout == "" ? "" : t == "" ? "Remove" : "Save",
-            Run = over > 0 || t == "" && cfg.AiAbout == "" ? null : () => { cfg.AiAbout = t.Replace("\r\n", "\n"); cfg.Save(); Go(HowPage); Say(t == "" ? "Removed" : "Saved. It stays on this PC"); return false; }
+            Key = "me:save", Title = over > 0 ? $"{over} letters too long. A short note works better" : t == "" ? "Remove it" : "Save", Right = t == "" || over > 0 ? "" : $"{t.Length} of {MeMost} letters", Says = over > 0, Glyph = over > 0 ? null : Glyphs.Check, Verb = t == "" ? "Remove" : "Save",
+            Run = over > 0 ? null : () => { cfg.AiAbout = t.Replace("\r\n", "\n"); cfg.Save(); Go(HowPage); Say(t == "" ? "Removed" : "Saved. It stays on this PC"); return false; }
         };
     }
 
@@ -147,13 +148,14 @@ sealed partial class Launcher
         string t = box.Text.Trim().Replace("\r\n", "\n");
         if (saysFor is not { } j) yield break;
         bool same = t == SaysOf(j), misses = j.Ask != "" && !t.Contains("%1");
-        yield return new()
+        string wrong = t == "" ? "" : misses ? "Put %1 where your words go." : t.Length > 2000 ? "That's too long for it to follow." : "";
+        if (wrong != "" || t != "" && !same) yield return new()
         {
-            Key = "says:save", Title = t == "" ? "Type what it should do" : misses ? "Put %1 where your words go" : t.Length > 2000 ? "That's too long for it to follow" : same ? "Change it above" : $"Save for {j.Title}", Glyph = Glyphs.Check, Verb = t == "" || same || misses || t.Length > 2000 ? "" : "Save",
-            Run = t == "" || same || misses || t.Length > 2000 ? null : () => { if (t == j.Says) cfg.AiSays.Remove(j.Does); else cfg.AiSays[j.Does] = t; cfg.Save(); GoBack(); Say("Saved. Ctrl+K has Back to the original"); return false; }
+            Key = "says:save", Title = wrong != "" ? wrong : $"Save for {j.Title}", Says = wrong != "", Glyph = wrong != "" ? null : Glyphs.Check, Verb = "Save",
+            Run = wrong != "" ? null : () => { if (t == j.Says) cfg.AiSays.Remove(j.Does); else cfg.AiSays[j.Does] = t; cfg.Save(); GoBack(); Say("Saved. Ctrl+K has Back to the original"); return false; }
         };
         if (cfg.AiSays.ContainsKey(j.Does)) yield return Original(j);
-        yield return new() { Key = "says:fixed", Title = "After this comes your text. Before it: " + (j.Does == "about" ? Brain.Fixed : Brain.OnText("")), Glyph = Glyphs.Lock, Wraps = true, Verb = "", Gap = true };
+        yield return new() { Key = "says:fixed", Title = "After this comes your text. Before it: " + (j.Does == "about" ? Brain.Fixed : Brain.OnText("")), Says = true, Gap = true };
     }
 
     Item Original(AiJob j) => new() { Key = "says:back", Title = "Back to the original", Glyph = Glyphs.Again, Verb = "Put it back", Run = () => { cfg.AiSays.Remove(j.Does); cfg.Save(); if (view == SaysPage) { box.Text = j.Says.ReplaceLineEndings(); } Say("It's told what it was at first"); return false; } };

@@ -88,6 +88,7 @@ sealed class Config
     public bool FoxTabs { get; set; } = true;        // Firefox, Zen and the like: from a file they keep, so it costs them nothing
     public bool FindTabs { get; set; }               // Chrome, Edge and the like: off, since they do more work once something reads their windows
     public bool AskForUpdates { get; set; }          // and never goes looking for them by itself
+    public string UpdateTold { get; set; } = "";     // the version you were told about
     public bool TestVersions { get; set; }           // the ones that not everyone gets yet
     public bool FindBookmarks { get; set; } = true;
     public Dictionary<string, int> Signs { get; set; } = new(); // emoji, and how often each was used
@@ -109,7 +110,14 @@ sealed class Config
     [System.Text.Json.Serialization.JsonIgnore] public bool Animate => System.Windows.SystemParameters.ClientAreaAnimation;
     public bool Details { get; set; } = true;  // the whole of the chosen row, beside the list
     public const double Dim = 0.13, RowHeight = 38;
-    public double Zoom() => new[] { 0.88, 1, 1.15 }[Math.Clamp(Size, 0, 2)];
+    public double Zoom() => Math.Min(new[] { 0.88, 1, 1.15 }[Math.Clamp(Size, 0, 2)] * TextSize(), 1.8);
+
+    /// How much bigger text should be everywhere, from Windows' accessibility settings. 1 is as usual.
+    static double TextSize()
+    {
+        try { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Accessibility"); return k?.GetValue("TextScaleFactor") is int p ? Math.Clamp(p, 100, 225) / 100.0 : 1; }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or System.IO.IOException) { return 1; }
+    }
     public bool? Welcomed { get; set; }              // has seen the welcome
     public bool KeepMisses { get; set; }              // what nothing was found for, in a file on this PC
     public Dictionary<string, Habit> Habits { get; set; } = new(); // what was typed, and what was picked for it

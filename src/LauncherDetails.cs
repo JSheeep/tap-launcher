@@ -48,7 +48,8 @@ sealed partial class Launcher
         else if (item.FilePath is { } f) FileDetails(item, f);
     }
 
-    static int WordCount(string s) => Regex.Matches(s, @"\S+").Count;
+    static int WordCount(string s) => Regex.Matches(s, @"\S*[\p{L}\p{N}]\S*").Count; // the dashes of a list aren't words
+    static string Count(int n, string what) => $"{n:#,0} {what}{(n == 1 ? "" : "s")}";
     static string When(DateTime t) => t.Date == DateTime.Today ? "Today, " + t.ToShortTimeString() : t.Date == DateTime.Today.AddDays(-1) ? "Yesterday, " + t.ToShortTimeString() : t.ToString("MMM d, ") + t.ToShortTimeString();
 
     static string SizeOf(long b) => b < 1024 ? b + " bytes" : b < 1 << 20 ? $"{b / 1024.0:0} KB" : b < 1 << 30 ? $"{b / 1048576.0:0.#} MB" : $"{b / 1073741824.0:0.##} GB";
@@ -119,7 +120,7 @@ sealed partial class Launcher
         Fact("Copied", When(c.At));
         if (c.IsPicture) Fact("Size", $"{c.W} × {c.H}");
         else if (kind == Kind.Files) Fact("Folder", Path.GetDirectoryName(c.Text.Split('\n')[0]) ?? "");
-        else if (kind == Kind.Text) Fact("Length", $"{WordCount(c.Text)} words, {c.Text.Trim().Length} letters");
+        else if (kind == Kind.Text) Fact("Length", $"{Count(WordCount(c.Text), "word")}, {Count(c.Text.Trim().Length, "letter")}");
     }
 
     static readonly HashSet<string> pictures = [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".ico", ".tif", ".tiff"], plain = [".txt", ".md", ".csv", ".json", ".log", ".ini", ".xml", ".yml", ".yaml", ".ps1", ".bat", ".py", ".js", ".ts", ".cs", ".html", ".css"];

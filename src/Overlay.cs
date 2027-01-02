@@ -20,7 +20,7 @@ sealed class Overlay : Window
     /// What the slim bar can show, in this order. The frame rate is always there.
     public static readonly (string id, string name, string about)[] Parts =
     [
-        ("lows", "Lows", "The slowest one in a hundred frames"), ("graph", "Frame times", "A small graph, where spikes are stutter"), ("gpu", "Graphics temperature", ""), ("gpuuse", "Graphics use", ""),
+        ("lows", "Slowest frames", "The slowest one in a hundred frames"), ("graph", "Frame times", "A small graph, where spikes are stutter"), ("gpu", "Graphics temperature", ""), ("gpuuse", "Graphics use", ""),
         ("cpu", "Processor temperature", ""), ("cpuuse", "Processor use", ""), ("video", "Video memory", ""), ("ram", "Memory", ""), ("fan", "Graphics fan", "")
     ];
 

@@ -70,7 +70,7 @@ sealed partial class Launcher
         StopKeys();
         moved = true;
         Render(false);
-        Say($"Press the keys for {s.Name}. Backspace for none, Esc to leave it");
+        Say(""); Announce($"Press the keys for {s.Name}. Backspace for none, Escape to cancel");
     }
 
     void StopKeys()
@@ -116,14 +116,14 @@ sealed partial class Launcher
 
     Item KeyRow(int i, string glyph) => new()
     {
-        Key = keyRows[i], Title = keyRows[i], Glyph = glyph, Right = binding == keyRows[i] ? "Press the keys" : KeyName(KeysFor(i)) + (keysTaken.Contains(KeysFor(i)) ? ", taken by another app" : ""), Verb = "Change", Keys = binding != keyRows[i] && KeysFor(i) != 0 && !keysTaken.Contains(KeysFor(i)),
+        Key = keyRows[i], Title = keyRows[i], Glyph = glyph, Right = binding == keyRows[i] ? PressKeys : KeysFor(i) == 0 ? "Add" : KeyName(KeysFor(i)) + (keysTaken.Contains(KeysFor(i)) ? ", taken by another app" : ""), Verb = "Change", Keys = binding != keyRows[i] && KeysFor(i) != 0 && !keysTaken.Contains(KeysFor(i)),
         Run = () =>
         {
             binding = keyRows[i];
             StopKeys();
             moved = true;
             Render(false);
-            Say("Backspace for none, Esc to leave it");
+            Say(""); Announce("Press the keys. Backspace for none, Escape to cancel");
             return false;
         }
     };
@@ -290,7 +290,7 @@ sealed partial class Launcher
         if (chosen != "") more.Add(($"Back to {(video ? "Videos" : "Pictures")}", () => { Set(""); Render(false); }));
         return new()
         {
-            Key = video ? "folder:video" : "folder:picture", Title = video ? "Save recordings in" : "Save screenshots in", Glyph = Glyphs.Folder, Verb = "Change", More = [.. more],
+            Key = video ? "folder:video" : "folder:picture", Title = video ? "Save recordings in" : "Save screenshots in", Opens = true, Glyph = Glyphs.Folder, Verb = "Change", More = [.. more],
             Right = dir.StartsWith(home, StringComparison.OrdinalIgnoreCase) ? dir[home.Length..] : dir,
             Run = () =>
             {

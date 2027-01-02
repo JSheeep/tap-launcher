@@ -21,7 +21,7 @@ It listens to the keyboard to notice the Windows key and your own shortcuts. If 
 | You type a currency | Frankfurter | Nothing about the amount: it gets the whole list of rates, at most once a day |
 | You ask about the weather, or look up a city | Open-Meteo | The place you typed, or your city, rounded to about a kilometer |
 | You turned on **Use my location**, and ask about the weather | Windows' location service, then Open-Meteo | Windows finds your location its own way. Open-Meteo gets it rounded to about a kilometer |
-| You open the news | The sites you chose | Nothing about you: only that their headlines were asked for |
+| You open the news | The sites you chose | Nothing about you: only that their headlines were asked for, and once their icon |
 | You choose **Read it from the website** for a page your browser didn't show | That website | The same as when you open the page, without your sign-in |
 | You download an AI model | Hugging Face, and GitHub for the program that runs it | Which model |
 | You add a task to Todoist | Todoist | The task, with the key you gave |

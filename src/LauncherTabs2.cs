@@ -17,7 +17,7 @@ sealed partial class Launcher
     const string CommandTable = "Commands and shortcuts";
     static readonly (string key, string name, string glyph)[] Groups =
     [
-        (LookPage, "Look", Glyphs.Moon), (BarPage, "Bar", Glyphs.Bar), (AlertsPage, "Alerts", Glyphs.Bell), (SearchPage, "Search", Glyphs.Search),
+        (LookPage, "Look", Glyphs.Moon), (BarPage, "Bar", Glyphs.Bar), (AlertsPage, "Alerts", Glyphs.Bell), (SearchPage, "Search", Glyphs.Search), (YoursPage, "Yours", Glyphs.Person),
         (CommandTable, "Commands", Glyphs.Keys), (CapturePage, "Capture", Glyphs.Camera), (ExtensionsPage, "Extras", Glyphs.Layers), (UpdatesPage, "Winnow", Glyphs.Info)
     ];
     string group = LookPage;
@@ -138,6 +138,7 @@ sealed partial class Launcher
     };
     static readonly string[] ThemeNames = ["Match Windows", "Light", "Dark"];
 
+    readonly Border?[] themeRings = new Border?[3];
     FrameworkElement ThemePicture(int n)
     {
         static SolidColorBrush Of(string hex) => new((Color)ColorConverter.ConvertFromString(hex));
@@ -161,17 +162,22 @@ sealed partial class Launcher
         }
         else inside.Children.Add(Half(n == 2, true, true));
         var ring = new Border { CornerRadius = new CornerRadius(9), BorderThickness = new Thickness(1.5), Padding = new Thickness(1), Child = inside };
-        ring.SetResourceReference(Border.BorderBrushProperty, used ? "Text" : "Edge");
+        ring.SetResourceReference(Border.BorderBrushProperty, "Edge");
+        themeRings[n] = ring;
         var name = Text(ThemeNames[n], 12.5, used ? "Text" : "Mut");
-        (name.HorizontalAlignment, name.Margin) = (HorizontalAlignment.Center, new Thickness(0, 7, 0, 0));
-        return new StackPanel { Width = 146, Children = { ring, name } };
+        // The outline is the one you're on, and the check is the one in use.
+        var said = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 7, 0, 0) };
+        if (used) { var tick = Draw(Glyphs.Check, 13, "Text", 2.4); tick.Margin = new Thickness(0, 0, 5, 0); said.Children.Add(tick); }
+        said.Children.Add(name);
+        return new StackPanel { Width = 146, Children = { ring, said } };
     }
 
     // ---------- every command, with its letters and its keys ----------
     readonly HashSet<string> unfolded = [];
+    const string NotHere = "Apps you don't have";
 
     /// A heading in the table. Enter opens it, and an app's has the switch that lets Winnow work with it.
-    Item FoldRow(string name, string glyph, int count, bool found, Extension? x = null)
+    Item FoldRow(string name, string glyph, int count, bool found, Extension? x = null, int away = 0)
     {
         bool open = unfolded.Contains(name), on = x != null && !cfg.ExtensionsOff.Contains(x.Id);
         void Turn()
@@ -187,7 +193,7 @@ sealed partial class Launcher
         return new()
         {
             Key = "fold:" + name, Title = name, Glyph = glyph, IconPath = x == null || x.Id == "browsers" ? null : AppFor(x)?.Path ?? (x.Program?.Invoke() is { Length: > 0 } p ? p : null),
-            Fold = open, Verb = open ? "Close" : "Open", Right = x == null ? count.ToString() : "", Cells = x == null || !Has(x) ? null : new("", "", false, false, on, null, null, Flip),
+            Fold = open, Verb = open ? "Close" : "Open", Right = x != null && Has(x) || name == NotHere ? "" : count == 1 ? away == 0 ? "Shows" : "Hidden" : away == 0 ? $"All {count} show" : $"{count - away} of {count} show", Cells = x == null || !Has(x) ? null : new("", "", false, false, on, null, null, Flip),
             More = x == null || !Has(x) ? null : [(on ? "Turn off" : "Turn on", Flip)], Run = () => { Turn(); return false; }
         };
     }
@@ -214,7 +220,7 @@ sealed partial class Launcher
         var groups = Catalog.All.GroupBy(c => c.Group).ToList();
         foreach (var g in groups.Where(g => AllExtensions.All(x => x.Name != g.Key)))
         {
-            yield return FoldRow(g.Key, g.Key switch { "Everyday" => Glyphs.Sun, "Capture" => Glyphs.Camera, "This PC" => Glyphs.Screen, "AI" => Glyphs.Spark, "Apps and files" => Glyphs.Folder, "Extras" => Glyphs.Layers, _ => Glyphs.Gear }, g.Count(), found);
+            yield return FoldRow(g.Key, g.Key switch { "Everyday" => Glyphs.Sun, "Capture" => Glyphs.Camera, "This PC" => Glyphs.Screen, "AI" => Glyphs.Spark, "Apps and files" => Glyphs.Folder, "Extras" => Glyphs.Layers, _ => Glyphs.Gear }, g.Count(), found, null, g.Count(c => WayOf(c)?.Hidden == true));
             if (Open(g.Key)) foreach (var c in g) yield return Row(c);
         }
 
@@ -231,7 +237,7 @@ sealed partial class Launcher
         var others = AllExtensions.Where(x => !Has(x) && x.Id != "claude").OrderBy(x => x.Name).ToList();
         if (others.Count > 0)
         {
-            const string none = "Apps you don't have";
+            const string none = NotHere;
             yield return FoldRow(none, Glyphs.Tiles, others.Count, found);
             if (Open(none)) foreach (var x in others) yield return new() { Key = "ext:" + x.Id, Title = x.Name, Glyph = x.Glyph, Inset = !found, Right = x.About, Verb = "" };
         }
@@ -274,7 +280,7 @@ sealed partial class Launcher
             inside.Margin = new Thickness(7, 0, 7, 0);
             return new Grid { Width = wide, Children = { b } };
         }
-        TextBlock Quiet(string t) { var q = Text(t, 13, "Mut"); q.Opacity = 0.75; return q; }
+        TextBlock Quiet(string t) { var q = Text(t, 13, "Mut"); return q; }
         res.Children.Add(Cell(l.Short != "" ? Text(l.Short, 13, "Text") : l.Rename != null ? Quiet("Add") : new Grid(), l.Short != "" ? "Short name " + l.Short : "Add a short name", l.Rename, 82));
         FrameworkElement keys = l.Bind == null ? new Grid() : l.Waits ? Text("Press the keys", 13, "Text") : l.Keys == "" ? Quiet("Add") : l.Clash ? Text(l.Keys, 13, "Low") : Caps(l.Keys);
         res.Children.Add(Cell(keys, l.Keys != "" ? "Shortcut " + l.Keys + (l.Clash ? ", already in use" : "") : "Add a shortcut", l.Bind, 132));
@@ -298,7 +304,7 @@ sealed partial class Launcher
         columnNames.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         scroll.Margin = new Thickness(0, on ? 28 : 0, 0, 0);
         if (!on || columnNames.Children.Count > 0) return;
-        foreach (var (t, wide, dock) in new[] { ("On", 36.0, Dock.Right), ("Shortcut", 125, Dock.Right), ("Short name", 82, Dock.Right), ("Command", double.NaN, Dock.Left) })
+        foreach (var (t, wide, dock) in new[] { ("Show", 36.0, Dock.Right), ("Shortcut", 125, Dock.Right), ("Short name", 82, Dock.Right), ("Command", double.NaN, Dock.Left) })
         {
             var h = Text(t, 12, "Mut");
             h.Width = wide;

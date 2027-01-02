@@ -21,7 +21,7 @@ sealed partial class Launcher
         {
             yield return new() { Key = "backup:holds", Title = b.Holds(), By = "", Right = "From " + b.Made.ToString("MMM d, yyyy"), Glyph = Glyphs.Disk, Wraps = true, Verb = "" };
             if (b.Missing(apps.Select(a => a.Id).ToHashSet()) is { Count: > 0 } gone)
-                yield return new() { Key = "backup:gone", Title = $"Not on this PC: {string.Join(", ", gone.Take(5))}{(gone.Count > 5 ? $" and {gone.Count - 5} more" : "")}. They come along, and work once you have them here.", Glyph = Glyphs.Info, Wraps = true, Verb = "" };
+                yield return new() { Key = "backup:gone", Title = $"Not on this PC: {string.Join(", ", gone.Take(5))}{(gone.Count > 5 ? $" and {gone.Count - 5} more" : "")}. They come along, and work once you have them here.", Says = true };
             yield return new() { Key = "backup:go", Title = "Use this setup", Right = "Winnow starts again", Glyph = Glyphs.Check, Gap = true, Verb = "Restore", Confirm = "Press again to replace your settings", Run = () => { PutBack(() => b.Restore(cfg, Taskbar.Tucked), b.Settings!, b.StartsWithWindows); return false; } };
             yield return new() { Key = "backup:no", Title = "Cancel", Glyph = Glyphs.Cross, Verb = "Cancel", Run = () => { toRestore = null; Render(true); return false; } };
             yield break;
@@ -31,7 +31,7 @@ sealed partial class Launcher
         yield return new() { Key = "backup:load", Title = "Restore settings", Right = "From a file", Glyph = Glyphs.Up, Gap = true, Verb = "Choose", Run = () => { LoadBackup(); return false; } };
         if (Backup.Before is { } then)
             yield return new() { Key = "backup:undo", Title = "Go back to the setup before that", Right = "From " + then.ToString("MMM d, h:mm tt"), Glyph = Glyphs.Again, Verb = "Go back", Confirm = "Press again to go back", Run = () => { PutBack(() => Backup.Swap(cfg), null, null); return false; } };
-        yield return new() { Key = "backup:info", Title = "Anyone who opens the file can read what's in your commands, snippets and notes. What you copied and your Todoist key aren't in it.", Glyph = Glyphs.Info, Wraps = true, Gap = true, Verb = "" };
+        yield return new() { Key = "backup:info", Title = "Anyone who opens the file can read what's in your commands, snippets and notes. What you copied and your Todoist key aren't in it.", Says = true, Gap = true };
     }
 
     T? Ask<T>(Func<T?> dialog) where T : class

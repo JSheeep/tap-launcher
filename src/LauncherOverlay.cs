@@ -151,7 +151,7 @@ sealed partial class Launcher
     /// What a free program would add. Both come from their makers' own pages: there are fake ones around.
     static Item Get(string title, bool onlyFrames) => new()
     {
-        Key = "over:get", Title = title, By = onlyFrames ? "Free, with RivaTuner" : "Free, with MSI Afterburner", Glyph = Glyphs.Plus, Right = onlyFrames ? "guru3d.com" : "msi.com", Verb = "Get it",
+        Key = "over:get", Title = title, By = "Free", Glyph = Glyphs.Plus, Right = onlyFrames ? "guru3d.com" : "msi.com", Verb = "Get it",
         Run = () => Shell.Open(onlyFrames ? "https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download" : "https://www.msi.com/Landing/afterburner")
     };
 
@@ -168,8 +168,6 @@ sealed partial class Launcher
         on.By = "Only over games";
         bool counts = Rtss.Path != "", heat = Stats.AfterburnerPath != "";
         yield return on;
-        if (!counts) yield return Get("Add the frame rate" + (heat ? "" : " and processor temperature"), heat);
-        else if (!heat) yield return Get("Add processor temperature and power", false);
         if (cfg.Overlay && counts && !Rtss.Running) yield return new() { Key = "over:start", Title = "Open RivaTuner", By = "It isn't running, and the frame rate comes from there", Glyph = Glyphs.Info, Run = () => { Shell.Open(Rtss.Path); return false; } };
         yield return new() { Key = "over:try", Title = "See what it looks like", Glyph = Glyphs.Play, Right = "With made-up numbers", Verb = "Show", Run = () => { StartSample(); return false; } };
         yield return Choice("Overlay corner", Glyphs.Screen, ["Top left", "Top right", "Bottom left", "Bottom right"], cfg.OverlayCorner, i => cfg.OverlayCorner = i);
@@ -177,14 +175,15 @@ sealed partial class Launcher
         var warns = Flip("Messages when something is wrong", Glyphs.Bell, cfg.OverlayWarns, v => cfg.OverlayWarns = v);
         warns.By = "Heat, or full video memory while it runs badly";
         yield return warns;
-        yield return new() { Key = "over:fps", Title = "Frame rate", Glyph = Glyphs.Pulse, Check = counts, By = counts ? "" : "Needs RivaTuner", Right = counts ? "Always" : "", Heading = "On the slim bar", Verb = "" };
+        bool top = true;
+        if (counts) { yield return new() { Key = "over:fps", Title = "Frame rate", Glyph = Glyphs.Pulse, Check = true, Right = "Always", Heading = "On the slim bar", Verb = "" }; top = false; }
         foreach (var (id, name, about) in Overlay.Parts)
         {
             bool has = cfg.OverlayShows.Contains(id);
-            string needs = id is "lows" or "graph" && !counts ? "Needs RivaTuner" : id == "cpu" && !heat ? "Needs MSI Afterburner" : "";
+            if (id is "lows" or "graph" && !counts || id == "cpu" && !heat) continue; // these are at the end, with what they need
             yield return new()
             {
-                Key = "over:" + id, Title = name, By = needs != "" ? needs : about, Glyph = id switch { "graph" => Glyphs.Pulse, "fan" => Glyphs.Fan, "ram" or "video" => Glyphs.Rows, "lows" => Glyphs.Down, _ => Glyphs.Chip }, Check = has, Verb = has ? "Take off" : "Add",
+                Key = "over:" + id, Title = name, By = about, Heading = top ? "On the slim bar" : null, Glyph = id switch { "graph" => Glyphs.Pulse, "fan" => Glyphs.Fan, "ram" or "video" => Glyphs.Rows, "lows" => Glyphs.Down, _ => Glyphs.Chip }, Check = has, Verb = has ? "Take off" : "Add",
                 Run = () =>
                 {
                     if (has) cfg.OverlayShows.Remove(id); else cfg.OverlayShows.Add(id);
@@ -195,7 +194,15 @@ sealed partial class Launcher
                     return false;
                 }
             };
+            top = false;
         }
-        yield return new() { Key = "over:all", Title = "The expanded view has everything there is", By = "Press the shortcut during a game, and again to go back", Glyph = Glyphs.Info, Gap = true, Verb = "" };
+        if (!counts || !heat)
+        {
+            var get = Get(heat ? "Get RivaTuner" : "Get MSI Afterburner", heat);
+            (get.Heading, get.Opens) = (heat ? "With RivaTuner" : "With MSI Afterburner", true);
+            yield return get;
+            yield return new() { Key = "over:adds", Title = counts ? "Adds the processor temperature." : heat ? "Adds the frame rate, slowest frames and frame times." : "Adds the frame rate, slowest frames, frame times and processor temperature.", Says = true };
+        }
+        yield return new() { Key = "over:all", Title = "The expanded view has everything there is. Press the shortcut during a game, and again to go back.", Says = true, Gap = true };
     }
 }

@@ -137,7 +137,7 @@ sealed partial class Launcher
     {
         void Done(List<string>? lines)
         {
-            string says = lines == null ? "Windows can't read text in your language yet" : lines.Count == 0 ? "No text found in it" : Copy(string.Join(Environment.NewLine, lines)) ? $"Copied {WordCount(string.Join(" ", lines))} words" : "The clipboard is busy. Try again";
+            string says = lines == null ? "Windows can't read text in your language yet" : lines.Count == 0 ? "No text found in it" : Copy(string.Join(Environment.NewLine, lines)) ? "Copied " + Count(WordCount(string.Join(" ", lines)), "word") : "The clipboard is busy. Try again";
             if (open) Say(says); else CaughtTab.Show(says, null, null);
         }
         if (Shots.Words(p) is { } known) { Done(known); return; }

@@ -193,6 +193,12 @@ sealed class CaptureView : Window
         hint = new TextBlock { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0) };
         hint.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
         row.Children.Add(hint);
+        foreach (var (word, color, after) in new[] { ("Leave", "Mut", 7), ("Esc", "Text", 12) })
+        {
+            var w = new TextBlock { Text = word, FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, after, 0) };
+            w.SetResourceReference(TextBlock.ForegroundProperty, color);
+            row.Children.Add(w);
+        }
         bar = Plate(row, new Thickness(5));
         // Beside the mouse while picking a color: 11 by 11 pixels, with the one it's about in the middle.
         code.SetResourceReference(TextBlock.ForegroundProperty, "Text");
@@ -349,7 +355,10 @@ sealed class CaptureView : Window
         bar.Visibility = dragging ? Visibility.Collapsed : Visibility.Visible;
         bar.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         Canvas.SetLeft(bar, ((on.L + on.R) / 2.0 - all.L) / s - bar.DesiredSize.Width / 2);
-        Canvas.SetTop(bar, (on.B - all.T) / s - bar.DesiredSize.Height - 40);
+        double low = (on.B - all.T) / s - 40;
+        // Above an alert that's there, so that one can still be read.
+        if (Shelf.Above is { } card && card.X >= on.L && card.X < on.R && card.Y >= on.T && card.Y < on.B) low = Math.Min(low, (card.Y - all.T) / s - 12);
+        Canvas.SetTop(bar, low - bar.DesiredSize.Height);
     }
 
     void Show(Native.Rc r)

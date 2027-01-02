@@ -19,7 +19,7 @@ sealed partial class Launcher
     ];
 
     const string SunSet = "Dark mode at sunset";
-    const string LookPage = "Look", BarPage = "Bar", AlertsPage = "Alerts", SearchPage = "Search", CapturePage = "Capture", UpdatesPage = "Updates and backup";
+    const string LookPage = "Look", YoursPage = "Yours", BarPage = "Bar", AlertsPage = "Alerts", SearchPage = "Search", CapturePage = "Capture", UpdatesPage = "Updates and backup";
     bool InSettings => view is Options or Fallbacks or Languages or RulesPage or ClipSkips or Snips or CityPage or BackupPage or OverlayPage or Sources or BrainPage;
 
     /// Everything that can be set, with other words people might type for it, and the page it's on.
@@ -42,15 +42,15 @@ sealed partial class Launcher
 
         page = BarPage;
         Add(Flip("Start with Windows", Glyphs.Power, Config.StartsWithWindows, v => Config.StartsWithWindows = v), "startup autostart boot login launch");
-        Add(Flip("Replace the taskbar", Glyphs.Bar, cfg.AsTaskbar, SetTaskbar), "hide auto-hide open windows tabs dock", "Your open apps sit in Winnow's bar, and the Windows one stays away");
+        Add(Flip("Replace the taskbar", Glyphs.Bar, cfg.AsTaskbar, SetTaskbar), "hide auto-hide open windows tabs dock", "Your open apps move into Winnow's bar");
         if (!cfg.AsTaskbar) Add(Choice("Start button", Glyphs.Tiles, ["Opens Start", "Opens Winnow", "Opens Winnow, with its icon"], cfg.TakeStart ? cfg.StartIcon ? 2 : 1 : 0, i => (cfg.TakeStart, cfg.StartIcon) = (i > 0, i == 2)), "taskbar icon logo menu admin");
         Add(Choice("Win key in full-screen games", Glyphs.Pad, ["Left to Windows", "Opens Winnow"], cfg.InGames ? 1 : 0, i => cfg.InGames = i == 1), "windows gaming fullscreen");
         Add(Choice("When the list opens", Glyphs.Swap, ["Grow both ways", "Grow downward"], cfg.OpensDown ? 1 : 0, i => cfg.OpensDown = i == 1), "bar position center middle down");
         int[] stay = [0, 20, 90, 300];
-        Add(Choice("Come back to where you were", Glyphs.Again, ["Off", "Within 20 seconds", "Within 90 seconds", "Within 5 minutes"], Math.Max(0, Array.IndexOf(stay, cfg.ComeBack)), i => cfg.ComeBack = stay[i]), "keep my place search clicked away escape esc win remember position reset reopen last return", "The same page and text when you open Winnow again");
+        Add(Choice("Come back to where you were", Glyphs.Again, ["Off", "Within 20 seconds", "Within 90 seconds", "Within 5 minutes"], Math.Max(0, Array.IndexOf(stay, cfg.ComeBack)), i => cfg.ComeBack = stay[i]), "keep my place search clicked away escape esc win remember position reset reopen last return", "The same page and text");
         Add(Choice("Open on", Glyphs.Screen, ["The screen with the mouse", "The screen with the window you're in", "The main screen"], Math.Clamp(cfg.OpensOn, 0, 2), i => cfg.OpensOn = i), "monitor display which second multiple");
         Add(Flip("Show recent files", Glyphs.File, cfg.ShowRecent, v => cfg.ShowRecent = v), "documents home list hide");
-        Add(Flip("Show new downloads", Glyphs.Down, cfg.ShowNew, v => { cfg.ShowNew = v; if (!v) freshPath = ""; WatchDownloads(); }), "file recent bar drag newest", "The newest file sits by the clock for a while, ready to drag");
+        Add(Flip("Show new downloads", Glyphs.Down, cfg.ShowNew, v => { cfg.ShowNew = v; if (!v) freshPath = ""; WatchDownloads(); }), "file recent bar drag newest", "The newest one sits by the clock, ready to drag");
 
         page = AlertsPage;
         Add(Flip("Alert when an app needs you", Glyphs.Chat, cfg.Alerts, v => cfg.Alerts = v), "flash attention message notification notify popup bottom orange tab wants bother warnings", "Instead of flashing on the taskbar");
@@ -65,9 +65,14 @@ sealed partial class Launcher
 
         page = SearchPage;
         Add(new() { Key = Fallbacks, Title = Fallbacks, Glyph = Glyphs.Search, Right = string.Join(", ", ChosenFallbacks().Select(f => f.name)), Verb = "Open", Opens = true, Run = () => { Go(Fallbacks); return false; } }, "web search engine google duckduckgo bing brave startpage fallback commands ask claude chatgpt gpt perplexity gemini grok copilot ai question else");
+        page = YoursPage;
         var sites = Page(Links, Glyphs.Link, "");
         sites.Right = string.Join(", ", cfg.Shortcuts.OrderBy(s => s.Given).Take(3).Select(s => s.Word)) + (cfg.Shortcuts.Count > 3 ? "…" : "");
-        Add(sites, "shortcuts links quicklinks keywords websites site searches add own custom scripts");
+        Add(sites, "shortcuts links quicklinks keywords websites site searches add own custom scripts", "Your own links, searches and scripts");
+        Add(Page(Snips, Glyphs.Caret, cfg.Snips.Count > 0 ? cfg.Snips.Count.ToString() : ""), "text shortcuts expander expansion abbreviation typing", "A few letters that turn into a text");
+        Add(ScenesRow(), "scenes modes window layouts routine hdr", "Screen, sound, apps and window layouts with one word");
+        Add(Page(RulesPage, Glyphs.Bolt, cfg.Rules.Count > 0 ? cfg.Rules.Count.ToString() : ""), "rules automations when automatic", "Things that happen by themselves");
+        page = SearchPage;
         int[] days = [-1, 0, 1, 7, 30];
         // What that lets go of is only gone once you close Winnow, so going past "Off" on the way to another one does no harm.
         Add(Choice("Keep what you copy", Glyphs.Clip, ["Off", "Until Winnow quits", "For a day", "For a week", "For a month"], cfg.KeepClips ? Array.IndexOf(days, cfg.ClipDays) : 0, i =>
@@ -95,8 +100,6 @@ sealed partial class Launcher
 
 
         page = ExtensionsPage;
-        Add(Page(Snips, Glyphs.Caret, cfg.Snips.Count > 0 ? cfg.Snips.Count.ToString() : ""), "text shortcuts expander expansion abbreviation typing");
-        Add(Page(RulesPage, Glyphs.Spark, cfg.Rules.Count > 0 ? cfg.Rules.Count.ToString() : ""), "rules automations when automatic");
         Add(LanguagesPage(), "translate translation languages spanish french german italian portuguese english language download offline español");
 
         page = CapturePage;
@@ -116,7 +119,7 @@ sealed partial class Launcher
         return res;
     }
 
-    IEnumerable<(Item item, string words)> Preferences() => AllSettings().Where(s => s.item.Key is not (Links or Snips or OverlayPage or ExtensionsPage or BrainPage or Sources)).Select(s => (s.item, s.words)); // that page is already found by itself
+    IEnumerable<(Item item, string words)> Preferences() => AllSettings().Where(s => s.item.Key is not (Links or Snips or Scenes or RulesPage or OverlayPage or ExtensionsPage or BrainPage or Sources)).Select(s => (s.item, s.words)); // that page is already found by itself
 
     IEnumerable<Item> SettingsOn(string page) => AllSettings().Where(s => s.page == page).Select(s => s.item);
 

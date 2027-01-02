@@ -30,12 +30,16 @@ sealed partial class Launcher
         if (pc is not { } has) { yield return new() { Key = "ai:look", Title = "Looking at what this PC can run", Glyph = Glyphs.Chip, Verb = "" }; yield break; }
         var best = Brain.Best(has);
         bool first = true;
-        foreach (var m in Brain.Models)
+        string holds = $"{Bytes(has.Memory)} of memory{(has.Video > 1L << 29 ? $" and {Bytes(has.Video)} on its graphics card" : "")}";
+        // The one that fits goes first, and what's too big last.
+        int place = 0;
+        foreach (var m in Brain.Models.OrderBy(m => m != best).ThenBy(m => Brain.Fits(m, has) == 0))
         {
             int fits = Brain.Fits(m, has);
             bool here = Brain.Ready(m.Id), used = here && cfg.Model == m.Id;
             string how = fits == 2 ? "Runs well here" : fits == 1 ? "Slow here, on the processor" : "Too big for this PC";
-            var it = new Item { Key = "ai:" + m.Id, Title = m.Name, By = $"{m.For}. {how}", Glyph = Glyphs.Spark, Right = (m == best && !here ? "Best for you, " : "") + m.Gb, Verb = "Download", Heading = first ? $"This PC has {Bytes(has.Memory)} of memory{(has.Video > 1L << 29 ? $" and {Bytes(has.Video)} on its graphics card" : "")}" : null };
+            var it = new Item { Key = "ai:" + m.Id, Title = m.Name, By = $"{m.For}. {how}", Glyph = Glyphs.Spark, Right = m.Gb, Verb = "Download", Heading = first ? (m == best ? "Best for this PC, with " : "This PC has ") + holds : place == 1 && best != null ? "Others" : null };
+            place++;
             first = false;
             if (Brain.Getting == m.Id) (it.Right, it.ReadRight, it.Verb, it.Run) = (Percent(), () => Brain.Getting == m.Id ? Percent() : "", "Pause", () => { Brain.Pause(); return false; });
             else if (here)
@@ -55,9 +59,8 @@ sealed partial class Launcher
         }
         if (TwoModels() is { } two) { two.Gap = true; yield return two; }
         foreach (var i in OwnModels()) yield return i;
-        if (brainWrong != "") yield return new() { Key = "ai:wrong", Title = brainWrong, Glyph = Glyphs.Info, Gap = true, Wraps = true, Verb = "" };
-        yield return new() { Key = "ai:about", Title = "Answers questions and works on your text, without sending it anywhere. It can't run anything, and it can be wrong.", Glyph = Glyphs.Info, Gap = brainWrong == "", Wraps = true, Verb = "" };
-        yield return new() { Key = "ai:mem", Title = "Loads when you ask something, and gives its memory back 5 minutes later, or right away when a game starts", Glyph = Glyphs.Chip, Wraps = true, Verb = "" };
+        if (brainWrong != "") yield return new() { Key = "ai:wrong", Title = brainWrong, Says = true, Glyph = Glyphs.Info, Gap = true };
+        yield return new() { Key = "ai:about", Title = "Answers questions and works on your text, without sending it anywhere. It can't run anything, and it can be wrong. It loads when you ask something, and gives its memory back 5 minutes later, or right away when a game starts.", Says = true, Gap = true };
         if (Brain.Models.FirstOrDefault(m => m.Id == cfg.Model && Brain.Ready(m.Id)) is { } mine) yield return new() { Key = "ai:remove", Title = $"Remove {mine.Name}", Glyph = Glyphs.Trash, Right = "Frees " + mine.Gb, Verb = "Remove", Confirm = "Press again to remove it", Run = () => { Forget(mine); return false; } };
         yield return new() { Key = "ai:who", Title = "Who makes these", Glyph = Glyphs.Web, Right = "On GitHub", Run = () => Shell.Open("https://github.com/JSheeep/winnow/blob/main/docs/guide.md#ai-on-this-pc") };
     }
@@ -303,7 +306,7 @@ sealed partial class Launcher
         {
             foreach (var (say, glyph) in new[] { ("Write a short thank-you note to a coworker", Glyphs.Pencil), ("What's the difference between a sprain and a strain?", Glyphs.Bulb), ("Give me five names for a cozy puzzle game", Glyphs.Spark) })
                 yield return new() { Key = "chat:eg:" + say, Title = say, Glyph = glyph, Heading = glyph == Glyphs.Pencil ? "Ask something like" : null, Verb = "Ask", Run = () => { AskHere(say); return false; } };
-            if (cfg.KeepChats || Chats.Any) { var kept = Page(ChatsPage, Glyphs.Clock, Chats.All.Count > 0 ? Chats.All.Count.ToString() : ""); kept.Gap = true; yield return kept; }
+            if (cfg.KeepChats || Chats.Any) { var kept = Page(ChatsPage, Glyphs.Chat, Chats.All.Count > 0 ? Chats.All.Count.ToString() : ""); kept.Gap = true; yield return kept; }
             yield return new() { Key = "chat:model", Title = Brain.Of(cfg.Model)?.Name ?? BrainPage, Glyph = Glyphs.Gear, Right = "Change", Gap = !cfg.KeepChats && !Chats.Any, Run = () => { Go(BrainPage); return false; } };
             yield break;
         }

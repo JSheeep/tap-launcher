@@ -47,6 +47,7 @@ sealed partial class Launcher
             (stories, silent) = await System.Threading.Tasks.Task.Run(() => Feeds.All(from));
             (storiesOf, newsAt) = (of, Environment.TickCount64);
             if (stories.Count == 0) newsAt -= 585_000; // so it soon tries again
+            foreach (var f in from) if (stories.FirstOrDefault(s => s.From == f.Name) is { } s) _ = SiteIcons.Get(f.Name, s.Link, () => Refresh(open && view is Headlines or Sources));
         }
         catch (Exception ex) { Log.Write("news", ex); (stories, storiesOf, newsAt) = ([], of, Environment.TickCount64 - 585_000); }
         gettingNews = false;
@@ -69,11 +70,12 @@ sealed partial class Launcher
             string ago = Feeds.Ago(s.At, now);
             yield return new()
             {
-                Key = "news:" + s.Link, Title = s.Title, Right = s.From + (ago != "" ? ", " + ago : ""), Glyph = Glyphs.Rows, Verb = "Read", Run = () => Shell.Open(s.Link),
+                Key = "news:" + s.Link, Title = s.Title, Right = s.From + (ago != "" ? ", " + ago : ""), Glyph = Glyphs.Rows, Picture = () => SitePicture(s.From), Verb = "Read", Run = () => Shell.Open(s.Link),
                 More = [("Copy the link", () => { if (Copy(s.Link)) Say("Copied"); }), ("Search the web for it", () => { if (Shell.Open(cfg.WebSearch.Replace("{0}", Esc(s.Title)))) Dismiss(false); })]
             };
         }
-        if (show.Count == 0) yield return new() { Key = "news:none", Title = stories.Count == 0 ? "Couldn't get the headlines. Check your internet" : q != "" ? "No headlines about that right now" : $"None of your sites are about {newsKind.ToLowerInvariant()}", Glyph = Glyphs.Info, Verb = "" };
+        if (stories.Count == 0) yield return Again1("news:none", "Couldn't get the headlines", () => (stories, storiesOf, newsAt) = (null, "", 0));
+        else if (show.Count == 0) yield return new() { Key = "news:none", Title = q != "" ? "No headlines about that right now" : $"None of your sites are about {newsKind.ToLowerInvariant()}", Says = true };
         if (q != "") yield return new() { Key = "news:web", Title = $"Search the web for “{Short(box.Text.Trim())}” news", Glyph = Glyphs.Web, Gap = true, Verb = "Search", Run = () => Shell.Open(cfg.WebSearch.Replace("{0}", Esc(box.Text.Trim() + " news"))) };
         var all = Page(Sources, Glyphs.Gear, silent.Count > 0 && silent.Count < 4 ? "No answer from " + string.Join(", ", silent) : "");
         all.Title = "Choose your news sites";
@@ -88,7 +90,7 @@ sealed partial class Launcher
             bool on = cfg.Feeds.Any(f => f.Link == link);
             return new()
             {
-            Key = "feed:" + link, Title = name, Glyph = Glyphs.Rows, By = own ? new Uri(link).Host : "", Heading = head, Switch = on, Verb = on ? "Turn off" : "Turn on",
+            Key = "feed:" + link, Title = name, Glyph = Glyphs.Rows, Picture = () => SitePicture(name), By = own ? new Uri(link).Host : "", Heading = head, Switch = on, Verb = on ? "Turn off" : "Turn on",
             Run = () =>
             {
                 if (on) cfg.Feeds.RemoveAll(f => f.Link == link); else cfg.Feeds.Add(new() { Name = name, Link = link });
@@ -110,10 +112,11 @@ sealed partial class Launcher
     IEnumerable<Item> FeedDraft()
     {
         string t = box.Text.Trim();
-        if (t == "") { yield return new() { Key = "feed:how", Title = "Type the site's address, like example.com", Glyph = Glyphs.Info, Verb = "" }; yield break; }
-        if (addsFeed == t) { yield return new() { Key = "feed:wait", Title = "Looking for its feed", Glyph = Glyphs.Search, Verb = "" }; yield break; }
+        if (t == "") yield break;
+        if (addsFeed == t) { yield return new() { Key = "feed:wait", Title = "Looking for its feed", Says = true }; yield break; }
         bool fits = !t.Contains(' ') && t.Contains('.');
-        yield return new() { Key = "feed:add", Title = fits ? $"Add {Short(t)}" : "That isn't an address yet", Glyph = fits ? Glyphs.Plus : Glyphs.Info, Verb = fits ? "Add" : "", Run = !fits ? null : () => { LookForFeed(t); return false; } };
+        if (!fits) yield break;
+        yield return new() { Key = "feed:add", Title = $"Add {Short(t)}", Glyph = Glyphs.Plus, Verb = "Add", Run = () => { LookForFeed(t); return false; } };
     }
 
     async void LookForFeed(string t)

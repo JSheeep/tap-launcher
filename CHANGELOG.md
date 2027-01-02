@@ -3,6 +3,25 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.62.6 (Jan 2, 2027)
+
+- Pages have their own footer: Back is always at the left, and there's room for all the keys. The icons are on the main list
+- Lines that only tell you something can't be selected anymore
+- Every menu finds what you type, and what can't be undone is red, at the end
+- Your commands, snippets, scenes and rules are together in Settings, under Yours: `settings`
+- Setting a shortcut asks for the keys on the row itself
+- What's new can be read in full
+- A page is found by its own name first, like Power: `power`
+- When the weather or the headlines don't load, Enter tries again
+- Right-click in the search box looks like the rest of Winnow
+- Follows Windows' contrast themes and text size
+- Game overlay starts with what works right away, and Search elsewhere has the web search once: `game overlay`
+- The sites you get headlines from have their own icon: `news sites`
+- An alert stays readable while you take a screenshot
+- A ready update is mentioned once. After that, there's only the icon in the bar
+- Enter on the list doesn't cancel a timer by accident
+- Fixed: the dashes of a list counted as words
+
 ## 0.62.5 (Jan 1, 2027)
 
 - **Recordings** have their own page, like Screenshots: `recordings`. Tab goes from one to the other

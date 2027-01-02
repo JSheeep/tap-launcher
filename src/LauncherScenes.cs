@@ -168,7 +168,8 @@ sealed partial class Launcher
     {
         string name = box.Text.Trim();
         bool any = parts.Any(p => p.On), taken = !name.Equals(sceneWas, StringComparison.OrdinalIgnoreCase) && cfg.Scenes.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-        yield return new() { Key = "save", Title = !any ? "Tick at least one thing to save" : name == "" ? "Type a name to save it, like Game or Work" : $"{(taken ? "Replace" : "Save as")} “{name}”", Glyph = Glyphs.Check, Verb = "Save", Run = !any || name == "" ? null : () => { KeepScene(name); return false; } };
+        if (!any) yield return new() { Key = "save", Title = "Tick at least one thing to save.", Says = true };
+        else if (name != "") yield return new() { Key = "save", Title = $"{(taken ? "Replace" : "Save as")} “{name}”", Glyph = Glyphs.Check, Verb = "Save", Run = () => { KeepScene(name); return false; } };
         string group = "";
         foreach (var p in parts)
         {

@@ -200,7 +200,7 @@ sealed partial class Launcher
         if (shown > 0) yield return new() { Key = "kept:all", Title = Chats.All.Count == 1 ? "Delete the chat" : $"Delete all {Chats.All.Count} chats", Glyph = Glyphs.Trash, Verb = "Delete", Confirm = "Press again to delete them for good", Run = () => { Say(Chats.Clear() ? "Deleted" : "Couldn't delete them"); moved = true; Render(false); return false; } };
     }
 
-    Item KeepChoice() => Choice("Keep chats", Glyphs.Clock, ["Until Winnow quits", "Until you delete them"], cfg.KeepChats ? 1 : 0, i => { cfg.KeepChats = i == 1; if (cfg.KeepChats) KeepChat(); });
+    Item KeepChoice() => Choice("Keep chats", Glyphs.Chat, ["Until Winnow quits", "Until you delete them"], cfg.KeepChats ? 1 : 0, i => { cfg.KeepChats = i == 1; if (cfg.KeepChats) KeepChat(); });
 
     // ---------- a language Winnow has no download for ----------
     Item WithAi(Translation.Request r) => new()

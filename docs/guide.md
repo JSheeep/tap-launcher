@@ -14,7 +14,7 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 | Enter | Open. On the music row, bring up the app that's playing |
 | Space | Play or pause, on the music row. After moving to a file with the arrow keys, show a large preview of it |
 | Ctrl+P | Pin the selected row, or unpin it: an app, a command, a file, a folder, a scene or a link |
-| Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
+| Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom of the main list |
 | Ctrl+Enter | The second thing the selected row can do: paste an answer, copy an emoji, show a file in its folder, open a new window. The footer says which |
 | Alt+Up / Down | Bring back what you typed before, up to 20 times. That list is gone once Winnow quits |
 | Esc | One step back: it clears what you typed, then leaves the page, then closes the list. Once only the bar is left, it closes Winnow |
@@ -204,13 +204,13 @@ Turn on OBS's own remote control once: in OBS, **Tools**, **WebSocket Server Set
 
 ### Extras
 
-Winnow starts with the basics. What's more than that is on one page: type `extras`, or go to **Extras** in Settings. **News**, **AI on this PC**, **Game overlay** and **Scenes** stay off until you choose sites, download a model or switch them on.
+Winnow starts with the basics. What's more than that is on one page: type `extras`, or go to **Extras** in Settings. **News**, **AI on this PC** and **Game overlay** stay off until you choose sites, download a model or switch them on. What you make yourself, like commands, snippets, scenes and rules, is under **Yours**.
 
 ### Game overlay
 
 The frame rate over the game you're in. Type `game overlay` to turn it on.
 
-- **Slim** is a small bar with the frame rate. Add what else you want to see all the time: lows, frame times, temperatures, use, memory, video memory or the fan.
+- **Slim** is a small bar with the frame rate. Add what else you want to see all the time: the slowest frames, frame times, temperatures, use, memory, video memory or the fan.
 - **Expanded** has all of it. `Alt+Shift+5` switches between the two, and you can change those keys.
 - **Messages** show when the graphics card stays at 90° or the processor at 95° for ten seconds, or when video memory is almost full while the game has run badly for about twenty seconds. Never for stutter by itself, never in a game's first minute, and each at most once every ten minutes. You can turn them off.
 
@@ -219,7 +219,7 @@ You don't need anything else for the basics. Two free programs add the rest:
 | Shows | Needs |
 |---|---|
 | Graphics card temperature, use, video memory and fan; processor use; memory | Nothing |
-| Frame rate, lows, frame times and your cap | [RivaTuner Statistics Server](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download) |
+| Frame rate, slowest frames, frame times and your cap | [RivaTuner Statistics Server](https://www.guru3d.com/download/rtss-rivatuner-statistics-server-download) |
 | Processor temperature and power | [MSI Afterburner](https://www.msi.com/Landing/afterburner), which comes with RivaTuner |
 
 Get them only from those two sites, since there are fake ones around.
@@ -389,7 +389,7 @@ Say it: `when i type ;addr write 214 Harbor Street`. From then on, `;addr` turns
 
 ## Window layouts
 
-Part of **Scenes**, which is off until you turn it on under **Extras**.
+Part of **Scenes**, which is off until you open it under **Yours** in Settings.
 
 Say where windows should go: `put chrome in the top right`, or several at once, like `chrome left two thirds, slack right third`.
 

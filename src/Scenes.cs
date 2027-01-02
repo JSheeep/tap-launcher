@@ -34,7 +34,7 @@ sealed class Scene
         if (Output != null) res.Add((OutputName, Glyphs.Output));
         if (Volume is { } v) res.Add(("Volume " + v, Glyphs.Speaker));
         if (Dark is { } d) res.Add((d ? "Dark mode" : "Light mode", d ? Glyphs.Moon : Glyphs.Sun));
-        foreach (var d2 in Does) res.Add((char.ToUpper(d2[0]) + Regex.Replace(d2[1..], " everywhere$", ""), Glyphs.Spark));
+        foreach (var d2 in Does) res.Add((char.ToUpper(d2[0]) + Regex.Replace(d2[1..], " everywhere$", ""), Glyphs.Bulb));
         foreach (var a in Apps) res.Add((a.Name, Glyphs.Windows));
         if (HasLayout) res.Add(("Window layout", Glyphs.Tiles));
         return res;

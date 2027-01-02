@@ -80,17 +80,16 @@ sealed partial class Launcher
     {
         var all = cfg.ClipSkip.Select(s => (exe: s.Key, name: s.Value, path: windows.FirstOrDefault(w => Path.GetFileNameWithoutExtension(w.Path).Equals(s.Key, StringComparison.OrdinalIgnoreCase))?.Path ?? ""))
             .Concat(windows.Where(w => w.Path != "").Select(w => (exe: Path.GetFileNameWithoutExtension(w.Path).ToLowerInvariant(), name: w.App != "" ? w.App : w.Title, path: w.Path))).DistinctBy(x => x.exe).ToList();
-        yield return new() { Key = "skip:pw", Title = "Password managers", By = "Always left out", Glyph = Glyphs.Lock, Verb = "" };
+        yield return new() { Key = "skip:pw", Title = "Password managers are always left out. Other apps show up here while they're open.", Says = true };
         foreach (var (exe, name, path) in all)
         {
             bool on = cfg.ClipSkip.ContainsKey(exe);
             yield return new()
             {
-                Key = "skip:" + exe, Title = name, IconPath = path != "" ? path : null, Glyph = Glyphs.Windows, Switch = on, Verb = on ? "Keep again" : "Leave out", Heading = exe == all[0].exe ? "Turn on the ones to leave out" : null,
+                Key = "skip:" + exe, Title = name, IconPath = path != "" ? path : null, Glyph = Glyphs.Windows, Switch = on, Verb = on ? "Keep again" : "Leave out", Heading = exe == all[0].exe ? "Leave out" : null,
                 Run = () => { if (on) { cfg.ClipSkip.Remove(exe); cfg.Save(); } else SkipApp(exe, name); Render(false); return false; }
             };
         }
-        yield return new() { Key = "skip:how", Title = "Open an app to see it here", Glyph = Glyphs.Info, Verb = "", Gap = true };
     }
 
     bool CopyClip(Clip c)
@@ -141,8 +140,9 @@ sealed partial class Launcher
     {
         if (clipped is not { } c) yield break;
         string t = box.Text.Trim();
-        if (view == EditClip) yield return new() { Key = "save", Title = t == "" ? "Type what it should say" : "Paste it like this", Glyph = Glyphs.Clip, Verb = t == "" ? "" : "Paste", Run = t == "" ? null : () => { Paste(t); return false; } };
-        else yield return new() { Key = "save", Title = t == "" ? c.Name == "" ? "Type a name to find it by" : $"Remove “{c.Name}”" : $"Save as “{Short(t)}”", Glyph = Glyphs.Check, Verb = t == "" && c.Name == "" ? "" : t == "" ? "Remove" : "Save", Run = t == "" && c.Name == "" ? null : () => { c.Name = t; Clips.Touch(); Go(Clipboards); Say(t == "" ? "Removed" : "Saved"); return false; } };
+        if (t == "" && (view == EditClip || c.Name == "")) yield break;
+        if (view == EditClip) yield return new() { Key = "save", Title = "Paste it like this", Glyph = Glyphs.Clip, Verb = "Paste", Run = () => { Paste(t); return false; } };
+        else yield return new() { Key = "save", Title = t == "" ? $"Remove “{c.Name}”" : $"Save as “{Short(t)}”", Glyph = Glyphs.Check, Verb = t == "" ? "Remove" : "Save", Run = () => { c.Name = t; Clips.Touch(); Go(Clipboards); Say(t == "" ? "Removed" : "Saved"); return false; } };
     }
 
     void WordsIn(Clip c)
@@ -151,7 +151,7 @@ sealed partial class Launcher
         Say("Reading it");
         ReadWords(BitmapFrame.Create(new MemoryStream(png), BitmapCreateOptions.None, BitmapCacheOption.OnLoad), lines =>
         {
-            string says = lines == null ? "Windows can't read text in your language yet" : lines.Count == 0 ? "No text found in it" : Copy(string.Join(Environment.NewLine, lines)) ? $"Copied {WordCount(string.Join(" ", lines))} words" : "The clipboard is busy. Try again";
+            string says = lines == null ? "Windows can't read text in your language yet" : lines.Count == 0 ? "No text found in it" : Copy(string.Join(Environment.NewLine, lines)) ? "Copied " + Count(WordCount(string.Join(" ", lines)), "word") : "The clipboard is busy. Try again";
             if (open) Say(says); else CaughtTab.Show(says, null, null);
         });
     }
@@ -266,7 +266,7 @@ sealed partial class Launcher
             };
         yield return new() { Key = AddSnip, Title = AddSnip, Glyph = Glyphs.Plus, Gap = any, Verb = "Add", Run = () => { oldSnip = newSnip = ""; Go(AddSnip); return false; } };
         if (!any) yield return new() { Key = "snip:eg", Title = "when i type ;addr write 214 Harbor Street", Glyph = Glyphs.Bulb, Heading = "Or say it", Verb = "Try it", Run = () => { Go(Home); box.Text = "when i type ;addr write "; box.CaretIndex = box.Text.Length; return false; } };
-        yield return new() { Key = "snip:how", Title = "{date}, {time}, {clipboard} and {cursor} are filled in", Glyph = Glyphs.Info, Verb = "", Gap = any };
+        yield return new() { Key = "snip:how", Title = "{date}, {time}, {clipboard} and {cursor} are filled in.", Says = true };
     }
 
     IEnumerable<Item> SnipDraft()
@@ -274,20 +274,20 @@ sealed partial class Launcher
         string t = box.Text.Trim();
         if (view == AddSnip)
         {
-            bool lines = newSnip.Contains('\n');
-            if (t != "" || !lines)
-                yield return new() { Key = "next", Title = t == "" ? "Type or paste the text it turns into" : $"Use “{Short(t)}”", Glyph = Glyphs.Caret, Verb = t == "" ? "" : oldSnip != "" ? "Save" : "Next", Run = t == "" ? null : () => { if (oldSnip != "") { string w = oldSnip; KeepSnip(w, t); Go(Snips); Say("Saved"); } else { newSnip = t; Go(SnipWord); } return false; } };
+            if (t != "")
+                yield return new() { Key = "next", Title = $"Use “{Short(t)}”", Glyph = Glyphs.Caret, Verb = oldSnip != "" ? "Save" : "Next", Run = () => { if (oldSnip != "") { string w = oldSnip; KeepSnip(w, t); Go(Snips); Say("Saved"); } else { newSnip = t; Go(SnipWord); } return false; } };
             if (t != "") yield break;
             string had = "";
             try { if (Clipboard.ContainsText()) had = Clipboard.GetText().Trim(); } catch (COMException) { }
             if (had != "" && had.Length <= 20_000) yield return new() { Key = "next:clip", Title = "Use what you copied", By = Clips.Line(had), Glyph = Glyphs.Clip, Verb = "Use", Run = () => { if (oldSnip != "") { string w = oldSnip; KeepSnip(w, had); Go(Snips); Say("Saved"); } else { newSnip = had; Go(SnipWord); } return false; } };
             yield break;
         }
-        string wrong = t == "" ? "" : SnipTrouble(t);
+        if (t == "") yield break;
+        string wrong = SnipTrouble(t);
         yield return new()
         {
-            Key = "save", Title = t == "" ? "Type a few letters for it, like ;addr" : wrong != "" ? wrong : $"Save as “{t}”", By = t != "" && wrong == "" ? Clips.Line(newSnip) : "", Right = t == "" || wrong != "" ? "" : Typist.AtOnce(t) ? "Turns right away" : "Turns after a space", Glyph = Glyphs.Check, Verb = t == "" || wrong != "" ? "" : "Save",
-            Run = t == "" || wrong != "" ? null : () => { KeepSnip(t, newSnip); Go(Snips); Say($"Saved. Type {t} in any app"); return false; }
+            Key = "save", Title = wrong != "" ? wrong : $"Save as “{t}”", Says = wrong != "", By = wrong == "" ? Clips.Line(newSnip) : "", Right = wrong != "" ? "" : Typist.AtOnce(t) ? "Turns right away" : "Turns after a space", Glyph = wrong != "" ? null : Glyphs.Check, Verb = "Save",
+            Run = wrong != "" ? null : () => { KeepSnip(t, newSnip); Go(Snips); Say($"Saved. Type {t} in any app"); return false; }
         };
     }
 }

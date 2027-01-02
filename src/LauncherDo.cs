@@ -74,7 +74,7 @@ sealed partial class Launcher
         StopKeys();
         moved = true;
         Render(false);
-        Say($"Press the keys for {c.Title}. Backspace for none, Esc to leave it");
+        Say(""); Announce($"Press the keys for {c.Title}. Backspace for none, Escape to cancel");
     }
 
     /// Its keys were pressed somewhere else.
@@ -97,9 +97,10 @@ sealed partial class Launcher
         string t = box.Text.Trim().ToLowerInvariant();
         string now = cfg.Ways.GetValueOrDefault(c.key)?.Short ?? "";
         var other = t == "" ? null : cfg.Ways.Where(w => w.Key != c.key && w.Value.Short == t).Select(w => NameOfWay(w.Key)).FirstOrDefault() ?? cfg.Shortcuts.FirstOrDefault(s => s.Word == t)?.Name;
-        string title = t == "" ? now == "" ? $"Type a few letters for {c.title}, like {c.title[..Math.Min(2, c.title.Length)].ToLowerInvariant()}" : $"Remove “{now}”" : t.Length > 20 ? "That's a bit long" : t.Contains(' ') ? "One word, without spaces" : other != null ? $"{other} already has that" : $"Save “{t}” for {c.title}";
-        bool may = t == "" ? now != "" : t.Length <= 20 && !t.Contains(' ') && other == null;
-        yield return new() { Key = "save", Title = title, Glyph = Glyphs.Check, Verb = may ? t == "" ? "Remove" : "Save" : "", Run = !may ? null : () => { OwnWay(c.key).Short = t; KeepWays(); GoBack(); Say(t == "" ? "Removed" : c.asks ? $"Type “{t}” and your words" : $"Type “{t}” to open it"); return false; } };
+        if (t == "" && now == "") yield break;
+        string title = t == "" ? $"Remove “{now}”" : t.Length > 20 ? "That's a bit long" : t.Contains(' ') ? "One word, without spaces" : other != null ? $"{other} already has that" : $"Save “{t}” for {c.title}";
+        bool may = t == "" || t.Length <= 20 && !t.Contains(' ') && other == null;
+        yield return new() { Key = "save", Title = title, Says = !may, Glyph = may ? Glyphs.Check : null, Verb = may ? t == "" ? "Remove" : "Save" : "", Run = !may ? null : () => { OwnWay(c.key).Short = t; KeepWays(); GoBack(); Say(t == "" ? "Removed" : c.asks ? $"Type “{t}” and your words" : $"Type “{t}” to open it"); return false; } };
     }
 
     /// A short name goes before anything else. With words after it, those go straight to the command.
@@ -134,6 +135,7 @@ sealed partial class Launcher
     bool Do(Can c)
     {
         if (c.Extra == "ai" && !Uses("ai")) { Go(BrainPage); return false; }
+        if (c.Extra == "scenes") { cfg.UseScenes = true; cfg.Save(); }
         if (!Uses(c.Extra)) { if (ExtensionOf(c) is { } x) { unfolded.Add(x.Name); Go(CommandTable); if (rows.FindIndex(r => r.Item.Key == "fold:" + x.Name) is >= 0 and var at) Pick(at); Say(Has(x) ? $"Turn on {x.Name} first" : $"{x.Name} isn't on this PC"); } else Go(ExtensionsPage); return false; }
         if (JobOf(c) is { } ai) return DoAi(ai);
         if (c.Ask != "") { EnterGuest(AskFor(c)); return false; }

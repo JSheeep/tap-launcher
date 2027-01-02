@@ -54,6 +54,18 @@ static class Feeds
         return c;
     }
 
+    /// A small file, or nothing when it isn't there or isn't small.
+    public static async Task<byte[]?> Small(string link)
+    {
+        using var res = await web.GetAsync(link, HttpCompletionOption.ResponseHeadersRead);
+        if (!res.IsSuccessStatusCode) return null;
+        using var from = await res.Content.ReadAsStreamAsync();
+        var all = new MemoryStream();
+        var part = new byte[16_384];
+        for (int n; (n = await from.ReadAsync(part)) > 0;) { all.Write(part, 0, n); if (all.Length > 300_000) return null; }
+        return all.ToArray();
+    }
+
     static async Task<(string text, Uri at)> Load(string link)
     {
         using var res = await web.GetAsync(link, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);

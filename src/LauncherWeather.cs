@@ -30,11 +30,14 @@ sealed partial class Launcher
         }, 550);
     }
 
+    /// What didn't work, and Enter tries it once more.
+    Item Again1(string key, string title, Action? first = null) => new() { Key = key, Title = title, Right = "Check your internet", Glyph = Glyphs.Again, Verb = "Try again", Run = () => { skyFailed = ""; first?.Invoke(); moved = true; Render(false); return false; } };
+
     IEnumerable<Item> WeatherRows(string text)
     {
         if (Weather.Read(text, DateTime.Now) is not { } ask) yield break;
         Weather.Celsius = cfg.Celsius ?? RegionInfo.CurrentRegion.IsMetric;
-        Item Wait(string title, string by = "") => new() { Key = "wx", Title = title, By = by, Glyph = Weather.Glyph(3), Verb = "" };
+        Item Wait(string title, string by = "") => title.StartsWith("Couldn't") ? Again1("wx", title) : new() { Key = "wx", Title = title, By = by, Glyph = Weather.Glyph(3), Verb = "" };
         var city = cfg.City;
         if (ask.Place != "")
         {
@@ -148,14 +151,14 @@ sealed partial class Launcher
                 yield return new() { Key = "city:now", Title = now.Name, By = now.Region, Glyph = Glyphs.Check, Right = cfg.Follow ? "Where you are" : "Now", Gap = true, Verb = "" };
                 yield return new() { Key = "city:forget", Title = "Forget it", Glyph = Glyphs.Trash, Verb = "Forget", Run = () => { (cfg.City, cfg.Follow) = (null, false); cfg.Save(); Render(false); return false; } };
             }
-            yield return new() { Key = "city:how", Title = "Or type your city or ZIP code", Glyph = Glyphs.Info, By = "Forecasts come from Open-Meteo, which only gets the place", Verb = "", Gap = cfg.City != null };
+            yield return new() { Key = "city:how", Title = "Or type your city or ZIP code. Forecasts come from Open-Meteo, which only gets the place.", Says = true };
             yield break;
         }
         string key = "city " + q;
         if (citiesFor != q)
         {
             Fetch(key, async () => { var found = await Weather.Find(q); (cities, citiesFor) = (found, q); });
-            yield return new() { Key = "city:wait", Title = skyFailed == key ? "Couldn't look that up. Check your internet" : "Looking", Glyph = Glyphs.Search, Verb = "" };
+            yield return skyFailed == key ? Again1("city:wait", "Couldn't look that up") : new() { Key = "city:wait", Title = "Looking", Says = true };
             yield break;
         }
         foreach (var c in cities ?? [])
@@ -170,7 +173,7 @@ sealed partial class Launcher
                     return false;
                 }
             };
-        if (cities is not { Count: > 0 }) yield return new() { Key = "city:none", Title = "No place called that", Glyph = Glyphs.Search, Verb = "" };
+        if (cities is not { Count: > 0 }) yield return new() { Key = "city:none", Title = $"No place called “{Short(q)}”", Says = true };
     }
 
     // ---------- on from the last answer ----------

@@ -418,7 +418,7 @@ Says what the code does and what's wrong with it.
 
 ### Write a command
 
-Writes a PowerShell command and says what it does. Winnow never runs it.
+Winnow never runs it for you. It writes a PowerShell command and says what it does.
 
 `powershell to list the largest files here`
 
