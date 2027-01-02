@@ -1,6 +1,6 @@
 # How fast Winnow opens and what it uses, measured from outside like Task Manager would. Run by the build:
 # tools\measure.ps1 publish\Winnow.exe
-param([string]$exe, [int]$times = 2)
+param([string]$exe, [int]$times = 3, [string]$against = "")
 . $PSScriptRoot\expect.ps1
 $exe = (Resolve-Path $exe).Path
 Add-Type -TypeDefinition @'
@@ -27,14 +27,26 @@ $mid = { param($a) $s = @($a | Sort-Object); $s[[int][math]::Floor($s.Count / 2)
 $script:said = @()
 function Say($t) { $script:said += $t; Write-Host $t }
 function Memory($p, $when) { $p.Refresh(); Say ("memory {0}: {1:0} MB its own, {2:0} MB in all" -f $when, ($p.PrivateMemorySize64 / 1MB), ($p.WorkingSet64 / 1MB)) }
-$cold = @(); $first = $null
-for ($n = 0; $n -le $times; $n++) {
-  $w = [Diagnostics.Stopwatch]::StartNew()
-  $p = Start-Process $exe -PassThru
-  $ms = [W]::Shown($p.Id, $w)
-  if ($n -eq 0) { $first = $ms } else { $cold += $ms }
-  if ($n -lt $times) { Start-Sleep 4; Start-Process $exe '--quit' -Wait; $p.WaitForExit(8000) | Out-Null }
+function Cold($exe, $times, $stay) {
+  $script:cold = @(); $script:first = $null
+  for ($n = 0; $n -le $times; $n++) {
+    $w = [Diagnostics.Stopwatch]::StartNew()
+    $script:p = Start-Process $exe -PassThru
+    $ms = [W]::Shown($script:p.Id, $w)
+    if ($n -eq 0) { $script:first = $ms } else { $script:cold += $ms }
+    if ($n -lt $times -or !$stay) { Start-Sleep 4; Start-Process $exe '--quit' -Wait; $script:p.WaitForExit(8000) | Out-Null }
+  }
 }
+# The version everyone has, on this same PC: no two of these are equally fast.
+$last = $null
+try {
+  $setup = "$env:TEMP\last.exe"; Invoke-WebRequest "https://github.com/JSheeep/winnow/releases/$(if ($against) { "download/v$against" } else { 'latest/download' })/WinnowSetup.exe" -OutFile $setup
+  (Start-Process $setup '/S' -PassThru).WaitForExit(60000) | Out-Null; $old = "$env:LOCALAPPDATA\Programs\Winnow\Winnow.exe"
+  Get-Process Winnow -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+  Cold $old 3 $false; $last = & $mid $cold
+  Say ("{0} here: {1:0} ms the first time, then {2:0} ms ({3})" -f (Get-Item $old).VersionInfo.FileVersion, $first, $last, (($cold | ForEach-Object { '{0:0}' -f $_ }) -join ', '))
+} catch { Say "couldn't measure the last version: $($_.Exception.Message)" }
+Cold $exe $times $true
 Say ("start to open: {0:0} ms the first time, then {1:0} ms ({2})" -f $first, (& $mid $cold), (($cold | ForEach-Object { '{0:0}' -f $_ }) -join ', '))
 Start-Sleep 6; [W]::Close($p.Id); Start-Sleep 2
 Memory $p 'just closed'
@@ -57,5 +69,6 @@ Say ("in the log: {0}" -f (Errors))
 # All in one: GitHub shows ten of these a step.
 "::notice title=Measured::" + (($script:said -join "%0A") -replace "`r?`n", " ")
 # Far above what it takes, so that only something really wrong stops a version.
+if ($last -and (& $mid $cold) -gt $last * 1.6 + 100) { '::error title=Too slow::starting, next to the version everyone has'; exit 1 }
 if ($first -gt 4000 -or (& $mid $ms) -gt 150) { '::error title=Too slow::to open'; exit 1 }
 exit 0

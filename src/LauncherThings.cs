@@ -11,7 +11,7 @@ namespace Winnow;
 sealed partial class Launcher
 {
     const string OfApp = "app:", OfFile = "file:", OfScene = "scene:", OfLink = "link:";
-    /// Windows has apps called "file:///C:/…" too, for documents in the Start menu. Those are ordinary apps.
+    /// Windows has apps whose names for itself begin the same way, like documents in the Start menu. Those are ordinary apps.
     internal static bool IsThing(string id) => id.StartsWith(OfFile) && !id.StartsWith("file:///") || id.StartsWith(OfScene) || id.StartsWith(OfLink);
 
     static string FileName(string path) => Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } n ? n : path;
@@ -29,9 +29,9 @@ sealed partial class Launcher
         : Thing(id) is not { } t ? null : id.StartsWith(OfFile) ? FileItem(new(t.Name, t.Path, Directory.Exists(t.Path)))
         : id.StartsWith(OfScene) ? SceneItem(cfg.Scenes.First(s => s.Name == id[OfScene.Length..])) : ShortcutItem(cfg.Shortcuts.First(s => OfLink + s.Word == id));
 
-    Item PinnedThing(string id)
+    Item? PinnedThing(string id)
     {
-        var i = ThingItem(id)!;
+        if (ThingItem(id) is not { } i) return null;
         string glyph = i.Glyph ?? Glyphs.File;
         (i.Key, i.AppId, i.Learn, i.Right, i.By, i.Keys, i.Chips) = (id, id, null, "", "", false, false);
         if (i.IconPath == null) i.Picture = () => Draw(glyph, 21, "Text");

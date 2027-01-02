@@ -1307,7 +1307,7 @@ sealed partial class Launcher : Window
     Item AppItem(AppEntry a)
     {
         if (CanPin(a.Id) is { } can) return PinnedCan(can);
-        if (IsThing(a.Id)) return PinnedThing(a.Id);
+        if (IsThing(a.Id) && PinnedThing(a.Id) is { } thing) return thing;
         var w = windows.Where(w => OpenWindows.Belongs(w, a)).OrderBy(w => w.Handle == before).FirstOrDefault();
         return new()
         {
