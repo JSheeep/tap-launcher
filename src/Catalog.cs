@@ -63,10 +63,12 @@ static class Catalog
 
         new(Capture, "Screenshot", "screenshot", "take capture snip picture printscreen prtsc", Glyphs.Camera)
             { Does = "c:Screenshot", About = "Freezes the screen, so you can click a window or drag over a part. It's copied and saved.", Note = "Press Enter for the whole screen.", Section = "capture" },
-        new(Capture, "Screenshots", "screenshots", "my pictures recordings gallery find search words text in them", Glyphs.Picture)
-            { Page = "Screenshots", About = "Your screenshots and recordings, side by side. Type part of what was on the screen to find one. Enter copies it, Ctrl+Enter copies the words in it, and you can drag it into an app.", Note = "The words are read on your PC when it isn't busy, and only once you've opened this page.", Section = "capture" },
+        new(Capture, "Screenshots", "screenshots", "my pictures gallery find search words text in them", Glyphs.Picture)
+            { Page = "Screenshots", About = "Your screenshots, side by side. Type part of what was on the screen to find one. Enter copies it, Ctrl+Enter copies the words in it, and you can drag it into an app. Select several with Ctrl+click to copy them together.", Note = "The words are read on your PC when it isn't busy, and only once you've opened this page.", Section = "capture" },
         new(Capture, "Record screen", "record", "video capture recording clip", Glyphs.Film)
             { Does = "c:Record screen", About = "Records a window or a part of the screen as a video, with sound.", Note = "Your microphone isn't recorded.", Section = "capture" },
+        new(Capture, "Recordings", "recordings", "my videos clips gallery screen recorded", Glyphs.Film)
+            { Page = "Recordings", About = "Your screen recordings, side by side. Enter copies one to paste anywhere, Ctrl+Enter plays it, and you can drag it into an app. Select several with Ctrl+click, and press Tab for your screenshots.", Section = "capture" },
         new(Capture, "Select text", "select text", "from the screen ocr read copy picture image capture scan", Glyphs.Scan)
             { Does = "c:Select text", About = "Reads the words in a picture, a video or an app that won't let you select, and copies them.", Note = "It's read on your PC, by Windows itself.", Section = "capture" },
         new(Capture, "Pick color", "pick color", "a hex eyedropper colour code", Glyphs.Half)

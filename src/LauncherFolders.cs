@@ -21,7 +21,7 @@ sealed partial class Launcher
 
     void WalkInto(string path, string back = "")
     {
-        if (view != FolderPage) walkedFrom = (view is Home or ShotsPage ? view : Home, view == Home ? box.Text : "");
+        if (view != FolderPage) walkedFrom = (view is Home or ShotsPage or RecordsPage ? view : Home, view == Home ? box.Text : "");
         (folderAt, inFolder, folderSays) = (path.Length == 2 ? path + "\\" : path, null, "");
         if (view != FolderPage) Go(FolderPage); else { box.Text = ""; Render(true); }
         bool hidden = cfg.ShowHidden;

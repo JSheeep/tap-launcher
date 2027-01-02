@@ -3,6 +3,14 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.62.5 (Jan 1, 2027)
+
+- **Recordings** have their own page, like Screenshots: `recordings`. Tab goes from one to the other
+- Select several screenshots and recordings, and copy, drag or delete them together. Point at one for its circle, or use Ctrl+click
+- With the keys: Ctrl+Space selects one, and Shift with the arrows goes on from there
+- Opened the wrong file, story, bookmark or screenshot? The list is still there when you open Winnow again
+- Fixed: the best result could be missing when there were files with that name too: `clipboard`
+
 ## 0.62.4 (Jan 1, 2027)
 
 - Esc goes back one step at a time: it clears what you typed, leaves the page, closes the list, and closes Winnow once only the bar is left

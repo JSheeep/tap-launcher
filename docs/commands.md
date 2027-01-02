@@ -114,7 +114,7 @@ Press Enter for the whole screen. [More in the guide](guide.md#capture)
 
 ### Screenshots
 
-Your screenshots and recordings, side by side. Type part of what was on the screen to find one. Enter copies it, Ctrl+Enter copies the words in it, and you can drag it into an app.
+Your screenshots, side by side. Type part of what was on the screen to find one. Enter copies it, Ctrl+Enter copies the words in it, and you can drag it into an app. Select several with Ctrl+click to copy them together.
 
 `screenshots`
 
@@ -127,6 +127,14 @@ Records a window or a part of the screen as a video, with sound.
 `record`
 
 Your microphone isn't recorded. [More in the guide](guide.md#capture)
+
+### Recordings
+
+Your screen recordings, side by side. Enter copies one to paste anywhere, Ctrl+Enter plays it, and you can drag it into an app. Select several with Ctrl+click, and press Tab for your screenshots.
+
+`recordings`
+
+[More in the guide](guide.md#capture)
 
 ### Select text
 

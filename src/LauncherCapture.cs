@@ -363,7 +363,7 @@ sealed partial class Launcher
         if (DragFile(barFresh, f) && freshPath == f) freshPath = ""; // it got where it was going
     }
 
-    bool DragFile(FrameworkElement from, string f)
+    bool DragFile(FrameworkElement from, params string[] f)
     {
         from.ReleaseMouseCapture();
         carrying = true; // it's not over while this is in your hand
@@ -374,7 +374,7 @@ sealed partial class Launcher
             if (open && Native.GetCursorPos(out var p) && !Covers(new() { L = p.X - 12, T = p.Y - 12, R = p.X + 12, B = p.Y + 12 })) Dispatcher.BeginInvoke(() => { if (open) Dismiss(false); });
         };
         from.QueryContinueDrag += go;
-        try { return DragDrop.DoDragDrop(from, new DataObject(DataFormats.FileDrop, new[] { f }), DragDropEffects.Copy | DragDropEffects.Link) != DragDropEffects.None; }
+        try { return DragDrop.DoDragDrop(from, new DataObject(DataFormats.FileDrop, f), DragDropEffects.Copy | DragDropEffects.Link) != DragDropEffects.None; }
         catch (Exception ex) { Log.Write("dragging out", ex); return false; }
         finally { from.QueryContinueDrag -= go; carrying = false; }
     }

@@ -399,7 +399,8 @@ sealed partial class Launcher
     {
         if (i.Run == null || i.Confirm != null) return null;
         if (i.ClipOf != null && i.More?.FirstOrDefault(m => m.text is "Open the link" or "Write to them" or "Show in folder") is { text: not null } go) return (go.text, () => { go.run(); return false; });
-        if (view == ShotsPage && i.More?.FirstOrDefault(m => m.text is "Copy the words" or "Open") is { text: not null } words) return (words.text, () => { words.run(); return false; });
+        if (OfShots && picked.Count > 0) return null;
+        if (OfShots && i.More?.FirstOrDefault(m => m.text is "Copy the words" or "Open") is { text: not null } words) return (words.text, () => { words.run(); return false; });
         if (i.FilePath is { } f) return ("Show in folder", () => { Shell.Reveal(f); return true; });
         if (i.More?.FirstOrDefault(m => m.text == NewWindow) is { text: not null } more) return (NewWindow, () => { more.run(); return false; });
         if (i.Verb == "Paste" && i.More?.FirstOrDefault(m => m.text == "Copy") is { text: not null } copy) return ("Copy", () => { copy.run(); return false; });
@@ -448,6 +449,11 @@ sealed partial class Launcher
         left = (view, box.Text, guest, selected < rows.Count && moved ? rows[selected].Item.Key : "", selected, expanded, wasList, BarOnly ? 0 : listTall, scroll.VerticalOffset, cameIn, Environment.TickCount64);
     }
 
+    /// Things you look through: a file, a story, a link. The next one may be what you wanted, so the list is still there when you're back.
+    bool Browsed(Item i) => i.FilePath != null || view == FolderPage || i.Key.StartsWith("news:") || i.Key.StartsWith("bm:");
+
+    void Leave(bool giveFocusBack) { Keep4Later(true); Dismiss(giveFocusBack); }
+
     /// The same page at the same height, and how far down it was.
     double BackToIt()
     {
@@ -476,6 +482,7 @@ sealed partial class Launcher
     {
         if (!open || moved) return;
         if (row < rows.Count && rows[row].Item.Key == key || (row = rows.FindIndex(r => r.Item.Key == key)) >= 0) { Pick(row); return; }
+        if (OfShots && shotsLeft.Count > 0) { MoreShots(); BackToRow(key, row < 0 ? 0 : row, tries); return; } // further down
         string text = box.Text, at = view;
         if (tries > 0) Motion.Soon(() => { if (box.Text == text && view == at) BackToRow(key, row, tries - 1); }, 150);
     }

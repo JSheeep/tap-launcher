@@ -217,7 +217,8 @@ sealed partial class Launcher
         int W(string name, string words) => q.Length < 3 ? 0 : Search.Words(name, words, q);
         if (W("Emoji", "symbols emojis smiley special characters") is > 0 and var e) { if (q.StartsWith("emo")) WarmSigns(); yield return (e + 80, Page(Emojis, Glyphs.Smile, "")); }
         if (W("Notes", "write down jot memo") is > 0 and var n) yield return (n + 60, Page(NotesPage, Glyphs.File, ""));
-        if (W("Screenshots", "pictures recordings screen find words text in them gallery") is > 0 and var sh) yield return (sh + 90, Page(ShotsPage, Glyphs.Picture, ""));
+        if (W(RecordsPage, "videos clips screen recorded gallery") is > 0 and var rc) yield return (rc + 90, Page(RecordsPage, Glyphs.Film, ""));
+        if (W("Screenshots", "pictures screen find words text in them gallery") is > 0 and var sh) yield return (sh + 90, Page(ShotsPage, Glyphs.Picture, ""));
         if (W("Deleted notes", "restore trash back") is > 0 and var g && Notes.Gone().Count > 0) yield return (g, Page(GoneNotes, Glyphs.Trash, ""));
         if (Uses("ai") && W(HowPage, "length format personalize about me instructions prompt system style") is > 0 and var ha) yield return (ha + 60, Page(HowPage, Glyphs.Gear, ""));
         if (Uses("ai") && W(ChatsPage, "history kept past ai conversations earlier") is > 0 and var hc) yield return (hc + 55, Page(ChatsPage, Glyphs.Clock, ""));

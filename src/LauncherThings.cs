@@ -39,7 +39,7 @@ sealed partial class Launcher
     }
 
     /// What it's called in the list of pins. Null for a row that can't be pinned, like an answer.
-    string? PinOf(Item i) => i.CanOf is { } c ? "can:" + c.Title : i.AppId ?? i.AppOf?.Invoke()?.Id ?? (i.SceneOf is { } s ? OfScene + s.Name : i.FilePath is { } f && view != ShotsPage ? OfFile + f : i.Key.StartsWith(OfLink) ? i.Key : null);
+    string? PinOf(Item i) => i.CanOf is { } c ? "can:" + c.Title : i.AppId ?? i.AppOf?.Invoke()?.Id ?? (i.SceneOf is { } s ? OfScene + s.Name : i.FilePath is { } f && !OfShots ? OfFile + f : i.Key.StartsWith(OfLink) ? i.Key : null);
 
     void FlipPin(Item i)
     {

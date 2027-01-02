@@ -75,7 +75,11 @@ if (Test-Path $cfg\clips.dat) {
   $said += "kept: $($all.Count), pictures $(@($all | Where-Object Picture).Count) of $(($all | Where-Object Picture | Select-Object -First 1).W), files $(@(Get-ChildItem $cfg\clips).Count), unreadable $hidden, has it $(@($all | Where-Object Text -eq 'copied before').Count -eq 1)"
 } else { $said += 'kept: nothing' }
 Stop-Process -Id $n.Id -Force -ErrorAction SilentlyContinue
+Start-Process (Resolve-Path $exe).Path '--quiet'; Start-Sleep 7; Start-Process (Resolve-Path $exe).Path; Start-Sleep 2
+$keys.SendKeys('^a{BACKSPACE}screenshots'); Start-Sleep 2; $keys.SendKeys('{ENTER}'); Start-Sleep 3; $keys.SendKeys('^( )'); Start-Sleep 1; $keys.SendKeys('{RIGHT}'); Start-Sleep 1; $keys.SendKeys('^( )'); Start-Sleep 1; $keys.SendKeys('{ENTER}'); Start-Sleep 2
+$several = @([Windows.Forms.Clipboard]::GetFileDropList()); $said += "copied together: $($several.Count) files, there $(@($several | Where-Object { Test-Path $_ }).Count)"
+Start-Process (Resolve-Path $exe).Path '--quit' -Wait
 $said += "log at the end: $(Errors)"
 "::notice title=Drag::$who%0A" + ($said -join '%0A')
-if (!(Expect $said 'drag 300 by 200: 300 by 200', 'drag back up 250 by 150: 250 by 150', 'click a window: \d+ by', 'color: #FFFFFF', 'pasted: D83D DD25 00B0 2764 FE0F', 'call the supplier', 'see 214 Harbor Street On my way omwards first / second, clipboard after: copied before', 'unreadable True, has it True')) { exit 1 }
+if (!(Expect $said 'drag 300 by 200: 300 by 200', 'drag back up 250 by 150: 250 by 150', 'click a window: \d+ by', 'color: #FFFFFF', 'pasted: D83D DD25 00B0 2764 FE0F', 'call the supplier', 'see 214 Harbor Street On my way omwards first / second, clipboard after: copied before', 'unreadable True, has it True', 'copied together: 2 files, there 2')) { exit 1 }
 exit 0

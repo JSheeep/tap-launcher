@@ -12,10 +12,27 @@ using System.Windows.Media.Imaging;
 
 namespace Winnow;
 
-/// Your screenshots and recordings side by side, found by what was on the screen.
+/// Your screenshots side by side, found by what was on the screen, and your recordings on a page like it.
 sealed partial class Launcher
 {
-    const string ShotsPage = "Screenshots";
+    const string ShotsPage = "Screenshots", RecordsPage = "Recordings";
+    bool OfShots => view is ShotsPage or RecordsPage;
+    List<Shots.Pic> ShotsHere => shots.Where(p => p.Video == (view == RecordsPage)).ToList();
+    string ShotsNone => view == RecordsPage ? ShotsHere.Count == 0 ? "Recordings you make show up here" : "No recording with that name" : ShotsHere.Count == 0 ? "Screenshots you take show up here" : "No picture with those words";
+
+    /// From one of the two pages to the other, with what you're looking for and what you chose.
+    void OtherShots()
+    {
+        var (to, text, root) = (view == ShotsPage ? RecordsPage : ShotsPage, box.Text, view == cameIn);
+        goingBack = true; // what's before them stays the same
+        Go(to);
+        goingBack = false;
+        if (root) cameIn = to;
+        if (text == "") return;
+        box.Text = text;
+        box.CaretIndex = text.Length;
+    }
+
     const int ShotsAcross = 3;
     List<Shots.Pic> shots = [];
     readonly Queue<Item> shotsLeft = []; // the ones further down, drawn when you get there
@@ -30,7 +47,7 @@ sealed partial class Launcher
         InBackground(() => { var all = Shots.In(folders); if (all.Count > 0) Shots.Words(all[0]); return all; }, all =>
         {
             (shots, shotsHere) = (all, true);
-            Refresh(view == ShotsPage);
+            Refresh(OfShots);
             // Nothing is read before you've been here once.
             if (cfg.ReadShots == null) { cfg.ReadShots = true; cfg.Save(); }
             ReadShots();
@@ -40,22 +57,24 @@ sealed partial class Launcher
     IEnumerable<Item> ShotRows()
     {
         shotsLeft.Clear();
+        circles.Clear();
+        onCircle = false;
         if (!shotsHere) return [];
         string q = Filter;
         if (q == "")
         {
             string part = "";
-            foreach (var p in shots)
+            foreach (var p in ShotsHere)
             {
                 var i = ShotItem(p, "");
                 string day = p.At.Date == DateTime.Today ? "Today" : p.At.Date == DateTime.Today.AddDays(-1) ? "Yesterday" : p.At.ToString(p.At.Year == DateTime.Today.Year ? "MMMM" : "MMMM yyyy");
                 if (day != part) i.Heading = part = day;
                 shotsLeft.Enqueue(i);
             }
-            return NextShots().ToList();
+            return NextShots(Math.Max(ShotsAcross * 6, shotsDown)).ToList();
         }
-        var found = shots.Select(p => (p, line: Shots.Fits(q, p.Path, Shots.Words(p)))).Where(x => x.line != null).Take(60).Select(x => ShotItem(x.p, x.line!)).ToList();
-        if (Brainless is { } why) found.Add(why);
+        var found = ShotsHere.Select(p => (p, line: Shots.Fits(q, p.Path, Shots.Words(p)))).Where(x => x.line != null).Take(60).Select(x => ShotItem(x.p, x.line!)).ToList();
+        if (view == ShotsPage && Brainless is { } why) found.Add(why);
         return found;
     }
 
@@ -70,22 +89,24 @@ sealed partial class Launcher
         }
     }
 
-    IEnumerable<Item> NextShots() { for (int i = 0; i < ShotsAcross * 6 && shotsLeft.Count > 0; i++) yield return shotsLeft.Dequeue(); }
-    void MoreShots() { foreach (var i in NextShots().ToList()) AddRow(i); }
+    IEnumerable<Item> NextShots(int n = ShotsAcross * 6) { for (int i = 0; i < n && shotsLeft.Count > 0; i++) yield return shotsLeft.Dequeue(); }
+    void MoreShots() { foreach (var i in NextShots().ToList()) AddRow(i); shotsDown = rows.Count; }
+    int shotsDown; // how many there were already, so that looking again doesn't take away the ones you'd scrolled to
 
     Item ShotItem(Shots.Pic p, string line)
     {
         var more = new List<(string, Action)>();
         if (!p.Video) more.Add(("Copy the words", () => ShotWords(p)));
-        more.Add(("Open", () => { if (Shell.Open(p.Path)) Dismiss(false); else Say("Couldn't open it. It may have been moved, or no app opens that kind"); }));
-        more.Add(("Show in folder", () => { Shell.Reveal(p.Path); Dismiss(false); }));
+        more.Add(("Open", () => { if (Shell.Open(p.Path)) Leave(false); else Say("Couldn't open it. It may have been moved, or no app opens that kind"); }));
+        more.Add(("Show in folder", () => { Shell.Reveal(p.Path); Leave(false); }));
         more.Add(("Copy path", () => { if (Copy(p.Path)) Say("Path copied"); }));
+        more.Add(("Select", () => FlipPick(p.Path)));
         more.Add(("Delete", () => Bin(p)));
         return new()
         {
             Key = "shot:" + p.Path, FilePath = p.Path, Cell = true, Picture = () => ShotFace(p), Verb = "Copy", More = [.. more],
-            Title = line != "" ? $"“{Clips.Line(line)}”" : p.Video ? "Recording, " + When(p.At) : When(p.At),
-            Run = () => { CopyShot(p); return false; }
+            Title = line != "" ? $"“{Clips.Line(line)}”" : When(p.At),
+            Run = () => { if (picked.Count > 0) CopyPicked(); else CopyShot(p); return false; }
         };
     }
 
@@ -102,16 +123,14 @@ sealed partial class Launcher
     {
         if (p.Video)
         {
-            var d = new DataObject();
-            d.SetFileDropList([p.Path]);
-            if (CopyData(d)) Dismiss(true);
+            if (CopyData(FilesData([p.Path]))) Leave(true);
             return;
         }
         InBackground<byte[]?>(() =>
         {
             try { return Path.GetExtension(p.Path).Equals(".png", StringComparison.OrdinalIgnoreCase) ? File.ReadAllBytes(p.Path) : Shot.Png(Shots.Open(p.Path)); }
             catch (Exception ex) { Log.Write("copying a screenshot", ex); return null; }
-        }, png => { if (png == null) Say("That picture can't be read"); else if (CopyData(PictureData(png))) Dismiss(true); });
+        }, png => { if (png == null) Say("That picture can't be read"); else if (CopyData(PictureData(png))) Leave(true); });
     }
 
     void ShotWords(Shots.Pic p)
@@ -137,6 +156,7 @@ sealed partial class Launcher
             mark.SetResourceReference(Border.BackgroundProperty, "Bg");
             all.Children.Add(mark);
         }
+        Markable(all, p.Path);
         var face = new Border { Width = 200, Height = 112, CornerRadius = new CornerRadius(6), Child = all };
         face.SetResourceReference(Border.BackgroundProperty, "Line");
         void Fill(BitmapSource? b) { if (b == null) return; shotSmall[p.Path] = b; img.Source = b; }
@@ -164,7 +184,7 @@ sealed partial class Launcher
             if (press is not { } p || e.LeftButton != MouseButtonState.Pressed || (e.GetPosition(from) - p).Length < 6) return;
             press = null;
             e.Handled = true;
-            if (File.Exists(file)) DragFile(from, file);
+            if (picked.Contains(file)) DragFile(from, [.. picked.Where(File.Exists)]); else if (File.Exists(file)) DragFile(from, file);
         };
     }
 

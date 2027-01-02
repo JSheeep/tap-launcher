@@ -245,7 +245,9 @@ Press Alt+Shift+1 for a screenshot, Alt+Shift+2 to select text or Alt+Shift+3 to
 - **Record:** saved in **Videos\Screen Recordings**, or the folder you choose, as an MP4, with whatever the PC is playing unless you turn off **Record sound**. Your microphone isn't recorded. Press **Stop**, or the same shortcut again. The red line and the button aren't in the video. It records that part of the screen, so it doesn't follow a window you move.
 - **Pick color:** the pixels around the mouse are shown larger, with the color's code, like `#E8744A`. Click to copy the code.
 
-Type `screenshots` for all of them side by side, with your recordings. Type part of what was on the screen, like `invoice`, to find the picture it was in. Enter copies it, Ctrl+Enter copies the words in it, and you can drag one into an app. Ctrl+K opens it, shows its folder or moves it to the Recycle Bin.
+Type `screenshots` for all of them side by side, or `recordings` for your videos. Tab goes from one page to the other. Type part of what was on the screen, like `invoice`, to find the picture it was in. Enter copies it, Ctrl+Enter copies the words in it, and you can drag one into an app. Ctrl+K opens it, shows its folder or moves it to the Recycle Bin.
+
+**Several at once:** point at one and click its circle, or Ctrl+click it. After the first, a plain click adds the next, and Shift+click takes everything in between. With the keys, Ctrl+Space selects one, and Shift with the arrows goes on from there. They stay selected while you search and when you go to the other page, so pictures and recordings can go together. Enter copies them all, to paste in a folder, a message or an email. You can drag them out together too, and Ctrl+K deletes them. Esc clears the selection.
 
 Winnow reads the words on your PC, with Windows' own reader. It starts once you've opened that page, goes on when the PC isn't busy, and never during a game. What it read is kept encrypted for your Windows account. **Find screenshots by their words** in Settings, under **Capture**, turns it off and deletes what was read. Recordings are found by their name only.
 
@@ -422,7 +424,7 @@ With **Replace the taskbar** on, open apps you haven't pinned follow in the same
 
 When the row gets full, the song title makes way first and only the cover stays. Point at it for the title and the buttons. With even more apps, pins that aren't open wait behind a number like **+4**, which opens the full list.
 
-**Come back to where you were:** close Winnow with Win, or click away, and it opens the way you left it for 90 seconds: the same page, text and row. Typing something new replaces the text. Once you've opened or pasted something, it starts clean. In Settings you can make that 20 seconds or 5 minutes, or turn it off. **Open on** there is for which screen Winnow opens on.
+**Come back to where you were:** close Winnow with Win, or click away, and it opens the way you left it for 90 seconds: the same page, text and row. Typing something new replaces the text. Once you've opened an app, pasted something or run a command, it starts clean. After a file, a news story, a bookmark or a screenshot, the list is still there, in case you need the next one. In Settings you can make that 20 seconds or 5 minutes, or turn it off. **Open on** there is for which screen Winnow opens on.
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **When the list opens** to **Grow downward**.
 
