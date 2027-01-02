@@ -1,3 +1,4 @@
+. $PSScriptRoot\expect.ps1
 try {
 # Only for the build machine: it installs, kills and removes Winnow, and clears its settings.
 # What a new PC goes through: install, first start, killed while it stands in for the taskbar, installed again, uninstalled.
@@ -39,7 +40,15 @@ Say "after quitting: $([N]::Bar())"
 function Copies { "$(@(Get-CimInstance Win32_Process -Filter "name='Winnow.exe'" | Where-Object CommandLine -notmatch 'guard').Count) with $(@(Get-CimInstance Win32_Process -Filter "name='Winnow.exe'" | Where-Object CommandLine -match 'guard').Count) helper" }
 function Main { (Get-CimInstance Win32_Process -Filter "name='Winnow.exe'" | Where-Object CommandLine -notmatch 'guard' | Select-Object -First 1).ProcessId }
 Say "after quitting: $(Copies)"
-$p = Start-Process $dir\Winnow.exe -PassThru; Start-Sleep 64
+$p = Start-Process $dir\Winnow.exe -PassThru; $up = Get-Date
+# It has to run for a minute before the next part, so let Defender have a look meanwhile.
+$d = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+if (Test-Path $d) {
+  function Ask($f) { $o = & $d -Scan -ScanType 3 -File $f -DisableRemediation | Out-String; "$LASTEXITCODE (0 is clean) " + ($o -replace '\s+', ' ').Trim() }
+  $old = "$env:TEMP\before.exe"; try { Invoke-WebRequest 'https://github.com/JSheeep/winnow/releases/download/v0.32.0/WinnowSetup.exe' -OutFile $old } catch {}
+  $defender = "This installer: $(Ask "$pwd\WinnowSetup.exe")%0AWinnow.exe: $(Ask "$pwd\publish\Winnow.exe")%0A0.32.0: $(Ask $old)%0AService: $((Get-MpComputerStatus | Select-Object AMServiceEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Out-String).Trim() -replace '\s*\n\s*', ', ')%0ADetections: $((Get-MpThreat | ForEach-Object ThreatName) -join ', ')"
+}
+Start-Sleep ([Math]::Max(1, 64 - ((Get-Date) - $up).TotalSeconds))
 $g = Get-CimInstance Win32_Process -Filter "name='Winnow.exe'" | Where-Object CommandLine -match 'guard'
 $q = Get-Process -Id $g.ProcessId; Say "running: $(Copies), the helper uses $([int]($q.PrivateMemorySize64 / 1MB)) MB, $([int]($q.WorkingSet64 / 1MB)) MB in all, $([int]$q.TotalProcessorTime.TotalMilliseconds) ms"
 Stop-Process -Id $p.Id -Force; Start-Sleep -Milliseconds 1200; Say "a second after being killed: taskbar $([N]::Bar())"; Start-Sleep 7
@@ -53,12 +62,8 @@ Say "after an update: $(Copies), taskbar $([N]::Bar()), hiding $([N]::Hides()), 
 if (!(Test-Path $run)) { New-Item $run -Force | Out-Null }; Set-ItemProperty $run Winnow "x"
 (Start-Process $dir\Uninstall.exe '/S' -PassThru).WaitForExit(60000) | Out-Null; Start-Sleep 9
 Say "after uninstalling: taskbar $([N]::Bar()), hiding $([N]::Hides()), folder left $((Test-Path $dir)), starts with Windows $($null -ne (Get-ItemProperty $run).Winnow), settings left $((Test-Path $cfg\config.json)), running $(@(Get-Process Winnow -ErrorAction SilentlyContinue).Count)"
-$d = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
-if (Test-Path $d) {
-  function Ask($f) { $o = & $d -Scan -ScanType 3 -File $f -DisableRemediation | Out-String; "$LASTEXITCODE (0 is clean) " + ($o -replace '\s+', ' ').Trim() }
-  $old = "$env:TEMP\before.exe"; try { Invoke-WebRequest 'https://github.com/JSheeep/winnow/releases/download/v0.32.0/WinnowSetup.exe' -OutFile $old } catch {}
-  $defender = "This installer: $(Ask "$pwd\WinnowSetup.exe")%0AWinnow.exe: $(Ask "$pwd\publish\Winnow.exe")%0A0.32.0: $(Ask $old)%0AService: $((Get-MpComputerStatus | Select-Object AMServiceEnabled, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | Out-String).Trim() -replace '\s*\n\s*', ', ')%0ADetections: $((Get-MpThreat | ForEach-Object ThreatName) -join ', ')"
-}
 } catch { Say "stopped at line $($_.InvocationInfo.ScriptLineNumber): $($_.Exception.Message)" }
 "::notice title=Defender::$defender"
-"::notice title=Newcomer::" + ($said -join '%0A'); exit 0
+"::notice title=Newcomer::" + ($said -join '%0A')
+if (!(Expect (@($said) + $defender) 'installed: True', 'first start shows: Winnow welcome', 'after quitting: visible', 'a while after: taskbar HIDDEN, 1 with 1 helper', 'killed again right away: taskbar visible', 'after an update: 1 with 1 helper', 'after uninstalling: taskbar visible, hiding False, folder left False, starts with Windows False, settings left True, running 0', 'This installer: 0 ')) { exit 1 }
+exit 0

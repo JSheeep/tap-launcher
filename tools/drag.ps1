@@ -1,5 +1,6 @@
 # Drags a box and clicks a window in the capture overlay, like a person would, and says how big the pictures are. Only for the build machine.
 param([string]$exe, [string]$who)
+. $PSScriptRoot\expect.ps1
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices; using System.Threading;
@@ -52,7 +53,7 @@ $keys.SendKeys('^a'); Start-Sleep 1; $keys.SendKeys('^c'); Start-Sleep 1
 $said += 'pasted: ' + (((Get-Clipboard -Raw).ToCharArray() | ForEach-Object { '{0:X4}' -f [int]$_ }) -join ' ')
 # A note, and what's left of it.
 Start-Process (Resolve-Path $exe).Path; Start-Sleep 2; $keys.SendKeys('note call the supplier'); Start-Sleep 1; $keys.SendKeys('{ENTER}'); Start-Sleep 1
-$said += "note: $(Get-Content $cfg\notes.txt -Raw)".Trim(); $said += "log: $((Get-Content $cfg\log.txt -ErrorAction SilentlyContinue | Select-Object -Last 3) -join ' / ')"
+$said += "note: $(Get-Content $cfg\notes.txt -Raw)".Trim(); $said += "log: $(Errors)"
 # Letters that turn into text, typed into Notepad with real keys. The two lines are pasted, and what was copied before comes back.
 [D]::Click(400, 300); Start-Sleep 1; $keys.SendKeys('^a'); Start-Sleep 1; Set-Clipboard 'copied before'; Start-Sleep 1
 [D]::Type('see ;addr omw omwards ;two'); Start-Sleep 2; $back = Get-Clipboard -Raw
@@ -74,4 +75,7 @@ if (Test-Path $cfg\clips.dat) {
   $said += "kept: $($all.Count), pictures $(@($all | Where-Object Picture).Count) of $(($all | Where-Object Picture | Select-Object -First 1).W), files $(@(Get-ChildItem $cfg\clips).Count), unreadable $hidden, has it $(@($all | Where-Object Text -eq 'copied before').Count -eq 1)"
 } else { $said += 'kept: nothing' }
 Stop-Process -Id $n.Id -Force -ErrorAction SilentlyContinue
-"::notice title=Drag::$who%0A" + ($said -join '%0A'); exit 0
+$said += "log at the end: $(Errors)"
+"::notice title=Drag::$who%0A" + ($said -join '%0A')
+if (!(Expect $said 'drag 300 by 200: 300 by 200', 'drag back up 250 by 150: 250 by 150', 'click a window: \d+ by', 'color: #FFFFFF', 'pasted: D83D DD25 00B0 2764 FE0F', 'call the supplier', 'see 214 Harbor Street On my way omwards first / second, clipboard after: copied before', 'unreadable True, has it True')) { exit 1 }
+exit 0

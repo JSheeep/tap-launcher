@@ -1,7 +1,8 @@
 # Raising <Version> in src/Winnow.csproj on main publishes that version, with the installer attached, as a test version:
-# only people who chose "Get test versions" are offered it. Any other push to main is only built, to catch mistakes.
+# only people who chose "Get test versions" are offered it. Any other push to main is only built and tested.
 # Putting a version in released.txt gives it to everyone, with the notes of all versions since the last one they got.
-# Branches called try/something are built and measured, and never published.
+# It's built once. The tests then run side by side, each on its own PC, and nothing is published unless all of them pass.
+# Branches called try/something are built and tested, and never published. In their commit text, (online), (ai) and (pictures) add the slow extras.
 # Publishing a release by hand on GitHub with a new tag like v0.3.1 works too.
 name: Build
 on:
@@ -14,106 +15,134 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.build.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
       - name: Build
+        id: build
         shell: pwsh
         run: |
           $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { ([xml](Get-Content src/Winnow.csproj)).Project.PropertyGroup.Version }
-          "VERSION=$version" >> $env:GITHUB_ENV
+          $version = "$version".Trim(); "version=$version" >> $env:GITHUB_OUTPUT
+          if (!(Select-String -Path CHANGELOG.md -Pattern "^## $([regex]::Escape($version))\b" -Quiet)) { "::error::CHANGELOG.md has nothing about $version"; exit 1 }
           dotnet publish src/Winnow.csproj -c Release -r win-x64 --self-contained -p:Version=$version -p:DebugType=embedded -o publish
           if ($LASTEXITCODE) { exit 1 }
-      - name: Turn on file search
-        if: startsWith(github.ref_name, 'try/')
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          Set-Service WSearch -StartupType Manual; Start-Service WSearch; Get-Service WSearch
-          'hello' | Set-Content "$env:USERPROFILE\Documents\winnow notes.txt"; Start-Process explorer.exe "$env:USERPROFILE\Documents"; Start-Sleep 45
-      - name: Try recording and reading text
-        shell: pwsh
-        run: |
-          $p = Start-Process publish\Winnow.exe -ArgumentList '--check', "$pwd\check" -Wait -PassThru
-          $report = Get-Content check\report.txt
-          $report | Where-Object { $_ -like 'BAD*' } | ForEach-Object { "::error title=Check::$_" } # only ten of each kind are kept
-          "::notice title=Check::" + ($report -join '%0A')
-          Get-Content "$env:APPDATA\Winnow\log.txt" -ErrorAction SilentlyContinue
-          if ($p.ExitCode) { exit 1 }
-      - name: Try the news, frame rate caps and the AI
-        if: startsWith(github.ref_name, 'try/') && !contains(github.event.head_commit.message, '(quick)')
-        timeout-minutes: 25
-        continue-on-error: true
-        shell: pwsh
-        run: tools\online.ps1 publish\Winnow.exe "$pwd\check"
-      - name: Read PDFs, pages and windows
-        if: startsWith(github.ref_name, 'try/')
-        timeout-minutes: 9
-        continue-on-error: true
-        shell: pwsh
-        run: tools\reads.ps1 publish\Winnow.exe "$pwd\check"
-      - name: Try every command of the AI
-        if: startsWith(github.ref_name, 'try/') && contains(github.event.head_commit.message, '(ai)')
-        timeout-minutes: 75
-        continue-on-error: true
-        shell: pwsh
-        run: tools\ai.ps1 publish\Winnow.exe "$pwd\check"
-      - name: Draw a box to capture
-        if: startsWith(github.ref_name, 'try/')
-        timeout-minutes: 5
-        shell: pwsh
-        run: tools\drag.ps1 publish\Winnow.exe "This version"
-      - name: Walk through the tour
-        if: startsWith(github.ref_name, 'try/')
-        timeout-minutes: 5
-        shell: pwsh
-        run: tools\tour.ps1 publish\Winnow.exe
-      - name: Measure
-        if: startsWith(github.ref_name, 'try/')
-        shell: pwsh
-        run: tools\measure.ps1 publish\Winnow.exe
-      - name: Take pictures for the project page
-        if: startsWith(github.ref_name, 'try/')
-        timeout-minutes: 5
-        continue-on-error: true
-        shell: pwsh
-        run: tools\shots.ps1 publish\Winnow.exe "$pwd\check"
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: check
-          path: check
-          if-no-files-found: ignore
+          name: app
+          path: publish
+          compression-level: 1
+          retention-days: 3
+
+  installer:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: publish
       - name: Make the installer
         shell: pwsh
         run: |
           $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (!(Test-Path $nsis)) { choco install nsis -y --no-progress }
-          & $nsis "-DVERSION=$env:VERSION" "-DFILES=$pwd\publish" "-DOUT=$pwd\WinnowSetup.exe" installer\winnow.nsi
+          & $nsis "-DVERSION=${{ needs.build.outputs.version }}" "-DFILES=$pwd\publish" "-DOUT=$pwd\WinnowSetup.exe" installer\winnow.nsi
           if ($LASTEXITCODE) { exit 1 }
+          "::notice title=Measured::installer {0:0.0} MB" -f ((Get-Item WinnowSetup.exe).Length / 1MB)
       - uses: actions/upload-artifact@v4
         with:
           name: WinnowSetup
           path: WinnowSetup.exe
-      - name: Say how big it is
-        shell: pwsh
-        run: '"::notice title=Measured::installer {0:0.0} MB" -f ((Get-Item WinnowSetup.exe).Length / 1MB)'
+          compression-level: 0
       - name: Be a newcomer
-        if: startsWith(github.ref_name, 'try/')
-        timeout-minutes: 12
+        timeout-minutes: 8
         shell: pwsh
         run: tools\newcomer.ps1
+
+  test:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: everything inside
+            run: tools\check.ps1 publish\Winnow.exe "$pwd\check"
+          - name: capture and typing
+            run: tools\drag.ps1 publish\Winnow.exe "This version"
+          - name: tour and reading
+            run: tools\tour.ps1 publish\Winnow.exe; if ($LASTEXITCODE) { exit 1 }; tools\reads.ps1 publish\Winnow.exe "$pwd\check"
+          - name: speed and memory
+            run: tools\measure.ps1 publish\Winnow.exe
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: publish
+      - name: Test
+        shell: pwsh
+        run: ${{ matrix.run }}
+
+  extras:
+    if: startsWith(github.ref_name, 'try/') && (contains(github.event.head_commit.message, '(online)') || contains(github.event.head_commit.message, '(ai)') || contains(github.event.head_commit.message, '(pictures)'))
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: publish
+      - name: Try the news, frame rate caps and the AI
+        if: contains(github.event.head_commit.message, '(online)')
+        timeout-minutes: 25
+        continue-on-error: true
+        shell: pwsh
+        run: tools\online.ps1 publish\Winnow.exe "$pwd\check"
+      - name: Try every command of the AI
+        if: contains(github.event.head_commit.message, '(ai)')
+        timeout-minutes: 75
+        continue-on-error: true
+        shell: pwsh
+        run: tools\ai.ps1 publish\Winnow.exe "$pwd\check"
+      - name: Take pictures for the project page
+        if: contains(github.event.head_commit.message, '(pictures)')
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: pwsh
+        run: tools\shots.ps1 publish\Winnow.exe "$pwd\check"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: check
+          path: check
+          if-no-files-found: ignore
+
+  publish:
+    needs: [build, installer, test]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WinnowSetup
       - name: Get this version's notes
         shell: pwsh
         run: |
           # The same text Winnow shows under What's new.
+          $version = '${{ needs.build.outputs.version }}'; "VERSION=$version" >> $env:GITHUB_ENV
           $all = Get-Content CHANGELOG.md -Raw
-          $mine = [regex]::Match($all, "(?ms)^## $([regex]::Escape($env:VERSION))\b[^\n]*\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
-          if (!$mine) { "::error::CHANGELOG.md has nothing about $env:VERSION"; exit 1 }
+          $mine = [regex]::Match($all, "(?ms)^## $([regex]::Escape($version))\b[^\n]*\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
+          if (!$mine) { "::error::CHANGELOG.md has nothing about $version"; exit 1 }
           $mine | Set-Content notes.md
-          "::notice title=Notes::" + ($mine -replace "`r?`n", "%0A")
       - name: Publish the release
         if: github.ref_name == 'main' || github.ref_type == 'tag'
         shell: pwsh

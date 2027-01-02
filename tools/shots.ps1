@@ -15,7 +15,7 @@ function Shoot($name) {
   $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $p = New-Object Drawing.Bitmap $b.Width, $b.Height
   $g = [Drawing.Graphics]::FromImage($p); $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $p.Save((Join-Path $to "shot-$name.png")); $g.Dispose(); $p.Dispose()
 }
-function Fresh { $e = [Threading.EventWaitHandle]::OpenExisting('Winnow.Show'); [Windows.Forms.SendKeys]::SendWait('{ESC}{ESC}{ESC}'); Start-Sleep 1; $e.Set() | Out-Null; $e.Dispose(); Start-Sleep 1 }
+function Fresh { $e = [Threading.EventWaitHandle]::OpenExisting('Winnow.Show'); [Windows.Forms.SendKeys]::SendWait('{ESC}{ESC}{ESC}{ESC}{ESC}'); Start-Sleep 1; $e.Set() | Out-Null; $e.Dispose(); Start-Sleep 1 }
 function Put($t) { [Windows.Forms.SendKeys]::SendWait(($t -replace '([+^%~(){}\[\]])', '{$1}')); Start-Sleep -Milliseconds 1800 }
 function Key($k, $wait = 900) { [Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds $wait }
 [Windows.Forms.Cursor]::Position = [Drawing.Point]::new(3, 3)

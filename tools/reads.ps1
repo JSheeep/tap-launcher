@@ -6,5 +6,7 @@ if (!$p.HasExited) { $p | Stop-Process -Force }
 $said = @(Get-Content (Join-Path $to 'reads.txt') -Encoding utf8 | ForEach-Object { $_.Substring(0, [Math]::Min(420, $_.Length)) })
 for ($i = 0; $i -lt $said.Count; $i += 5) { "::notice title=Reads::" + ($said[$i..([Math]::Min($i + 4, $said.Count - 1))] -join '%0A') }
 "::notice title=Reads log::" + ((Get-Content "$env:APPDATA\Winnow\log.txt" -ErrorAction SilentlyContinue | Select-String 'page|pdf|read|website' | Select-Object -Last 12) -join '%0A')
+$bad = @($said | Where-Object { $_ -like 'BAD*' -and $_ -notlike '*a website*' }); $bad | ForEach-Object { "::error title=Reads::$_" } # a website can be down
 Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+if ($bad.Count -or !$said.Count) { exit 1 }
 exit 0

@@ -17,7 +17,7 @@ Everything Winnow does, in detail. New here? Start with the [README](../README.m
 | Left / Right | Skip tracks on the music row, move a slider, change a setting, or move along the icons at the bottom |
 | Ctrl+Enter | The second thing the selected row can do: paste an answer, copy an emoji, show a file in its folder, open a new window. The footer says which |
 | Alt+Up / Down | Bring back what you typed before, up to 20 times. That list is gone once Winnow quits |
-| Esc | Close. What you were doing is still there for 90 seconds. While you write something, like a note or a name, it cancels that |
+| Esc | One step back: it clears what you typed, then leaves the page, then closes the list. Once only the bar is left, it closes Winnow |
 | Backspace | In an empty box, go back a page |
 | Ctrl+1 to 9 | Open one of the first nine apps in the bar, or switch to it if it's open. Hold Ctrl to see the numbers |
 | Alt+Shift+1, 2, 3 | From anywhere: take a screenshot, select text from the screen, or record it |
@@ -422,7 +422,7 @@ With **Replace the taskbar** on, open apps you haven't pinned follow in the same
 
 When the row gets full, the song title makes way first and only the cover stays. Point at it for the title and the buttons. With even more apps, pins that aren't open wait behind a number like **+4**, which opens the full list.
 
-**Come back to where you were:** close Winnow with Esc or Win, or click away, and it opens the way you left it for 90 seconds: the same page, text and row. Typing something new replaces the text. Once you've opened or pasted something, it starts clean. In Settings you can make that 20 seconds or 5 minutes, or turn it off. **Open on** there is for which screen Winnow opens on.
+**Come back to where you were:** close Winnow with Win, or click away, and it opens the way you left it for 90 seconds: the same page, text and row. Typing something new replaces the text. Once you've opened or pasted something, it starts clean. In Settings you can make that 20 seconds or 5 minutes, or turn it off. **Open on** there is for which screen Winnow opens on.
 
 The bar opens out from the middle. If you'd rather have the search box stay where it is, set **When the list opens** to **Grow downward**.
 

@@ -150,7 +150,7 @@ sealed partial class Launcher : Window
         SetResourceReference(ForegroundProperty, "Text");
 
         // search
-        back = Flat(Draw(Glyphs.Back, 16, "Text", 2.2), "Back", GoBack, 30, 30);
+        back = Flat(Draw(Glyphs.Back, 16, "Text", 2.2), "Back", () => StepBack(), 30, 30);
         back.SetResourceReference(BackgroundProperty, "Sel");
         back.Margin = new Thickness(0, 0, 10, 0);
         DockPanel.SetDock(back, Dock.Left);
@@ -498,6 +498,7 @@ sealed partial class Launcher : Window
             ShowGlow(); // the icons and lines go by the theme too, and it may have changed since
             Place();
             double scrolledTo = 0;
+            cameIn = "";
             if (back) { returning = true; scrolledTo = BackToIt(); returning = false; } else left = null; // before it shows, so that it's there at once
             returning = true; Fit(); returning = false; Place(); // this monitor may be shorter than the last
             monitor = Display.Monitor(hwnd);
@@ -521,6 +522,8 @@ sealed partial class Launcher : Window
             TourOpened();
             if (scrolledTo > 0) { UpdateLayout(); scroll.ScrollToVerticalOffset(scrolledTo); }
         }
+        arriving = true;
+        Dispatcher.BeginInvoke(() => arriving = false);
         Activate();
         Native.Focus(hwnd);
         box.Focus();
@@ -731,6 +734,8 @@ sealed partial class Launcher : Window
     void Go(string to)
     {
         if (IsGroup(to)) (group, to) = (to, Options); // the groups are all on one page
+        if (to == Home) cameIn = ""; else if (arriving) cameIn = to;
+        if (view == Home && to != Home && !returning) (searched, searchedOn, searchedTall) = (box.Text == "?" ? "" : box.Text, selected < rows.Count ? rows[selected].Item.Key : "", listTall);
         if (!goingBack && to != view) { if ((InSettings || view is Links or AllCommands or Headlines or Chat or AiPage or HowPage or ToldPage or ChatsPage) && to is not (Options or Home or Inside)) up[to] = view; else up.Remove(to); }
         view = to;
         kept = 0;
@@ -765,6 +770,44 @@ sealed partial class Launcher : Window
         if (i >= 0) Pick(i);
     }
 
+    // ---------- one step back ----------
+    string cameIn = "";                       // the page it opened on by itself, like with a shortcut
+    bool arriving;                            // opened just now, and nothing has been pressed yet
+    string searched = "", searchedOn = "";    // what was typed when you left the search for a page, and the row
+    double searchedTall;
+
+    /// There's nothing before this page to go back to.
+    bool Outermost => view == cameIn && view != Home && guest?.Up == null;
+
+    /// Each press undoes one thing: what's typed, then the page, then the list. At the bar, or the page it opened on, it closes.
+    void Escape()
+    {
+        if (view is Rename or SaveScene) GoBack();
+        else if (box.Text != "") box.Text = "";
+        else if (view != Home && !Outermost) StepBack();
+        else if (view == Home && !BarOnly) { expanded = false; Render(true); }
+        else Dismiss(true);
+    }
+
+    /// To the page before, and from there to what you'd searched for.
+    void StepBack()
+    {
+        if (view == Chat) replyTo = "";
+        string from = view;
+        GoBack();
+        if (view != Home || from == Home || searched == "") return;
+        if (box.Text == "")
+        {
+            box.Text = searched;
+            box.CaretIndex = box.Text.Length;
+            if (rows.FindIndex(r => r.Item.Key == searchedOn) is > 0 and var at) Pick(at);
+        }
+        if (box.Text != searched) return;
+        settle.Stop(); // as tall as it was, instead of opening out and closing up again
+        held = kept = searchedTall;
+        Fit();
+    }
+
     // ---------- keyboard ----------
     void OnKey(object sender, KeyEventArgs e)
     {
@@ -791,13 +834,13 @@ sealed partial class Launcher : Window
         else if (ctrl && e.Key is Key.Up or Key.Down && cur?.Item.AppId is { } pin && Query == "" && view == Home) MovePin(pin, e.Key == Key.Down ? 1 : -1);
         else if (e.Key == Key.Escape)
         {
-            if (view is Rename or SaveScene) GoBack(); else if (Writing) { if (box.Text != "") box.Text = ""; else GoBack(); } else { Keep4Later(true); Dismiss(true); }
+            if (!e.IsRepeat) Escape(); // held down, it shouldn't run all the way out
         }
         else if (e.Key == Key.Back && e.IsRepeat && box.Text == "") { } // held down to clear the box, which shouldn't go on to leave the page
         else if (view == FolderPage && box.Text == "" && e.Key == Key.Back || view == FolderPage && e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.Shift) WalkOut();
         else if (e.Key == Key.Tab && Keyboard.Modifiers == ModifierKeys.None && cur?.Item is { Folder: true, FilePath: { } inside }) WalkInto(inside);
         else if (e.Key == Key.Space && arrowed && Keyboard.Modifiers == ModifierKeys.None && cur?.Item.FilePath is { } seen) ShowLook(seen);
-        else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) { if (view == Chat) replyTo = ""; GoBack(); }
+        else if (e.Key == Key.Back && box.Text == "" && view is not (Home or Rename or SaveScene)) StepBack();
         else if (e.Key == Key.Back && BarOnly is false && view == Home && Query == "") { expanded = false; Render(true); }
         else if (e.Key == Key.Down && BarOnly) { expanded = true; Render(true); }
         else if (foot < 0 && e.Key is Key.Left or Key.Right && Keyboard.Modifiers == ModifierKeys.None && box.Text == "" && cur?.Item.Fold is { } opened) { if (opened != (e.Key == Key.Right)) cur.Item.Run!(); }
@@ -968,7 +1011,7 @@ sealed partial class Launcher : Window
             Add(cur.Verb, "Enter");
             return;
         }
-        if (Writing) Add("Back", "Esc"); else if (view != Home && box.Text == "") Add("Back", "Backspace");
+        if (Writing || view != Home && box.Text == "" && !Outermost) Add("Back", "Esc");
         if (view == Options) Add("Next group", "Tab");
         if (view is NotesPage or EditNote or SaysPage or MePage && cur is { Verb: "Save" }) Add("New line", "Shift Enter");
         if (cur == null) return;

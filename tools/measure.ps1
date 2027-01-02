@@ -1,6 +1,7 @@
 # How fast Winnow opens and what it uses, measured from outside like Task Manager would. Run by the build:
 # tools\measure.ps1 publish\Winnow.exe
-param([string]$exe, [int]$times = 3)
+param([string]$exe, [int]$times = 2)
+. $PSScriptRoot\expect.ps1
 $exe = (Resolve-Path $exe).Path
 Add-Type -TypeDefinition @'
 using System; using System.Diagnostics; using System.Runtime.InteropServices; using System.Text; using System.Threading;
@@ -45,13 +46,16 @@ foreach ($i in 1..4) { foreach ($t in 'not', 'settings', 'a', 'sh', 'volume 30',
 Memory $p 'after typing'
 [W]::Close($p.Id); Start-Sleep 5
 $a = $p.TotalProcessorTime.TotalMilliseconds
-$b = & { $p.Refresh(); $s = $p.TotalProcessorTime.TotalMilliseconds; Start-Sleep 30; $p.Refresh(); $p.TotalProcessorTime.TotalMilliseconds - $s }
-Say ("closed: {0:0.0} ms of processor time a second" -f ($b / 30))
-Start-Sleep 70
+$b = & { $p.Refresh(); $s = $p.TotalProcessorTime.TotalMilliseconds; Start-Sleep 15; $p.Refresh(); $p.TotalProcessorTime.TotalMilliseconds - $s }
+Say ("closed: {0:0.0} ms of processor time a second" -f ($b / 15))
+Start-Sleep 30
 Memory $p 'closed for a while'
 $again = [W]::Open($p.Id); Say ("opening after that: {0:0} ms" -f $again)
 Start-Process $exe '--quit' -Wait
 Say ("on disk: {0:0} MB" -f ((Get-ChildItem (Split-Path $exe) -Recurse | Measure-Object Length -Sum).Sum / 1MB))
-Say ("in the log: {0}" -f (((Get-Content (Join-Path $folder 'log.txt') -ErrorAction SilentlyContinue) | Select-Object -Last 6) -join ' / '))
+Say ("in the log: {0}" -f (Errors))
 # All in one: GitHub shows ten of these a step.
 "::notice title=Measured::" + (($script:said -join "%0A") -replace "`r?`n", " ")
+# Far above what it takes, so that only something really wrong stops a version.
+if ($first -gt 4000 -or (& $mid $ms) -gt 150) { '::error title=Too slow::to open'; exit 1 }
+exit 0

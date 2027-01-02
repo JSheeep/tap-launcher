@@ -3,6 +3,12 @@
 Newest first. Winnow shows this too: type `what's new`.
 <!-- One line per change, short enough for a row (about 60 letters). `Something to type` at the end makes the row try it. -->
 
+## 0.62.4 (Jan 1, 2027)
+
+- Esc goes back one step at a time: it clears what you typed, leaves the page, closes the list, and closes Winnow once only the bar is left
+- Going back from a page brings back what you'd searched for
+- A page you opened with its own shortcut, like Clipboard history, still closes with one Esc
+
 ## 0.62.3 (Jan 1, 2027)
 
 - When Winnow opens where you were, it has the height it had, right away, instead of growing and closing up again
